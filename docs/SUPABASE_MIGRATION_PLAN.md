@@ -11,16 +11,17 @@
 - Dependencia `firebase: "latest"` en `package.json`.
 - No hay datos productivos que migrar (solo datos demo/prueba). **No se necesita migración de datos, solo de código.**
 
-## 2. Qué se elimina
+## 2. Qué se elimina — ✅ eliminado en Sesión 4 (2026-06-11)
 
-- `lib/firebase.ts`
-- `lib/firebase-operations.ts`
-- `components/firebase-config-helper.tsx`
-- `components/firebase-status.tsx`
-- Dependencia `firebase` de `package.json`
-- Variables `NEXT_PUBLIC_FIREBASE_*`
-- Sección "Configuración de Firebase" de `app/page.tsx`
-- Colecciones Firestore `pacientes` / `todos` / `sesiones` (quedan abandonadas; dar de baja el proyecto Firebase cuando termine la migración)
+- ✅ `lib/firebase.ts`
+- ✅ `lib/firebase-operations.ts`
+- ✅ `components/firebase-config-helper.tsx`
+- ✅ `components/firebase-status.tsx`
+- ✅ `app/api/patient-records/route.ts` (reemplazado por `/api/consultations`)
+- ✅ Dependencia `firebase` de `package.json` (y del lockfile)
+- ✅ Variables `NEXT_PUBLIC_FIREBASE_*` y `NEXT_PUBLIC_HIDE_FIREBASE_CONFIG` de `.env.example`
+- ✅ Sección "Configuración de Firebase" y textos "Proyecto Firebase" de la UI
+- ⏳ Colecciones Firestore `pacientes` / `todos` / `sesiones` (quedan abandonadas; **pendiente del usuario**: dar de baja el proyecto Firebase `inter`)
 
 ## 3. Qué se reemplaza
 
@@ -63,8 +64,8 @@ Ya existe `.env.example` en la raíz con estas variables (sin valores).
 
 1. **Sesión 2 ✅ (2026-06-11)** — Auth base implementada: login/signup/logout con `@supabase/ssr` (server actions), `proxy.ts` (Next 16) con refresh de sesión y redirecciones, zona protegida `app/(protected)/` con chequeo server-side de sesión + perfil, página `/profile` (nombre + matrícula obligatoria) y migración mínima `supabase/migrations/0001_doctors_auth_base.sql` (solo tabla `doctors` + RLS propia). **Pendiente del usuario**: crear el proyecto en supabase.com, completar `.env.local` y aplicar la migración.
 2. **Sesión 3 ✅ (2026-06-11)** — Schema clínico + RLS en `supabase/migrations/0002_clinical_schema.sql` (`patients`, `consultations`, `audit_logs`, enums `consultation_status`/`patient_sex`, índices, RLS y policies; `doctors` intacta de `0001`). Sin DELETE en tablas clínicas; `audit_logs` append-only; una consulta no puede vincularse a paciente ajeno. Aislamiento verificado **localmente** con dos médicos simulados (Postgres 16 + stub `auth.uid()`, 26/26 checks — ver [SUPABASE_RLS_TEST_PLAN.md](./SUPABASE_RLS_TEST_PLAN.md)). **Pendiente del usuario**: crear el proyecto Supabase real, aplicar `0001`+`0002` y repetir la matriz con dos cuentas reales.
-3. **Sesión 4** — Reemplazar `lib/firebase-operations.ts` por repositorios Supabase; reescribir `/api/patient-records` como `/api/consultations`; borrar código y dependencia Firebase.
-4. **Sesión 5+** — Rediseño del flujo de consulta sobre el nuevo modelo.
+3. **Sesión 4 ✅ (2026-06-11)** — Persistencia migrada a Supabase y Firebase eliminado por completo. Route handlers nuevos `POST/GET /api/consultations` y `GET /api/consultations/[id]` (cliente con sesión + RLS, `doctor_id` SIEMPRE de `auth.getUser()`, Zod descarta `doctorId`/PII no modelada del body, sin service role, sin PHI en logs); capa `lib/consultations/{types,mappers}.ts` con el mapeo legacy → `patients` + `consultations`; `patient-form`/`patient-list` adaptados a la API; `/api/*` sin sesión responde 401 JSON (antes redirigía a `/login`). **Validado end-to-end contra Supabase LOCAL** (CLI + Docker, puertos 5532x — ver [LOCAL_SUPABASE_SETUP.md](./LOCAL_SUPABASE_SETUP.md)): guardado, listado, reuso de paciente por DNI, aislamiento entre dos médicos de prueba, `doctor_id` inyectado en body ignorado. **No se creó proyecto Supabase cloud** (decisión explícita); cuando exista, aplicar `0001`+`0002` y repetir la matriz RLS.
+4. **Sesión 5+** — Rediseño del flujo de consulta sobre el nuevo modelo (nueva consulta `draft`, consentimiento, transcripción editable, sin auto-trigger de IA ni datos hardcodeados).
 
 ## 8. Riesgos
 
@@ -81,13 +82,13 @@ Ya existe `.env.example` en la raíz con estas variables (sin valores).
 - [x] Dependencias `@supabase/supabase-js` y `@supabase/ssr` instaladas
 - [x] `.env.example` con variables Supabase
 - [x] `lib/supabase/client.ts` y `lib/supabase/server.ts` creados
-- [ ] Proyecto Supabase creado (dashboard) y claves en `.env.local`
-- [x] Login/logout con Supabase Auth (código listo en Sesión 2; falta proyecto + claves para probar end-to-end)
+- [x] Supabase LOCAL configurado (`supabase init` + `supabase start`, puertos 5532x) y claves locales en `.env.local` — Sesión 4. ⏳ Proyecto Supabase **cloud**: deliberadamente NO creado todavía
+- [x] Login/logout con Supabase Auth — probado end-to-end contra Supabase local (Sesión 4)
 - [x] Migración mínima `0001_doctors_auth_base.sql` (`doctors` + RLS propia)
 - [x] Migración SQL clínica (`patients`, `consultations`, `audit_logs`) — `0002_clinical_schema.sql` (Sesión 3)
 - [x] RLS activada y políticas escritas para todas las tablas — Sesión 3
-- [ ] Prueba de aislamiento con 2 cuentas de médico — ✅ local (Postgres 16 + stub, [SUPABASE_RLS_TEST_PLAN.md](./SUPABASE_RLS_TEST_PLAN.md)); ⚠️ pendiente contra Supabase real (requiere proyecto + claves)
-- [ ] Route handlers nuevos (`/api/consultations`, etc.) sobre Supabase
-- [ ] UI desacoplada de Firebase (`patient-list`, `patient-form`)
-- [ ] Código Firebase eliminado (`lib/firebase*`, componentes, dependencia, env vars)
-- [ ] Proyecto Firebase dado de baja / reglas bloqueadas
+- [x] Prueba de aislamiento con 2 cuentas de médico — ✅ Sesión 3 con stub y ✅ Sesión 4 contra el stack Supabase local completo (auth real + PostgREST); ⚠️ repetir contra Supabase cloud cuando exista el proyecto
+- [x] Route handlers nuevos (`/api/consultations` POST/GET, `/api/consultations/[id]` GET) sobre Supabase — Sesión 4
+- [x] UI desacoplada de Firebase (`patient-list`, `patient-form`) — Sesión 4
+- [x] Código Firebase eliminado (`lib/firebase*`, componentes, `/api/patient-records`, dependencia, env vars) — Sesión 4
+- [ ] Proyecto Firebase dado de baja / reglas bloqueadas (**pendiente del usuario**: el proyecto cloud `inter` sigue existiendo fuera del repo)

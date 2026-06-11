@@ -11,7 +11,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Todo salvo estáticos e imágenes. Las API routes también pasan por acá:
-  // /api/* sin sesión redirige a /login (defensa mínima hasta que la Sesión 4
-  // reescriba los handlers con chequeo de sesión propio).
+  // /api/* sin sesión responde 401 JSON (sin redirect HTML); los handlers
+  // de /api/consultations vuelven a chequear sesión y perfil por su cuenta.
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 }

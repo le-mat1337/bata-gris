@@ -5,12 +5,11 @@ import { VoiceRecorder } from "@/components/voice-recorder"
 import { MedicalTranscription } from "@/components/medical-transcription"
 import { PatientForm } from "@/components/patient-form"
 import { PatientList } from "@/components/patient-list"
-import { FirebaseConfigHelper } from "@/components/firebase-config-helper"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Mic, AlertTriangle, PlusCircle } from "lucide-react"
 import type { StructuredTranscriptionData } from "@/lib/transcription"
-import type { PatientData } from "@/lib/firebase-operations"
+import type { LegacyPatientFormData } from "@/lib/consultations/types"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
@@ -18,15 +17,13 @@ export default function InterOMedPage() {
   const [currentSession, setCurrentSession] = useState<string | null>(null)
   const [transcriptionData, setTranscriptionData] = useState<any>(null)
   const [aiAnalysis, setAiAnalysis] = useState<any>(null)
-  const [selectedPatient, setSelectedPatient] = useState<PatientData | null>(null) // Estado para el paciente seleccionado
+  const [selectedPatient, setSelectedPatient] = useState<LegacyPatientFormData | null>(null) // Estado para el paciente seleccionado
 
-  // TODO(seguridad/datos): médico y paciente hardcodeados con PII ficticia.
-  // El médico debe salir de la sesión (Supabase Auth) y el paciente de fixtures
-  // demo o selección real. Ver docs/CURRENT_REPO_AUDIT.md (hallazgo #5) y
-  // docs/NEXT_SESSIONS_PLAN.md (Sesión 5).
-  const [patientFormData, setPatientFormData] = useState<Omit<PatientData, "fechaConsulta" | "id" | "source">>({
-    doctorNombre: "Dr. Leandro Balboni",
-    doctorMatricula: "680108",
+  // TODO(seguridad/datos): paciente demo hardcodeado con PII ficticia.
+  // Reemplazar por fixtures demo o selección real en la Sesión 5. El médico
+  // ya sale de la sesión (header del layout y doctor_id en el servidor).
+  // Ver docs/CURRENT_REPO_AUDIT.md (hallazgo #5) y docs/NEXT_SESSIONS_PLAN.md.
+  const [patientFormData, setPatientFormData] = useState<LegacyPatientFormData>({
     nombreApellido: "Cristina Perez", // Nombre por defecto
     pteid: "27890123", // DNI de ejemplo para Cristina Perez
     edad: 45,
@@ -52,16 +49,12 @@ export default function InterOMedPage() {
     antecedentesQuirurgicos: "no informa", // Default para nueva consulta
   })
 
-  const hideFirebaseConfig = process.env.NEXT_PUBLIC_HIDE_FIREBASE_CONFIG === "true"
-
   // Función para resetear el formulario a una nueva consulta (todos los campos en blanco, excepto el nombre por defecto)
   const startNewConsultation = useCallback(() => {
     setSelectedPatient(null) // Deseleccionar cualquier paciente
     setTranscriptionData(null)
     setAiAnalysis(null)
     setPatientFormData({
-      doctorNombre: "Dr. Leandro Balboni",
-      doctorMatricula: "680108",
       nombreApellido: "Cristina Perez", // Mantener nombre por defecto
       pteid: "27890123", // Mantener DNI por defecto
       edad: 45,
@@ -213,11 +206,7 @@ export default function InterOMedPage() {
           <div className="flex items-center justify-center gap-3 mb-4">
             <h1 className="text-4xl font-bold text-gray-900">InterOMed</h1>
           </div>
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-            <h2 className="text-xl font-semibold text-blue-900">Dr. Leandro Balboni</h2>
-            <p className="text-blue-700">Matrícula: 680108</p>
-            <p className="text-sm text-blue-600">Proyecto Firebase: inter (nam5)</p>
-          </div>
+          {/* El médico autenticado se muestra en el header del layout protegido */}
           <p className="text-lg text-gray-600">Sistema Inteligente de Interrogatorio Médico por Voz</p>
         </header>
 
@@ -279,19 +268,10 @@ export default function InterOMedPage() {
 
           <Separator className="my-8 lg:col-span-3" />
 
-          <section id="pacientes" className="lg:col-span-3 space-y-6">
-            <h2 className="text-2xl font-bold text-gray-800 text-center">Pacientes Registrados</h2>
-            {/* <PatientList onSelectPatient={setSelectedPatient} /> Pasar la función para seleccionar paciente */}
+          <section id="consultas" className="lg:col-span-3 space-y-6">
+            <h2 className="text-2xl font-bold text-gray-800 text-center">Consultas Registradas</h2>
+            <PatientList />
           </section>
-
-          <Separator className="my-8 lg:col-span-3" />
-
-          {!hideFirebaseConfig && (
-            <section id="configuracion-firebase" className="lg:col-span-3 space-y-6">
-              <h2 className="text-2xl font-bold text-gray-800 text-center">Configuración de Firebase</h2>
-              <FirebaseConfigHelper />
-            </section>
-          )}
         </div>
       </div>
     </div>

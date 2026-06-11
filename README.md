@@ -8,13 +8,13 @@ Sistema de **consulta médica asistida por IA** para consultorios: graba la cons
 
 ## Estado
 
-MVP en transición: existe un prototipo funcional (v0: Next.js 15 + Firebase) auditado en [docs/CURRENT_REPO_AUDIT.md](./docs/CURRENT_REPO_AUDIT.md), y una migración en curso hacia el stack objetivo. El plan de trabajo está en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md).
+MVP en transición: el prototipo original (v0: Next.js 15 + Firebase, auditado en [docs/CURRENT_REPO_AUDIT.md](./docs/CURRENT_REPO_AUDIT.md)) ya corre sobre el stack objetivo de persistencia: **desde la Sesión 4 (2026-06-11) Firebase fue eliminado por completo** y la persistencia usa Supabase (`patients` + `consultations`, `doctor_id` derivado de la sesión). El plan de trabajo está en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md).
 
 ## Stack objetivo
 
 Next.js 16 · React 19 · TypeScript · Tailwind · shadcn/ui · **Supabase** (Auth + Postgres + RLS) · OpenAI (transcripción + análisis estructurado con Zod) · Vercel.
 
-(El repo ya corre Next.js 16 con build honesto — Sesión 1 completada el 2026-06-11. Todavía contiene código Firebase que será reemplazado — ver [docs/SUPABASE_MIGRATION_PLAN.md](./docs/SUPABASE_MIGRATION_PLAN.md).)
+(El repo corre Next.js 16 con build honesto desde la Sesión 1 y ya no contiene código ni dependencia Firebase desde la Sesión 4 — ver [docs/SUPABASE_MIGRATION_PLAN.md](./docs/SUPABASE_MIGRATION_PLAN.md).)
 
 ## Instalación local
 
@@ -25,7 +25,14 @@ cp .env.example .env.local       # completar claves
 npm run dev
 ```
 
-> **Desde la Sesión 2 la app requiere un proyecto Supabase**: crear uno en [supabase.com](https://supabase.com), completar `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` en `.env.local` y aplicar **en orden** las migraciones de `supabase/migrations/` (`0001_doctors_auth_base.sql`, luego `0002_clinical_schema.sql`; SQL Editor del dashboard o `supabase db push`). Sin esas claves, todas las rutas devuelven 500 (el proxy de auth no puede crear el cliente). Tras aplicar `0002`, verificar el aislamiento RLS con dos cuentas según [docs/SUPABASE_RLS_TEST_PLAN.md](./docs/SUPABASE_RLS_TEST_PLAN.md).
+> **La app requiere Supabase, y para desarrollo se usa Supabase LOCAL** (no hace falta — ni existe todavía — proyecto cloud). Con Supabase CLI + Docker instalados:
+>
+> ```bash
+> supabase start      # levanta el stack local (este repo usa puertos 5532x, ver supabase/config.toml)
+> supabase db reset   # aplica en orden las migraciones de supabase/migrations/ (0001 + 0002)
+> ```
+>
+> Copiar a `.env.local` la URL y la anon/publishable key que imprime `supabase start`. Guía completa en [docs/LOCAL_SUPABASE_SETUP.md](./docs/LOCAL_SUPABASE_SETUP.md). Sin esas claves, todas las rutas devuelven 500 (el proxy de auth no puede crear el cliente). Cuando se cree el proyecto Supabase real, aplicar las mismas migraciones y repetir la verificación de aislamiento RLS de [docs/SUPABASE_RLS_TEST_PLAN.md](./docs/SUPABASE_RLS_TEST_PLAN.md).
 
 > `--legacy-peer-deps` sigue siendo necesario por una incompatibilidad heredada del prototipo (`react-day-picker@8` declara peer `date-fns@^2||^3` y el repo usa `date-fns@4`); se resuelve recién al actualizar/eliminar `react-day-picker` (post-Sesión 1).
 
@@ -37,8 +44,7 @@ Ver `.env.example`. Resumen:
 |---|---|
 | `OPENAI_API_KEY` | Transcripción y análisis. **Solo server-side.** |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Cliente Supabase (protegido por RLS) |
-| `SUPABASE_SERVICE_ROLE_KEY` | ⚠️ Bypasea RLS. **Nunca en cliente.** |
-| `NEXT_PUBLIC_FIREBASE_*` | Legacy del prototipo; desaparecen con la migración |
+| `SUPABASE_SERVICE_ROLE_KEY` | ⚠️ Bypasea RLS. **Nunca en cliente ni en route handlers de usuario.** La app no lo usa; queda documentado para tareas administrativas justificadas |
 
 Nunca commitear claves reales (`.env*` está en `.gitignore`).
 
@@ -60,8 +66,8 @@ Toda la documentación vive en [`/docs`](./docs/README.md): estrategia del MVP, 
 1. ~~**Sesión 1**: upgrade a Next.js 16 + build honesto.~~ ✅ (2026-06-11)
 2. ~~**Sesión 2**: Supabase Auth base (login/logout, rutas protegidas, perfil de médico).~~ ✅ (2026-06-11)
 3. ~~**Sesión 3**: schema SQL clínico completo + RLS (`0002_clinical_schema.sql`).~~ ✅ (2026-06-11; aislamiento probado localmente — falta re-probar contra Supabase real)
-4. **Sesión 4**: reemplazo de Firebase por Supabase (`/api/consultations`, adaptar UI, eliminar `lib/firebase*` y la dependencia).
-5. **Sesiones 5–7**: rediseño del flujo de consulta, IA segura y validación médica obligatoria.
+4. ~~**Sesión 4**: reemplazo de Firebase por Supabase (`/api/consultations`, adaptar UI, eliminar `lib/firebase*` y la dependencia).~~ ✅ (2026-06-11; validado end-to-end contra Supabase local con dos médicos de prueba)
+5. **Sesiones 5–7**: rediseño del flujo de consulta (nueva consulta `draft`, consentimiento, transcripción editable, sin auto-trigger de IA ni datos hardcodeados), IA segura y validación médica obligatoria.
 6. **Sesión 8**: testing con casos clínicos ficticios.
 
 Detalle en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md) y [docs/ROADMAP.md](./docs/ROADMAP.md).

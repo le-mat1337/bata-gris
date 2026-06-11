@@ -11,7 +11,7 @@ InterOMed es un sistema de **consulta médica asistida por IA** para consultorio
 ## Estado actual
 
 - **Etapa**: MVP / prototipo funcional. **No es una versión comercial** ni apta para uso clínico real sin supervisión.
-- Existe un prototipo previo generado con v0 (Next.js 15 + Firebase) que está siendo auditado y migrado. Ver [CURRENT_REPO_AUDIT.md](./CURRENT_REPO_AUDIT.md).
+- El prototipo previo generado con v0 (Next.js 15 + Firebase) fue auditado ([CURRENT_REPO_AUDIT.md](./CURRENT_REPO_AUDIT.md)) y su persistencia ya migró a Supabase: desde la Sesión 4 (2026-06-11) **Firebase fue eliminado del repo**. El desarrollo se valida contra Supabase local ([LOCAL_SUPABASE_SETUP.md](./LOCAL_SUPABASE_SETUP.md)); el flujo clínico legacy se rediseña a partir de la Sesión 5.
 - Esta documentación define la dirección correcta para las próximas iteraciones.
 
 ## Stack objetivo
@@ -32,6 +32,7 @@ Next.js 16 · React · TypeScript · Tailwind · shadcn/ui · Supabase (Auth + P
 | [CLINICAL_SAFETY.md](./CLINICAL_SAFETY.md) | Riesgos clínicos y mitigaciones del MVP |
 | [SECURITY_AND_PRIVACY.md](./SECURITY_AND_PRIVACY.md) | Datos sensibles, auth, RLS, secretos, política de audio |
 | [SUPABASE_RLS_TEST_PLAN.md](./SUPABASE_RLS_TEST_PLAN.md) | Matriz de pruebas de aislamiento RLS (Sesión 3) y resultados |
+| [LOCAL_SUPABASE_SETUP.md](./LOCAL_SUPABASE_SETUP.md) | Cómo levantar Supabase local, aplicar migraciones y configurar `.env.local` |
 | [ROADMAP.md](./ROADMAP.md) | Roadmap por fases (0 a 5) |
 | [CURRENT_REPO_AUDIT.md](./CURRENT_REPO_AUDIT.md) | Auditoría del repo actual, hallazgos por severidad |
 | [DECISIONS.md](./DECISIONS.md) | Registro de decisiones técnicas (ADRs) |

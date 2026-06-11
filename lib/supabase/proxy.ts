@@ -6,6 +6,8 @@ import { NextResponse, type NextRequest } from "next/server"
  * @supabase/ssr para App Router) y aplica las redirecciones de auth:
  *
  * - sin sesión y ruta privada → /login
+ * - sin sesión y ruta /api/* → 401 JSON (las API no redirigen a HTML;
+ *   además cada handler vuelve a chequear sesión por su cuenta)
  * - con sesión visitando /login → /
  *
  * La identidad SIEMPRE sale de las cookies de sesión; acá nunca se usa
@@ -43,6 +45,9 @@ export async function updateSession(request: NextRequest) {
   const isPublic = path.startsWith("/login") || path.startsWith("/auth")
 
   if (!user && !isPublic) {
+    if (path.startsWith("/api")) {
+      return NextResponse.json({ error: "No autenticado" }, { status: 401 })
+    }
     const url = request.nextUrl.clone()
     url.pathname = "/login"
     url.search = ""

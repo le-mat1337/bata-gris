@@ -8,9 +8,9 @@ const eslintConfig = defineConfig([
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "graphify-out/**"]),
   {
     // Deuda heredada del prototipo v0. Estas reglas quedan en "warn" porque el
-    // código que las viola (capa Firebase, componentes legacy, page.tsx) se
-    // reemplaza en Fases 2-4 (ver docs/NEXT_SESSIONS_PLAN.md). Re-elevar a
-    // "error" a medida que se migre cada pieza.
+    // código que las viola (componentes legacy, page.tsx) se reemplaza en
+    // Fases 2-4 (ver docs/NEXT_SESSIONS_PLAN.md). Re-elevar a "error" a
+    // medida que se migre cada pieza.
     rules: {
       "@typescript-eslint/no-explicit-any": "warn",
       "react-hooks/set-state-in-effect": "warn",

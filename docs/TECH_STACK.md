@@ -43,7 +43,7 @@ El prototipo actual usa Firebase (Firestore client-side, sin auth ni reglas). Se
 
 ### Qué se hizo
 
-1. **Dependencias `latest` pineadas** a las versiones del lockfile: `ai@4.3.19`, `firebase@12.0.0`, `@ai-sdk/openai@1.3.23`, `@radix-ui/react-separator@1.1.7`, `@radix-ui/react-tabs@1.1.12`.
+1. **Dependencias `latest` pineadas** a las versiones del lockfile: `ai@4.3.19`, `firebase@12.0.0` (eliminada después, en Sesión 4), `@ai-sdk/openai@1.3.23`, `@radix-ui/react-separator@1.1.7`, `@radix-ui/react-tabs@1.1.12`.
 2. **`ignoreBuildErrors` / `ignoreDuringBuilds` eliminados** de `next.config.mjs`: el build ahora verifica TypeScript.
 3. **`next lint` reemplazado por ESLint CLI**: script `lint: "eslint ."` con flat config (`eslint.config.mjs`) basada en `eslint-config-next/core-web-vitals` + `/typescript`.
 4. **Errores corregidos**: cliente OpenAI con instanciación perezosa en `/api/transcribe` (rompía `next build` sin `OPENAI_API_KEY`); callback `onAnalysisRequest` roto en `app/page.tsx` (tiraba `Function not implemented`, ahora usa `setAiAnalysis`); `require()` en `tailwind.config.ts`; hoisting en `patient-list.tsx`; interfaz vacía en `textarea.tsx`.
@@ -52,6 +52,6 @@ El prototipo actual usa Firebase (Firestore client-side, sin auth ni reglas). Se
 ### Notas y deuda conocida
 
 - **ESLint quedó en v9**, no v10: `eslint-plugin-react` (vía `eslint-config-next@16.2.9`) todavía no soporta ESLint 10 (`context.getFilename` removido). Subir cuando el ecosistema acompañe.
-- **Reglas en `warn` temporal** (`@typescript-eslint/no-explicit-any`, `react-hooks/set-state-in-effect`) y `react/no-unescaped-entities` apagada: la deuda vive casi toda en código que se reemplaza en Fases 2–4 (capa Firebase, componentes legacy, `page.tsx`). Re-elevar a `error` al migrar cada pieza. `npm run lint` pasa con 0 errores / ~70 warnings.
+- **Reglas en `warn` temporal** (`@typescript-eslint/no-explicit-any`, `react-hooks/set-state-in-effect`) y `react/no-unescaped-entities` apagada: la deuda vive casi toda en código que se reemplaza en Fases 2–4 (componentes legacy, `page.tsx`; la capa Firebase ya se eliminó en Sesión 4). Re-elevar a `error` al migrar cada pieza. `npm run lint` pasa con 0 errores / ~47 warnings.
 - **`npm install` sigue requiriendo `--legacy-peer-deps`**: `react-day-picker@8` declara peer `date-fns@^2||^3` y el repo usa `date-fns@4`. Se resuelve actualizando o eliminando `react-day-picker` más adelante.
 - No se usó el codemod interactivo; el upgrade fue directo (`npm install next@16 react@latest react-dom@latest`) porque el repo no usa middleware, params dinámicos ni APIs afectadas.

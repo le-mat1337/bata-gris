@@ -9,7 +9,6 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { User, Loader2, BookOpen, ArrowRight, Save } from "lucide-react" // Added ClipboardList
-import { createPatientRecord, type PatientData } from "@/lib/firebase-operations"
 import { toast } from "@/hooks/use-toast"
 import type { StructuredTranscriptionData } from "@/lib/transcription"
 
@@ -33,26 +32,31 @@ export function PatientForm({ transcriptionData, aiAnalysis, patientData, handle
   const handleSave = async () => {
     setIsLoading(true)
     try {
-      const result = await createPatientRecord({
-        ...patientData,
-        sesionId: `session_${Date.now()}`,
-        transcripcionCompleta: transcriptionData?.transcription,
-        analisisIA: aiAnalysis,
-      } as Omit<PatientData, "fechaConsulta">)
+      // El doctor sale de la sesión en el servidor; acá solo van datos del
+      // formulario. El servidor descarta la PII no modelada (domicilio, etc.).
+      const response = await fetch("/api/consultations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...patientData,
+          estudiosComplementarios: patientData["Estudios Complementarios"],
+          transcripcion: transcriptionData?.transcription ?? "",
+          analisisIA: aiAnalysis ?? null,
+        }),
+      })
 
-      if (result.success) {
+      if (response.ok) {
         toast({
-          title: "Historia clínica guardada",
-          description: "El registro del paciente se ha guardado exitosamente en Firebase.",
+          title: "Consulta guardada",
+          description: "La consulta se guardó exitosamente.",
         })
       } else {
         throw new Error("Error al guardar")
       }
-    } catch (error) {
-      console.error("Error saving patient record:", error)
+    } catch {
       toast({
         title: "Error",
-        description: "No se pudo guardar la historia clínica. Intente nuevamente.",
+        description: "No se pudo guardar la consulta. Intente nuevamente.",
         variant: "destructive",
       })
     } finally {
@@ -304,11 +308,11 @@ export function PatientForm({ transcriptionData, aiAnalysis, patientData, handle
               </div>
 
               <div>
-                <Label htmlFor="enfermedadesFamiliares">Enfermedades Familiares</Label>
+                <Label htmlFor="antecedentesFamiliares">Antecedentes Familiares</Label>
                 <Textarea
-                  id="enfermedadesFamiliares"
-                  value={patientData.enfermedadesFamiliares}
-                  onChange={(e) => handleInputChange("enfermedadesFamiliares", e.target.value)}
+                  id="antecedentesFamiliares"
+                  value={patientData.antecedentesFamiliares}
+                  onChange={(e) => handleInputChange("antecedentesFamiliares", e.target.value)}
                   placeholder="Antecedentes familiares relevantes"
                   className="min-h-[80px]"
                 />
@@ -354,12 +358,12 @@ export function PatientForm({ transcriptionData, aiAnalysis, patientData, handle
             {isLoading ? (
               <>
                 <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                Guardando en Firebase...
+                Guardando consulta...
               </>
             ) : (
               <>
                 <Save className="h-5 w-5 mr-2" />
-                Guardar en Firebase
+                Guardar consulta
               </>
             )}
           </Button>

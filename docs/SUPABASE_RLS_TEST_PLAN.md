@@ -7,7 +7,8 @@ Verifica que el aislamiento por médico de `supabase/migrations/0002_clinical_sc
 | Entorno | Estado |
 |---|---|
 | **Postgres 16 local** (Docker, stub de `auth.uid()`) | ✅ Probado el 2026-06-11 — las 26 verificaciones pasaron (resultados abajo) |
-| **Proyecto Supabase real** | ⚠️ **Pendiente** — al cierre de la Sesión 3 no existe proyecto Supabase ni `.env.local`; repetir esta matriz con dos cuentas reales antes de la Sesión 4 |
+| **Supabase LOCAL completo** (CLI + Docker: Auth real, JWT, cookies, `@supabase/ssr`, PostgREST) | ✅ Probado el 2026-06-11 (Sesión 4), vía la app: dos médicos de prueba; cada uno ve solo sus consultas/pacientes; detalle ajeno → 404; `doctor_id` inyectado en el body → ignorado (la fila sale con el de la sesión); guardado/listado/reuso de paciente OK. Ver [LOCAL_SUPABASE_SETUP.md](./LOCAL_SUPABASE_SETUP.md) |
+| **Proyecto Supabase cloud** | ⚠️ **Pendiente** — deliberadamente no se creó todavía (Sesión 4 se validó 100% en local); al crearlo, aplicar `0001`+`0002` y repetir esta matriz con dos cuentas reales |
 
 La prueba local aplica `0001` + `0002` sobre Postgres 16 con un stub mínimo del entorno Supabase (`auth.users`, `auth.uid()` leyendo `request.jwt.claim.sub`, rol `authenticated` con grants amplios — igual que Supabase, donde RLS es quien restringe). Valida la sintaxis de las migraciones y la lógica de las policies; **no** valida la integración Auth real (JWT, cookies, `@supabase/ssr`).
 

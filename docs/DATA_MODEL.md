@@ -51,6 +51,16 @@ AuditLog {
 }
 ```
 
+### Mapeo legacy → Supabase (Sesión 4, transitorio hasta el rediseño de Sesión 5)
+
+El formulario legacy guarda vía `POST /api/consultations` (capa `lib/consultations/mappers.ts`):
+
+- `patients`: `nombreApellido`→`full_name`, `pteid`→`dni`, `edad`→`age`, `genero` (`M`/`F`/`X`, otro→`unknown`)→`sex`, `cobertura`→`coverage`. `doctor_id` SIEMPRE de la sesión. El paciente se **reutiliza por DNI** dentro del médico. Domicilio/teléfono/email/nacionalidad/persona a cargo se **descartan** (PII no modelada, ver tabla de abajo).
+- `consultations`: campos clínicos legacy (`motivoConsulta`, `sintomas`, `alergias`, `medicamentosActuales`, `habitosToxicos`, `antecedentesQuirurgicos`, `enfermedadesPreexistentes`, `antecedentesFamiliares`, `estudiosComplementarios`, `diagnosticoPresuntivo`, `planTerapeutico`) → `structured_data`; transcripción → `original_transcript`; `analisisIA` → `ai_output` (status `ai_generated` si llegó, `draft` si no). `corrected_transcript`/`doctor_validated_output`/`validation_notes` quedan `null` y `prompt_version`/`model_used` vacíos hasta Sesiones 5–7.
+- `audit_logs`: un insert `created` por consulta (sin PHI: solo status y si quedó paciente vinculado).
+
+Los strings clínicos se guardan literales: **"no informa" nunca se normaliza a "niega"/"ausente"**.
+
 Principios:
 
 - `aiOutput` y `doctorValidatedOutput` **siempre separados**: trazabilidad de qué dijo la IA vs. qué firmó el médico.
