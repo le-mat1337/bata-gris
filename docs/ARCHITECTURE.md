@@ -1,0 +1,108 @@
+# Arquitectura objetivo
+
+## Diagrama de flujo
+
+```txt
+[ Médico ]
+    |
+    v
+[ Next.js 16 UI ]
+    |
+    |-- graba audio en browser
+    |
+    v
+[ /api/transcriptions ]
+    |
+    |-- envía audio a OpenAI transcription
+    |
+    v
+[ Transcripción editable ]
+    |
+    |-- médico corrige/confirma
+    |
+    v
+[ /api/clinical-analysis ]
+    |
+    |-- IA genera JSON estructurado (Zod)
+    |
+    v
+[ Pantalla de revisión médica ]
+    |
+    |-- aceptar / editar / descartar por sección
+    |
+    v
+[ /api/consultations ]
+    |
+    v
+[ Supabase Postgres + RLS ]
+```
+
+Regla central: **cada paso de IA está separado por una confirmación explícita del médico**. La IA nunca encadena pasos automáticamente.
+
+## Endpoints objetivo
+
+| Método | Ruta | Función |
+|---|---|---|
+| `POST` | `/api/transcriptions` | Recibe audio, devuelve transcripción. No persiste audio por defecto. |
+| `POST` | `/api/clinical-analysis` | Recibe transcripción corregida/confirmada, devuelve JSON estructurado + análisis IA validado con Zod. Guarda metadata (modelo, promptVersion). |
+| `POST` | `/api/consultations` | Crea consulta (draft) del médico autenticado. |
+| `GET` | `/api/consultations` | Lista consultas del médico autenticado (RLS). |
+| `GET` | `/api/consultations/:id` | Detalle de una consulta propia. |
+| `PATCH` | `/api/consultations/:id/validate` | Guarda el output validado por el médico, cambia status a `validated`, escribe audit log. |
+
+Todos los endpoints exigen sesión de Supabase Auth. Ninguno acepta `doctorId` desde el cliente: se deriva del token.
+
+> Nota: el prototipo actual usa `/api/transcribe`, `/api/ai-analysis` y `/api/patient-records`. Se reemplazan por los de arriba durante la migración (ver [SUPABASE_MIGRATION_PLAN.md](./SUPABASE_MIGRATION_PLAN.md)).
+
+## Estados de la consulta
+
+```txt
+draft -> transcribed -> ai_generated -> validated
+```
+
+- `draft`: creada, sin transcripción confirmada.
+- `transcribed`: transcripción confirmada/corregida por el médico.
+- `ai_generated`: análisis IA generado, pendiente de validación.
+- `validated`: médico validó/editó/rechazó secciones; versión final guardada.
+
+## Separación de capas
+
+| Capa | Responsabilidad | Reglas |
+|---|---|---|
+| **Frontend (React/Next.js)** | UI, grabación de audio, edición de transcripción, pantalla de validación | Nunca llama a OpenAI directo. Nunca usa service role. Solo `anon key` + sesión. |
+| **Route handlers (`app/api/*`)** | Orquestación: auth check, llamadas a OpenAI, validación Zod, persistencia | Único lugar con `OPENAI_API_KEY`. Valida ownership vía sesión Supabase. No loguea PHI. |
+| **Supabase (Postgres + Auth + RLS)** | Persistencia, identidad, autorización a nivel fila | RLS activado en todas las tablas. Service role solo para tareas administrativas server-side puntuales. |
+| **OpenAI** | Transcripción (audio→texto) y análisis estructurado (texto→JSON) | Proveedor externo; no recibe identificadores directos del paciente (minimizar PII en prompts). |
+| **Schemas Zod (`lib/schemas/*`)** | Contrato único de datos IA ↔ app | Fuente de verdad del shape. Enums cerrados. Sin probabilidades numéricas. |
+| **Audit log** | Trazabilidad de acciones (crear, editar, validar, rechazar) | Append-only. Escrito desde route handlers. |
+| **Auth** | Supabase Auth (email/password en MVP) | Identidad del médico = `auth.users.id`, referenciada por `doctors`. |
+
+## Estructura de carpetas objetivo
+
+```txt
+app/
+  (auth)/login/
+  consultations/            # listado + detalle + flujo nueva consulta
+  api/
+    transcriptions/route.ts
+    clinical-analysis/route.ts
+    consultations/route.ts
+    consultations/[id]/validate/route.ts
+components/                 # UI (shadcn en components/ui)
+lib/
+  supabase/
+    client.ts               # browser client (anon key)
+    server.ts               # server client (cookies de sesión)
+  schemas/                  # Zod: clinicalAnalysis, consultation, etc.
+  prompts/                  # prompts versionados (v1.ts, v2.ts...)
+docs/
+supabase/
+  migrations/               # SQL versionado
+```
+
+## Decisiones de arquitectura clave
+
+- **Audio no se persiste por defecto** ([SECURITY_AND_PRIVACY.md](./SECURITY_AND_PRIVACY.md)): viaja browser → route handler → OpenAI y se descarta.
+- **Output IA y output validado son columnas separadas** (`ai_output` vs `doctor_validated_output`): nunca se pisa lo que generó la IA.
+- **Prompt versioning**: cada análisis guarda `prompt_version` y `model_used`.
+- **Zod en el borde**: todo JSON de IA se valida con Zod antes de mostrarse o persistirse; si no valida, se rechaza y se reintenta o se informa error, nunca se muestra parcial.

@@ -1,0 +1,43 @@
+# Documentación de InterOMed
+
+## Qué es InterOMed
+
+InterOMed es un sistema de **consulta médica asistida por IA** para consultorios. Capta la voz de la consulta (médico + paciente), la transcribe, estructura los datos clínicos y usa IA para generar salidas **orientativas**: score de triage, pautas de alarma, diagnósticos diferenciales sugeridos, preguntas faltantes, estudios sugeridos y resumen clínico estructurado.
+
+> **Principio rector — Validación médica obligatoria**
+>
+> InterOMed es un *Clinical Decision Support* **no autónomo**. La IA nunca es la fuente final de verdad clínica. Toda salida generada por IA debe ser revisada, editada, validada o rechazada por el profesional médico antes de integrarse a la historia clínica. El sistema **no diagnostica ni prescribe**.
+
+## Estado actual
+
+- **Etapa**: MVP / prototipo funcional. **No es una versión comercial** ni apta para uso clínico real sin supervisión.
+- Existe un prototipo previo generado con v0 (Next.js 15 + Firebase) que está siendo auditado y migrado. Ver [CURRENT_REPO_AUDIT.md](./CURRENT_REPO_AUDIT.md).
+- Esta documentación define la dirección correcta para las próximas iteraciones.
+
+## Stack objetivo
+
+Next.js 16 · React · TypeScript · Tailwind · shadcn/ui · Supabase (Auth + Postgres + RLS) · OpenAI (transcripción y análisis estructurado) · Zod · Vercel. Detalle en [TECH_STACK.md](./TECH_STACK.md).
+
+## Índice de documentos
+
+| Documento | Contenido |
+|---|---|
+| [MVP_STRATEGY.md](./MVP_STRATEGY.md) | Objetivo, alcance, usuario inicial, definición de éxito |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | Arquitectura objetivo, endpoints, separación de capas |
+| [TECH_STACK.md](./TECH_STACK.md) | Stack elegido y justificación (incl. por qué Supabase) |
+| [SUPABASE_MIGRATION_PLAN.md](./SUPABASE_MIGRATION_PLAN.md) | Plan de migración Firebase → Supabase |
+| [DATA_MODEL.md](./DATA_MODEL.md) | Modelo de datos objetivo + SQL propuesto + datos sensibles |
+| [AI_SYSTEM_DESIGN.md](./AI_SYSTEM_DESIGN.md) | Diseño del sistema de IA, schemas, prompt versioning |
+| [AI_GUARDRAILS.md](./AI_GUARDRAILS.md) | Guardrails obligatorios de la IA, con ejemplos |
+| [CLINICAL_SAFETY.md](./CLINICAL_SAFETY.md) | Riesgos clínicos y mitigaciones del MVP |
+| [SECURITY_AND_PRIVACY.md](./SECURITY_AND_PRIVACY.md) | Datos sensibles, auth, RLS, secretos, política de audio |
+| [ROADMAP.md](./ROADMAP.md) | Roadmap por fases (0 a 5) |
+| [CURRENT_REPO_AUDIT.md](./CURRENT_REPO_AUDIT.md) | Auditoría del repo actual, hallazgos por severidad |
+| [DECISIONS.md](./DECISIONS.md) | Registro de decisiones técnicas (ADRs) |
+| [NEXT_SESSIONS_PLAN.md](./NEXT_SESSIONS_PLAN.md) | Plan y prompts para próximas sesiones de implementación |
+
+## Advertencias
+
+- Este software es un prototipo de investigación/desarrollo. **No usar con pacientes reales** hasta completar las fases de seguridad y piloto controlado del [ROADMAP.md](./ROADMAP.md).
+- Las salidas de IA son orientativas, pueden contener errores y **requieren validación médica obligatoria**.
+- "No informa" **nunca** se interpreta como "niega" o "ausente". Ver [AI_GUARDRAILS.md](./AI_GUARDRAILS.md).

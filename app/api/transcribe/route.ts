@@ -1,13 +1,6 @@
 import OpenAI from "openai"
 import { NextResponse } from "next/server"
 
-// ESTA LÍNEA ES NUEVA Y CRÍTICA PARA DEPURAR
-console.log(
-  "Valor de OPENAI_API_KEY al inicializar OpenAI:",
-  process.env.OPENAI_API_KEY ? "Cargada" : "No cargada",
-  process.env.OPENAI_API_KEY ? process.env.OPENAI_API_KEY.substring(0, 5) + "..." : "N/A",
-)
-
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 })
@@ -18,12 +11,6 @@ if (!process.env.OPENAI_API_KEY) {
 }
 
 export async function POST(request: Request) {
-  // ESTA LÍNEA YA ESTABA, PERO LA DEJO PARA QUE VEAS QUE ES PARTE DEL CÓDIGO
-  console.log(
-    "Valor de OPENAI_API_KEY en el servidor (dentro de POST):",
-    process.env.OPENAI_API_KEY ? "Cargada" : "No cargada",
-    process.env.OPENAI_API_KEY ? process.env.OPENAI_API_KEY.substring(0, 5) + "..." : "",
-  )
   try {
     const formData = await request.formData()
     // CAMBIO CLAVE AQUÍ: formData.get("audio") en lugar de "file"

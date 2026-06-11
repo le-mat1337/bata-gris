@@ -68,8 +68,6 @@ export function MedicalTranscription({ data, onAnalysisRequest }: MedicalTranscr
     )
   }
 
-  console.log('strucuted data medic. transicption', structuredData)
-
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       {/* Conversiones de terminología */}

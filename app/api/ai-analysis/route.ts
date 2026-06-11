@@ -62,9 +62,10 @@ INSTRUCCIONES:
 4. Establece plan de seguimiento y signos de alarma
 
 IMPORTANTE SOBRE CAMPOS FALTANTES:
-- Si un campo dice "no informa", significa que no se mencionó en el interrogatorio
-- Para alergias "no informa": considerar como "sin alergias conocidas" para prescripciones
-- Para medicamentos "no informa": asumir que no toma medicación actual
+- Si un campo dice "no informa", significa que NO se mencionó en el interrogatorio
+- "No informa" NUNCA equivale a negación ni ausencia: "no informa alergias" NO significa "sin alergias conocidas" y "no informa medicación" NO significa "no toma medicación"
+- Tratá todo campo "no informa" como información faltante: marcalo explícitamente como riesgo/limitación e indicá que debe indagarse antes de cualquier conducta
+- NO hagas sugerencias farmacológicas si las alergias o la medicación actual no fueron informadas
 - Siempre mencionar en el análisis cuando falte información relevante
 
 FORMATO DE RESPUESTA:

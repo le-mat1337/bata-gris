@@ -1,0 +1,106 @@
+# Diseño del sistema de IA
+
+## Principios
+
+- **Modelos de terceros** (OpenAI). **No fine-tuning, no modelos propios** en el MVP.
+- La IA cumple tres funciones separadas, cada una gateada por confirmación del médico:
+  1. **Transcripción** (audio → texto).
+  2. **Estructuración clínica** (texto corregido → datos estructurados).
+  3. **Análisis clínico orientativo** (datos confirmados → triage, alarmas, diferenciales, preguntas faltantes).
+- Todo output de IA se valida con **Zod** antes de mostrarse o persistirse.
+- Todo output de IA lleva metadata: `modelUsed`, `promptVersion`, timestamp.
+- Lenguaje siempre orientativo: "diagnóstico diferencial sugerido", "requiere validación médica", nunca "el paciente tiene" ni "prescribir". Ver [AI_GUARDRAILS.md](./AI_GUARDRAILS.md).
+
+## 1. Transcripción
+
+- Entrada: audio webm del browser (consulta hablada en español).
+- Modelo: OpenAI transcription, `language: "es"`, con prompt de contexto médico rioplatense (términos coloquiales: "dolor de panza", "falta de aire").
+- Salida: texto plano. **Siempre editable por el médico antes de cualquier paso siguiente.**
+- El audio no se persiste por defecto.
+
+## 2. Estructuración clínica
+
+- Entrada: transcripción **corregida/confirmada** por el médico.
+- Mecanismo: `generateObject` (Vercel AI SDK) con schema Zod.
+- Reemplaza la heurística por keywords del prototipo (`lib/transcription.ts`), que es frágil y confunde "niega" con "no informa".
+- Regla central: cada campo clínico es un objeto con estado explícito, no un string con default mágico:
+
+```ts
+type CampoClinico<T> =
+  | { estado: "informado"; valor: T }
+  | { estado: "negado_explicitamente" }   // "no soy alérgico a nada"
+  | { estado: "no_informado" }            // no se mencionó en la consulta
+```
+
+"no_informado" ≠ "negado_explicitamente". Esta distinción es **innegociable** (principio #3 del producto).
+
+## 3. Análisis clínico — Output objetivo
+
+```ts
+{
+  resumenClinico: string;
+  datosExtraidos: {
+    motivoConsulta: string;
+    sintomas: string[];
+    antecedentes: string[];
+    alergias: string | null;          // null = no informado (riesgo, no ausencia)
+    medicacionActual: string | null;  // idem
+    signosVitales?: {
+      temperatura?: string;
+      frecuenciaCardiaca?: string;
+      presionArterial?: string;
+      saturacionOxigeno?: string;
+    };
+  };
+  triage: {
+    nivel: "bajo" | "moderado" | "alto" | "emergencia";
+    scoreNumerico: 1 | 2 | 3 | 4;
+    fundamento: string;
+    redFlags: string[];
+  };
+  diagnosticosDiferenciales: {
+    nombre: string;
+    cie10?: string;                   // opcional; sin validar contra catálogo en MVP → mostrar como "a verificar"
+    probabilidad: "baja" | "media" | "alta";
+    fundamento: string;
+    evidenciaAFavor: string[];
+    evidenciaEnContra: string[];
+  }[];
+  pautasAlarma: string[];
+  preguntasFaltantes: string[];
+  sugerenciasMedicas: string[];      // estudios/conductas a considerar; NUNCA fármacos con dosis
+  limitaciones: string[];            // siempre no vacío: la IA debe declarar sus límites
+}
+```
+
+Notas de diseño:
+
+- **Probabilidades cualitativas** (`baja | media | alta`), no porcentajes numéricos: el modelo no está calibrado y un número transmite falsa precisión.
+- **Triage orientativo**, no instrumento validado (no es ESI ni Manchester). La UI debe etiquetarlo como orientativo.
+- `evidenciaAFavor` / `evidenciaEnContra` fuerzan al modelo a fundamentar y le dan al médico material revisable.
+- `preguntasFaltantes` y `limitaciones` convierten la incertidumbre en output útil en vez de esconderla.
+- El schema Zod usa enums cerrados y rechaza campos extra (`.strict()`); si el JSON no valida, se descarta (no se muestra parcial).
+
+## Prompt versioning
+
+- Los prompts viven en `lib/prompts/` como módulos versionados (`clinical-analysis.v1.ts`, `.v2.ts`, ...).
+- Cada llamada registra `promptVersion` y `modelUsed` en la consulta.
+- Cambiar un prompt = nueva versión, nunca editar una versión publicada. Permite comparar outputs entre versiones con los casos ficticios de prueba.
+
+## Metadatos a guardar por cada generación
+
+| Campo | Ejemplo |
+|---|---|
+| `modelUsed` | `gpt-4o-2024-xx` (ID exacto, no alias) |
+| `promptVersion` | `clinical-analysis.v1` |
+| `createdAt` | timestamp |
+| Tipo de paso | `transcription` / `structuring` / `analysis` (vía audit log) |
+
+## Limitaciones conocidas (documentar en UI y docs)
+
+- La transcripción puede fallar con acentos, superposición de voces, ruido o conectividad pobre.
+- El modelo puede omitir diagnósticos relevantes o inventar datos no dichos (alucinación) — por eso la validación por sección es obligatoria.
+- Los códigos CIE-10 no están validados contra un catálogo en el MVP.
+- El triage no está clínicamente validado.
+- Sin acceso a guías clínicas curadas (sin RAG en MVP): el conocimiento es el del modelo, con su fecha de corte.
+- Diseñado para consulta ambulatoria en Argentina; no validado para otros contextos.

@@ -1,0 +1,176 @@
+# Modelo de datos
+
+## Modelo objetivo (conceptual)
+
+```ts
+Doctor {
+  id: string                 // = auth.users.id
+  name: string
+  licenseNumber: string      // matrícula
+  email: string
+  organizationId?: string    // futuro multi-consultorio; nullable en MVP
+  createdAt: Date
+}
+
+Patient {
+  id: string
+  doctorId: string           // ownership
+  fullName?: string
+  dni?: string
+  age?: number
+  sex?: "M" | "F" | "X" | "unknown"
+  coverage?: string          // obra social / prepaga
+  createdAt: Date
+}
+
+Consultation {
+  id: string
+  doctorId: string
+  patientId?: string
+  status: "draft" | "transcribed" | "ai_generated" | "validated"
+  originalTranscript: string
+  correctedTranscript?: string
+  structuredData: object          // datos clínicos estructurados (post-revisión)
+  aiOutput: object                // output IA crudo — NUNCA se pisa
+  doctorValidatedOutput?: object  // versión aceptada/editada por el médico
+  validationNotes?: string
+  promptVersion: string
+  modelUsed: string
+  createdAt: Date
+  validatedAt?: Date
+}
+
+AuditLog {
+  id: string
+  consultationId: string
+  actorId: string
+  action: string             // created | transcript_corrected | ai_generated | section_edited | validated | rejected...
+  before?: object
+  after?: object
+  createdAt: Date
+}
+```
+
+Principios:
+
+- `aiOutput` y `doctorValidatedOutput` **siempre separados**: trazabilidad de qué dijo la IA vs. qué firmó el médico.
+- `originalTranscript` y `correctedTranscript` separados por la misma razón.
+- `promptVersion` + `modelUsed` obligatorios en toda consulta con IA.
+- Campos de paciente opcionales: el MVP funciona incluso con paciente anónimo/ficticio.
+
+## SQL inicial propuesto (Supabase)
+
+> **No implementado todavía.** Va a `supabase/migrations/0001_init.sql` en la Sesión 3. Revisar antes de aplicar.
+
+```sql
+-- Extensiones
+create extension if not exists "pgcrypto";
+
+-- ENUMs
+create type consultation_status as enum ('draft', 'transcribed', 'ai_generated', 'validated');
+create type patient_sex as enum ('M', 'F', 'X', 'unknown');
+
+-- Médicos (1:1 con auth.users)
+create table doctors (
+  id uuid primary key references auth.users (id) on delete cascade,
+  name text not null,
+  license_number text not null,
+  email text not null,
+  organization_id uuid,
+  created_at timestamptz not null default now()
+);
+
+-- Pacientes
+create table patients (
+  id uuid primary key default gen_random_uuid(),
+  doctor_id uuid not null references doctors (id),
+  full_name text,
+  dni text,
+  age int check (age between 0 and 130),
+  sex patient_sex default 'unknown',
+  coverage text,
+  created_at timestamptz not null default now()
+);
+
+-- Consultas
+create table consultations (
+  id uuid primary key default gen_random_uuid(),
+  doctor_id uuid not null references doctors (id),
+  patient_id uuid references patients (id),
+  status consultation_status not null default 'draft',
+  original_transcript text not null default '',
+  corrected_transcript text,
+  structured_data jsonb not null default '{}',
+  ai_output jsonb not null default '{}',
+  doctor_validated_output jsonb,
+  validation_notes text,
+  prompt_version text not null default '',
+  model_used text not null default '',
+  created_at timestamptz not null default now(),
+  validated_at timestamptz
+);
+
+-- Audit log (append-only)
+create table audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  consultation_id uuid not null references consultations (id),
+  actor_id uuid not null references doctors (id),
+  action text not null,
+  before jsonb,
+  after jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index idx_patients_doctor on patients (doctor_id);
+create index idx_consultations_doctor on consultations (doctor_id, created_at desc);
+create index idx_audit_consultation on audit_logs (consultation_id, created_at);
+
+-- RLS
+alter table doctors enable row level security;
+alter table patients enable row level security;
+alter table consultations enable row level security;
+alter table audit_logs enable row level security;
+
+create policy "doctor reads own profile"  on doctors for select using (id = auth.uid());
+create policy "doctor updates own profile" on doctors for update using (id = auth.uid());
+create policy "doctor inserts own profile" on doctors for insert with check (id = auth.uid());
+
+create policy "own patients select" on patients for select using (doctor_id = auth.uid());
+create policy "own patients insert" on patients for insert with check (doctor_id = auth.uid());
+create policy "own patients update" on patients for update using (doctor_id = auth.uid());
+-- sin DELETE en MVP
+
+create policy "own consultations select" on consultations for select using (doctor_id = auth.uid());
+create policy "own consultations insert" on consultations for insert with check (doctor_id = auth.uid());
+create policy "own consultations update" on consultations for update using (doctor_id = auth.uid());
+-- sin DELETE en MVP
+
+create policy "audit insert as self" on audit_logs for insert with check (actor_id = auth.uid());
+create policy "audit select own consultations" on audit_logs for select
+  using (exists (
+    select 1 from consultations c
+    where c.id = audit_logs.consultation_id and c.doctor_id = auth.uid()
+  ));
+-- sin UPDATE ni DELETE: append-only
+```
+
+## Datos sensibles
+
+Esta base contiene **datos de salud** (categoría especialmente protegida — Ley 25.326 en Argentina) y PII:
+
+| Dato | Dónde vive | Tratamiento |
+|---|---|---|
+| DNI | `patients.dni` | Opcional en MVP; minimizar; nunca en logs ni prompts |
+| Nombre completo | `patients.full_name` | Opcional; no enviarlo a OpenAI (la IA no lo necesita) |
+| Domicilio / teléfono / email del paciente | **No modelados en MVP** | Decisión deliberada: el prototipo viejo los pedía y no aportan al flujo clínico del MVP |
+| Cobertura | `patients.coverage` | Opcional |
+| Datos clínicos (síntomas, antecedentes, alergias, diagnósticos) | `consultations.*` | Núcleo del producto; protegido por RLS; nunca en logs |
+| Transcripción (original y corregida) | `consultations.*_transcript` | Contiene PHI hablada; nunca en logs ni en mensajes de error |
+| Audio | **No se persiste** | Ver [SECURITY_AND_PRIVACY.md](./SECURITY_AND_PRIVACY.md) |
+
+Reglas:
+
+- **Minimización**: solo se guarda lo que el flujo clínico necesita.
+- **No PHI en logs** (server ni browser). Loguear IDs, estados y duraciones, nunca contenido.
+- **No PII innecesaria en prompts**: a OpenAI van datos clínicos y edad/sexo si aportan, no nombre/DNI/contacto.
+- Borrado/anonimización: fuera del MVP, pero el modelo (FKs, soft-delete futuro) no lo bloquea.

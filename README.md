@@ -1,0 +1,63 @@
+# InterOMed
+
+Sistema de **consulta médica asistida por IA** para consultorios: graba la consulta, la transcribe, estructura los datos clínicos y genera salidas orientativas (triage, pautas de alarma, diagnósticos diferenciales sugeridos, preguntas faltantes) que el médico **valida, edita o rechaza** antes de guardar la historia final.
+
+> ⚠️ **Advertencia clínica**
+>
+> InterOMed es un *Clinical Decision Support* **no autónomo** y este repo es un **MVP/prototipo**: no diagnostica, no prescribe y **no debe usarse con pacientes reales**. Toda salida de IA es orientativa y requiere validación médica obligatoria. "No informa" nunca se interpreta como "niega" o "ausente". Ver [docs/AI_GUARDRAILS.md](./docs/AI_GUARDRAILS.md) y [docs/CLINICAL_SAFETY.md](./docs/CLINICAL_SAFETY.md).
+
+## Estado
+
+MVP en transición: existe un prototipo funcional (v0: Next.js 15 + Firebase) auditado en [docs/CURRENT_REPO_AUDIT.md](./docs/CURRENT_REPO_AUDIT.md), y una migración en curso hacia el stack objetivo. El plan de trabajo está en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md).
+
+## Stack objetivo
+
+Next.js 16 · React 19 · TypeScript · Tailwind · shadcn/ui · **Supabase** (Auth + Postgres + RLS) · OpenAI (transcripción + análisis estructurado con Zod) · Vercel.
+
+(Hoy el repo corre Next.js 15.2.4 y todavía contiene código Firebase que será reemplazado — ver [docs/SUPABASE_MIGRATION_PLAN.md](./docs/SUPABASE_MIGRATION_PLAN.md).)
+
+## Instalación local
+
+```bash
+# Node >= 20.9 (probado con Node 25)
+npm install --legacy-peer-deps   # conflicto preexistente react-day-picker/date-fns
+cp .env.example .env.local       # completar claves
+npm run dev
+```
+
+> `--legacy-peer-deps` es necesario por una incompatibilidad heredada del prototipo (`react-day-picker@8` vs `date-fns@4`); se resuelve al pinear dependencias en la Sesión 1.
+
+## Variables de entorno
+
+Ver `.env.example`. Resumen:
+
+| Variable | Uso |
+|---|---|
+| `OPENAI_API_KEY` | Transcripción y análisis. **Solo server-side.** |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Cliente Supabase (protegido por RLS) |
+| `SUPABASE_SERVICE_ROLE_KEY` | ⚠️ Bypasea RLS. **Nunca en cliente.** |
+| `NEXT_PUBLIC_FIREBASE_*` | Legacy del prototipo; desaparecen con la migración |
+
+Nunca commitear claves reales (`.env*` está en `.gitignore`).
+
+## Scripts
+
+| Script | Acción |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Build de producción (⚠️ hoy ignora errores TS/ESLint; se corrige en Sesión 1) |
+| `npm run start` | Servir build |
+| `npm run lint` | Lint (deja de funcionar en Next 16; se migra en Sesión 1) |
+
+## Documentación
+
+Toda la documentación vive en [`/docs`](./docs/README.md): estrategia del MVP, arquitectura, modelo de datos, diseño y guardrails de IA, seguridad clínica, seguridad/privacidad, plan de migración a Supabase, roadmap, auditoría del repo, ADRs y plan de sesiones.
+
+## Próximos pasos
+
+1. **Sesión 1**: upgrade a Next.js 16 + build honesto.
+2. **Sesiones 2–4**: Supabase (auth, schema + RLS, reemplazo de Firebase).
+3. **Sesiones 5–7**: rediseño del flujo de consulta, IA segura y validación médica obligatoria.
+4. **Sesión 8**: testing con casos clínicos ficticios.
+
+Detalle en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md) y [docs/ROADMAP.md](./docs/ROADMAP.md).

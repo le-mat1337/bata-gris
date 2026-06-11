@@ -20,7 +20,10 @@ export default function InterOMedPage() {
   const [aiAnalysis, setAiAnalysis] = useState<any>(null)
   const [selectedPatient, setSelectedPatient] = useState<PatientData | null>(null) // Estado para el paciente seleccionado
 
-  // Estado del paciente que se usa en el formulario, inicializado con Cristina Perez
+  // TODO(seguridad/datos): médico y paciente hardcodeados con PII ficticia.
+  // El médico debe salir de la sesión (Supabase Auth) y el paciente de fixtures
+  // demo o selección real. Ver docs/CURRENT_REPO_AUDIT.md (hallazgo #5) y
+  // docs/NEXT_SESSIONS_PLAN.md (Sesión 5).
   const [patientFormData, setPatientFormData] = useState<Omit<PatientData, "fechaConsulta" | "id" | "source">>({
     doctorNombre: "Dr. Leandro Balboni",
     doctorMatricula: "680108",
@@ -141,8 +144,10 @@ export default function InterOMedPage() {
   }, [selectedPatient])
 
   // Efecto para pre-llenar campos del interrogatorio con transcripción estructurada
+  // TODO(seguridad-clinica): el análisis IA se dispara automáticamente sin revisión
+  // médica previa y autocompleta diagnóstico/plan. Debe gatearse por confirmación
+  // explícita del médico. Ver docs/CURRENT_REPO_AUDIT.md (hallazgos #2 y #4).
   useEffect(() => {
-    console.log(transcriptionData)
     if (transcriptionData?.structured) {
       const structured: StructuredTranscriptionData = transcriptionData.structured
       setPatientFormData((prev) => ({

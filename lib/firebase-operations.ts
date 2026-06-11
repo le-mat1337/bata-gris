@@ -21,6 +21,11 @@ try {
   console.error("❌ Error importando Firebase:", error)
 }
 
+// TODO(migración): este módulo se reemplaza por Supabase (ver
+// docs/SUPABASE_MIGRATION_PLAN.md). El doctor ("Dr. Leandro Balboni",
+// matrícula 680108) está hardcodeado en cada write; debe derivarse de la
+// sesión autenticada. No construir features nuevas sobre este archivo.
+
 // Estructura de datos del paciente según especificaciones
 export interface PatientData {
   // Información del doctor

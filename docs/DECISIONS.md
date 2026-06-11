@@ -1,0 +1,191 @@
+# Registro de decisiones técnicas (ADRs)
+
+Formato simple. Estados posibles: Propuesta · Aceptada · Reemplazada.
+
+---
+
+## ADR-001: Migrar de Firebase a Supabase
+
+### Estado
+Aceptada (2026-06-10)
+
+### Contexto
+El prototipo usa Firestore client-side sin auth ni reglas: datos clínicos legibles/escribibles por cualquiera, modelo documental sin integridad, médico hardcodeado en cada write. El dominio (médicos, pacientes, consultas, auditoría) es relacional y exige ownership estricto.
+
+### Decisión
+Migrar persistencia, auth y autorización a Supabase (Postgres + Auth + RLS). Plan en [SUPABASE_MIGRATION_PLAN.md](./SUPABASE_MIGRATION_PLAN.md).
+
+### Consecuencias
+Modelo relacional con FKs y constraints; aislamiento por médico garantizado por la base; migraciones SQL versionadas; se elimina todo el código Firebase. Costo: trabajo de migración (Sesiones 2–4) y aprender RLS.
+
+---
+
+## ADR-002: Usar Next.js 16
+
+### Estado
+Aceptada (2026-06-10) — pendiente de ejecución (Sesión 1)
+
+### Contexto
+El repo está en Next 15.2.4. Next 16 es el target del stack (Turbopack default, App Router maduro). El upgrade tiene breaking changes manejables (ver [TECH_STACK.md](./TECH_STACK.md)).
+
+### Decisión
+Actualizar a `next@^16` con el codemod oficial, en una sesión dedicada, después de pinear dependencias y reactivar verificación de build. No se actualizó a ciegas en la sesión de documentación.
+
+### Consecuencias
+Script `lint` debe migrar fuera de `next lint`; build con Turbopack; requiere verificación manual del flujo de grabación.
+
+---
+
+## ADR-003: Supabase Auth como autenticación
+
+### Estado
+Aceptada (2026-06-10)
+
+### Decisión
+Email/password con Supabase Auth en MVP. La identidad del médico es `auth.users.id`, referenciada por la tabla `doctors`. Sin roles adicionales en MVP.
+
+### Consecuencias
+Un solo sistema para auth y autorización (RLS usa `auth.uid()`); los route handlers derivan identidad del token, nunca del body.
+
+---
+
+## ADR-004: Supabase Postgres + RLS para autorización
+
+### Estado
+Aceptada (2026-06-10)
+
+### Decisión
+RLS activada en todas las tablas; políticas `doctor_id = auth.uid()`; `audit_logs` append-only; sin `DELETE` en tablas clínicas en MVP.
+
+### Consecuencias
+El aislamiento de datos no depende del código de aplicación. El service role bypasea RLS → prohibido en cliente (ADR implícito en [SECURITY_AND_PRIVACY.md](./SECURITY_AND_PRIVACY.md)).
+
+---
+
+## ADR-005: OpenAI como proveedor de IA (modelos de terceros)
+
+### Estado
+Aceptada (2026-06-10)
+
+### Decisión
+Transcripción y análisis estructurado con modelos de OpenAI vía API, usando Vercel AI SDK (`generateObject`) para outputs estructurados.
+
+### Consecuencias
+Dependencia de un tercero (mitigada por schemas Zod propios que permiten cambiar de proveedor); minimizar PII enviada; revisar términos de retención antes del piloto.
+
+---
+
+## ADR-006: No fine-tuning ni modelos propios en MVP
+
+### Estado
+Aceptada (2026-06-10)
+
+### Decisión
+Solo prompting + structured outputs sobre modelos de terceros.
+
+### Consecuencias
+Menor costo y complejidad; la calidad se gestiona con prompt versioning y casos de prueba, no con entrenamiento.
+
+---
+
+## ADR-007: No guardar audio por defecto
+
+### Estado
+Aceptada (2026-06-10)
+
+### Decisión
+El audio viaja browser → server → OpenAI y se descarta. Se persiste transcripción + metadatos. Almacenar audio en el futuro requiere un nuevo ADR con consentimiento específico, cifrado y política de retención.
+
+### Consecuencias
+Menos superficie de riesgo (dato biométrico); no se puede re-transcribir a posteriori (aceptado).
+
+---
+
+## ADR-008: Separar output IA de output validado por el médico
+
+### Estado
+Aceptada (2026-06-10)
+
+### Decisión
+`ai_output` (crudo, inmutable) y `doctor_validated_output` (lo que el médico aceptó/editó) son campos separados, junto con `original_transcript` / `corrected_transcript`.
+
+### Consecuencias
+Trazabilidad total IA vs. médico; base para auditoría y para medir utilidad real de la IA.
+
+---
+
+## ADR-009: Sin diagnóstico autónomo
+
+### Estado
+Aceptada (2026-06-10)
+
+### Decisión
+La IA solo produce **diagnósticos diferenciales sugeridos** con evidencia a favor/en contra. Ninguna salida se presenta ni persiste como diagnóstico sin validación médica explícita.
+
+### Consecuencias
+El flujo exige la pantalla de validación por sección (Fase 3); lenguaje de UI y prompts regulado por [AI_GUARDRAILS.md](./AI_GUARDRAILS.md).
+
+---
+
+## ADR-010: Sin prescripción autónoma
+
+### Estado
+Aceptada (2026-06-10)
+
+### Decisión
+El schema de análisis **no contiene** tratamiento farmacológico (sin fármaco/dosis/frecuencia/vía). Las sugerencias se limitan a estudios y conductas "a considerar según criterio médico". Esto revierte el schema del prototipo, que generaba medicamentos con dosis.
+
+### Consecuencias
+Elimina el riesgo clínico más grave del prototipo; la prescripción queda 100% en manos del médico.
+
+---
+
+## ADR-011: Zod como contrato de outputs estructurados
+
+### Estado
+Aceptada (2026-06-10)
+
+### Decisión
+Todo output IA se valida con schemas Zod estrictos (enums cerrados, `.strict()`). JSON que no valida se rechaza, nunca se muestra parcial.
+
+### Consecuencias
+Los guardrails viven en el tipo, no solo en el prompt; cambiar de proveedor de IA no cambia el contrato.
+
+---
+
+## ADR-012: Prompt versioning
+
+### Estado
+Aceptada (2026-06-10)
+
+### Decisión
+Prompts como módulos versionados en `lib/prompts/`; cada generación guarda `prompt_version` y `model_used`; las versiones publicadas son inmutables.
+
+### Consecuencias
+Outputs comparables entre versiones con los casos ficticios; trazabilidad de qué prompt produjo qué análisis.
+
+---
+
+## ADR-013: Triage orientativo, no score clínico validado
+
+### Estado
+Aceptada (2026-06-10)
+
+### Decisión
+El triage (`bajo|moderado|alto|emergencia`, score 1–4) es orientativo y se etiqueta como tal en UI. No se presenta como ESI, Manchester ni instrumento validado.
+
+### Consecuencias
+Evita reclamo regulatorio/clínico indebido; la validación formal del score queda para fases futuras.
+
+---
+
+## ADR-014: Probabilidades cualitativas, no porcentajes numéricos
+
+### Estado
+Aceptada (2026-06-10)
+
+### Decisión
+Diagnósticos diferenciales con probabilidad `baja|media|alta`. Se elimina `probabilidad: number` del prototipo.
+
+### Consecuencias
+Se evita falsa precisión de un modelo no calibrado; más honesto frente al médico.
