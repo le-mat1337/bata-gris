@@ -1,58 +1,45 @@
 /**
- * Tipos de la capa de consultas (Sesión 4: persistencia Supabase).
+ * Tipos de la capa de consultas.
  *
- * `LegacyPatientFormData` describe el shape del formulario legacy del
- * prototipo. Varios de sus campos (domicilio, teléfono, email, nacionalidad,
- * persona a cargo) son PII deliberadamente NO modelada en el MVP: existen en
- * la UI legacy pero el servidor los descarta y nunca llegan a la base.
- * El rediseño real del flujo (y de este formulario) es de la Sesión 5.
+ * Sesión 5: el formulario legacy desapareció; el flujo nuevo solo maneja la
+ * identidad mínima modelada del paciente (nombre/DNI/edad/sexo/cobertura,
+ * todos opcionales). El resto de la PII del prototipo (domicilio, teléfono,
+ * email, nacionalidad, persona a cargo) quedó deliberadamente fuera del
+ * modelo y no existe ni en la UI ni en la base.
  */
-
-export interface LegacyPatientFormData {
-  // Datos del paciente (solo nombre/dni/edad/sexo/cobertura se persisten)
-  nombreApellido: string
-  pteid: string
-  edad: number
-  fechaNacimiento: string
-  genero: string
-  nacionalidad: string
-  Domicilio: string
-  Telefono: string
-  Email: string
-  cobertura: string
-  "Persona a cargo": string
-  "Telefono de Persona a cargo": string
-
-  // Datos clínicos (se persisten en consultations.structured_data)
-  motivoConsulta: string
-  sintomas: string
-  alergias: string
-  enfermedadesPreexistentes: string
-  antecedentesFamiliares: string
-  diagnosticoPresuntivo: string
-  planTerapeutico: string
-  "Estudios Complementarios": string
-  medicamentosActuales: string
-  habitosToxicos: string
-  antecedentesQuirurgicos: string
-}
 
 /** Sexo tal como lo modela el enum `patient_sex` de la base. */
 export type PatientSex = "M" | "F" | "X" | "unknown"
 
-/** Datos clínicos legacy que viven en `consultations.structured_data`. */
+/** Estados del ciclo de vida de una consulta (enum `consultation_status`). */
+export type ConsultationStatus = "draft" | "transcribed" | "ai_generated" | "validated"
+
+/** Datos opcionales del paciente que acepta `POST /api/consultations`. */
+export interface NewConsultationPatientInput {
+  fullName?: string
+  dni?: string
+  age?: number
+  sex?: PatientSex
+  coverage?: string
+}
+
+/**
+ * Datos clínicos legacy que pueden vivir en `consultations.structured_data`
+ * (consultas creadas antes de la Sesión 5). Las consultas nuevas nacen con
+ * `structured_data = {}`; la estructuración IA llega en la Sesión 6.
+ */
 export interface ConsultationStructuredData {
-  motivoConsulta: string
-  sintomas: string
-  alergias: string
-  medicamentosActuales: string
-  habitosToxicos: string
-  antecedentesQuirurgicos: string
-  enfermedadesPreexistentes: string
-  antecedentesFamiliares: string
-  estudiosComplementarios: string
-  diagnosticoPresuntivo: string
-  planTerapeutico: string
+  motivoConsulta?: string
+  sintomas?: string
+  alergias?: string
+  medicamentosActuales?: string
+  habitosToxicos?: string
+  antecedentesQuirurgicos?: string
+  enfermedadesPreexistentes?: string
+  antecedentesFamiliares?: string
+  estudiosComplementarios?: string
+  diagnosticoPresuntivo?: string
+  planTerapeutico?: string
 }
 
 /** Paciente asociado tal como lo devuelve la API de listado/detalle. */
@@ -68,8 +55,8 @@ export interface ConsultationPatient {
 /** Item del listado `GET /api/consultations`. */
 export interface ConsultationListItem {
   id: string
-  status: "draft" | "transcribed" | "ai_generated" | "validated"
+  status: ConsultationStatus
   created_at: string
-  structured_data: ConsultationStructuredData
+  structured_data: ConsultationStructuredData | null
   patient: ConsultationPatient | null
 }

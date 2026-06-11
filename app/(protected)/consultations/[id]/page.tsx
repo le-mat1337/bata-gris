@@ -1,0 +1,160 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { z } from "zod"
+import { ArrowLeft, User, FileText } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { createClient } from "@/lib/supabase/server"
+import type { ConsultationStatus, PatientSex } from "@/lib/consultations/types"
+
+/**
+ * Detalle simple de una consulta propia (Sesión 5). Server component con
+ * cliente de sesión: RLS oculta consultas ajenas (→ 404). Muestra solo el
+ * estado de transcripción; las salidas de IA llegan en Sesiones 6–7.
+ */
+
+const STATUS_BADGES: Record<ConsultationStatus, { label: string; className: string }> = {
+  draft: { label: "Borrador", className: "bg-gray-100 text-gray-700 border-gray-300" },
+  transcribed: { label: "Transcripción confirmada", className: "bg-blue-50 text-blue-700 border-blue-300" },
+  ai_generated: { label: "Pendiente de validación", className: "bg-amber-50 text-amber-700 border-amber-300" },
+  validated: { label: "Validada", className: "bg-green-50 text-green-700 border-green-300" },
+}
+
+const SEX_LABELS: Record<PatientSex, string> = {
+  M: "Masculino",
+  F: "Femenino",
+  X: "Otro",
+  unknown: "No informado",
+}
+
+interface PatientRow {
+  full_name: string | null
+  dni: string | null
+  age: number | null
+  sex: PatientSex | null
+  coverage: string | null
+}
+
+export default async function ConsultationDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  if (!z.string().uuid().safeParse(id).success) {
+    notFound()
+  }
+
+  const supabase = await createClient()
+  const { data: consultation } = await supabase
+    .from("consultations")
+    .select(
+      "id, status, created_at, original_transcript, corrected_transcript, patient:patients(full_name, dni, age, sex, coverage)",
+    )
+    .eq("id", id)
+    .maybeSingle()
+
+  if (!consultation) {
+    notFound()
+  }
+
+  const status = consultation.status as ConsultationStatus
+  const badge = STATUS_BADGES[status] ?? { label: status, className: "" }
+  // Sin tipos generados de Supabase, la relación many-to-one se infiere como
+  // array; PostgREST devuelve un objeto (o null). Se normalizan ambos casos.
+  const rawPatient: unknown = consultation.patient
+  const patient = (Array.isArray(rawPatient) ? (rawPatient[0] ?? null) : rawPatient) as PatientRow | null
+  const createdAt = new Date(consultation.created_at).toLocaleDateString("es-AR", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white p-4">
+      <div className="mx-auto max-w-3xl space-y-6 py-8">
+        <div>
+          <Link href="/" className="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline">
+            <ArrowLeft className="h-4 w-4" />
+            Volver al inicio
+          </Link>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-3xl font-bold text-gray-900">Consulta</h1>
+            <Badge variant="outline" className={badge.className}>
+              {badge.label}
+            </Badge>
+          </div>
+          <p className="text-gray-600">{createdAt}</p>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <User className="h-4 w-4" />
+              Paciente
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2 text-sm text-gray-700 sm:grid-cols-2">
+            <p>
+              <strong>Nombre:</strong> {patient?.full_name || "Sin identificar"}
+            </p>
+            <p>
+              <strong>DNI:</strong> {patient?.dni || "No informado"}
+            </p>
+            <p>
+              <strong>Edad:</strong> {patient?.age != null ? `${patient.age} años` : "No informada"}
+            </p>
+            <p>
+              <strong>Sexo:</strong> {SEX_LABELS[patient?.sex ?? "unknown"]}
+            </p>
+            <p className="sm:col-span-2">
+              <strong>Cobertura:</strong> {patient?.coverage || "No informada"}
+            </p>
+          </CardContent>
+        </Card>
+
+        {status === "draft" ? (
+          <Card>
+            <CardContent className="py-8 text-center text-gray-500">
+              Borrador sin transcripción confirmada todavía.
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+            {consultation.corrected_transcript && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <FileText className="h-4 w-4" />
+                    Transcripción confirmada por el médico
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="whitespace-pre-wrap rounded-md border bg-gray-50 p-4 text-sm text-gray-700">
+                    {consultation.corrected_transcript}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            {consultation.original_transcript && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base text-gray-500">Transcripción original (referencia)</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="whitespace-pre-wrap rounded-md border bg-gray-50 p-4 text-sm text-gray-500">
+                    {consultation.original_transcript}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </>
+        )}
+
+        {status === "transcribed" && (
+          <p className="text-center text-sm text-gray-500">
+            Lista para análisis clínico en la siguiente etapa (Sesión 6). La IA no se ejecuta automáticamente.
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}

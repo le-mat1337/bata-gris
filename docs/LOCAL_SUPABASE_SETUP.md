@@ -52,14 +52,14 @@ npm run dev
 1. Abrir `http://localhost:3000` → redirige a `/login`.
 2. Crear cuenta (email/password; el local no exige confirmación por email).
 3. Completar perfil (nombre + matrícula) en `/profile`.
-4. En el prototipo, completar el formulario y **Guardar consulta**.
-5. Verificar las filas:
+4. En el dashboard, click en **Nueva consulta**: datos opcionales del paciente → crear borrador → confirmar **consentimiento verbal** (sin esto la grabación queda bloqueada) → grabar y transcribir (requiere `OPENAI_API_KEY`; sin clave, usar la entrada manual de transcripción) → revisar/corregir el texto → **Confirmar transcripción**.
+5. Verificar las filas (la consulta debe quedar `transcribed`, con transcripción original y corregida separadas y `ai_output = '{}'`):
 
 ```bash
 psql postgresql://postgres:postgres@127.0.0.1:55322/postgres \
   -c "select doctor_id, full_name, dni, sex from patients;" \
-  -c "select doctor_id, patient_id, status from consultations;" \
-  -c "select actor_id, action from audit_logs;"
+  -c "select status, original_transcript is not null as orig, corrected_transcript is not null as corr, ai_output from consultations;" \
+  -c "select actor_id, action from audit_logs;"  # consultation_created + transcription_confirmed
 ```
 
 6. **Aislamiento**: crear un segundo médico (otro email) y confirmar que no ve consultas/pacientes del primero (lista vacía; `GET /api/consultations/<id ajeno>` → 404).

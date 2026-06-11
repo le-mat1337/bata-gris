@@ -1,48 +1,32 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
-import { buildPatientInsert, buildStructuredData } from "@/lib/consultations/mappers"
+import { buildPatientInsert } from "@/lib/consultations/mappers"
 
 /**
- * Persistencia de consultas sobre Supabase (Sesión 4).
+ * Persistencia de consultas sobre Supabase (Sesión 4; payload rediseñado en
+ * Sesión 5: la consulta nace `draft` vacía, con paciente opcional mínimo).
  *
  * Reglas de seguridad:
  * - Cliente con sesión (anon key + cookies + RLS). NUNCA service role.
  * - `doctor_id` sale SIEMPRE de la sesión (`auth.getUser()`); cualquier
  *   doctorId/doctorNombre/doctorMatricula del body se ignora.
+ * - Solo se persiste la identidad mínima modelada del paciente
+ *   (nombre/DNI/edad/sexo/cobertura): Zod descarta todo lo demás
+ *   (domicilio, teléfono, email y demás PII no modelada).
  * - Sin PHI en logs ni en mensajes de error: solo operación y código.
  */
 
-// Campos clínicos: texto libre legacy. "no informa" se guarda literal,
-// nunca se interpreta como negación/ausencia.
-const clinicalText = z.string().max(20000).optional()
-
 const consultationPayloadSchema = z.object({
-  // Identidad del paciente (lo único que se persiste en `patients`).
-  // Domicilio/Telefono/Email/nacionalidad/persona a cargo llegan del form
-  // legacy pero NO están en el schema: Zod los descarta (PII no modelada).
-  nombreApellido: z.string().max(300).optional(),
-  pteid: z.string().max(50).optional(),
-  edad: z.number().int().min(0).max(130).optional(),
-  genero: z.string().max(20).optional(),
-  cobertura: z.string().max(300).optional(),
-
-  // Datos clínicos → structured_data
-  motivoConsulta: clinicalText,
-  sintomas: clinicalText,
-  alergias: clinicalText,
-  medicamentosActuales: clinicalText,
-  habitosToxicos: clinicalText,
-  antecedentesQuirurgicos: clinicalText,
-  enfermedadesPreexistentes: clinicalText,
-  antecedentesFamiliares: clinicalText,
-  estudiosComplementarios: clinicalText,
-  diagnosticoPresuntivo: clinicalText,
-  planTerapeutico: clinicalText,
-
-  // Transcripción y análisis IA legacy
-  transcripcion: z.string().max(200000).optional(),
-  analisisIA: z.record(z.unknown()).nullish(),
+  patient: z
+    .object({
+      fullName: z.string().trim().max(300).optional(),
+      dni: z.string().trim().max(50).optional(),
+      age: z.number().int().min(0).max(130).optional(),
+      sex: z.enum(["M", "F", "X", "unknown"]).optional(),
+      coverage: z.string().trim().max(300).optional(),
+    })
+    .optional(),
 })
 
 const LIST_SELECT =
@@ -102,7 +86,7 @@ export async function POST(request: NextRequest) {
     // Crear o reutilizar paciente. Reutiliza por DNI (dentro del médico, vía
     // RLS); sin datos de identidad la consulta queda sin paciente asociado.
     let patientId: string | null = null
-    const patientRow = buildPatientInsert(payload, doctorId)
+    const patientRow = buildPatientInsert(payload.patient ?? {}, doctorId)
 
     if (patientRow.dni) {
       const { data: existing, error: lookupError } = await supabase
@@ -132,21 +116,19 @@ export async function POST(request: NextRequest) {
       patientId = created.id
     }
 
-    // El flujo legacy dispara el análisis IA antes de guardar: si llegó
-    // analisisIA la consulta nace ai_generated; si no, draft. La validación
-    // médica por sección (doctor_validated_output) es de Sesiones 5–7.
-    const hasAiOutput = payload.analisisIA != null && Object.keys(payload.analisisIA).length > 0
-
+    // La consulta nace draft y vacía. La transcripción se guarda recién
+    // cuando el médico la confirma (PATCH /:id/transcription) y la IA no
+    // se dispara en ningún punto de este flujo (Sesión 6 en adelante).
     const { data: consultation, error: consultationError } = await supabase
       .from("consultations")
       .insert({
         doctor_id: doctorId,
         patient_id: patientId,
-        status: hasAiOutput ? "ai_generated" : "draft",
-        original_transcript: payload.transcripcion ?? "",
+        status: "draft",
+        original_transcript: "",
         corrected_transcript: null,
-        structured_data: buildStructuredData(payload),
-        ai_output: payload.analisisIA ?? {},
+        structured_data: {},
+        ai_output: {},
         doctor_validated_output: null,
         validation_notes: null,
         prompt_version: "",
@@ -164,9 +146,9 @@ export async function POST(request: NextRequest) {
     const { error: auditError } = await supabase.from("audit_logs").insert({
       consultation_id: consultation.id,
       actor_id: doctorId,
-      action: "created",
+      action: "consultation_created",
       before: null,
-      after: { status: hasAiOutput ? "ai_generated" : "draft", patient_linked: patientId !== null },
+      after: { status: "draft", patient_linked: patientId !== null },
     })
     if (auditError) {
       console.error("[api/consultations] audit insert failed", { code: auditError.code })

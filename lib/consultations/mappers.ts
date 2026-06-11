@@ -1,74 +1,31 @@
-import type { ConsultationStructuredData, PatientSex } from "./types"
+import type { NewConsultationPatientInput, PatientSex } from "./types"
 
 /**
- * Mapeos del payload legacy del formulario → modelo Supabase.
+ * Mapeos del payload de la API → modelo Supabase.
  * Solo server-side (los usa /api/consultations); no meter lógica de UI acá.
  */
 
-/** `genero` legacy ("M"/"F"/"X"/otro) → enum `patient_sex`. */
-export function mapSexo(genero: unknown): PatientSex {
-  return genero === "M" || genero === "F" || genero === "X" ? genero : "unknown"
-}
-
-interface LegacyClinicalFields {
-  motivoConsulta?: string
-  sintomas?: string
-  alergias?: string
-  medicamentosActuales?: string
-  habitosToxicos?: string
-  antecedentesQuirurgicos?: string
-  enfermedadesPreexistentes?: string
-  antecedentesFamiliares?: string
-  estudiosComplementarios?: string
-  diagnosticoPresuntivo?: string
-  planTerapeutico?: string
+/** `sex` del payload → enum `patient_sex` (cualquier otra cosa → unknown). */
+export function mapSexo(sex: unknown): PatientSex {
+  return sex === "M" || sex === "F" || sex === "X" ? sex : "unknown"
 }
 
 /**
- * Campos clínicos legacy → `consultations.structured_data`.
- * Regla clínica: los strings se guardan tal cual — "no informa" significa
- * "no informado", NUNCA se normaliza a "niega"/"sin antecedentes".
- */
-export function buildStructuredData(payload: LegacyClinicalFields): ConsultationStructuredData {
-  return {
-    motivoConsulta: payload.motivoConsulta ?? "",
-    sintomas: payload.sintomas ?? "",
-    alergias: payload.alergias ?? "",
-    medicamentosActuales: payload.medicamentosActuales ?? "",
-    habitosToxicos: payload.habitosToxicos ?? "",
-    antecedentesQuirurgicos: payload.antecedentesQuirurgicos ?? "",
-    enfermedadesPreexistentes: payload.enfermedadesPreexistentes ?? "",
-    antecedentesFamiliares: payload.antecedentesFamiliares ?? "",
-    estudiosComplementarios: payload.estudiosComplementarios ?? "",
-    diagnosticoPresuntivo: payload.diagnosticoPresuntivo ?? "",
-    planTerapeutico: payload.planTerapeutico ?? "",
-  }
-}
-
-interface LegacyPatientFields {
-  nombreApellido?: string
-  pteid?: string
-  edad?: number
-  genero?: string
-  cobertura?: string
-}
-
-/**
- * Datos de identidad legacy → fila de `patients`.
+ * Identidad mínima del paciente → fila de `patients`.
  * Minimización deliberada de PII (docs/DATA_MODEL.md): domicilio, teléfono,
- * email, nacionalidad y persona a cargo NO se persisten; el caller debe
+ * email, nacionalidad y persona a cargo NO están modelados; el caller debe
  * pasar `doctorId` derivado de la sesión, nunca del cliente.
  */
-export function buildPatientInsert(payload: LegacyPatientFields, doctorId: string) {
+export function buildPatientInsert(patient: NewConsultationPatientInput, doctorId: string) {
   return {
     doctor_id: doctorId,
-    full_name: payload.nombreApellido?.trim() || null,
-    dni: payload.pteid?.trim() || null,
+    full_name: patient.fullName?.trim() || null,
+    dni: patient.dni?.trim() || null,
     age:
-      typeof payload.edad === "number" && payload.edad >= 0 && payload.edad <= 130
-        ? Math.trunc(payload.edad)
+      typeof patient.age === "number" && patient.age >= 0 && patient.age <= 130
+        ? Math.trunc(patient.age)
         : null,
-    sex: mapSexo(payload.genero),
-    coverage: payload.cobertura?.trim() || null,
+    sex: mapSexo(patient.sex),
+    coverage: patient.coverage?.trim() || null,
   }
 }

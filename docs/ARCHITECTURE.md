@@ -41,18 +41,19 @@ Regla central: **cada paso de IA está separado por una confirmación explícita
 
 ## Endpoints objetivo
 
-| Método | Ruta | Función |
-|---|---|---|
-| `POST` | `/api/transcriptions` | Recibe audio, devuelve transcripción. No persiste audio por defecto. |
-| `POST` | `/api/clinical-analysis` | Recibe transcripción corregida/confirmada, devuelve JSON estructurado + análisis IA validado con Zod. Guarda metadata (modelo, promptVersion). |
-| `POST` | `/api/consultations` | Crea consulta (draft) del médico autenticado. |
-| `GET` | `/api/consultations` | Lista consultas del médico autenticado (RLS). |
-| `GET` | `/api/consultations/:id` | Detalle de una consulta propia. |
-| `PATCH` | `/api/consultations/:id/validate` | Guarda el output validado por el médico, cambia status a `validated`, escribe audit log. |
+| Método | Ruta | Función | Estado |
+|---|---|---|---|
+| `POST` | `/api/transcriptions` | Recibe audio, devuelve transcripción. No persiste audio. | ✅ Sesión 5 |
+| `POST` | `/api/clinical-analysis` | Recibe transcripción corregida/confirmada, devuelve JSON estructurado + análisis IA validado con Zod. Guarda metadata (modelo, promptVersion). | ⏳ Sesión 6 |
+| `POST` | `/api/consultations` | Crea consulta (`draft`) del médico autenticado, con paciente opcional mínimo. | ✅ Sesión 4 (payload rediseñado en Sesión 5) |
+| `GET` | `/api/consultations` | Lista consultas del médico autenticado (RLS). | ✅ Sesión 4 |
+| `GET` | `/api/consultations/:id` | Detalle de una consulta propia. | ✅ Sesión 4 |
+| `PATCH` | `/api/consultations/:id/transcription` | Guarda `original_transcript` + `corrected_transcript` confirmados por el médico, cambia status a `transcribed`, escribe audit log. | ✅ Sesión 5 |
+| `PATCH` | `/api/consultations/:id/validate` | Guarda el output validado por el médico, cambia status a `validated`, escribe audit log. | ⏳ Sesión 7 |
 
 Todos los endpoints exigen sesión de Supabase Auth. Ninguno acepta `doctorId` desde el cliente: se deriva del token.
 
-> Nota: el prototipo actual usa `/api/transcribe`, `/api/ai-analysis` y `/api/patient-records`. Se reemplazan por los de arriba durante la migración (ver [SUPABASE_MIGRATION_PLAN.md](./SUPABASE_MIGRATION_PLAN.md)).
+> Nota: los endpoints legacy del prototipo fueron eliminados (`/api/patient-records` en Sesión 4, `/api/transcribe` en Sesión 5) salvo `/api/ai-analysis`, que queda sin ningún caller hasta su reemplazo por `/api/clinical-analysis` en Sesión 6 (ver [SUPABASE_MIGRATION_PLAN.md](./SUPABASE_MIGRATION_PLAN.md)).
 
 ## Estados de la consulta
 
@@ -82,19 +83,26 @@ draft -> transcribed -> ai_generated -> validated
 ```txt
 app/
   (auth)/login/
-  consultations/            # listado + detalle + flujo nueva consulta
+  (protected)/
+    page.tsx                # dashboard (botón "Nueva consulta" + listado)
+    consultations/
+      new/page.tsx          # flujo nueva consulta (draft → transcribed)
+      [id]/page.tsx         # detalle simple
   api/
-    transcriptions/route.ts
-    clinical-analysis/route.ts
-    consultations/route.ts
-    consultations/[id]/validate/route.ts
-components/                 # UI (shadcn en components/ui)
+    transcriptions/route.ts                      # ✅ Sesión 5
+    clinical-analysis/route.ts                   # ⏳ Sesión 6
+    consultations/route.ts                       # ✅
+    consultations/[id]/route.ts                  # ✅
+    consultations/[id]/transcription/route.ts    # ✅ Sesión 5
+    consultations/[id]/validate/route.ts         # ⏳ Sesión 7
+components/                 # UI (shadcn en components/ui; flujo en components/consultations)
 lib/
   supabase/
     client.ts               # browser client (anon key)
     server.ts               # server client (cookies de sesión)
-  schemas/                  # Zod: clinicalAnalysis, consultation, etc.
-  prompts/                  # prompts versionados (v1.ts, v2.ts...)
+  consultations/            # tipos + mappers de la capa de consultas
+  schemas/                  # ⏳ Zod: clinicalAnalysis, consultation, etc. (Sesión 6)
+  prompts/                  # ⏳ prompts versionados (v1.ts, v2.ts...) (Sesión 6)
 docs/
 supabase/
   migrations/               # SQL versionado

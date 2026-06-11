@@ -4,20 +4,24 @@ import { useState, useRef, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Mic, Square, Play, Pause } from "lucide-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Mic, Square, Play, Pause, AlertTriangle } from "lucide-react"
 import { transcribeAudio } from "@/lib/transcription"
 
 interface VoiceRecorderProps {
-  onSessionStart: (sessionId: string) => void
-  onTranscriptionComplete: (data: any) => void
+  /** Recibe el texto crudo devuelto por /api/transcriptions. */
+  onTranscription: (text: string) => void
+  /** Bloquea el inicio de grabación (p. ej. hasta confirmar consentimiento). */
+  disabled?: boolean
 }
 
-export function VoiceRecorder({ onSessionStart, onTranscriptionComplete }: VoiceRecorderProps) {
+export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecorderProps) {
   const [isRecording, setIsRecording] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const [recordingTime, setRecordingTime] = useState(0)
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null)
   const [isTranscribing, setIsTranscribing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
@@ -30,6 +34,7 @@ export function VoiceRecorder({ onSessionStart, onTranscriptionComplete }: Voice
   }, [])
 
   const startRecording = async () => {
+    setError(null)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -61,16 +66,13 @@ export function VoiceRecorder({ onSessionStart, onTranscriptionComplete }: Voice
       mediaRecorder.start(1000) // Collect data every second
       setIsRecording(true)
       setRecordingTime(0)
-
-      const sessionId = `session_${Date.now()}`
-      onSessionStart(sessionId)
+      setAudioBlob(null)
 
       timerRef.current = setInterval(() => {
         setRecordingTime((prev) => prev + 1)
       }, 1000)
-    } catch (error) {
-      console.error("Error accessing microphone:", error)
-      alert("Error al acceder al micrófono. Verifique los permisos.")
+    } catch {
+      setError("No se pudo acceder al micrófono. Verifique los permisos del navegador.")
     }
   }
 
@@ -102,12 +104,12 @@ export function VoiceRecorder({ onSessionStart, onTranscriptionComplete }: Voice
     if (!audioBlob) return
 
     setIsTranscribing(true)
+    setError(null)
     try {
-      const transcriptionResult = await transcribeAudio(audioBlob)
-      onTranscriptionComplete(transcriptionResult)
-    } catch (error) {
-      console.error("Error transcribing audio:", error)
-      alert("Error al transcribir el audio")
+      const text = await transcribeAudio(audioBlob)
+      onTranscription(text)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo transcribir el audio")
     } finally {
       setIsTranscribing(false)
     }
@@ -120,11 +122,11 @@ export function VoiceRecorder({ onSessionStart, onTranscriptionComplete }: Voice
   }
 
   return (
-    <Card className="w-full max-w-2xl mx-auto">
+    <Card className="w-full">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Mic className="h-5 w-5" />
-          Grabación de Consulta Médica
+          Grabación de la consulta
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -141,9 +143,21 @@ export function VoiceRecorder({ onSessionStart, onTranscriptionComplete }: Voice
           </div>
         </div>
 
+        {error && (
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
         <div className="flex justify-center gap-4">
           {!isRecording ? (
-            <Button onClick={startRecording} size="lg" className="bg-red-600 hover:bg-red-700">
+            <Button
+              onClick={startRecording}
+              size="lg"
+              className="bg-red-600 hover:bg-red-700"
+              disabled={disabled || isTranscribing}
+            >
               <Mic className="h-5 w-5 mr-2" />
               Iniciar Grabación
             </Button>
@@ -175,7 +189,7 @@ export function VoiceRecorder({ onSessionStart, onTranscriptionComplete }: Voice
         )}
 
         <div className="text-sm text-gray-500 text-center">
-          <p>• Asegúrese de que el micrófono esté funcionando correctamente</p>
+          <p>• El audio no se almacena: se usa solo para generar la transcripción</p>
           <p>• Hable claramente y mantenga un volumen adecuado</p>
           <p>• La grabación se puede pausar y reanudar según sea necesario</p>
         </div>

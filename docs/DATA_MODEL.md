@@ -51,13 +51,16 @@ AuditLog {
 }
 ```
 
-### Mapeo legacy → Supabase (Sesión 4, transitorio hasta el rediseño de Sesión 5)
+### Payload actual de la API (Sesión 5)
 
-El formulario legacy guarda vía `POST /api/consultations` (capa `lib/consultations/mappers.ts`):
+`POST /api/consultations` acepta solo `{ patient?: { fullName?, dni?, age?, sex?, coverage? } }` (Zod descarta cualquier otro campo, incluida PII no modelada):
 
-- `patients`: `nombreApellido`→`full_name`, `pteid`→`dni`, `edad`→`age`, `genero` (`M`/`F`/`X`, otro→`unknown`)→`sex`, `cobertura`→`coverage`. `doctor_id` SIEMPRE de la sesión. El paciente se **reutiliza por DNI** dentro del médico. Domicilio/teléfono/email/nacionalidad/persona a cargo se **descartan** (PII no modelada, ver tabla de abajo).
-- `consultations`: campos clínicos legacy (`motivoConsulta`, `sintomas`, `alergias`, `medicamentosActuales`, `habitosToxicos`, `antecedentesQuirurgicos`, `enfermedadesPreexistentes`, `antecedentesFamiliares`, `estudiosComplementarios`, `diagnosticoPresuntivo`, `planTerapeutico`) → `structured_data`; transcripción → `original_transcript`; `analisisIA` → `ai_output` (status `ai_generated` si llegó, `draft` si no). `corrected_transcript`/`doctor_validated_output`/`validation_notes` quedan `null` y `prompt_version`/`model_used` vacíos hasta Sesiones 5–7.
-- `audit_logs`: un insert `created` por consulta (sin PHI: solo status y si quedó paciente vinculado).
+- `patients`: `fullName`→`full_name`, `dni`→`dni`, `age`→`age`, `sex` (`M`/`F`/`X`, otro→`unknown`)→`sex`, `coverage`→`coverage`. `doctor_id` SIEMPRE de la sesión. El paciente se **reutiliza por DNI** dentro del médico.
+- `consultations`: nace `draft` y vacía (`original_transcript=''`, `corrected_transcript=null`, `structured_data={}`, `ai_output={}`, `doctor_validated_output=null`, `prompt_version`/`model_used` vacíos).
+- `PATCH /api/consultations/:id/transcription` (confirmación médica): guarda `original_transcript` + `corrected_transcript` y pasa a `transcribed`. La estructuración (`structured_data`) y la IA (`ai_output`) llegan en Sesión 6; la validación (`doctor_validated_output`) en Sesión 7.
+- `audit_logs`: un insert `consultation_created` por consulta y un `transcription_confirmed` por confirmación (sin PHI: solo transición de status y si quedó paciente vinculado).
+
+> El mapeo del formulario legacy (campos `nombreApellido`/`pteid`/etc. y clínicos sueltos → `structured_data`) fue eliminado junto con el formulario en Sesión 5. Las filas creadas en Sesión 4 conservan ese `structured_data` legacy y se leen tal cual.
 
 Los strings clínicos se guardan literales: **"no informa" nunca se normaliza a "niega"/"ausente"**.
 

@@ -8,7 +8,7 @@ Sistema de **consulta médica asistida por IA** para consultorios: graba la cons
 
 ## Estado
 
-MVP en transición: el prototipo original (v0: Next.js 15 + Firebase, auditado en [docs/CURRENT_REPO_AUDIT.md](./docs/CURRENT_REPO_AUDIT.md)) ya corre sobre el stack objetivo de persistencia: **desde la Sesión 4 (2026-06-11) Firebase fue eliminado por completo** y la persistencia usa Supabase (`patients` + `consultations`, `doctor_id` derivado de la sesión). El plan de trabajo está en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md).
+MVP en transición: el prototipo original (v0: Next.js 15 + Firebase, auditado en [docs/CURRENT_REPO_AUDIT.md](./docs/CURRENT_REPO_AUDIT.md)) ya corre sobre el stack objetivo: **desde la Sesión 4 (2026-06-11) Firebase fue eliminado por completo** (persistencia Supabase, `doctor_id` derivado de la sesión) y **desde la Sesión 5 (2026-06-11) el flujo de consulta está rediseñado**: la consulta nace `draft`, la grabación exige consentimiento verbal explícito, la transcripción (`POST /api/transcriptions`) se revisa/corrige y debe ser **confirmada por el médico** para pasar a `transcribed`. La IA ya **no se dispara automáticamente** en ningún punto, el paciente demo hardcodeado fue eliminado y no se autocompleta diagnóstico ni plan. El flujo termina hoy en `transcribed`; el análisis clínico IA (schema Zod nuevo + prompts seguros + `POST /api/clinical-analysis`) llega en la Sesión 6. El plan de trabajo está en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md).
 
 ## Stack objetivo
 
@@ -67,7 +67,9 @@ Toda la documentación vive en [`/docs`](./docs/README.md): estrategia del MVP, 
 2. ~~**Sesión 2**: Supabase Auth base (login/logout, rutas protegidas, perfil de médico).~~ ✅ (2026-06-11)
 3. ~~**Sesión 3**: schema SQL clínico completo + RLS (`0002_clinical_schema.sql`).~~ ✅ (2026-06-11; aislamiento probado localmente — falta re-probar contra Supabase real)
 4. ~~**Sesión 4**: reemplazo de Firebase por Supabase (`/api/consultations`, adaptar UI, eliminar `lib/firebase*` y la dependencia).~~ ✅ (2026-06-11; validado end-to-end contra Supabase local con dos médicos de prueba)
-5. **Sesiones 5–7**: rediseño del flujo de consulta (nueva consulta `draft`, consentimiento, transcripción editable, sin auto-trigger de IA ni datos hardcodeados), IA segura y validación médica obligatoria.
-6. **Sesión 8**: testing con casos clínicos ficticios.
+5. ~~**Sesión 5**: rediseño del flujo de consulta (nueva consulta `draft`, consentimiento, transcripción editable y confirmada, sin auto-trigger de IA ni datos hardcodeados).~~ ✅ (2026-06-11; flujo `draft → transcribed` validado end-to-end contra Supabase local)
+6. **Sesión 6**: nuevo schema Zod de IA + prompts seguros versionados + `POST /api/clinical-analysis` (transición `transcribed → ai_generated`).
+7. **Sesión 7**: validación médica obligatoria por sección (`ai_generated → validated`).
+8. **Sesión 8**: testing con casos clínicos ficticios.
 
 Detalle en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md) y [docs/ROADMAP.md](./docs/ROADMAP.md).
