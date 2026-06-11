@@ -36,6 +36,10 @@ Next.js 16 · React · TypeScript · Tailwind · shadcn/ui · Supabase (Auth + P
 | [DECISIONS.md](./DECISIONS.md) | Registro de decisiones técnicas (ADRs) |
 | [NEXT_SESSIONS_PLAN.md](./NEXT_SESSIONS_PLAN.md) | Plan y prompts para próximas sesiones de implementación |
 
+## Documentación auxiliar: grafo de conocimiento (`/graphify-out`)
+
+En la raíz del repo existe `graphify-out/`, un **grafo de conocimiento del proyecto** generado con la herramienta *graphify* (2026-06-11): `graph.json` (618 nodos / 942 aristas: código, docs y configuración con detección de comunidades), `graph.html` (visualización navegable), `GRAPH_REPORT.md` (reporte con hubs de navegación) y `manifest.json` (hashes por archivo para regeneración incremental). Es **documentación auxiliar de solo lectura**, consistente con [ARCHITECTURE.md](./ARCHITECTURE.md) al momento de su generación; refleja el snapshot del prototipo y **queda desactualizado a medida que avanza la migración** (regenerarlo después de la migración a Supabase si se quiere mantener útil). No participa del build (`eslint`/`tsc` lo ignoran).
+
 ## Advertencias
 
 - Este software es un prototipo de investigación/desarrollo. **No usar con pacientes reales** hasta completar las fases de seguridad y piloto controlado del [ROADMAP.md](./ROADMAP.md).

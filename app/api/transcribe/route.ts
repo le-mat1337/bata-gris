@@ -1,17 +1,19 @@
 import OpenAI from "openai"
 import { NextResponse } from "next/server"
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-})
-
-if (!process.env.OPENAI_API_KEY) {
-  console.error("❌ OPENAI_API_KEY no está configurada en .env.local")
-  throw new Error("La clave API de OpenAI no está configurada. Por favor, revisa tu archivo .env.local.")
-}
-
 export async function POST(request: Request) {
   try {
+    if (!process.env.OPENAI_API_KEY) {
+      return NextResponse.json(
+        { error: "La clave API de OpenAI no está configurada. Revisá tu archivo .env.local." },
+        { status: 500 },
+      )
+    }
+
+    const openai = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY,
+    })
+
     const formData = await request.formData()
     // CAMBIO CLAVE AQUÍ: formData.get("audio") en lugar de "file"
     const file = formData.get("audio") as Blob

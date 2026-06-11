@@ -14,7 +14,7 @@ MVP en transición: existe un prototipo funcional (v0: Next.js 15 + Firebase) au
 
 Next.js 16 · React 19 · TypeScript · Tailwind · shadcn/ui · **Supabase** (Auth + Postgres + RLS) · OpenAI (transcripción + análisis estructurado con Zod) · Vercel.
 
-(Hoy el repo corre Next.js 15.2.4 y todavía contiene código Firebase que será reemplazado — ver [docs/SUPABASE_MIGRATION_PLAN.md](./docs/SUPABASE_MIGRATION_PLAN.md).)
+(El repo ya corre Next.js 16 con build honesto — Sesión 1 completada el 2026-06-11. Todavía contiene código Firebase que será reemplazado — ver [docs/SUPABASE_MIGRATION_PLAN.md](./docs/SUPABASE_MIGRATION_PLAN.md).)
 
 ## Instalación local
 
@@ -25,7 +25,7 @@ cp .env.example .env.local       # completar claves
 npm run dev
 ```
 
-> `--legacy-peer-deps` es necesario por una incompatibilidad heredada del prototipo (`react-day-picker@8` vs `date-fns@4`); se resuelve al pinear dependencias en la Sesión 1.
+> `--legacy-peer-deps` sigue siendo necesario por una incompatibilidad heredada del prototipo (`react-day-picker@8` declara peer `date-fns@^2||^3` y el repo usa `date-fns@4`); se resuelve recién al actualizar/eliminar `react-day-picker` (post-Sesión 1).
 
 ## Variables de entorno
 
@@ -45,9 +45,9 @@ Nunca commitear claves reales (`.env*` está en `.gitignore`).
 | Script | Acción |
 |---|---|
 | `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Build de producción (⚠️ hoy ignora errores TS/ESLint; se corrige en Sesión 1) |
+| `npm run build` | Build de producción (verifica TypeScript; ya no ignora errores) |
 | `npm run start` | Servir build |
-| `npm run lint` | Lint (deja de funcionar en Next 16; se migra en Sesión 1) |
+| `npm run lint` | ESLint CLI (`eslint .`, flat config en `eslint.config.mjs`) |
 
 ## Documentación
 
@@ -55,7 +55,7 @@ Toda la documentación vive en [`/docs`](./docs/README.md): estrategia del MVP, 
 
 ## Próximos pasos
 
-1. **Sesión 1**: upgrade a Next.js 16 + build honesto.
+1. ~~**Sesión 1**: upgrade a Next.js 16 + build honesto.~~ ✅ (2026-06-11)
 2. **Sesiones 2–4**: Supabase (auth, schema + RLS, reemplazo de Firebase).
 3. **Sesiones 5–7**: rediseño del flujo de consulta, IA segura y validación médica obligatoria.
 4. **Sesión 8**: testing con casos clínicos ficticios.

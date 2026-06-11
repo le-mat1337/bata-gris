@@ -239,10 +239,7 @@ export default function InterOMedPage() {
           {/* Transcripción de la Consulta */}
           <section id="transcripcion" className="lg:col-span-3 space-y-6">
             <h2 className="text-2xl font-bold text-gray-800 text-center">Transcripción de la Consulta</h2>
-            <MedicalTranscription data={transcriptionData}
-              onAnalysisRequest={function (analysis: any): void {
-                throw new Error("Function not implemented.")
-              }} />
+            <MedicalTranscription data={transcriptionData} onAnalysisRequest={setAiAnalysis} />
           </section>
 
           {/* Aviso de Validación Profesional */}

@@ -15,24 +15,6 @@ export function PatientList() {
   const [searchTerm, setSearchTerm] = useState("")
   const [isLoading, setIsLoading] = useState(true)
 
-  useEffect(() => {
-    loadPatients()
-  }, [])
-
-  useEffect(() => {
-    if (searchTerm.trim() === "") {
-      setFilteredPatients(patients)
-    } else {
-      const filtered = patients.filter(
-        (patient) =>
-          patient.nombreApellido?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          patient.pteid?.includes(searchTerm) ||
-          patient.motivoConsulta?.toLowerCase().includes(searchTerm.toLowerCase()),
-      )
-      setFilteredPatients(filtered)
-    }
-  }, [searchTerm, patients])
-
   const loadPatients = async () => {
     setIsLoading(true)
     try {
@@ -55,6 +37,24 @@ export function PatientList() {
       setIsLoading(false)
     }
   }
+
+  useEffect(() => {
+    loadPatients()
+  }, [])
+
+  useEffect(() => {
+    if (searchTerm.trim() === "") {
+      setFilteredPatients(patients)
+    } else {
+      const filtered = patients.filter(
+        (patient) =>
+          patient.nombreApellido?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          patient.pteid?.includes(searchTerm) ||
+          patient.motivoConsulta?.toLowerCase().includes(searchTerm.toLowerCase()),
+      )
+      setFilteredPatients(filtered)
+    }
+  }, [searchTerm, patients])
 
   const formatDate = (timestamp: any) => {
     if (!timestamp) return "Fecha no disponible"
