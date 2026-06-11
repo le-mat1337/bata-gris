@@ -109,7 +109,15 @@ export function ConsultationList() {
             label: consultation.status,
             className: "",
           }
-          const motivo = consultation.structured_data?.motivoConsulta
+          // motivoConsulta puede ser string (legacy) o CampoClinico (Sesión 6).
+          // no_informado / negado_explicitamente no se muestran como motivo.
+          const rawMotivo = consultation.structured_data?.motivoConsulta
+          const motivo =
+            typeof rawMotivo === "string"
+              ? rawMotivo
+              : rawMotivo?.estado === "informado"
+                ? rawMotivo.valor
+                : null
           return (
             <Link
               key={consultation.id}

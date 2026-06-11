@@ -8,6 +8,11 @@
  * modelo y no existe ni en la UI ni en la base.
  */
 
+import type { CampoClinico } from "@/lib/schemas/clinical-analysis"
+
+/** Re-export del estado explícito de campo clínico (ver schema Zod). */
+export type { CampoClinico } from "@/lib/schemas/clinical-analysis"
+
 /** Sexo tal como lo modela el enum `patient_sex` de la base. */
 export type PatientSex = "M" | "F" | "X" | "unknown"
 
@@ -24,22 +29,19 @@ export interface NewConsultationPatientInput {
 }
 
 /**
- * Datos clínicos legacy que pueden vivir en `consultations.structured_data`
- * (consultas creadas antes de la Sesión 5). Las consultas nuevas nacen con
- * `structured_data = {}`; la estructuración IA llega en la Sesión 6.
+ * Shape laxo de `consultations.structured_data` para la UI de listado.
+ *
+ * Conviven dos formatos:
+ * - Legacy (pre-Sesión 5): strings planos (p. ej. `motivoConsulta: "fiebre"`).
+ * - Sesión 6 en adelante: campos con estado explícito (`CampoClinico<T>` de
+ *   `lib/schemas/clinical-analysis.ts`), donde la omisión NUNCA es ausencia.
+ *
+ * La UI debe tolerar ambos; para el shape estricto nuevo usar
+ * `StructuredClinicalData` del schema Zod.
  */
 export interface ConsultationStructuredData {
-  motivoConsulta?: string
-  sintomas?: string
-  alergias?: string
-  medicamentosActuales?: string
-  habitosToxicos?: string
-  antecedentesQuirurgicos?: string
-  enfermedadesPreexistentes?: string
-  antecedentesFamiliares?: string
-  estudiosComplementarios?: string
-  diagnosticoPresuntivo?: string
-  planTerapeutico?: string
+  motivoConsulta?: string | CampoClinico<string>
+  [key: string]: unknown
 }
 
 /** Paciente asociado tal como lo devuelve la API de listado/detalle. */

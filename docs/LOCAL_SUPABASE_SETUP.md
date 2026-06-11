@@ -62,7 +62,19 @@ psql postgresql://postgres:postgres@127.0.0.1:55322/postgres \
   -c "select actor_id, action from audit_logs;"  # consultation_created + transcription_confirmed
 ```
 
-6. **Aislamiento**: crear un segundo médico (otro email) y confirmar que no ve consultas/pacientes del primero (lista vacía; `GET /api/consultations/<id ajeno>` → 404).
+6. **Análisis IA (Sesión 6; requiere `OPENAI_API_KEY`)**: abrir la consulta `transcribed` y click en **Generar análisis clínico orientativo**. La consulta pasa a `ai_generated` y se muestra el análisis en solo lectura ("Generado por IA — requiere validación médica"; sin aceptar/editar/rechazar todavía). Verificar:
+
+```bash
+psql postgresql://postgres:postgres@127.0.0.1:55322/postgres \
+  -c "select status, prompt_version, model_used, structured_data != '{}' as sd, ai_output != '{}' as ao, doctor_validated_output, validated_at from consultations order by created_at desc limit 1;" \
+  -c "select action, before, after from audit_logs order by created_at desc limit 3;"
+# esperado: status=ai_generated, prompt_version=clinical-analysis.v1, model_used no vacío,
+# sd/ao=true, doctor_validated_output/validated_at NULL, y audit clinical_analysis_generated sin PHI.
+```
+
+   Con un texto que diga "no menciona alergias / no informa medicación", el análisis debe mostrarlas como **no informado — información faltante** (nunca "sin alergias" ni "no toma medicación") y sin ningún fármaco con dosis. Repetir el POST sobre la misma consulta → 409 (no se regenera para no pisar `ai_output`); una consulta `draft` → 409.
+
+7. **Aislamiento**: crear un segundo médico (otro email) y confirmar que no ve consultas/pacientes del primero (lista vacía; `GET /api/consultations/<id ajeno>` → 404; `POST /api/clinical-analysis` con id ajeno → 404).
 
 Los emails de auth (si se habilita confirmación) se ven en Mailpit: `http://127.0.0.1:55324`.
 

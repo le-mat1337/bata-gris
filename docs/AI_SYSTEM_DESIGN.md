@@ -36,6 +36,8 @@ type CampoClinico<T> =
 
 ## 3. Análisis clínico — Output objetivo
 
+> **Implementado (Sesión 6, 2026-06-11)** en `lib/schemas/clinical-analysis.ts` + `lib/prompts/clinical-analysis.v1.ts` + `POST /api/clinical-analysis`. La estructuración (paso 2) y el análisis (paso 3) se generan en **una única llamada** `generateObject` sobre la transcripción confirmada: el modelo devuelve `{ structuredData, analysis }` y el servidor agrega `metadata` (`promptVersion`, `modelUsed`). Diferencia con el sketch de abajo: los datos extraídos usan `CampoClinico<T>` en TODOS los campos (no `string | null`), y se persisten en `consultations.structured_data` (solo la estructuración) y `consultations.ai_output` (objeto completo con metadata). El shape de abajo se mantiene como referencia de diseño; el contrato real es el schema Zod.
+
 ```ts
 {
   resumenClinico: string;

@@ -5,12 +5,17 @@ import { ArrowLeft, User, FileText } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { createClient } from "@/lib/supabase/server"
+import { ClinicalAnalysisPanel } from "@/components/consultations/clinical-analysis-panel"
+import { AiOutputSummary } from "@/components/consultations/ai-output-summary"
+import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
 import type { ConsultationStatus, PatientSex } from "@/lib/consultations/types"
 
 /**
- * Detalle simple de una consulta propia (Sesión 5). Server component con
- * cliente de sesión: RLS oculta consultas ajenas (→ 404). Muestra solo el
- * estado de transcripción; las salidas de IA llegan en Sesiones 6–7.
+ * Detalle de una consulta propia. Server component con cliente de sesión:
+ * RLS oculta consultas ajenas (→ 404).
+ * - transcribed: el médico puede disparar manualmente el análisis IA (Sesión 6).
+ * - ai_generated: se muestra el análisis en solo lectura con badges de
+ *   "requiere validación médica"; la validación por sección llega en Sesión 7.
  */
 
 const STATUS_BADGES: Record<ConsultationStatus, { label: string; className: string }> = {
@@ -45,7 +50,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   const { data: consultation } = await supabase
     .from("consultations")
     .select(
-      "id, status, created_at, original_transcript, corrected_transcript, patient:patients(full_name, dni, age, sex, coverage)",
+      "id, status, created_at, original_transcript, corrected_transcript, ai_output, patient:patients(full_name, dni, age, sex, coverage)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -60,6 +65,10 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   // array; PostgREST devuelve un objeto (o null). Se normalizan ambos casos.
   const rawPatient: unknown = consultation.patient
   const patient = (Array.isArray(rawPatient) ? (rawPatient[0] ?? null) : rawPatient) as PatientRow | null
+  // ai_output se valida con el schema estricto antes de renderizar: si lo
+  // guardado no valida (corrupto/legacy), se muestra fallback, nunca parcial.
+  const parsedAnalysis =
+    status === "ai_generated" ? clinicalAnalysisSchema.safeParse(consultation.ai_output) : null
   const createdAt = new Date(consultation.created_at).toLocaleDateString("es-AR", {
     year: "numeric",
     month: "long",
@@ -149,11 +158,19 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
           </>
         )}
 
-        {status === "transcribed" && (
-          <p className="text-center text-sm text-gray-500">
-            Lista para análisis clínico en la siguiente etapa (Sesión 6). La IA no se ejecuta automáticamente.
-          </p>
-        )}
+        {status === "transcribed" && <ClinicalAnalysisPanel consultationId={consultation.id} />}
+
+        {status === "ai_generated" &&
+          (parsedAnalysis?.success ? (
+            <AiOutputSummary analysis={parsedAnalysis.data} />
+          ) : (
+            <Card>
+              <CardContent className="py-8 text-center text-sm text-gray-500">
+                El análisis IA guardado no pudo interpretarse con el formato vigente. No se muestra contenido parcial;
+                requiere regeneración o revisión manual.
+              </CardContent>
+            </Card>
+          ))}
       </div>
     </div>
   )

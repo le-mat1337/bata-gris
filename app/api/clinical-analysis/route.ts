@@ -1,0 +1,170 @@
+import { NextResponse, type NextRequest } from "next/server"
+import { generateObject } from "ai"
+import { openai } from "@ai-sdk/openai"
+import { z } from "zod"
+import { createClient } from "@/lib/supabase/server"
+import { clinicalAnalysisGenerationSchema, clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
+import {
+  CLINICAL_ANALYSIS_MODEL,
+  CLINICAL_ANALYSIS_PROMPT_VERSION,
+  buildClinicalAnalysisPrompt,
+} from "@/lib/prompts/clinical-analysis.v1"
+
+/**
+ * Análisis clínico orientativo (Sesión 6): transcribed → ai_generated.
+ * Reemplaza al legacy /api/ai-analysis (eliminado).
+ *
+ * Reglas:
+ * - Sesión obligatoria; cliente con sesión (anon key + cookies + RLS), NUNCA
+ *   service role. Consulta inexistente o ajena → 404 (indistinguible a propósito).
+ * - El cliente solo manda consultationId. La entrada clínica es SIEMPRE el
+ *   corrected_transcript guardado en DB: no se acepta texto clínico del body.
+ * - A OpenAI viaja únicamente la transcripción corregida (sin nombre, DNI,
+ *   cobertura ni ningún identificador del paciente).
+ * - Output validado con Zod estricto; si OpenAI o Zod fallan, NO se persiste
+ *   nada (nunca un análisis parcial).
+ * - Se persiste: structured_data, ai_output (objeto completo + metadata),
+ *   prompt_version, model_used, status = ai_generated. doctor_validated_output
+ *   y validated_at siguen null hasta la validación médica (Sesión 7).
+ * - Una consulta ai_generated NO se regenera (409): evita pisar ai_output.
+ * - Sin PHI en logs ni audit log: ni transcripción, ni output IA; solo
+ *   códigos/estado/operación.
+ */
+
+const bodySchema = z
+  .object({
+    consultationId: z.string().uuid(),
+  })
+  .strict()
+
+export async function POST(request: NextRequest) {
+  try {
+    const supabase = await createClient()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: "No autenticado" }, { status: 401 })
+    }
+
+    let body: unknown
+    try {
+      body = await request.json()
+    } catch {
+      return NextResponse.json({ error: "Payload inválido" }, { status: 400 })
+    }
+    const parsedBody = bodySchema.safeParse(body)
+    if (!parsedBody.success) {
+      return NextResponse.json({ error: "Payload inválido" }, { status: 400 })
+    }
+    const { consultationId } = parsedBody.data
+
+    const { data: consultation, error: lookupError } = await supabase
+      .from("consultations")
+      .select("id, status, corrected_transcript")
+      .eq("id", consultationId)
+      .maybeSingle()
+    if (lookupError) {
+      console.error("[api/clinical-analysis] lookup failed", { code: lookupError.code })
+      return NextResponse.json({ error: "Error interno" }, { status: 500 })
+    }
+    if (!consultation) {
+      return NextResponse.json({ error: "No encontrada" }, { status: 404 })
+    }
+
+    if (consultation.status !== "transcribed") {
+      // Incluye ai_generated: no se regenera para no sobrescribir ai_output.
+      return NextResponse.json(
+        { error: "La consulta no admite generar análisis en su estado actual" },
+        { status: 409 },
+      )
+    }
+
+    const correctedTranscript =
+      typeof consultation.corrected_transcript === "string" ? consultation.corrected_transcript.trim() : ""
+    if (!correctedTranscript) {
+      return NextResponse.json({ error: "La consulta no tiene transcripción confirmada" }, { status: 409 })
+    }
+
+    // El check de la key va después de las validaciones de estado para que
+    // 404/409 sean diagnosticables aun sin OpenAI configurado.
+    if (!process.env.OPENAI_API_KEY) {
+      return NextResponse.json(
+        { error: "OPENAI_API_KEY no está configurada en el servidor. Completá .env.local para generar el análisis." },
+        { status: 503 },
+      )
+    }
+
+    const { system, prompt } = buildClinicalAnalysisPrompt(correctedTranscript)
+
+    let generated: unknown
+    try {
+      const result = await generateObject({
+        model: openai(CLINICAL_ANALYSIS_MODEL),
+        schema: clinicalAnalysisGenerationSchema,
+        system,
+        prompt,
+        temperature: 0.2,
+      })
+      generated = result.object
+    } catch (error) {
+      console.error("[api/clinical-analysis] generation failed", {
+        name: error instanceof Error ? error.name : "unknown",
+      })
+      return NextResponse.json({ error: "No se pudo generar el análisis clínico" }, { status: 502 })
+    }
+
+    // Doble validación deliberada: generateObject ya validó la generación,
+    // acá se valida el objeto COMPLETO a persistir (incluida la metadata).
+    // Si no valida, se descarta todo: nunca se guarda un análisis parcial.
+    const fullAnalysis = clinicalAnalysisSchema.safeParse({
+      ...(generated as Record<string, unknown>),
+      metadata: {
+        promptVersion: CLINICAL_ANALYSIS_PROMPT_VERSION,
+        modelUsed: CLINICAL_ANALYSIS_MODEL,
+      },
+    })
+    if (!fullAnalysis.success) {
+      console.error("[api/clinical-analysis] output schema validation failed")
+      return NextResponse.json({ error: "No se pudo generar el análisis clínico" }, { status: 502 })
+    }
+
+    const { error: updateError } = await supabase
+      .from("consultations")
+      .update({
+        structured_data: fullAnalysis.data.structuredData,
+        ai_output: fullAnalysis.data,
+        prompt_version: CLINICAL_ANALYSIS_PROMPT_VERSION,
+        model_used: CLINICAL_ANALYSIS_MODEL,
+        status: "ai_generated",
+      })
+      .eq("id", consultationId)
+      .eq("status", "transcribed")
+    if (updateError) {
+      console.error("[api/clinical-analysis] update failed", { code: updateError.code })
+      return NextResponse.json({ error: "Error interno" }, { status: 500 })
+    }
+
+    const { error: auditError } = await supabase.from("audit_logs").insert({
+      consultation_id: consultationId,
+      actor_id: user.id,
+      action: "clinical_analysis_generated",
+      before: { status: "transcribed" },
+      after: {
+        status: "ai_generated",
+        promptVersion: CLINICAL_ANALYSIS_PROMPT_VERSION,
+        modelUsed: CLINICAL_ANALYSIS_MODEL,
+      },
+    })
+    if (auditError) {
+      console.error("[api/clinical-analysis] audit insert failed", { code: auditError.code })
+    }
+
+    return NextResponse.json({ success: true, consultationId, status: "ai_generated" })
+  } catch (error) {
+    console.error("[api/clinical-analysis] POST failed", {
+      name: error instanceof Error ? error.name : "unknown",
+    })
+    return NextResponse.json({ error: "Error interno" }, { status: 500 })
+  }
+}

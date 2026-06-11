@@ -44,7 +44,7 @@ Regla central: **cada paso de IA está separado por una confirmación explícita
 | Método | Ruta | Función | Estado |
 |---|---|---|---|
 | `POST` | `/api/transcriptions` | Recibe audio, devuelve transcripción. No persiste audio. | ✅ Sesión 5 |
-| `POST` | `/api/clinical-analysis` | Recibe transcripción corregida/confirmada, devuelve JSON estructurado + análisis IA validado con Zod. Guarda metadata (modelo, promptVersion). | ⏳ Sesión 6 |
+| `POST` | `/api/clinical-analysis` | Recibe `consultationId`, lee `corrected_transcript` desde DB (nunca del body), genera estructuración + análisis IA validado con Zod estricto y guarda `structured_data`, `ai_output`, `prompt_version`, `model_used` (status `ai_generated`; 409 si ya generado). | ✅ Sesión 6 |
 | `POST` | `/api/consultations` | Crea consulta (`draft`) del médico autenticado, con paciente opcional mínimo. | ✅ Sesión 4 (payload rediseñado en Sesión 5) |
 | `GET` | `/api/consultations` | Lista consultas del médico autenticado (RLS). | ✅ Sesión 4 |
 | `GET` | `/api/consultations/:id` | Detalle de una consulta propia. | ✅ Sesión 4 |
@@ -53,7 +53,7 @@ Regla central: **cada paso de IA está separado por una confirmación explícita
 
 Todos los endpoints exigen sesión de Supabase Auth. Ninguno acepta `doctorId` desde el cliente: se deriva del token.
 
-> Nota: los endpoints legacy del prototipo fueron eliminados (`/api/patient-records` en Sesión 4, `/api/transcribe` en Sesión 5) salvo `/api/ai-analysis`, que queda sin ningún caller hasta su reemplazo por `/api/clinical-analysis` en Sesión 6 (ver [SUPABASE_MIGRATION_PLAN.md](./SUPABASE_MIGRATION_PLAN.md)).
+> Nota: todos los endpoints legacy del prototipo fueron eliminados (`/api/patient-records` en Sesión 4, `/api/transcribe` en Sesión 5, `/api/ai-analysis` en Sesión 6 — reemplazado por `/api/clinical-analysis`; ver [SUPABASE_MIGRATION_PLAN.md](./SUPABASE_MIGRATION_PLAN.md)).
 
 ## Estados de la consulta
 
@@ -90,7 +90,7 @@ app/
       [id]/page.tsx         # detalle simple
   api/
     transcriptions/route.ts                      # ✅ Sesión 5
-    clinical-analysis/route.ts                   # ⏳ Sesión 6
+    clinical-analysis/route.ts                   # ✅ Sesión 6
     consultations/route.ts                       # ✅
     consultations/[id]/route.ts                  # ✅
     consultations/[id]/transcription/route.ts    # ✅ Sesión 5
@@ -101,8 +101,8 @@ lib/
     client.ts               # browser client (anon key)
     server.ts               # server client (cookies de sesión)
   consultations/            # tipos + mappers de la capa de consultas
-  schemas/                  # ⏳ Zod: clinicalAnalysis, consultation, etc. (Sesión 6)
-  prompts/                  # ⏳ prompts versionados (v1.ts, v2.ts...) (Sesión 6)
+  schemas/                  # ✅ Zod: clinical-analysis.ts (Sesión 6)
+  prompts/                  # ✅ prompts versionados: clinical-analysis.v1.ts (Sesión 6)
 docs/
 supabase/
   migrations/               # SQL versionado
