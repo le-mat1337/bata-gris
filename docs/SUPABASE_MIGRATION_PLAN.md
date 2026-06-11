@@ -61,8 +61,8 @@ Ya existe `.env.example` en la raíz con estas variables (sin valores).
 
 ## 7. Orden de implementación
 
-1. **Sesión 2** — Instalar Supabase (✔ hecho: `@supabase/supabase-js`, `@supabase/ssr`), crear proyecto en supabase.com, estructura `lib/supabase/` (✔ creada: `client.ts`, `server.ts`), login/logout básico con Supabase Auth.
-2. **Sesión 3** — Schema SQL inicial + RLS en `supabase/migrations/`, probar políticas con dos usuarios de prueba.
+1. **Sesión 2 ✅ (2026-06-11)** — Auth base implementada: login/signup/logout con `@supabase/ssr` (server actions), `proxy.ts` (Next 16) con refresh de sesión y redirecciones, zona protegida `app/(protected)/` con chequeo server-side de sesión + perfil, página `/profile` (nombre + matrícula obligatoria) y migración mínima `supabase/migrations/0001_doctors_auth_base.sql` (solo tabla `doctors` + RLS propia). **Pendiente del usuario**: crear el proyecto en supabase.com, completar `.env.local` y aplicar la migración.
+2. **Sesión 3** — Schema SQL clínico + RLS en `supabase/migrations/0002_*` (`patients`, `consultations`, `audit_logs`, enums, índices; `doctors` ya existe por `0001`), probar políticas con dos usuarios de prueba.
 3. **Sesión 4** — Reemplazar `lib/firebase-operations.ts` por repositorios Supabase; reescribir `/api/patient-records` como `/api/consultations`; borrar código y dependencia Firebase.
 4. **Sesión 5+** — Rediseño del flujo de consulta sobre el nuevo modelo.
 
@@ -82,9 +82,10 @@ Ya existe `.env.example` en la raíz con estas variables (sin valores).
 - [x] `.env.example` con variables Supabase
 - [x] `lib/supabase/client.ts` y `lib/supabase/server.ts` creados
 - [ ] Proyecto Supabase creado (dashboard) y claves en `.env.local`
-- [ ] Login/logout con Supabase Auth
-- [ ] Migración SQL inicial (`doctors`, `patients`, `consultations`, `audit_logs`)
-- [ ] RLS activada y políticas aplicadas en todas las tablas
+- [x] Login/logout con Supabase Auth (código listo en Sesión 2; falta proyecto + claves para probar end-to-end)
+- [x] Migración mínima `0001_doctors_auth_base.sql` (`doctors` + RLS propia)
+- [ ] Migración SQL clínica (`patients`, `consultations`, `audit_logs`) — Sesión 3
+- [ ] RLS activada y políticas aplicadas en todas las tablas — Sesión 3
 - [ ] Prueba de aislamiento con 2 cuentas de médico
 - [ ] Route handlers nuevos (`/api/consultations`, etc.) sobre Supabase
 - [ ] UI desacoplada de Firebase (`patient-list`, `patient-form`)

@@ -60,7 +60,7 @@ Principios:
 
 ## SQL inicial propuesto (Supabase)
 
-> **No implementado todavía.** Va a `supabase/migrations/0001_init.sql` en la Sesión 3. Revisar antes de aplicar.
+> **Parcialmente implementado.** La parte de `doctors` (tabla + sus 3 políticas RLS) ya vive en `supabase/migrations/0001_doctors_auth_base.sql` (Sesión 2). El resto (enums, `patients`, `consultations`, `audit_logs`, índices y sus políticas) va a `supabase/migrations/0002_clinical_schema.sql` en la Sesión 3 — no repetir `doctors` ahí. Revisar antes de aplicar.
 
 ```sql
 -- Extensiones
