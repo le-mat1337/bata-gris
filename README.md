@@ -25,7 +25,7 @@ cp .env.example .env.local       # completar claves
 npm run dev
 ```
 
-> **Desde la Sesión 2 la app requiere un proyecto Supabase**: crear uno en [supabase.com](https://supabase.com), completar `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` en `.env.local` y aplicar la migración `supabase/migrations/0001_doctors_auth_base.sql` (SQL Editor del dashboard o `supabase db push`). Sin esas claves, todas las rutas devuelven 500 (el proxy de auth no puede crear el cliente).
+> **Desde la Sesión 2 la app requiere un proyecto Supabase**: crear uno en [supabase.com](https://supabase.com), completar `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` en `.env.local` y aplicar **en orden** las migraciones de `supabase/migrations/` (`0001_doctors_auth_base.sql`, luego `0002_clinical_schema.sql`; SQL Editor del dashboard o `supabase db push`). Sin esas claves, todas las rutas devuelven 500 (el proxy de auth no puede crear el cliente). Tras aplicar `0002`, verificar el aislamiento RLS con dos cuentas según [docs/SUPABASE_RLS_TEST_PLAN.md](./docs/SUPABASE_RLS_TEST_PLAN.md).
 
 > `--legacy-peer-deps` sigue siendo necesario por una incompatibilidad heredada del prototipo (`react-day-picker@8` declara peer `date-fns@^2||^3` y el repo usa `date-fns@4`); se resuelve recién al actualizar/eliminar `react-day-picker` (post-Sesión 1).
 
@@ -59,8 +59,9 @@ Toda la documentación vive en [`/docs`](./docs/README.md): estrategia del MVP, 
 
 1. ~~**Sesión 1**: upgrade a Next.js 16 + build honesto.~~ ✅ (2026-06-11)
 2. ~~**Sesión 2**: Supabase Auth base (login/logout, rutas protegidas, perfil de médico).~~ ✅ (2026-06-11)
-3. **Sesiones 3–4**: schema SQL completo + RLS, reemplazo de Firebase.
-4. **Sesiones 5–7**: rediseño del flujo de consulta, IA segura y validación médica obligatoria.
-5. **Sesión 8**: testing con casos clínicos ficticios.
+3. ~~**Sesión 3**: schema SQL clínico completo + RLS (`0002_clinical_schema.sql`).~~ ✅ (2026-06-11; aislamiento probado localmente — falta re-probar contra Supabase real)
+4. **Sesión 4**: reemplazo de Firebase por Supabase (`/api/consultations`, adaptar UI, eliminar `lib/firebase*` y la dependencia).
+5. **Sesiones 5–7**: rediseño del flujo de consulta, IA segura y validación médica obligatoria.
+6. **Sesión 8**: testing con casos clínicos ficticios.
 
 Detalle en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md) y [docs/ROADMAP.md](./docs/ROADMAP.md).

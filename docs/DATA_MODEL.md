@@ -60,7 +60,7 @@ Principios:
 
 ## SQL inicial propuesto (Supabase)
 
-> **Parcialmente implementado.** La parte de `doctors` (tabla + sus 3 políticas RLS) ya vive en `supabase/migrations/0001_doctors_auth_base.sql` (Sesión 2). El resto (enums, `patients`, `consultations`, `audit_logs`, índices y sus políticas) va a `supabase/migrations/0002_clinical_schema.sql` en la Sesión 3 — no repetir `doctors` ahí. Revisar antes de aplicar.
+> **Implementado en migraciones.** `doctors` (tabla + sus 3 políticas RLS) vive en `supabase/migrations/0001_doctors_auth_base.sql` (Sesión 2). El resto (enums, `patients`, `consultations`, `audit_logs`, índices, RLS y políticas) vive en `supabase/migrations/0002_clinical_schema.sql` (Sesión 3). Las migraciones son la fuente de verdad; el SQL de abajo es la referencia conceptual. Nota: `0002` endurece dos cosas respecto de este borrador — los `with check` de insert/update en `consultations` impiden vincular un paciente de otro médico, y el insert de `audit_logs` exige que la consulta sea propia además de `actor_id = auth.uid()`. Aislamiento verificado localmente (ver [SUPABASE_RLS_TEST_PLAN.md](./SUPABASE_RLS_TEST_PLAN.md)); pendiente repetir contra el proyecto Supabase real.
 
 ```sql
 -- Extensiones

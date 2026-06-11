@@ -31,6 +31,7 @@ Next.js 16 · React · TypeScript · Tailwind · shadcn/ui · Supabase (Auth + P
 | [AI_GUARDRAILS.md](./AI_GUARDRAILS.md) | Guardrails obligatorios de la IA, con ejemplos |
 | [CLINICAL_SAFETY.md](./CLINICAL_SAFETY.md) | Riesgos clínicos y mitigaciones del MVP |
 | [SECURITY_AND_PRIVACY.md](./SECURITY_AND_PRIVACY.md) | Datos sensibles, auth, RLS, secretos, política de audio |
+| [SUPABASE_RLS_TEST_PLAN.md](./SUPABASE_RLS_TEST_PLAN.md) | Matriz de pruebas de aislamiento RLS (Sesión 3) y resultados |
 | [ROADMAP.md](./ROADMAP.md) | Roadmap por fases (0 a 5) |
 | [CURRENT_REPO_AUDIT.md](./CURRENT_REPO_AUDIT.md) | Auditoría del repo actual, hallazgos por severidad |
 | [DECISIONS.md](./DECISIONS.md) | Registro de decisiones técnicas (ADRs) |
