@@ -20,7 +20,7 @@ Next.js 16 · React 19 · TypeScript · Tailwind · shadcn/ui · **Supabase** (A
 
 ```bash
 # Node >= 20.9 (probado con Node 25)
-npm install --legacy-peer-deps   # conflicto preexistente react-day-picker/date-fns
+npm install
 cp .env.example .env.local       # completar claves
 npm run dev
 ```
@@ -34,7 +34,7 @@ npm run dev
 >
 > Copiar a `.env.local` la URL y la anon/publishable key que imprime `supabase start`. Guía completa en [docs/LOCAL_SUPABASE_SETUP.md](./docs/LOCAL_SUPABASE_SETUP.md). Sin esas claves, todas las rutas devuelven 500 (el proxy de auth no puede crear el cliente). Cuando se cree el proyecto Supabase real, aplicar las mismas migraciones y repetir la verificación de aislamiento RLS de [docs/SUPABASE_RLS_TEST_PLAN.md](./docs/SUPABASE_RLS_TEST_PLAN.md).
 
-> `--legacy-peer-deps` sigue siendo necesario por una incompatibilidad heredada del prototipo (`react-day-picker@8` declara peer `date-fns@^2||^3` y el repo usa `date-fns@4`); se resuelve recién al actualizar/eliminar `react-day-picker` (post-Sesión 1).
+> `npm install` ya **no** requiere `--legacy-peer-deps` (2026-06-11): se actualizaron `react-day-picker` a v10 (trae su propio `date-fns`; el `date-fns@4` del root, sin uso, fue eliminado) y `vaul` a v1 (peer de React 19).
 
 ## Variables de entorno
 

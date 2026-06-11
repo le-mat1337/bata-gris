@@ -53,5 +53,5 @@ El prototipo actual usa Firebase (Firestore client-side, sin auth ni reglas). Se
 
 - **ESLint quedó en v9**, no v10: `eslint-plugin-react` (vía `eslint-config-next@16.2.9`) todavía no soporta ESLint 10 (`context.getFilename` removido). Subir cuando el ecosistema acompañe.
 - **Reglas en `warn` temporal** (`@typescript-eslint/no-explicit-any`, `react-hooks/set-state-in-effect`) y `react/no-unescaped-entities` apagada: la deuda vive casi toda en código que se reemplaza en Fases 2–4 (componentes legacy, `page.tsx`; la capa Firebase ya se eliminó en Sesión 4). Re-elevar a `error` al migrar cada pieza. `npm run lint` pasa con 0 errores / ~47 warnings.
-- **`npm install` sigue requiriendo `--legacy-peer-deps`**: `react-day-picker@8` declara peer `date-fns@^2||^3` y el repo usa `date-fns@4`. Se resuelve actualizando o eliminando `react-day-picker` más adelante.
+- ~~**`npm install` sigue requiriendo `--legacy-peer-deps`**~~ — **resuelto (2026-06-11)**: `react-day-picker@10` (trae `date-fns@4` como dependencia propia; el del root, sin uso, se eliminó), `vaul@1` (peer de React 19) y `components/ui/calendar.tsx` migrado a la API v9+ de DayPicker. `npm install` corre limpio sin flags.
 - No se usó el codemod interactivo; el upgrade fue directo (`npm install next@16 react@latest react-dom@latest`) porque el repo no usa middleware, params dinámicos ni APIs afectadas.
