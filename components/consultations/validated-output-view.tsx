@@ -1,0 +1,132 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { CheckCircle2, FileText, X } from "lucide-react"
+import { AnalysisSectionContent } from "@/components/consultations/analysis-section-content"
+import type { ClinicalAnalysis } from "@/lib/schemas/clinical-analysis"
+import type { ClinicalValidation, ValidationAction } from "@/lib/schemas/clinical-validation"
+
+/**
+ * Vista de una consulta `validated` (Sesión 7): muestra la VERSIÓN VALIDADA
+ * POR EL MÉDICO (doctor_validated_output), nunca la IA como final sin
+ * aclaración. Por sección: qué decidió el médico (aceptada/editada/rechazada),
+ * el contenido final firmado, y el motivo si se rechazó. El análisis IA
+ * original se conserva intacto en ai_output (referencia de metadata al pie).
+ */
+
+const ACTION_BADGES: Record<ValidationAction, { label: string; className: string }> = {
+  accepted: { label: "Aceptada por el médico", className: "bg-green-50 text-green-700 border-green-300" },
+  edited: { label: "Editada por el médico", className: "bg-blue-50 text-blue-700 border-blue-300" },
+  rejected: { label: "Rechazada por el médico", className: "bg-red-50 text-red-700 border-red-300" },
+}
+
+interface ValidatedOutputViewProps {
+  validation: ClinicalValidation
+  /** ai_output parseado, para render estructurado de las secciones aceptadas; null si no valida. */
+  analysis: ClinicalAnalysis | null
+  validatedAt: string | null
+  validationNotes: string | null
+}
+
+export function ValidatedOutputView({ validation, analysis, validatedAt, validationNotes }: ValidatedOutputViewProps) {
+  const counts: Record<ValidationAction, number> = { accepted: 0, edited: 0, rejected: 0 }
+  for (const section of validation.sections) {
+    counts[section.action] += 1
+  }
+  const validatedAtLabel = validatedAt
+    ? new Date(validatedAt).toLocaleDateString("es-AR", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null
+
+  return (
+    <div className="space-y-6">
+      <Alert className="border-green-300 bg-green-50 text-green-800">
+        <CheckCircle2 className="h-4 w-4" />
+        <AlertDescription>
+          <strong>Versión validada por el médico.</strong> Cada sección del análisis IA fue revisada y
+          aceptada, editada o rechazada{validatedAtLabel && <> el {validatedAtLabel}</>}. Secciones:{" "}
+          {counts.accepted} aceptadas · {counts.edited} editadas · {counts.rejected} rechazadas. El análisis
+          IA original se conserva sin modificaciones para trazabilidad.
+        </AlertDescription>
+      </Alert>
+
+      {validation.sections.map((section) => {
+        const badge = ACTION_BADGES[section.action]
+        return (
+          <Card key={section.sectionKey}>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-base">{section.label}</CardTitle>
+                <Badge variant="outline" className={badge.className}>
+                  {badge.label}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              {section.action === "rejected" ? (
+                <div className="rounded-md border border-red-300 bg-red-50 p-3 text-red-800">
+                  <p className="flex items-center gap-1 font-medium">
+                    <X className="h-4 w-4" />
+                    Sección rechazada por el médico — sin contenido final.
+                  </p>
+                  {section.note && (
+                    <p className="mt-1">
+                      <strong>Motivo:</strong> {section.note}
+                    </p>
+                  )}
+                </div>
+              ) : section.action === "edited" ? (
+                <>
+                  <p className="whitespace-pre-wrap text-gray-700">{String(section.final ?? "")}</p>
+                  {section.note && (
+                    <p className="text-xs text-gray-500">
+                      <strong>Nota del médico:</strong> {section.note}
+                    </p>
+                  )}
+                </>
+              ) : analysis ? (
+                // Aceptada: final = original, se renderiza estructurado desde ai_output.
+                <AnalysisSectionContent sectionKey={section.sectionKey} analysis={analysis} />
+              ) : (
+                <pre className="whitespace-pre-wrap rounded-md border bg-gray-50 p-3 text-xs text-gray-700">
+                  {JSON.stringify(section.final, null, 2)}
+                </pre>
+              )}
+            </CardContent>
+          </Card>
+        )
+      })}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <FileText className="h-4 w-4" />
+            Detalle de la validación
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm text-gray-700">
+          {validationNotes && (
+            <p>
+              <strong>Notas de validación:</strong> {validationNotes}
+            </p>
+          )}
+          {validatedAtLabel && (
+            <p>
+              <strong>Validada el:</strong> {validatedAtLabel}
+            </p>
+          )}
+          <p className="text-xs text-gray-500">
+            Análisis IA de origen — modelo: {validation.sourceAiMetadata.modelUsed} · prompt:{" "}
+            {validation.sourceAiMetadata.promptVersion} · validación: {validation.validationVersion}. La
+            salida IA original (ai_output) permanece guardada e inmutable.
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

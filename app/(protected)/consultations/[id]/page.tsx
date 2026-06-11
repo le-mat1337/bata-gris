@@ -6,16 +6,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { createClient } from "@/lib/supabase/server"
 import { ClinicalAnalysisPanel } from "@/components/consultations/clinical-analysis-panel"
-import { AiOutputSummary } from "@/components/consultations/ai-output-summary"
+import { ClinicalValidationPanel } from "@/components/consultations/clinical-validation-panel"
+import { ValidatedOutputView } from "@/components/consultations/validated-output-view"
 import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
+import { clinicalValidationSchema } from "@/lib/schemas/clinical-validation"
 import type { ConsultationStatus, PatientSex } from "@/lib/consultations/types"
 
 /**
  * Detalle de una consulta propia. Server component con cliente de sesión:
  * RLS oculta consultas ajenas (→ 404).
  * - transcribed: el médico puede disparar manualmente el análisis IA (Sesión 6).
- * - ai_generated: se muestra el análisis en solo lectura con badges de
- *   "requiere validación médica"; la validación por sección llega en Sesión 7.
+ * - ai_generated: pantalla de validación médica por sección (Sesión 7):
+ *   aceptar/editar/rechazar cada sección y confirmar la versión final. No hay
+ *   botón de regenerar: el análisis guardado no se pisa.
+ * - validated: se muestra la versión validada por el médico
+ *   (doctor_validated_output), nunca la IA como final sin aclaración.
  */
 
 const STATUS_BADGES: Record<ConsultationStatus, { label: string; className: string }> = {
@@ -50,7 +55,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   const { data: consultation } = await supabase
     .from("consultations")
     .select(
-      "id, status, created_at, original_transcript, corrected_transcript, ai_output, patient:patients(full_name, dni, age, sex, coverage)",
+      "id, status, created_at, validated_at, original_transcript, corrected_transcript, ai_output, doctor_validated_output, validation_notes, patient:patients(full_name, dni, age, sex, coverage)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -68,7 +73,11 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   // ai_output se valida con el schema estricto antes de renderizar: si lo
   // guardado no valida (corrupto/legacy), se muestra fallback, nunca parcial.
   const parsedAnalysis =
-    status === "ai_generated" ? clinicalAnalysisSchema.safeParse(consultation.ai_output) : null
+    status === "ai_generated" || status === "validated"
+      ? clinicalAnalysisSchema.safeParse(consultation.ai_output)
+      : null
+  const parsedValidation =
+    status === "validated" ? clinicalValidationSchema.safeParse(consultation.doctor_validated_output) : null
   const createdAt = new Date(consultation.created_at).toLocaleDateString("es-AR", {
     year: "numeric",
     month: "long",
@@ -162,12 +171,29 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
 
         {status === "ai_generated" &&
           (parsedAnalysis?.success ? (
-            <AiOutputSummary analysis={parsedAnalysis.data} />
+            <ClinicalValidationPanel consultationId={consultation.id} analysis={parsedAnalysis.data} />
           ) : (
             <Card>
               <CardContent className="py-8 text-center text-sm text-gray-500">
                 El análisis IA guardado no pudo interpretarse con el formato vigente. No se muestra contenido parcial;
                 requiere regeneración o revisión manual.
+              </CardContent>
+            </Card>
+          ))}
+
+        {status === "validated" &&
+          (parsedValidation?.success ? (
+            <ValidatedOutputView
+              validation={parsedValidation.data}
+              analysis={parsedAnalysis?.success ? parsedAnalysis.data : null}
+              validatedAt={consultation.validated_at}
+              validationNotes={consultation.validation_notes}
+            />
+          ) : (
+            <Card>
+              <CardContent className="py-8 text-center text-sm text-gray-500">
+                La versión validada guardada no pudo interpretarse con el formato vigente. No se muestra
+                contenido parcial; requiere revisión manual.
               </CardContent>
             </Card>
           ))}

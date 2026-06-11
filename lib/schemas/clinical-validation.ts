@@ -1,0 +1,228 @@
+import { z } from "zod"
+import type { ClinicalAnalysis } from "@/lib/schemas/clinical-analysis"
+
+/**
+ * Schema de la validación médica por sección (Sesión 7): ai_generated → validated.
+ *
+ * Principios:
+ * - `doctor_validated_output` es la fuente de la versión final firmada por el
+ *   médico; `ai_output` NUNCA se modifica. Juntos permiten reconstruir qué
+ *   generó la IA, qué aceptó/editó/rechazó el médico y cuándo.
+ * - Cada sección obligatoria debe resolverse explícitamente: aceptar tal cual,
+ *   editar (el texto editado reemplaza a la sección) o rechazar con motivo.
+ * - El `original` de cada sección lo reconstruye SIEMPRE el servidor desde el
+ *   ai_output guardado: el cliente solo manda decisiones, nunca la fuente de verdad.
+ * - `.strict()` en todos los objetos: un payload con campos extra se rechaza entero.
+ */
+
+export const CLINICAL_VALIDATION_VERSION = "clinical-validation.v1" as const
+
+/** Secciones del análisis IA que el médico debe resolver para poder validar. */
+export const REQUIRED_SECTION_KEYS = [
+  "resumenClinico",
+  "datosClinicosEstructurados",
+  "triage",
+  "diagnosticosDiferenciales",
+  "pautasAlarma",
+  "preguntasFaltantes",
+  "sugerenciasMedicas",
+  "limitaciones",
+  "disclaimer",
+] as const
+
+export type SectionKey = (typeof REQUIRED_SECTION_KEYS)[number]
+
+/** Labels canónicos (el servidor los fija; no se confía en el label del cliente). */
+export const SECTION_LABELS: Record<SectionKey, string> = {
+  resumenClinico: "Resumen clínico",
+  datosClinicosEstructurados: "Datos clínicos estructurados",
+  triage: "Triage orientativo",
+  diagnosticosDiferenciales: "Diagnósticos diferenciales sugeridos",
+  pautasAlarma: "Pautas de alarma",
+  preguntasFaltantes: "Preguntas faltantes",
+  sugerenciasMedicas: "Sugerencias médicas a considerar",
+  limitaciones: "Limitaciones",
+  disclaimer: "Disclaimer",
+}
+
+/**
+ * Contenido original de cada sección, extraído del ai_output YA validado con
+ * clinicalAnalysisSchema. Única fuente de verdad del "original" persistido.
+ */
+export function buildSectionOriginals(analysis: ClinicalAnalysis): Record<SectionKey, unknown> {
+  return {
+    resumenClinico: analysis.analysis.resumenClinico,
+    datosClinicosEstructurados: analysis.structuredData,
+    triage: analysis.analysis.triage,
+    diagnosticosDiferenciales: analysis.analysis.diagnosticosDiferenciales,
+    pautasAlarma: analysis.analysis.pautasAlarma,
+    preguntasFaltantes: analysis.analysis.preguntasFaltantes,
+    sugerenciasMedicas: analysis.analysis.sugerenciasMedicas,
+    limitaciones: analysis.analysis.limitaciones,
+    disclaimer: analysis.analysis.disclaimer,
+  }
+}
+
+export const validationActionSchema = z.enum(["accepted", "edited", "rejected"])
+export type ValidationAction = z.infer<typeof validationActionSchema>
+
+/**
+ * Versión editada por el médico: SIEMPRE texto plano no vacío. La edición
+ * reemplaza el contenido de la sección con lo que el médico escribió; el shape
+ * estructurado original queda intacto en `original` (y en ai_output).
+ */
+export const editedTextSchema = z
+  .string()
+  .trim()
+  .min(1, "La versión editada no puede estar vacía")
+  .max(20000)
+
+/** Motivo/nota de rechazo: obligatoria cuando action = rejected. */
+export const rejectionNoteSchema = z
+  .string()
+  .trim()
+  .min(1, "El rechazo requiere un motivo o nota breve")
+  .max(2000)
+
+const sourceAiMetadataSchema = z
+  .object({
+    promptVersion: z.string().min(1),
+    modelUsed: z.string().min(1),
+  })
+  .strict()
+
+/**
+ * Coherencia acción ↔ contenido final. Compartida entre el schema persistido y
+ * el request: las combinaciones inválidas se rechazan con 400, nunca se guardan.
+ * En el request, una sección `accepted` puede venir sin `final` (el servidor
+ * copia el original); en el payload persistido `final` es obligatorio.
+ */
+function refineActionFinal(
+  section: { action: ValidationAction; final?: unknown; note?: string },
+  ctx: z.RefinementCtx,
+  options: { requireAcceptedFinal: boolean } = { requireAcceptedFinal: true },
+) {
+  if (section.action === "rejected") {
+    if (section.final !== null && section.final !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["final"],
+        message: "Una sección rechazada no puede tener contenido final",
+      })
+    }
+    if (!rejectionNoteSchema.safeParse(section.note ?? "").success) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["note"],
+        message: "Una sección rechazada requiere motivo o nota breve",
+      })
+    }
+  }
+  if (section.action === "edited" && !editedTextSchema.safeParse(section.final).success) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["final"],
+      message: "Una sección editada requiere la versión editada (texto no vacío)",
+    })
+  }
+  if (
+    options.requireAcceptedFinal &&
+    section.action === "accepted" &&
+    (section.final === null || section.final === undefined)
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["final"],
+      message: "Una sección aceptada debe conservar el contenido original como final",
+    })
+  }
+}
+
+/** Sección tal como se PERSISTE dentro de doctor_validated_output. */
+export const sectionValidationSchema = z
+  .object({
+    sectionKey: z.enum(REQUIRED_SECTION_KEYS),
+    label: z.string().min(1),
+    action: validationActionSchema,
+    original: z.unknown(),
+    final: z.unknown().nullable(),
+    note: z.string().max(2000).optional(),
+  })
+  .strict()
+  .superRefine(refineActionFinal)
+
+/** Exigir exactamente las secciones requeridas, sin duplicados ni faltantes. */
+function refineRequiredSections(sections: Array<{ sectionKey: SectionKey }>, ctx: z.RefinementCtx) {
+  const seen = new Set<SectionKey>()
+  for (const section of sections) {
+    if (seen.has(section.sectionKey)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["sections"],
+        message: `Sección duplicada: ${section.sectionKey}`,
+      })
+    }
+    seen.add(section.sectionKey)
+  }
+  for (const key of REQUIRED_SECTION_KEYS) {
+    if (!seen.has(key)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["sections"],
+        message: `Falta resolver la sección obligatoria: ${key}`,
+      })
+    }
+  }
+}
+
+/**
+ * Payload completo que se guarda en consultations.doctor_validated_output.
+ * Permite reconstruir: qué generó la IA (original + sourceAiMetadata), qué
+ * aceptó/editó/rechazó el médico (action/final/note por sección) y cuándo
+ * (validatedByDoctorAt, espejo de validated_at).
+ */
+export const clinicalValidationSchema = z
+  .object({
+    sourceAiMetadata: sourceAiMetadataSchema,
+    sections: z.array(sectionValidationSchema).min(1),
+    finalSummary: z.string().optional(),
+    validationNotes: z.string().max(5000).optional(),
+    validatedByDoctorAt: z.string().datetime(),
+    validationVersion: z.literal(CLINICAL_VALIDATION_VERSION),
+  })
+  .strict()
+  .superRefine((value, ctx) => refineRequiredSections(value.sections, ctx))
+
+/**
+ * Body que acepta PATCH /api/consultations/[id]/validate. Sin `original`: el
+ * servidor lo reconstruye desde el ai_output guardado (el cliente nunca es
+ * fuente de verdad del análisis). `label` se acepta pero se ignora (el server
+ * usa SECTION_LABELS). `final` solo se usa en `edited`; en `accepted` el server
+ * copia el original; en `rejected` debe venir null/ausente.
+ */
+export const clinicalValidationRequestSchema = z
+  .object({
+    sourceAiMetadata: sourceAiMetadataSchema,
+    sections: z
+      .array(
+        z
+          .object({
+            sectionKey: z.enum(REQUIRED_SECTION_KEYS),
+            label: z.string().min(1).optional(),
+            action: validationActionSchema,
+            final: z.unknown().nullable().optional(),
+            note: z.string().trim().max(2000).optional(),
+          })
+          .strict()
+          .superRefine((section, ctx) => refineActionFinal(section, ctx, { requireAcceptedFinal: false })),
+      )
+      .min(1),
+    validationNotes: z.string().trim().max(5000).optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => refineRequiredSections(value.sections, ctx))
+
+export type SectionValidation = z.infer<typeof sectionValidationSchema>
+export type ClinicalValidation = z.infer<typeof clinicalValidationSchema>
+export type ClinicalValidationRequest = z.infer<typeof clinicalValidationRequestSchema>
+export type ClinicalValidationRequestSection = ClinicalValidationRequest["sections"][number]

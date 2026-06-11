@@ -58,7 +58,32 @@ AuditLog {
 - `patients`: `fullName`→`full_name`, `dni`→`dni`, `age`→`age`, `sex` (`M`/`F`/`X`, otro→`unknown`)→`sex`, `coverage`→`coverage`. `doctor_id` SIEMPRE de la sesión. El paciente se **reutiliza por DNI** dentro del médico.
 - `consultations`: nace `draft` y vacía (`original_transcript=''`, `corrected_transcript=null`, `structured_data={}`, `ai_output={}`, `doctor_validated_output=null`, `prompt_version`/`model_used` vacíos).
 - `PATCH /api/consultations/:id/transcription` (confirmación médica): guarda `original_transcript` + `corrected_transcript` y pasa a `transcribed`. La estructuración (`structured_data`) y la IA (`ai_output`) llegan en Sesión 6; la validación (`doctor_validated_output`) en Sesión 7.
-- `audit_logs`: un insert `consultation_created` por consulta y un `transcription_confirmed` por confirmación (sin PHI: solo transición de status y si quedó paciente vinculado).
+- `audit_logs`: un insert `consultation_created` por consulta y un `transcription_confirmed` por confirmación (sin PHI: solo transición de status y si quedó paciente vinculado). Desde Sesión 6/7 se suman `clinical_analysis_generated`, `clinical_analysis_validated` (conteos por acción) y `clinical_section_validated` (sectionKey + acción), siempre sin contenido clínico.
+
+### Shape de `doctor_validated_output` (Sesión 7)
+
+Contrato real: `clinicalValidationSchema` en `lib/schemas/clinical-validation.ts` (versión `clinical-validation.v1`). Lo escribe únicamente `PATCH /api/consultations/:id/validate` y permite reconstruir qué generó la IA vs. qué firmó el médico:
+
+```ts
+{
+  sourceAiMetadata: { promptVersion: string; modelUsed: string },  // debe coincidir con ai_output.metadata
+  sections: [{
+    sectionKey: "resumenClinico" | "datosClinicosEstructurados" | "triage"
+      | "diagnosticosDiferenciales" | "pautasAlarma" | "preguntasFaltantes"
+      | "sugerenciasMedicas" | "limitaciones" | "disclaimer",   // las 9, obligatorias, sin duplicados
+    label: string,                       // canónico, fijado por el servidor
+    action: "accepted" | "edited" | "rejected",
+    original: unknown,                   // SIEMPRE reconstruido server-side desde ai_output
+    final: unknown | null,               // accepted ⇒ copia del original; edited ⇒ texto del médico; rejected ⇒ null
+    note?: string,                       // obligatoria si rejected (motivo)
+  }],
+  validationNotes?: string,              // espejo de la columna validation_notes
+  validatedByDoctorAt: string,           // ISO; espejo de la columna validated_at
+  validationVersion: "clinical-validation.v1",
+}
+```
+
+Invariantes (forzadas por Zod + endpoint): `rejected` ⇒ `final = null` y `note` no vacía; `edited` ⇒ `final` texto no vacío; `accepted` ⇒ `final` = original copiado por el servidor. **`ai_output` nunca se modifica** — el update de validación no incluye esa columna.
 
 > El mapeo del formulario legacy (campos `nombreApellido`/`pteid`/etc. y clínicos sueltos → `structured_data`) fue eliminado junto con el formulario en Sesión 5. Las filas creadas en Sesión 4 conservan ese `structured_data` legacy y se leen tal cual.
 

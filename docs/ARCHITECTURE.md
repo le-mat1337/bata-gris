@@ -49,7 +49,7 @@ Regla central: **cada paso de IA está separado por una confirmación explícita
 | `GET` | `/api/consultations` | Lista consultas del médico autenticado (RLS). | ✅ Sesión 4 |
 | `GET` | `/api/consultations/:id` | Detalle de una consulta propia. | ✅ Sesión 4 |
 | `PATCH` | `/api/consultations/:id/transcription` | Guarda `original_transcript` + `corrected_transcript` confirmados por el médico, cambia status a `transcribed`, escribe audit log. | ✅ Sesión 5 |
-| `PATCH` | `/api/consultations/:id/validate` | Guarda el output validado por el médico, cambia status a `validated`, escribe audit log. | ⏳ Sesión 7 |
+| `PATCH` | `/api/consultations/:id/validate` | Recibe las decisiones por sección (aceptar/editar/rechazar con motivo) sobre TODAS las secciones obligatorias, reconstruye los originales desde el `ai_output` guardado (nunca confía en el cliente), guarda `doctor_validated_output` + `validation_notes` + `validated_at` (status `validated`; 409 si no está en `ai_generated`), escribe audit log general + por sección. **No modifica `ai_output`.** | ✅ Sesión 7 |
 
 Todos los endpoints exigen sesión de Supabase Auth. Ninguno acepta `doctorId` desde el cliente: se deriva del token.
 
@@ -94,14 +94,14 @@ app/
     consultations/route.ts                       # ✅
     consultations/[id]/route.ts                  # ✅
     consultations/[id]/transcription/route.ts    # ✅ Sesión 5
-    consultations/[id]/validate/route.ts         # ⏳ Sesión 7
+    consultations/[id]/validate/route.ts         # ✅ Sesión 7
 components/                 # UI (shadcn en components/ui; flujo en components/consultations)
 lib/
   supabase/
     client.ts               # browser client (anon key)
     server.ts               # server client (cookies de sesión)
   consultations/            # tipos + mappers de la capa de consultas
-  schemas/                  # ✅ Zod: clinical-analysis.ts (Sesión 6)
+  schemas/                  # ✅ Zod: clinical-analysis.ts (Sesión 6) + clinical-validation.ts (Sesión 7)
   prompts/                  # ✅ prompts versionados: clinical-analysis.v1.ts (Sesión 6)
 docs/
 supabase/

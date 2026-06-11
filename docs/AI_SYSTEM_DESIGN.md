@@ -83,6 +83,16 @@ Notas de diseño:
 - `preguntasFaltantes` y `limitaciones` convierten la incertidumbre en output útil en vez de esconderla.
 - El schema Zod usa enums cerrados y rechaza campos extra (`.strict()`); si el JSON no valida, se descarta (no se muestra parcial).
 
+## 4. Validación médica por sección (Sesión 7)
+
+> **Implementado (2026-06-11)** en `lib/schemas/clinical-validation.ts` + `PATCH /api/consultations/[id]/validate` + `components/consultations/clinical-validation-panel.tsx`. Cierra el ciclo: ninguna salida IA es final hasta que el médico la firma.
+
+- El médico revisa cada una de las 9 secciones del análisis (`resumenClinico`, `datosClinicosEstructurados`, `triage`, `diagnosticosDiferenciales`, `pautasAlarma`, `preguntasFaltantes`, `sugerenciasMedicas`, `limitaciones`, `disclaimer`) y la **acepta tal cual, la edita (texto) o la rechaza con motivo obligatorio**. No se puede confirmar con secciones pendientes.
+- Al confirmar se persiste `doctor_validated_output` (versión `clinical-validation.v1`, shape en [DATA_MODEL.md](./DATA_MODEL.md)) + `validation_notes` + `validated_at`, y `status` pasa a `validated`.
+- **`ai_output` es inmutable**: el servidor reconstruye el `original` de cada sección desde la DB (el cliente solo manda decisiones) y el update de validación no incluye `ai_output`. Siempre se puede reconstruir qué generó la IA vs. qué firmó el médico.
+- La metadata del request (`sourceAiMetadata`) debe coincidir con `ai_output.metadata`: el médico valida exactamente la versión guardada.
+- Sin regeneración: una consulta `ai_generated` no vuelve a llamar a la IA ni se re-valida una `validated`.
+
 ## Prompt versioning
 
 - Los prompts viven en `lib/prompts/` como módulos versionados (`clinical-analysis.v1.ts`, `.v2.ts`, ...).
