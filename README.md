@@ -68,8 +68,9 @@ Toda la documentación vive en [`/docs`](./docs/README.md): estrategia del MVP, 
 3. ~~**Sesión 3**: schema SQL clínico completo + RLS (`0002_clinical_schema.sql`).~~ ✅ (2026-06-11; aislamiento probado localmente — falta re-probar contra Supabase real)
 4. ~~**Sesión 4**: reemplazo de Firebase por Supabase (`/api/consultations`, adaptar UI, eliminar `lib/firebase*` y la dependencia).~~ ✅ (2026-06-11; validado end-to-end contra Supabase local con dos médicos de prueba)
 5. ~~**Sesión 5**: rediseño del flujo de consulta (nueva consulta `draft`, consentimiento, transcripción editable y confirmada, sin auto-trigger de IA ni datos hardcodeados).~~ ✅ (2026-06-11; flujo `draft → transcribed` validado end-to-end contra Supabase local)
-6. ~~**Sesión 6**: nuevo schema Zod de IA + prompts seguros versionados + `POST /api/clinical-analysis` (transición `transcribed → ai_generated`).~~ ✅ (2026-06-11; guards y UI validados contra Supabase local — la prueba end-to-end con OpenAI real queda pendiente de cargar `OPENAI_API_KEY`)
-7. ~~**Sesión 7**: validación médica obligatoria por sección (`ai_generated → validated`, `doctor_validated_output`, audit log por acción).~~ ✅ (2026-06-11; flujo completo y pruebas negativas validados contra Supabase local — el análisis IA de prueba se sembró por SQL porque sigue sin haber `OPENAI_API_KEY`)
-8. **Sesión 8**: testing con casos clínicos ficticios.
+6. ~~**Sesión 6**: nuevo schema Zod de IA + prompts seguros versionados + `POST /api/clinical-analysis` (transición `transcribed → ai_generated`).~~ ✅ (2026-06-11; guards y UI validados contra Supabase local — prueba end-to-end con OpenAI real completada el 2026-06-14, ver abajo)
+7. ~~**Sesión 7**: validación médica obligatoria por sección (`ai_generated → validated`, `doctor_validated_output`, audit log por acción).~~ ✅ (2026-06-11; flujo completo y pruebas negativas validados contra Supabase local — prueba end-to-end con OpenAI real completada el 2026-06-14, ver abajo)
+8. ~~**Actualización OpenAI + smoke test e2e real**: `whisper-1 → gpt-4o-transcribe`, `gpt-4o-2024-08-06 → gpt-5.4-mini`, refuerzo de `clinical-analysis.v1` ([ADR-015](./docs/DECISIONS.md)) y flujo completo verificado con dos audios reales (`scripts/e2e-audio.mjs`).~~ ✅ (2026-06-14)
+9. **Sesión 8**: testing con casos clínicos ficticios.
 
 Detalle en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md) y [docs/ROADMAP.md](./docs/ROADMAP.md).

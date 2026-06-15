@@ -98,12 +98,13 @@ Notas de diseño:
 - Los prompts viven en `lib/prompts/` como módulos versionados (`clinical-analysis.v1.ts`, `.v2.ts`, ...).
 - Cada llamada registra `promptVersion` y `modelUsed` en la consulta.
 - Cambiar un prompt = nueva versión, nunca editar una versión publicada. Permite comparar outputs entre versiones con los casos ficticios de prueba.
+- Excepción consciente del MVP/prototipo: mientras `clinical-analysis.v1` esté desactualizada se la edita en su lugar (modelo + refuerzo de guardrails) en vez de abrir `.v2`. Recién desde futuras iteraciones rige la regla de versión inmutable. Todo cambio se revisa contra `AI_GUARDRAILS.md`.
 
 ## Metadatos a guardar por cada generación
 
 | Campo | Ejemplo |
 |---|---|
-| `modelUsed` | `gpt-4o-2024-xx` (ID exacto, no alias) |
+| `modelUsed` | `gpt-5.4-mini` (ID exacto, no alias) |
 | `promptVersion` | `clinical-analysis.v1` |
 | `createdAt` | timestamp |
 | Tipo de paso | `transcription` / `structuring` / `analysis` (vía audit log) |

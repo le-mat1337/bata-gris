@@ -189,3 +189,24 @@ Diagnósticos diferenciales con probabilidad `baja|media|alta`. Se elimina `prob
 
 ### Consecuencias
 Se evita falsa precisión de un modelo no calibrado; más honesto frente al médico.
+
+---
+
+## ADR-015: Actualización de modelos OpenAI + edición excepcional de `clinical-analysis.v1` en el MVP
+
+### Estado
+Aceptada (2026-06-14) — complementa ADR-005, matiza ADR-012
+
+### Contexto
+La integración quedó con modelos desactualizados: transcripción en `whisper-1` y análisis en `gpt-4o-2024-08-06`. Además, hasta esta fecha el análisis nunca se había ejecutado contra OpenAI real (no había `OPENAI_API_KEY`): el contrato Zod ↔ modelo solo estaba validado con datos sembrados por SQL.
+
+### Decisión
+- Transcripción: `whisper-1` → `gpt-4o-transcribe` (`language: "es"`, prompt de contexto reforzado para español rioplatense). Audio no persistido; sin PHI en logs.
+- Análisis: `gpt-4o-2024-08-06` → `gpt-5.4-mini`.
+- `SYSTEM_PROMPT` de `clinical-analysis.v1` reescrito por secciones (ROL/PRIORIDAD/EXTRACCIÓN/TRIAGE/SUGERENCIAS/INCERTIDUMBRE/OUTPUT) conservando todos los guardrails; el schema Zod no cambia.
+- **Excepción a ADR-012**: en lugar de abrir `clinical-analysis.v2`, se edita `v1` en su lugar mientras el prompt esté en estado MVP/desactualizado. La inmutabilidad de versiones publicadas vuelve a regir desde la próxima iteración (a partir de ahí, todo cambio ⇒ `v2`).
+
+### Consecuencias
+- `model_used` ahora registra `gpt-5.4-mini`; `prompt_version` sigue siendo `clinical-analysis.v1` (editar in-place rompe la comparabilidad estricta entre outputs de "la misma versión" — aceptado por ser MVP).
+- `gpt-5.4-mini` es modelo de razonamiento: con AI SDK v4 (`generateObject`) falla intermitentemente con `AI_NoObjectGeneratedError` (502) y conviene reintentar. Mejora pendiente: retry app-level en `POST /api/clinical-analysis`.
+- Verificado end-to-end con dos audios de consulta reales (smoke test; ver [NEXT_SESSIONS_PLAN.md](./NEXT_SESSIONS_PLAN.md)). El set de casos ficticios sistemático sigue siendo Sesión 8.

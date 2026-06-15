@@ -1,0 +1,76 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Qué es esto
+
+InterOMed: *Clinical Decision Support* **no autónomo** para consultorios (MVP/prototipo, no apto para pacientes reales). Graba la consulta, la transcribe, la IA estructura y sugiere salidas **orientativas**, y el médico **valida, edita o rechaza** cada sección antes de guardar. La IA nunca diagnostica, nunca prescribe y nunca encadena pasos automáticamente.
+
+Todo el repo (código, comentarios, docs, commits) está escrito en **español**.
+
+## Comandos
+
+```bash
+npm run dev          # servidor de desarrollo (requiere Supabase local corriendo)
+npm run build        # build de producción; verifica TypeScript (no ignora errores)
+npm run lint         # eslint . (flat config en eslint.config.mjs)
+```
+
+No hay suite de tests todavía (Sesión 8 pendiente). La validación se hace end-to-end contra Supabase local (Playwright MCP + curl + psql en sesiones previas).
+
+### Supabase local (obligatorio para que la app funcione)
+
+No existe proyecto Supabase cloud; el desarrollo es 100% contra Supabase local (CLI + Docker). Este repo usa el rango de puertos **5532x** (API `55321`, DB `55322`, Studio `55323`) — ver `supabase/config.toml`.
+
+```bash
+supabase start       # levanta el stack; imprime URL y claves para .env.local
+supabase db reset    # aplica supabase/migrations/ en orden (0001 + 0002)
+psql postgresql://postgres:postgres@127.0.0.1:55322/postgres -c "\dt"   # doctors, patients, consultations, audit_logs
+```
+
+Sin `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` en `.env.local`, todas las rutas devuelven 500. `OPENAI_API_KEY` es opcional (solo transcripción/análisis IA) y suele no estar cargada: en sesiones previas el análisis IA de prueba se sembró por SQL. Guía completa: `docs/LOCAL_SUPABASE_SETUP.md`.
+
+## La dirección vive en /docs
+
+`/docs` es la fuente de verdad del proyecto, no solo documentación: define reglas innegociables, el plan de trabajo por sesiones (`NEXT_SESSIONS_PLAN.md`, cada sesión = un commit con alcance cerrado) y los ADRs (`DECISIONS.md`). Antes de tocar nada que roce IA, datos clínicos o seguridad, leer `AI_GUARDRAILS.md`, `CLINICAL_SAFETY.md` y `SECURITY_AND_PRIVACY.md`. Al cerrar una sesión se actualizan README.md y los docs afectados.
+
+`graphify-out/` es un grafo de conocimiento auxiliar de **solo lectura** (snapshot, puede estar desactualizado); no participa del build.
+
+## Arquitectura
+
+### Máquina de estados de la consulta
+
+```
+draft → transcribed → ai_generated → validated
+```
+
+Cada transición es una **acción explícita del médico** vía un endpoint dedicado; la IA jamás dispara la siguiente etapa:
+
+- `POST /api/consultations` crea la consulta en `draft` (paciente opcional mínimo).
+- `POST /api/transcriptions` transcribe audio (no persiste nada; el audio nunca se guarda).
+- `PATCH /api/consultations/[id]/transcription` guarda transcripción confirmada por el médico → `transcribed`.
+- `POST /api/clinical-analysis` lee `corrected_transcript` **desde la DB** (nunca del body), genera análisis validado con Zod estricto → `ai_generated`. 409 si ya generado: `ai_output` nunca se regenera ni se pisa.
+- `PATCH /api/consultations/[id]/validate` exige decisión (aceptar/editar/rechazar con motivo) sobre TODAS las secciones, reconstruye los originales server-side desde `ai_output` (el cliente solo manda decisiones) → `validated`. **Nunca escribe `ai_output`** (inmutable): siempre debe poder reconstruirse qué generó la IA vs. qué firmó el médico.
+
+Los endpoints que cambian estado verifican el status previo (409 si no corresponde) y escriben audit log append-only **sin PHI**.
+
+### Capas y reglas de seguridad
+
+- **Frontend** (`app/`, `components/`): nunca llama a OpenAI, nunca usa service role; solo anon key + sesión. shadcn/ui en `components/ui`, flujo clínico en `components/consultations`.
+- **Route handlers** (`app/api/*`): único lugar con `OPENAI_API_KEY`. Ningún endpoint acepta `doctorId` del cliente: se deriva de la sesión Supabase. No loguean PHI; a OpenAI no viajan nombre/DNI/cobertura.
+- **Supabase**: RLS activado en todas las tablas (aislamiento por médico). `SUPABASE_SERVICE_ROLE_KEY` está documentado pero la app **no lo usa**; jamás en route handlers de usuario.
+- **`proxy.ts`** (raíz): el ex-middleware de Next.js 16; refresca sesión y protege rutas vía `lib/supabase/proxy.ts`. `/api/*` sin sesión → 401 JSON.
+- **Schemas Zod** (`lib/schemas/`): contrato único IA ↔ app. `.strict()` en todo: campos extra ⇒ rechazo total, nunca persistencia parcial. El schema de análisis **no admite fármacos/dosis/vía** — lo que el schema no permite, la IA no puede devolver.
+- **Prompts versionados** (`lib/prompts/clinical-analysis.v1.ts`): nunca editar una versión publicada; cambios de prompt ⇒ nueva versión + revisión contra `AI_GUARDRAILS.md`. Cada análisis persiste `prompt_version` y `model_used`.
+
+### Guardrails de IA (un cambio que los viole no se mergea)
+
+Lista completa con ejemplos en `docs/AI_GUARDRAILS.md`. Los que más afectan al código:
+
+- **"No informa" nunca es "ausente/niega"**: se modela como `no_informado` (`campoClinicoSchema` distingue `informado`/`negado_explicitamente`/`no_informado`) y la UI lo muestra como información faltante, no como dato.
+- Solo diagnósticos **diferenciales** con probabilidad cualitativa (`baja|media|alta`, nunca numérica); CIE-10 siempre "a verificar"; triage siempre orientativo (`esOrientativo: z.literal(true)`).
+- `limitaciones` nunca vacía (`.min(1)`); `disclaimer` obligatorio; toda sección IA lleva badge "requiere validación médica".
+
+### Compatibilidad de datos
+
+`consultations.structured_data` tiene dos formatos conviviendo: legacy pre-Sesión 5 (strings planos) y el nuevo con `CampoClinico<T>`. La UI de listado debe tolerar ambos (ver `lib/consultations/types.ts`).

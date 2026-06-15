@@ -42,10 +42,10 @@ export async function POST(request: Request) {
 
     const transcription = await openai.audio.transcriptions.create({
       file: new File([buffer], "audio.webm", { type: "audio/webm" }),
-      model: "whisper-1",
+      model: "gpt-4o-transcribe",
       language: "es",
       prompt:
-        "Esta es una consulta médica entre doctor y paciente. El paciente puede usar términos coloquiales como 'dolor de panza', 'mareos', 'falta de aire'. Incluye términos médicos, síntomas, diagnósticos y tratamientos. Transcribe exactamente lo que se dice, incluyendo expresiones coloquiales.",
+        "Consulta médica entre un profesional y un paciente en Argentina (español rioplatense). El paciente puede usar voseo y términos coloquiales: 'me duele la panza', 'estoy descompuesto', 'me agito', 'tengo puntadas', 'mareos', 'falta de aire', 'pinchazos'. Aparecen términos médicos, síntomas, antecedentes, medicación y estudios. Transcribí literalmente lo que se dice, respetando las expresiones coloquiales y sin corregir ni completar lo que el hablante no dijo.",
     })
 
     return NextResponse.json({ transcription: transcription.text })
