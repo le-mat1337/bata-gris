@@ -210,3 +210,25 @@ La integración quedó con modelos desactualizados: transcripción en `whisper-1
 - `model_used` ahora registra `gpt-5.4-mini`; `prompt_version` sigue siendo `clinical-analysis.v1` (editar in-place rompe la comparabilidad estricta entre outputs de "la misma versión" — aceptado por ser MVP).
 - `gpt-5.4-mini` es modelo de razonamiento: con AI SDK v4 (`generateObject`) falla intermitentemente con `AI_NoObjectGeneratedError` (502) y conviene reintentar. Mejora pendiente: retry app-level en `POST /api/clinical-analysis`.
 - Verificado end-to-end con dos audios de consulta reales (smoke test; ver [NEXT_SESSIONS_PLAN.md](./NEXT_SESSIONS_PLAN.md)). El set de casos ficticios sistemático sigue siendo Sesión 8.
+
+---
+
+## ADR-016: Deployment cloud (Vercel + Supabase Cloud)
+
+### Estado
+Aceptada (2026-06-14)
+
+### Contexto
+Hasta esta fecha todo el desarrollo y la validación fueron 100% locales (Supabase CLI + Docker); no existía proyecto Supabase cloud ni deploy en Vercel. Se decidió montar el primer entorno cloud para demo/pruebas con **datos ficticios** (sigue siendo MVP/prototipo, no apto para pacientes reales). Detalle operativo en [DEPLOYMENT.md](./DEPLOYMENT.md).
+
+### Decisión
+- **Supabase Cloud**: org `interomed`, proyecto ref `itavjlvzomeeuvpndths`, región `sa-east-1`. Migraciones aplicadas con `supabase db push` (dry-run previo); RLS verificada por SQL. La config de Auth se aplica con `supabase config push` y el `config.toml` del repo se **revierte** a sus valores locales (sigue siendo la fuente de verdad de **dev local**, no de cloud).
+- **Vercel**: team `LeMat` (`mat1337`), deploy por **CLI** (`vercel deploy`), **no** por integración Git: la cuenta `gh` local (`ninidotfun`) no tiene acceso de API al repo `le-mat1337/interomed`. Env vars en Production y Preview; `OPENAI_API_KEY` y `SUPABASE_SERVICE_ROLE_KEY` como **sensitive**.
+- **Email confirmation DESACTIVADA**: decisión **temporal de MVP/testing** (igual que local), para crear/loguear médicos ficticios sin SMTP. Reactivar + configurar SMTP antes de cualquier piloto con usuarios reales.
+- El camino normal sigue siendo **anon key + cookies de sesión + RLS**; el **service role NO se usa** en ningún route handler (queda cargado en Vercel solo por paridad/uso administrativo futuro justificado).
+
+### Consecuencias
+- Production (`https://interomed.vercel.app`) es pública; los **previews** quedan detrás de Vercel Deployment Protection (requieren SSO) — por eso el smoke test funcional corrió contra Production.
+- Tener el service role cargado en Vercel (aunque sin uso) es una superficie de ataque mínima; revisable más adelante.
+- Ningún secreto se commitea ni se imprime; RLS nunca se desactiva. Aislamiento por médico re-verificado en cloud con dos cuentas ficticias (404 cruzado).
+- Bug del Vercel CLI 54.5.0 al cargar env vars de Preview "para todas las branches": se usó la REST API de Vercel como workaround (se resuelve actualizando el CLI).

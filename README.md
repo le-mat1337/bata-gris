@@ -25,7 +25,7 @@ cp .env.example .env.local       # completar claves
 npm run dev
 ```
 
-> **La app requiere Supabase, y para desarrollo se usa Supabase LOCAL** (no hace falta — ni existe todavía — proyecto cloud). Con Supabase CLI + Docker instalados:
+> **La app requiere Supabase, y para desarrollo se usa Supabase LOCAL** (es el camino por defecto). Ya existe además un entorno **cloud** desplegado (Vercel + Supabase Cloud) para demo/pruebas con datos ficticios — ver [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md); el desarrollo local no lo necesita. Con Supabase CLI + Docker instalados:
 >
 > ```bash
 > supabase start      # levanta el stack local (este repo usa puertos 5532x, ver supabase/config.toml)
@@ -71,6 +71,7 @@ Toda la documentación vive en [`/docs`](./docs/README.md): estrategia del MVP, 
 6. ~~**Sesión 6**: nuevo schema Zod de IA + prompts seguros versionados + `POST /api/clinical-analysis` (transición `transcribed → ai_generated`).~~ ✅ (2026-06-11; guards y UI validados contra Supabase local — prueba end-to-end con OpenAI real completada el 2026-06-14, ver abajo)
 7. ~~**Sesión 7**: validación médica obligatoria por sección (`ai_generated → validated`, `doctor_validated_output`, audit log por acción).~~ ✅ (2026-06-11; flujo completo y pruebas negativas validados contra Supabase local — prueba end-to-end con OpenAI real completada el 2026-06-14, ver abajo)
 8. ~~**Actualización OpenAI + smoke test e2e real**: `whisper-1 → gpt-4o-transcribe`, `gpt-4o-2024-08-06 → gpt-5.4-mini`, refuerzo de `clinical-analysis.v1` ([ADR-015](./docs/DECISIONS.md)) y flujo completo verificado con dos audios reales (`scripts/e2e-audio.mjs`).~~ ✅ (2026-06-14)
-9. **Sesión 8**: testing con casos clínicos ficticios.
+9. ~~**Deployment cloud (Vercel + Supabase Cloud)**: proyecto Supabase cloud (org `interomed`, `sa-east-1`) con migraciones aplicadas y RLS verificada, Auth configurado, deploy en Vercel (`https://interomed.vercel.app`) y smoke test e2e con dos médicos ficticios. Guía en [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).~~ ✅ (2026-06-14)
+10. **Sesión 8**: testing con casos clínicos ficticios.
 
 Detalle en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md) y [docs/ROADMAP.md](./docs/ROADMAP.md).

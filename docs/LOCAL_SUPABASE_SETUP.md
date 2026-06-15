@@ -1,6 +1,8 @@
 # Supabase local — setup de desarrollo
 
-Desde la Sesión 4 el desarrollo y la validación se hacen contra **Supabase local** (Supabase CLI + Docker). **No existe todavía proyecto Supabase cloud y no hace falta para desarrollar.**
+Desde la Sesión 4 el desarrollo y la validación se hacen contra **Supabase local** (Supabase CLI + Docker). Este sigue siendo el camino por defecto para desarrollar.
+
+> Desde 2026-06-14 también existe un entorno **cloud** (Vercel + Supabase Cloud) para demo/pruebas con datos ficticios. Todo lo de **deploy/cloud** vive en [DEPLOYMENT.md](./DEPLOYMENT.md); este documento cubre solo el setup **local**, que no requiere proyecto cloud.
 
 ## Requisitos
 
