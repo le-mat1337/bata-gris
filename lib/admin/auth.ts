@@ -3,6 +3,7 @@ import "server-only"
 import { notFound } from "next/navigation"
 import type { User } from "@supabase/supabase-js"
 import { createClient } from "@/lib/supabase/server"
+import { ADMIN_EMAILS_ENV } from "@/lib/brand"
 
 /**
  * Guard de admin para /admin y sus server actions.
@@ -12,7 +13,7 @@ import { createClient } from "@/lib/supabase/server"
  * fila de `admin_users` (policy "admin reads own admin row"). El service role
  * queda reservado para ejecutar acciones admin ya autorizadas, no para decidir.
  *
- * Bootstrap opcional para local/demo: INTEROMED_ADMIN_EMAILS (lista separada por
+ * Bootstrap opcional para local/demo: BATAGRIS_ADMIN_EMAILS (lista separada por
  * comas). Si el email del usuario está ahí, se lo trata como admin aunque no tenga
  * fila en `admin_users`. Es TEMPORAL: en cloud el camino preferido es insertar el
  * auth.users.id en `admin_users` manualmente (ver docs/DEPLOYMENT.md). Esta env
@@ -28,7 +29,7 @@ export async function getCurrentUser(): Promise<User | null> {
 }
 
 function bootstrapAdminEmails(): string[] {
-  return (process.env.INTEROMED_ADMIN_EMAILS ?? "")
+  return (process.env[ADMIN_EMAILS_ENV] ?? "")
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean)

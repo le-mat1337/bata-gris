@@ -24,10 +24,10 @@ import type { ConsultationStatus, PatientSex } from "@/lib/consultations/types"
  */
 
 const STATUS_BADGES: Record<ConsultationStatus, { label: string; className: string }> = {
-  draft: { label: "Borrador", className: "bg-gray-100 text-gray-700 border-gray-300" },
-  transcribed: { label: "Transcripción confirmada", className: "bg-blue-50 text-blue-700 border-blue-300" },
+  draft: { label: "Borrador", className: "bg-slate-100 text-slate-700 border-slate-300" },
+  transcribed: { label: "Transcripción confirmada", className: "bg-teal-50 text-teal-700 border-teal-300" },
   ai_generated: { label: "Pendiente de validación", className: "bg-amber-50 text-amber-700 border-amber-300" },
-  validated: { label: "Validada", className: "bg-green-50 text-green-700 border-green-300" },
+  validated: { label: "Validada", className: "bg-emerald-50 text-emerald-700 border-emerald-300" },
 }
 
 const SEX_LABELS: Record<PatientSex, string> = {
@@ -87,20 +87,23 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   })
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white p-4">
-      <div className="mx-auto max-w-3xl space-y-6 py-8">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
+      <div className="mx-auto max-w-3xl space-y-6 px-4 py-10">
         <div>
-          <Link href="/" className="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1 text-sm text-slate-500 transition-colors hover:text-slate-900"
+          >
             <ArrowLeft className="h-4 w-4" />
             Volver al inicio
           </Link>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-3xl font-bold text-gray-900">Consulta</h1>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900">Consulta</h1>
             <Badge variant="outline" className={badge.className}>
               {badge.label}
             </Badge>
           </div>
-          <p className="text-gray-600">{createdAt}</p>
+          <p className="mt-1 text-sm text-slate-500">{createdAt}</p>
         </div>
 
         <Card>

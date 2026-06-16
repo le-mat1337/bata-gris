@@ -44,7 +44,7 @@ No hay UI para administrar admins. Para el primer admin:
   insert into admin_users (user_id, email)
   values ('<auth-users-uuid>', '<email>');
   ```
-- **Opción B (local/demo, temporal)**: setear `INTEROMED_ADMIN_EMAILS` (coma-separado) en el entorno server. Los emails de esa lista se tratan como admin del panel sin fila en `admin_users`. Es bootstrap temporal; nunca exponerla con prefijo `NEXT_PUBLIC_`.
+- **Opción B (local/demo, temporal)**: setear `BATAGRIS_ADMIN_EMAILS` (coma-separado) en el entorno server. Los emails de esa lista se tratan como admin del panel sin fila en `admin_users`. Es bootstrap temporal; nunca exponerla con prefijo `NEXT_PUBLIC_`.
 
 ## Secretos y variables de entorno
 
@@ -53,7 +53,7 @@ NEXT_PUBLIC_SUPABASE_URL=        # pública, ok en cliente
 NEXT_PUBLIC_SUPABASE_ANON_KEY=   # pública, protegida por RLS
 SUPABASE_SERVICE_ROLE_KEY=       # ⚠️ SOLO server-side. Bypasea RLS. Nunca NEXT_PUBLIC_.
 OPENAI_API_KEY=                  # solo server-side (route handlers)
-INTEROMED_ADMIN_EMAILS=          # opcional, solo server-side, bootstrap de admin (local/demo)
+BATAGRIS_ADMIN_EMAILS=          # opcional, solo server-side, bootstrap de admin (local/demo)
 ```
 
 Reglas:

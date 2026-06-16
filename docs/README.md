@@ -1,12 +1,12 @@
-# Documentación de InterOMed
+# Documentación de BataGris
 
-## Qué es InterOMed
+## Qué es BataGris
 
-InterOMed es un sistema de **consulta médica asistida por IA** para consultorios. Capta la voz de la consulta (médico + paciente), la transcribe, estructura los datos clínicos y usa IA para generar salidas **orientativas**: score de triage, pautas de alarma, diagnósticos diferenciales sugeridos, preguntas faltantes, estudios sugeridos y resumen clínico estructurado.
+BataGris es un sistema de **consulta médica asistida por IA** para consultorios. Capta la voz de la consulta (médico + paciente), la transcribe, estructura los datos clínicos y usa IA para generar salidas **orientativas**: score de triage, pautas de alarma, diagnósticos diferenciales sugeridos, preguntas faltantes, estudios sugeridos y resumen clínico estructurado.
 
 > **Principio rector — Validación médica obligatoria**
 >
-> InterOMed es un *Clinical Decision Support* **no autónomo**. La IA nunca es la fuente final de verdad clínica. Toda salida generada por IA debe ser revisada, editada, validada o rechazada por el profesional médico antes de integrarse a la historia clínica. El sistema **no diagnostica ni prescribe**.
+> BataGris es un *Clinical Decision Support* **no autónomo**. La IA nunca es la fuente final de verdad clínica. Toda salida generada por IA debe ser revisada, editada, validada o rechazada por el profesional médico antes de integrarse a la historia clínica. El sistema **no diagnostica ni prescribe**.
 
 ## Estado actual
 

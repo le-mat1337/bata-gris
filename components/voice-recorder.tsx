@@ -131,7 +131,7 @@ export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecord
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="text-center">
-          <div className="text-6xl font-mono font-bold text-blue-600 mb-4">{formatTime(recordingTime)}</div>
+          <div className="text-6xl font-mono font-bold text-primary mb-4">{formatTime(recordingTime)}</div>
 
           <div className="flex items-center justify-center gap-2 mb-4">
             {isRecording && (
@@ -181,7 +181,6 @@ export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecord
               onClick={handleTranscribe}
               disabled={isTranscribing}
               size="lg"
-              className="bg-blue-600 hover:bg-blue-700"
             >
               {isTranscribing ? "Transcribiendo..." : "Transcribir Audio"}
             </Button>

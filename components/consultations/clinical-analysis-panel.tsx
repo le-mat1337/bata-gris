@@ -62,7 +62,7 @@ export function ClinicalAnalysisPanel({ consultationId }: ClinicalAnalysisPanelP
           </Alert>
         )}
         <div className="flex justify-end">
-          <Button onClick={handleGenerate} disabled={isGenerating} className="bg-blue-600 hover:bg-blue-700">
+          <Button onClick={handleGenerate} disabled={isGenerating}>
             {isGenerating ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

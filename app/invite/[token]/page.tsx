@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Stethoscope } from "lucide-react"
+import { BrandMark } from "@/components/layout/brand-mark"
 import { getInvitationByRawToken } from "@/lib/admin/invitations"
 import { AcceptInvitationForm } from "./accept-form"
 
@@ -24,17 +24,17 @@ export default async function InvitePage({
   const invitation = await getInvitationByRawToken(token)
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100">
-            <Stethoscope className="h-6 w-6 text-blue-600" />
-          </div>
-          <CardTitle className="text-2xl">InterOMed</CardTitle>
-          <CardDescription>
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-teal-50/40 p-4">
+      <Card className="w-full max-w-md border-slate-200 shadow-xl shadow-slate-200/60">
+        <CardHeader className="items-center text-center">
+          <BrandMark size="lg" className="mb-2" />
+          <CardTitle className="text-2xl tracking-tight">
+            {invitation ? "Activá tu cuenta" : "Invitación no disponible"}
+          </CardTitle>
+          <CardDescription className="text-balance">
             {invitation
               ? "Activá tu cuenta de profesional y definí tu contraseña."
-              : "Invitación no disponible."}
+              : "Este enlace ya no está disponible."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -47,7 +47,7 @@ export default async function InvitePage({
             />
           ) : (
             <div className="space-y-4 text-center">
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-slate-600">
                 Este enlace de invitación no es válido o ya no está disponible. Si creés que es un
                 error, contactá al administrador para que te envíe uno nuevo.
               </p>

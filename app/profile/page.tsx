@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { createClient } from "@/lib/supabase/server"
 import { isCurrentUserAdmin } from "@/lib/admin/auth"
 import { saveProfile } from "./actions"
+import { APP_NAME } from "@/lib/brand"
 
 /**
  * Completar/editar el perfil del médico. Requiere sesión (el proxy ya
@@ -62,7 +63,7 @@ export default async function ProfilePage({
           <CardDescription>
             {doctor
               ? "Editá los datos de tu perfil profesional."
-              : "Completá tu perfil profesional para usar InterOMed. La matrícula es obligatoria."}
+              : `Completá tu perfil profesional para usar ${APP_NAME}. La matrícula es obligatoria.`}
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -15,10 +15,10 @@ import type { ConsultationListItem, ConsultationStatus } from "@/lib/consultatio
  */
 
 const STATUS_BADGES: Record<ConsultationStatus, { label: string; className: string }> = {
-  draft: { label: "Borrador", className: "bg-gray-100 text-gray-700 border-gray-300" },
-  transcribed: { label: "Transcripción confirmada", className: "bg-blue-50 text-blue-700 border-blue-300" },
+  draft: { label: "Borrador", className: "bg-slate-100 text-slate-700 border-slate-300" },
+  transcribed: { label: "Transcripción confirmada", className: "bg-teal-50 text-teal-700 border-teal-300" },
   ai_generated: { label: "Pendiente de validación", className: "bg-amber-50 text-amber-700 border-amber-300" },
-  validated: { label: "Validada", className: "bg-green-50 text-green-700 border-green-300" },
+  validated: { label: "Validada", className: "bg-emerald-50 text-emerald-700 border-emerald-300" },
 }
 
 export function ConsultationList() {
@@ -77,7 +77,7 @@ export function ConsultationList() {
     return (
       <Card>
         <CardContent className="py-12 text-center">
-          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-blue-600" />
+          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-primary" />
           <p className="text-gray-500">Cargando consultas...</p>
         </CardContent>
       </Card>
@@ -122,9 +122,9 @@ export function ConsultationList() {
             <Link
               key={consultation.id}
               href={`/consultations/${consultation.id}`}
-              className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg"
+              className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <Card className="transition-shadow hover:shadow-md">
+              <Card className="border-slate-200 transition-shadow hover:shadow-md">
                 <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6">
                   <div>
                     <p className="flex items-center gap-2 font-medium text-gray-900">

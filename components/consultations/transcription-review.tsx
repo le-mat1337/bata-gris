@@ -86,7 +86,6 @@ export function TranscriptionReview({ originalTranscript, onConfirm }: Transcrip
             <Button
               onClick={handleConfirm}
               disabled={isSaving || corrected.trim().length === 0}
-              className="bg-blue-600 hover:bg-blue-700"
             >
               <CheckCircle className="mr-2 h-4 w-4" />
               {isSaving ? "Guardando..." : "Confirmar transcripción"}

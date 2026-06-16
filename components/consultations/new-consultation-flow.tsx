@@ -88,7 +88,7 @@ export function NewConsultationFlow() {
           </Alert>
         )}
         <div className="flex justify-end">
-          <Button onClick={createDraft} disabled={isCreating} className="bg-blue-600 hover:bg-blue-700">
+          <Button onClick={createDraft} disabled={isCreating}>
             {isCreating ? "Creando consulta..." : "Crear consulta y continuar"}
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
@@ -187,7 +187,7 @@ export function NewConsultationFlow() {
             <Link href={`/consultations/${consultationId}`}>Ver consulta</Link>
           </Button>
         )}
-        <Button asChild className="bg-blue-600 hover:bg-blue-700">
+        <Button asChild>
           <Link href="/">Volver al inicio</Link>
         </Button>
       </CardContent>

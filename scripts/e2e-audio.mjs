@@ -25,7 +25,7 @@ import { execFileSync } from "node:child_process"
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3000"
-const EMAIL = process.env.TEST_EMAIL ?? "e2e@interomed.test"
+const EMAIL = process.env.TEST_EMAIL ?? "e2e@batagris.test"
 const PASSWORD = process.env.TEST_PASSWORD ?? "Prueba1234!"
 const AUDIO = process.env.AUDIO_PATH ?? resolve(homedir(), "Downloads/audio-consulta-1.mp4")
 

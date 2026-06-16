@@ -26,16 +26,16 @@ export interface SectionReviewState {
 export const INITIAL_SECTION_STATE: SectionReviewState = { action: null, editedText: "", note: "" }
 
 const STATUS_BADGES: Record<ValidationAction | "pending", { label: string; className: string }> = {
-  pending: { label: "Pendiente de revisión", className: "bg-gray-100 text-gray-600 border-gray-300" },
-  accepted: { label: "Aceptada", className: "bg-green-50 text-green-700 border-green-300" },
-  edited: { label: "Editada", className: "bg-blue-50 text-blue-700 border-blue-300" },
-  rejected: { label: "Rechazada", className: "bg-red-50 text-red-700 border-red-300" },
+  pending: { label: "Pendiente de revisión", className: "bg-slate-100 text-slate-600 border-slate-300" },
+  accepted: { label: "Aceptada", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  edited: { label: "Editada", className: "bg-teal-50 text-teal-700 border-teal-200" },
+  rejected: { label: "Rechazada", className: "bg-red-50 text-red-700 border-red-200" },
 }
 
 const BORDER_STYLES: Record<ValidationAction | "pending", string> = {
   pending: "border-amber-300",
-  accepted: "border-green-300",
-  edited: "border-blue-300",
+  accepted: "border-emerald-300",
+  edited: "border-teal-300",
   rejected: "border-red-300",
 }
 
@@ -98,7 +98,7 @@ export function ValidationSectionCard({
             type="button"
             size="sm"
             variant={state.action === "accepted" ? "default" : "outline"}
-            className={state.action === "accepted" ? "bg-green-600 hover:bg-green-700" : ""}
+            className={state.action === "accepted" ? "bg-emerald-600 hover:bg-emerald-700" : ""}
             disabled={disabled}
             onClick={() => setAction("accepted")}
           >
@@ -109,7 +109,7 @@ export function ValidationSectionCard({
             type="button"
             size="sm"
             variant={state.action === "edited" ? "default" : "outline"}
-            className={state.action === "edited" ? "bg-blue-600 hover:bg-blue-700" : ""}
+            className={state.action === "edited" ? "bg-teal-600 hover:bg-teal-700" : ""}
             disabled={disabled}
             onClick={() => setAction("edited")}
           >

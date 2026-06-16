@@ -37,15 +37,16 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
   }
 
   return (
-    <Card>
+    <Card className="border-slate-200 shadow-sm">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <User className="h-5 w-5" />
+        <CardTitle className="flex items-center gap-2.5 text-base">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-primary">
+            <User className="h-4 w-4" />
+          </span>
           Datos del paciente (opcionales)
         </CardTitle>
         <CardDescription>
-          Todos los campos son opcionales: la consulta puede crearse con paciente anónimo. Solo se registran estos
-          datos mínimos; no se piden datos de contacto.
+          Opcionales: la consulta puede crearse con paciente anónimo. No se piden datos de contacto.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">

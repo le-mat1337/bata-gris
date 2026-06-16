@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Stethoscope } from "lucide-react"
+import { BrandMark } from "@/components/layout/brand-mark"
 import { signIn } from "./actions"
 
 export default async function LoginPage({
@@ -14,15 +14,14 @@ export default async function LoginPage({
   const { error, message } = await searchParams
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100">
-            <Stethoscope className="h-6 w-6 text-blue-600" />
-          </div>
-          <CardTitle className="text-2xl">InterOMed</CardTitle>
-          <CardDescription>
-            Acceso solo para profesionales invitados. El alta de cuentas es por invitación.
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-teal-50/40 p-4">
+      <Card className="w-full max-w-md border-slate-200 shadow-xl shadow-slate-200/60">
+        <CardHeader className="items-center text-center">
+          <BrandMark size="lg" className="mb-2" />
+          <CardTitle className="text-2xl tracking-tight">Acceso para profesionales</CardTitle>
+          <CardDescription className="text-balance">
+            Acceso para profesionales invitados. Consulta médica asistida por IA con validación
+            profesional obligatoria.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -32,8 +31,8 @@ export default async function LoginPage({
             </Alert>
           )}
           {message && (
-            <Alert className="mb-4 border-blue-200 bg-blue-50">
-              <AlertDescription className="text-blue-800">{message}</AlertDescription>
+            <Alert className="mb-4 border-teal-200 bg-teal-50">
+              <AlertDescription className="text-teal-800">{message}</AlertDescription>
             </Alert>
           )}
           <form className="space-y-4">
@@ -58,10 +57,10 @@ export default async function LoginPage({
               </Button>
             </div>
           </form>
-          <p className="mt-4 text-center text-xs text-gray-500">
+          <p className="mt-4 text-center text-xs text-slate-500">
             ¿No tenés cuenta? El registro es por invitación: pedile el enlace al administrador.
           </p>
-          <p className="mt-2 text-center text-xs text-gray-500">
+          <p className="mt-2 text-center text-xs text-slate-500">
             Sistema de apoyo a la decisión clínica no autónomo. Toda salida de IA requiere
             validación médica.
           </p>

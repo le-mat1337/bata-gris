@@ -35,4 +35,4 @@ Riesgos clínicos del producto y mitigaciones a nivel MVP. Complementa [AI_GUARD
 
 ## Límite de responsabilidad del sistema
 
-InterOMed es soporte a la decisión clínica **no autónomo**. La decisión diagnóstica y terapéutica es siempre del médico tratante. El sistema debe hacer imposible (por diseño de schema, prompts y UI) presentar sus salidas como decisión clínica final.
+BataGris es soporte a la decisión clínica **no autónomo**. La decisión diagnóstica y terapéutica es siempre del médico tratante. El sistema debe hacer imposible (por diseño de schema, prompts y UI) presentar sus salidas como decisión clínica final.

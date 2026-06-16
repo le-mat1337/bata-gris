@@ -15,9 +15,9 @@ import type { ClinicalValidation, ValidationAction } from "@/lib/schemas/clinica
  */
 
 const ACTION_BADGES: Record<ValidationAction, { label: string; className: string }> = {
-  accepted: { label: "Aceptada por el médico", className: "bg-green-50 text-green-700 border-green-300" },
-  edited: { label: "Editada por el médico", className: "bg-blue-50 text-blue-700 border-blue-300" },
-  rejected: { label: "Rechazada por el médico", className: "bg-red-50 text-red-700 border-red-300" },
+  accepted: { label: "Aceptada por el médico", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  edited: { label: "Editada por el médico", className: "bg-teal-50 text-teal-700 border-teal-200" },
+  rejected: { label: "Rechazada por el médico", className: "bg-red-50 text-red-700 border-red-200" },
 }
 
 interface ValidatedOutputViewProps {
@@ -45,7 +45,7 @@ export function ValidatedOutputView({ validation, analysis, validatedAt, validat
 
   return (
     <div className="space-y-6">
-      <Alert className="border-green-300 bg-green-50 text-green-800">
+      <Alert className="border-emerald-200 bg-emerald-50 text-emerald-800">
         <CheckCircle2 className="h-4 w-4" />
         <AlertDescription>
           <strong>Versión validada por el médico.</strong> Cada sección del análisis IA fue revisada y
@@ -58,7 +58,7 @@ export function ValidatedOutputView({ validation, analysis, validatedAt, validat
       {validation.sections.map((section) => {
         const badge = ACTION_BADGES[section.action]
         return (
-          <Card key={section.sectionKey}>
+          <Card key={section.sectionKey} className="border-slate-200 shadow-sm">
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="text-base">{section.label}</CardTitle>
@@ -102,7 +102,7 @@ export function ValidatedOutputView({ validation, analysis, validatedAt, validat
         )
       })}
 
-      <Card>
+      <Card className="border-slate-200 bg-slate-50/60 shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <FileText className="h-4 w-4" />

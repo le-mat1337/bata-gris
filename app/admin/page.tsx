@@ -14,6 +14,7 @@ import { listDoctors, listInvitations } from "@/lib/admin/queries"
 import type { InvitationRow } from "@/lib/admin/invitations"
 import { InviteDoctorForm } from "./invite-doctor-form"
 import { revokeInvitationAction } from "./actions"
+import { APP_NAME } from "@/lib/brand"
 
 /**
  * Panel admin. Requiere sesión + admin (requireAdmin → notFound si no, para no
@@ -57,13 +58,16 @@ export default async function AdminPage() {
   const [invitations, doctors] = await Promise.all([listInvitations(), listDoctors()])
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Administración</h1>
-        <p className="text-sm text-gray-500">
-          Alta de médicos por invitación. El registro público está deshabilitado.
-        </p>
-      </header>
+    <main className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-8">
+        <header className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Administración de {APP_NAME}
+          </h1>
+          <p className="text-sm text-slate-500">
+            Alta de médicos por invitación. El registro público está deshabilitado.
+          </p>
+        </header>
 
       <Card>
         <CardHeader>
@@ -166,6 +170,7 @@ export default async function AdminPage() {
           )}
         </CardContent>
       </Card>
+      </div>
     </main>
   )
 }

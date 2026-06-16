@@ -1,11 +1,11 @@
 import type React from "react"
 import type { Metadata } from "next"
 import "./globals.css"
+import { APP_NAME, APP_DESCRIPTION } from "@/lib/brand"
 
 export const metadata: Metadata = {
-  title: "InterOMed", // Cambiado el título a InterOMed
-  description: "Sistema Inteligente de Interrogatorio Médico por Voz", // Cambiada la descripción
-  generator: "v0.dev",
+  title: APP_NAME,
+  description: APP_DESCRIPTION,
 }
 
 export default function RootLayout({

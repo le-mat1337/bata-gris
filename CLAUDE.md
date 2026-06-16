@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Qué es esto
 
-InterOMed: *Clinical Decision Support* **no autónomo** para consultorios (MVP/prototipo, no apto para pacientes reales). Graba la consulta, la transcribe, la IA estructura y sugiere salidas **orientativas**, y el médico **valida, edita o rechaza** cada sección antes de guardar. La IA nunca diagnostica, nunca prescribe y nunca encadena pasos automáticamente.
+BataGris: *Clinical Decision Support* **no autónomo** para consultorios (MVP/prototipo, no apto para pacientes reales). Graba la consulta, la transcribe, la IA estructura y sugiere salidas **orientativas**, y el médico **valida, edita o rechaza** cada sección antes de guardar. La IA nunca diagnostica, nunca prescribe y nunca encadena pasos automáticamente.
 
 Todo el repo (código, comentarios, docs, commits) está escrito en **español**.
 
