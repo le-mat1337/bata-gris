@@ -42,7 +42,10 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const path = request.nextUrl.pathname
-  const isPublic = path.startsWith("/login") || path.startsWith("/auth")
+  // /invite/<token> es público: el médico invitado aún no tiene sesión. La
+  // validez del token se chequea server-side (no por RLS). Ver app/invite.
+  const isPublic =
+    path.startsWith("/login") || path.startsWith("/auth") || path.startsWith("/invite")
 
   if (!user && !isPublic) {
     if (path.startsWith("/api")) {

@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { createClient } from "@/lib/supabase/server"
+import { isCurrentUserAdmin } from "@/lib/admin/auth"
 import { saveProfile } from "./actions"
 
 /**
@@ -32,6 +33,26 @@ export default async function ProfilePage({
     .select("name, license_number")
     .eq("id", user.id)
     .maybeSingle()
+
+  // Con el signup cerrado, un perfil médico solo nace al aceptar una invitación.
+  // Si no existe perfil y el usuario no es admin, no se permite crearlo desde acá:
+  // se muestra un mensaje genérico en lugar del formulario (la action también lo bloquea).
+  const canEditProfile = Boolean(doctor) || (await isCurrentUserAdmin())
+
+  if (!canEditProfile) {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle>Perfil del médico</CardTitle>
+            <CardDescription>
+              Tu cuenta no tiene perfil médico asignado. Contactá al administrador.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </main>
+    )
+  }
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-gray-50 p-4">

@@ -1,0 +1,26 @@
+import { z } from "zod"
+
+/**
+ * Contrato de creación de invitación de médico (panel /admin).
+ * `.strict()`: cualquier campo extra ⇒ rechazo total (coherente con el resto
+ * de los schemas del repo). El email se normaliza a lowercase + trim.
+ */
+export const createInvitationSchema = z
+  .object({
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .email()
+      .max(320),
+    name: z.string().trim().min(2).max(120),
+    licenseNumber: z.string().trim().min(2).max(40),
+    // Días hasta el vencimiento. Opcional; default 14 (lo aplica el caller).
+    expiresInDays: z.number().int().min(1).max(90).optional(),
+  })
+  .strict()
+
+export type CreateInvitationInput = z.infer<typeof createInvitationSchema>
+
+/** Días de validez por defecto de una invitación si el admin no especifica otro. */
+export const DEFAULT_INVITATION_DAYS = 14

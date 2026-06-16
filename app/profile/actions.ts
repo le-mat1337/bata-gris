@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
+import { isCurrentUserAdmin } from "@/lib/admin/auth"
 
 const profileSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -10,10 +11,16 @@ const profileSchema = z.object({
 })
 
 const GENERIC_ERROR = "No se pudo guardar el perfil. Verificá nombre y matrícula e intentá de nuevo."
+const NO_PROFILE_ERROR = "Tu cuenta no tiene perfil médico asignado. Contactá al administrador."
 
 /**
- * Crea/actualiza el perfil del médico en `doctors`. La identidad (id, email)
- * sale SIEMPRE de la sesión; el cliente solo aporta nombre y matrícula.
+ * Actualiza el perfil del médico en `doctors`. La identidad (id, email) sale
+ * SIEMPRE de la sesión; el cliente solo aporta nombre y matrícula.
+ *
+ * Defensa en profundidad con el signup cerrado: este endpoint solo ACTUALIZA un
+ * perfil que ya existe (creado al aceptar la invitación). No deja que un usuario
+ * autenticado sin invitación se cree libremente un perfil médico. Única excepción:
+ * un admin puede crear el suyo (caso bootstrap/demo).
  */
 export async function saveProfile(formData: FormData) {
   const supabase = await createClient()
@@ -32,6 +39,17 @@ export async function saveProfile(formData: FormData) {
 
   if (!parsed.success) {
     redirect(`/profile?error=${encodeURIComponent(GENERIC_ERROR)}`)
+  }
+
+  // ¿Ya existe el perfil? Solo se permite crear uno nuevo si el usuario es admin.
+  const { data: existing } = await supabase
+    .from("doctors")
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle()
+
+  if (!existing && !(await isCurrentUserAdmin())) {
+    redirect(`/profile?error=${encodeURIComponent(NO_PROFILE_ERROR)}`)
   }
 
   const { error } = await supabase.from("doctors").upsert({

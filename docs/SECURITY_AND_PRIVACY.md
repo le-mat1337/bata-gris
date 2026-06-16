@@ -24,19 +24,42 @@
 - **Acceso por médico/organización**: en MVP el ownership es por médico individual; `organization_id` queda preparado para el futuro.
 - Los route handlers derivan la identidad **del token de sesión**, jamás de un `doctorId` enviado por el cliente.
 
+### Signup cerrado + invitaciones admin (2026-06-16)
+
+El **alta pública está deshabilitada**. Un médico solo obtiene cuenta por invitación:
+
+- **Sin registro abierto**: `/login` no ofrece crear cuenta; no existe la server action `signUp`; Supabase Auth tiene `enable_signup = false` (local en `supabase/config.toml`; en cloud, configurarlo en el dashboard — ver [DEPLOYMENT.md](./DEPLOYMENT.md)).
+- **Panel `/admin`** (solo admins): el guard `requireAdmin()` (`lib/admin/auth.ts`) decide con **anon key + sesión + RLS** (un usuario solo lee su propia fila de `admin_users`), nunca con service role. Si no es admin → `notFound()` (404), para no revelar el panel.
+- **Invitaciones de un solo uso**: el admin crea una invitación (email/nombre/matrícula, expiración default 14 días). Se genera un token crudo (`randomBytes(32).base64url`) y en la base se guarda **solo su SHA-256** (`token_hash`); el token crudo se muestra **una sola vez** en el resultado de la action (no en la URL ni en logs). El médico abre `/invite/<token>`, ve sus datos y define contraseña (mín. 12). Al aceptar se crea el usuario en Supabase Auth (ya confirmado, sin SMTP) y, vía la RPC transaccional `accept_doctor_invitation` (SECURITY DEFINER, `for update`), se hace el upsert en `doctors`, se marca la invitación `accepted` y se escribe el audit log. Token vencido/revocado/usado/inválido ⇒ **error genérico**.
+- **Service role acotado**: `SUPABASE_SERVICE_ROLE_KEY` ahora **sí se usa**, pero **únicamente** para user-management vía `lib/supabase/admin.ts` (`import "server-only"`): aceptación de invitaciones y lecturas/escrituras del panel `/admin` detrás de `requireAdmin()`. **Jamás** en route handlers clínicos (`/api/clinical-analysis`, `/api/transcriptions`, `/api/consultations`), que siguen con anon key + sesión + RLS.
+- **Auditoría admin sin PHI**: `admin_audit_logs` registra `doctor_invitation_created|revoked|accepted` con ids opacos; no guarda tokens, contraseñas ni email.
+- **`/profile` endurecido**: solo actualiza un perfil existente. Un usuario autenticado sin fila en `doctors` (y que no sea admin) no puede crearse un perfil médico.
+
+#### Bootstrap del primer admin
+
+No hay UI para administrar admins. Para el primer admin:
+
+- **Opción A (preferida en cloud)**: insertar manualmente su `auth.users.id` en `admin_users`:
+  ```sql
+  insert into admin_users (user_id, email)
+  values ('<auth-users-uuid>', '<email>');
+  ```
+- **Opción B (local/demo, temporal)**: setear `INTEROMED_ADMIN_EMAILS` (coma-separado) en el entorno server. Los emails de esa lista se tratan como admin del panel sin fila en `admin_users`. Es bootstrap temporal; nunca exponerla con prefijo `NEXT_PUBLIC_`.
+
 ## Secretos y variables de entorno
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=        # pública, ok en cliente
 NEXT_PUBLIC_SUPABASE_ANON_KEY=   # pública, protegida por RLS
-SUPABASE_SERVICE_ROLE_KEY=       # ⚠️ SOLO server-side. Bypasea RLS. Nunca NEXT_PUBLIC_. 
+SUPABASE_SERVICE_ROLE_KEY=       # ⚠️ SOLO server-side. Bypasea RLS. Nunca NEXT_PUBLIC_.
 OPENAI_API_KEY=                  # solo server-side (route handlers)
+INTEROMED_ADMIN_EMAILS=          # opcional, solo server-side, bootstrap de admin (local/demo)
 ```
 
 Reglas:
 
 - **No exponer API keys**: nada sensible con prefijo `NEXT_PUBLIC_`.
-- **No usar service role en cliente** ni en código importable desde cliente. Su uso server-side requiere justificación explícita; el camino por defecto es cliente con sesión + RLS.
+- **No usar service role en cliente** ni en código importable desde cliente. Su uso server-side requiere justificación explícita; el camino por defecto es cliente con sesión + RLS. Uso justificado actual: `lib/supabase/admin.ts` (`import "server-only"`) para user-management/invitaciones, **nunca** en route handlers clínicos. La decisión de "quién es admin" no usa service role.
 - `.env*` está en `.gitignore`; existe `.env.example` sin valores. Nunca commitear claves reales.
 - Rotar cualquier clave que haya tocado un log o un commit.
 

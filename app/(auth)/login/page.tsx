@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Stethoscope } from "lucide-react"
-import { signIn, signUp } from "./actions"
+import { signIn } from "./actions"
 
 export default async function LoginPage({
   searchParams,
@@ -22,7 +22,7 @@ export default async function LoginPage({
           </div>
           <CardTitle className="text-2xl">InterOMed</CardTitle>
           <CardDescription>
-            Acceso para profesionales médicos. Iniciá sesión o creá tu cuenta.
+            Acceso solo para profesionales invitados. El alta de cuentas es por invitación.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -56,12 +56,12 @@ export default async function LoginPage({
               <Button formAction={signIn} className="w-full">
                 Iniciar sesión
               </Button>
-              <Button formAction={signUp} variant="outline" className="w-full">
-                Crear cuenta
-              </Button>
             </div>
           </form>
           <p className="mt-4 text-center text-xs text-gray-500">
+            ¿No tenés cuenta? El registro es por invitación: pedile el enlace al administrador.
+          </p>
+          <p className="mt-2 text-center text-xs text-gray-500">
             Sistema de apoyo a la decisión clínica no autónomo. Toda salida de IA requiere
             validación médica.
           </p>

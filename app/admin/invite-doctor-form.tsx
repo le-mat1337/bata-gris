@@ -1,0 +1,78 @@
+"use client"
+
+import { useActionState } from "react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { createInvitationAction } from "./actions"
+import { inviteFormInitialState, type InviteFormState } from "./form-state"
+
+/**
+ * Formulario "Invitar doctor". El invite link vuelve en el estado de la action
+ * (no en la URL) y se muestra UNA sola vez para copiar manualmente. El admin se
+ * lo pasa al médico por fuera del sistema (sin SMTP en este MVP).
+ */
+export function InviteDoctorForm() {
+  const [state, formAction, pending] = useActionState<InviteFormState, FormData>(
+    createInvitationAction,
+    inviteFormInitialState,
+  )
+
+  return (
+    <form action={formAction} className="space-y-4">
+      {state.status === "error" && state.message && (
+        <Alert className="border-red-200 bg-red-50">
+          <AlertDescription className="text-red-800">{state.message}</AlertDescription>
+        </Alert>
+      )}
+
+      {state.status === "success" && (
+        <Alert className="border-green-200 bg-green-50">
+          <AlertDescription className="space-y-2 text-green-900">
+            <p>{state.message}</p>
+            {state.inviteLink && (
+              <Input
+                readOnly
+                value={state.inviteLink}
+                onFocus={(e) => e.currentTarget.select()}
+                className="bg-white font-mono text-xs"
+                aria-label="Enlace de invitación (copialo ahora)"
+              />
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="email">Email</Label>
+          <Input id="email" name="email" type="email" autoComplete="off" required />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="name">Nombre y apellido</Label>
+          <Input id="name" name="name" minLength={2} maxLength={120} required />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="licenseNumber">Matrícula</Label>
+          <Input id="licenseNumber" name="licenseNumber" minLength={2} maxLength={40} required />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="expiresInDays">Expira en (días, opcional)</Label>
+          <Input
+            id="expiresInDays"
+            name="expiresInDays"
+            type="number"
+            min={1}
+            max={90}
+            placeholder="14"
+          />
+        </div>
+      </div>
+
+      <Button type="submit" disabled={pending}>
+        {pending ? "Creando…" : "Crear invitación"}
+      </Button>
+    </form>
+  )
+}

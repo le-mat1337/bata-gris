@@ -1,0 +1,171 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { requireAdmin } from "@/lib/admin/auth"
+import { listDoctors, listInvitations } from "@/lib/admin/queries"
+import type { InvitationRow } from "@/lib/admin/invitations"
+import { InviteDoctorForm } from "./invite-doctor-form"
+import { revokeInvitationAction } from "./actions"
+
+/**
+ * Panel admin. Requiere sesión + admin (requireAdmin → notFound si no, para no
+ * revelar que /admin existe). No muestra datos clínicos: solo invitaciones y la
+ * identidad de los médicos. El alta de cuentas ocurre en /invite/<token>.
+ */
+
+// Siempre dinámico: depende de la sesión y de datos que cambian al invitar/revocar.
+export const dynamic = "force-dynamic"
+
+type DisplayStatus = "pending" | "accepted" | "revoked" | "expired"
+
+function displayStatus(inv: InvitationRow): DisplayStatus {
+  if (inv.status === "pending" && new Date(inv.expires_at).getTime() <= Date.now()) {
+    return "expired"
+  }
+  return inv.status
+}
+
+const STATUS_LABEL: Record<DisplayStatus, string> = {
+  pending: "Pendiente",
+  accepted: "Aceptada",
+  revoked: "Revocada",
+  expired: "Vencida",
+}
+
+const STATUS_VARIANT: Record<DisplayStatus, "default" | "secondary" | "destructive" | "outline"> = {
+  pending: "default",
+  accepted: "secondary",
+  revoked: "destructive",
+  expired: "outline",
+}
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })
+}
+
+export default async function AdminPage() {
+  await requireAdmin()
+
+  const [invitations, doctors] = await Promise.all([listInvitations(), listDoctors()])
+
+  return (
+    <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold">Administración</h1>
+        <p className="text-sm text-gray-500">
+          Alta de médicos por invitación. El registro público está deshabilitado.
+        </p>
+      </header>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Invitar doctor</CardTitle>
+          <CardDescription>
+            Generá un enlace de un solo uso y pasáselo al médico. El enlace se muestra una sola vez.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <InviteDoctorForm />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Invitaciones</CardTitle>
+          <CardDescription>{invitations.length} invitación(es).</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {invitations.length === 0 ? (
+            <p className="text-sm text-gray-500">Todavía no hay invitaciones.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Nombre</TableHead>
+                  <TableHead>Matrícula</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead>Expira</TableHead>
+                  <TableHead className="text-right">Acción</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {invitations.map((inv) => {
+                  const status = displayStatus(inv)
+                  return (
+                    <TableRow key={inv.id}>
+                      <TableCell className="font-medium">{inv.email}</TableCell>
+                      <TableCell>{inv.name}</TableCell>
+                      <TableCell>{inv.license_number}</TableCell>
+                      <TableCell>
+                        <Badge variant={STATUS_VARIANT[status]}>{STATUS_LABEL[status]}</Badge>
+                      </TableCell>
+                      <TableCell className="text-sm text-gray-500">
+                        {formatDate(inv.expires_at)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {status === "pending" ? (
+                          <form action={revokeInvitationAction}>
+                            <input type="hidden" name="invitationId" value={inv.id} />
+                            <Button type="submit" variant="outline" size="sm">
+                              Revocar
+                            </Button>
+                          </form>
+                        ) : (
+                          <span className="text-xs text-gray-400">—</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Médicos</CardTitle>
+          <CardDescription>{doctors.length} médico(s) con cuenta.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {doctors.length === 0 ? (
+            <p className="text-sm text-gray-500">Todavía no hay médicos con cuenta.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Nombre</TableHead>
+                  <TableHead>Matrícula</TableHead>
+                  <TableHead>Alta</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {doctors.map((doc) => (
+                  <TableRow key={doc.id}>
+                    <TableCell className="font-medium">{doc.email}</TableCell>
+                    <TableCell>{doc.name}</TableCell>
+                    <TableCell>{doc.license_number}</TableCell>
+                    <TableCell className="text-sm text-gray-500">
+                      {formatDate(doc.created_at)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </main>
+  )
+}

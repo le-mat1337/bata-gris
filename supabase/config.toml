@@ -168,7 +168,9 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
-enable_signup = true
+# Signup PÚBLICO CERRADO: el alta de médicos ahora ocurre por invitación
+# (panel /admin → /invite/<token>), no por registro abierto. Ver docs/SECURITY_AND_PRIVACY.md.
+enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
@@ -213,11 +215,19 @@ web3 = 30
 
 [auth.email]
 # Allow/disallow new user signups via email to your project.
+# OJO: en el CLI de Supabase este flag controla EXTERNAL_EMAIL_ENABLED, es decir
+# habilita/deshabilita el PROVEEDOR de email completo (login incluido). Debe quedar
+# en `true` para que el login por email siga funcionando. El cierre del signup se
+# hace con el flag GLOBAL [auth].enable_signup = false (GOTRUE_DISABLE_SIGNUP), que
+# bloquea el alta de TODOS los proveedores sin romper el login. Ver docs.
 enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
+# Se mantiene en false: con signup cerrado, el alta ocurre por invitación
+# (/invite/<token>) y el usuario se crea ya confirmado vía service role
+# (email_confirm = true), sin depender de SMTP. Ver docs/SECURITY_AND_PRIVACY.md.
 enable_confirmations = false
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false

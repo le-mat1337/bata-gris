@@ -1,0 +1,42 @@
+import "server-only"
+
+import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js"
+
+/**
+ * ⚠️⚠️⚠️  CLIENTE SERVICE ROLE — BYPASEA ROW LEVEL SECURITY  ⚠️⚠️⚠️
+ *
+ * Usa SUPABASE_SERVICE_ROLE_KEY: ignora TODAS las policies de RLS y tiene acceso
+ * total a la base y a Supabase Auth Admin (crear/borrar usuarios). Es el único
+ * lugar de la app autorizado a usarlo.
+ *
+ * USAR SOLO para user-management/tareas admin justificadas:
+ *   - aceptación de invitaciones (crear el auth user + RPC accept_doctor_invitation)
+ *   - lectura/escritura de invitaciones y doctores desde el panel /admin, SIEMPRE
+ *     detrás de requireAdmin() (la decisión de admin la toma lib/admin/auth.ts con
+ *     anon key + sesión, NO este cliente).
+ *
+ * NUNCA importar este módulo desde:
+ *   - client components (lo impide `import "server-only"`)
+ *   - route handlers clínicos: /api/clinical-analysis, /api/transcriptions,
+ *     /api/consultations y subrutas. Esos van con anon key + sesión + RLS.
+ *
+ * Importadores legítimos: lib/admin/* (server-only) y app/invite/[token]/actions.ts.
+ */
+export function createAdminClient(): SupabaseClient {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+  if (!url || !serviceRoleKey) {
+    // Mensaje claro server-side; nunca se imprime el valor de la key.
+    throw new Error(
+      "Falta configuración del cliente admin de Supabase (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).",
+    )
+  }
+
+  return createSupabaseClient(url, serviceRoleKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  })
+}

@@ -29,7 +29,7 @@ npm run dev
 >
 > ```bash
 > supabase start      # levanta el stack local (este repo usa puertos 5532x, ver supabase/config.toml)
-> supabase db reset   # aplica en orden las migraciones de supabase/migrations/ (0001 + 0002)
+> supabase db reset   # aplica en orden las migraciones de supabase/migrations/ (0001 + 0002 + 0003)
 > ```
 >
 > Copiar a `.env.local` la URL y la anon/publishable key que imprime `supabase start`. Guía completa en [docs/LOCAL_SUPABASE_SETUP.md](./docs/LOCAL_SUPABASE_SETUP.md). Sin esas claves, todas las rutas devuelven 500 (el proxy de auth no puede crear el cliente). Cuando se cree el proyecto Supabase real, aplicar las mismas migraciones y repetir la verificación de aislamiento RLS de [docs/SUPABASE_RLS_TEST_PLAN.md](./docs/SUPABASE_RLS_TEST_PLAN.md).
@@ -44,7 +44,8 @@ Ver `.env.example`. Resumen:
 |---|---|
 | `OPENAI_API_KEY` | Transcripción y análisis. **Solo server-side.** |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Cliente Supabase (protegido por RLS) |
-| `SUPABASE_SERVICE_ROLE_KEY` | ⚠️ Bypasea RLS. **Nunca en cliente ni en route handlers de usuario.** La app no lo usa; queda documentado para tareas administrativas justificadas |
+| `SUPABASE_SERVICE_ROLE_KEY` | ⚠️ Bypasea RLS. **Nunca en cliente ni en route handlers clínicos.** Lo usa únicamente `lib/supabase/admin.ts` para user-management: aceptar invitaciones y operar el panel `/admin` (detrás de `requireAdmin()`) |
+| `INTEROMED_ADMIN_EMAILS` | Opcional. Lista de emails (coma-separada) tratados como admin de `/admin` sin fila en `admin_users`. **Solo local/demo** (bootstrap). Server-side, nunca `NEXT_PUBLIC_` |
 
 Nunca commitear claves reales (`.env*` está en `.gitignore`).
 
@@ -72,6 +73,7 @@ Toda la documentación vive en [`/docs`](./docs/README.md): estrategia del MVP, 
 7. ~~**Sesión 7**: validación médica obligatoria por sección (`ai_generated → validated`, `doctor_validated_output`, audit log por acción).~~ ✅ (2026-06-11; flujo completo y pruebas negativas validados contra Supabase local — prueba end-to-end con OpenAI real completada el 2026-06-14, ver abajo)
 8. ~~**Actualización OpenAI + smoke test e2e real**: `whisper-1 → gpt-4o-transcribe`, `gpt-4o-2024-08-06 → gpt-5.4-mini`, refuerzo de `clinical-analysis.v1` ([ADR-015](./docs/DECISIONS.md)) y flujo completo verificado con dos audios reales (`scripts/e2e-audio.mjs`).~~ ✅ (2026-06-14)
 9. ~~**Deployment cloud (Vercel + Supabase Cloud)**: proyecto Supabase cloud (org `interomed`, `sa-east-1`) con migraciones aplicadas y RLS verificada, Auth configurado, deploy en Vercel (`https://interomed.vercel.app`) y smoke test e2e con dos médicos ficticios. Guía en [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).~~ ✅ (2026-06-14)
-10. **Sesión 8**: testing con casos clínicos ficticios.
+10. ~~**Signup cerrado + invitaciones admin**: se eliminó el alta pública; el alta de médicos ahora es por invitación desde el panel `/admin` (solo admins) → enlace de un solo uso `/invite/<token>` donde el médico define su contraseña. Migración `0003`, RLS + RPC transaccional, service role acotado a user-management. Ver [docs/SECURITY_AND_PRIVACY.md](./docs/SECURITY_AND_PRIVACY.md) y [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).~~ ✅ (2026-06-16)
+11. **Sesión 8**: testing con casos clínicos ficticios.
 
 Detalle en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md) y [docs/ROADMAP.md](./docs/ROADMAP.md).
