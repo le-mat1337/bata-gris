@@ -3,7 +3,7 @@
 ## Datos sensibles procesados
 
 - **Datos de salud** (categoría especialmente protegida — Ley 25.326, Argentina): síntomas, antecedentes, alergias, medicación, diagnósticos sugeridos, **resumen clínico** de la consulta (`clinical_summary`). **La transcripción literal NO se persiste** desde la Sesión 8 (minimización legal, [ADR-017](./DECISIONS.md)): existe solo como dato efímero durante el flujo.
-- **PII del paciente**: nombre, DNI, edad, sexo, cobertura (el MVP minimiza: sin domicilio/teléfono/email — ver [DATA_MODEL.md](./DATA_MODEL.md)).
+- **PII del paciente**: nombre, DNI, edad, género, cobertura (el MVP minimiza: sin domicilio/teléfono/email — ver [DATA_MODEL.md](./DATA_MODEL.md)).
 - **PII del médico**: nombre, matrícula, email.
 - **Audio de la consulta** (voz = dato biométrico potencial): tránsito solamente, no se persiste.
 

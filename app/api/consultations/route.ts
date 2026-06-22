@@ -12,25 +12,28 @@ import { buildPatientInsert } from "@/lib/consultations/mappers"
  * - `doctor_id` sale SIEMPRE de la sesión (`auth.getUser()`); cualquier
  *   doctorId/doctorNombre/doctorMatricula del body se ignora.
  * - Solo se persiste la identidad mínima modelada del paciente
- *   (nombre/DNI/edad/sexo/cobertura): Zod descarta todo lo demás
- *   (domicilio, teléfono, email y demás PII no modelada).
+ *   (nombre/DNI/edad/género/cobertura): Zod (`.strict()`) descarta/rechaza
+ *   todo lo demás (domicilio, teléfono, email y demás PII no modelada).
  * - Sin PHI en logs ni en mensajes de error: solo operación y código.
  */
 
-const consultationPayloadSchema = z.object({
-  patient: z
-    .object({
-      fullName: z.string().trim().max(300).optional(),
-      dni: z.string().trim().max(50).optional(),
-      age: z.number().int().min(0).max(130).optional(),
-      sex: z.enum(["M", "F", "X", "unknown"]).optional(),
-      coverage: z.string().trim().max(300).optional(),
-    })
-    .optional(),
-})
+const consultationPayloadSchema = z
+  .object({
+    patient: z
+      .object({
+        fullName: z.string().trim().max(300).optional(),
+        dni: z.string().trim().max(50).optional(),
+        age: z.number().int().min(0).max(130).optional(),
+        gender: z.enum(["female", "male", "non_binary", "other", "unknown"]).optional(),
+        coverage: z.string().trim().max(300).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict()
 
 const LIST_SELECT =
-  "id, status, created_at, structured_data, patient:patients(id, full_name, dni, age, sex, coverage)"
+  "id, status, created_at, structured_data, patient:patients(id, full_name, dni, age, gender, coverage)"
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
 

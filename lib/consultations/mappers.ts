@@ -1,13 +1,15 @@
-import type { NewConsultationPatientInput, PatientSex } from "./types"
+import type { NewConsultationPatientInput, PatientGender } from "./types"
 
 /**
  * Mapeos del payload de la API → modelo Supabase.
  * Solo server-side (los usa /api/consultations); no meter lógica de UI acá.
  */
 
-/** `sex` del payload → enum `patient_sex` (cualquier otra cosa → unknown). */
-export function mapSexo(sex: unknown): PatientSex {
-  return sex === "M" || sex === "F" || sex === "X" ? sex : "unknown"
+/** `gender` del payload → enum `patient_gender` (cualquier otra cosa → unknown). */
+export function mapGender(gender: unknown): PatientGender {
+  return gender === "female" || gender === "male" || gender === "non_binary" || gender === "other"
+    ? gender
+    : "unknown"
 }
 
 /**
@@ -25,7 +27,7 @@ export function buildPatientInsert(patient: NewConsultationPatientInput, doctorI
       typeof patient.age === "number" && patient.age >= 0 && patient.age <= 130
         ? Math.trunc(patient.age)
         : null,
-    sex: mapSexo(patient.sex),
+    gender: mapGender(patient.gender),
     coverage: patient.coverage?.trim() || null,
   }
 }

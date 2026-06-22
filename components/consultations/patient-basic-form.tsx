@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { User } from "lucide-react"
-import type { NewConsultationPatientInput, PatientSex } from "@/lib/consultations/types"
+import type { NewConsultationPatientInput, PatientGender } from "@/lib/consultations/types"
 
 /**
  * Datos opcionales mínimos del paciente (Sesión 5). Deliberadamente NO pide
@@ -13,11 +13,12 @@ import type { NewConsultationPatientInput, PatientSex } from "@/lib/consultation
  * está modelada en el MVP (docs/DATA_MODEL.md) y no se persiste.
  */
 
-const SEX_OPTIONS: Array<{ value: PatientSex; label: string }> = [
+const GENDER_OPTIONS: Array<{ value: PatientGender; label: string }> = [
   { value: "unknown", label: "No informado" },
-  { value: "F", label: "Femenino" },
-  { value: "M", label: "Masculino" },
-  { value: "X", label: "Otro" },
+  { value: "female", label: "Femenino" },
+  { value: "male", label: "Masculino" },
+  { value: "non_binary", label: "No binario" },
+  { value: "other", label: "Otro" },
 ]
 
 interface PatientBasicFormProps {
@@ -85,17 +86,17 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="patient-sex">Sexo</Label>
+          <Label htmlFor="patient-gender">Género</Label>
           <Select
-            value={value.sex ?? "unknown"}
-            onValueChange={(v) => onChange({ ...value, sex: v as PatientSex })}
+            value={value.gender ?? "unknown"}
+            onValueChange={(v) => onChange({ ...value, gender: v as PatientGender })}
             disabled={disabled}
           >
-            <SelectTrigger id="patient-sex">
+            <SelectTrigger id="patient-gender">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {SEX_OPTIONS.map((option) => (
+              {GENDER_OPTIONS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
                 </SelectItem>

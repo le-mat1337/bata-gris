@@ -56,7 +56,7 @@ export const structuredClinicalDataSchema = z
     datosContextuales: z
       .object({
         edadMencionada: z.string().nullable(),
-        sexoMencionado: z.string().nullable(),
+        generoMencionado: z.string().nullable(),
         embarazoMencionado: z.enum(["informado", "negado_explicitamente", "no_informado"]),
       })
       .strict(),

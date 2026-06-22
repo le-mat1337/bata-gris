@@ -10,7 +10,7 @@ import { ClinicalValidationPanel } from "@/components/consultations/clinical-val
 import { ValidatedOutputView } from "@/components/consultations/validated-output-view"
 import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
 import { clinicalValidationSchema } from "@/lib/schemas/clinical-validation"
-import type { ConsultationStatus, PatientSex } from "@/lib/consultations/types"
+import type { ConsultationStatus, PatientGender } from "@/lib/consultations/types"
 
 /**
  * Detalle de una consulta propia. Server component con cliente de sesión:
@@ -37,10 +37,11 @@ const STATUS_BADGES: Record<ConsultationStatus, { label: string; className: stri
   validated: { label: "Validada", className: "bg-emerald-50 text-emerald-700 border-emerald-300" },
 }
 
-const SEX_LABELS: Record<PatientSex, string> = {
-  M: "Masculino",
-  F: "Femenino",
-  X: "Otro",
+const GENDER_LABELS: Record<PatientGender, string> = {
+  female: "Femenino",
+  male: "Masculino",
+  non_binary: "No binario",
+  other: "Otro",
   unknown: "No informado",
 }
 
@@ -48,7 +49,7 @@ interface PatientRow {
   full_name: string | null
   dni: string | null
   age: number | null
-  sex: PatientSex | null
+  gender: PatientGender | null
   coverage: string | null
 }
 
@@ -62,7 +63,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   const { data: consultation } = await supabase
     .from("consultations")
     .select(
-      "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, patient:patients(full_name, dni, age, sex, coverage)",
+      "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, patient:patients(full_name, dni, age, gender, coverage)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -135,7 +136,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
               <strong>Edad:</strong> {patient?.age != null ? `${patient.age} años` : "No informada"}
             </p>
             <p>
-              <strong>Sexo:</strong> {SEX_LABELS[patient?.sex ?? "unknown"]}
+              <strong>Género:</strong> {GENDER_LABELS[patient?.gender ?? "unknown"]}
             </p>
             <p className="sm:col-span-2">
               <strong>Cobertura:</strong> {patient?.coverage || "No informada"}

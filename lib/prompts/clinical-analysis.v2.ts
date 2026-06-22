@@ -62,7 +62,9 @@ Regla fuerte sobre "no informado" (la omisión NUNCA es ausencia):
 - "No informa antecedentes" NO significa "sin antecedentes".
 - Solo usás "negado_explicitamente" si el resumen contiene una negación clara. Ante cualquier duda, "no_informado".
 
-Si faltan alergias, medicación actual, embarazo, comorbilidades, edad, sexo, peso o signos vitales: marcalo en "preguntasFaltantes" y/o "limitaciones".
+Si faltan alergias, medicación actual, embarazo, comorbilidades, edad, género, peso o signos vitales: marcalo en "preguntasFaltantes" y/o "limitaciones".
+
+No infieras género si no está mencionado en el resumen clínico: si no aparece, dejá "generoMencionado" en null.
 
 # REGLAS DE ANÁLISIS CLÍNICO ORIENTATIVO
 

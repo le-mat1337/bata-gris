@@ -18,7 +18,7 @@ Patient {
   fullName?: string
   dni?: string
   age?: number
-  sex?: "M" | "F" | "X" | "unknown"
+  gender?: "female" | "male" | "non_binary" | "other" | "unknown"  // Sesión 9 (reemplaza a `sex`)
   coverage?: string          // obra social / prepaga
   createdAt: Date
 }
@@ -54,9 +54,9 @@ AuditLog {
 
 ### Payload actual de la API (Sesión 5)
 
-`POST /api/consultations` acepta solo `{ patient?: { fullName?, dni?, age?, sex?, coverage? } }` (Zod descarta cualquier otro campo, incluida PII no modelada):
+`POST /api/consultations` acepta solo `{ patient?: { fullName?, dni?, age?, gender?, coverage? } }` (Zod `.strict()` rechaza cualquier otro campo, incluida PII no modelada y el legacy `sex`):
 
-- `patients`: `fullName`→`full_name`, `dni`→`dni`, `age`→`age`, `sex` (`M`/`F`/`X`, otro→`unknown`)→`sex`, `coverage`→`coverage`. `doctor_id` SIEMPRE de la sesión. El paciente se **reutiliza por DNI** dentro del médico.
+- `patients`: `fullName`→`full_name`, `dni`→`dni`, `age`→`age`, `gender` (`female`/`male`/`non_binary`/`other`, otro→`unknown`)→`gender`, `coverage`→`coverage`. Desde Sesión 9 el modelo usa `gender`/`patient_gender`; el legacy `sex`/`patient_sex` fue migrado y dropeado. `doctor_id` SIEMPRE de la sesión. El paciente se **reutiliza por DNI** dentro del médico.
 - `consultations`: nace `draft` y vacía (`clinical_summary=null`, `structured_data={}`, `ai_output={}`, `doctor_validated_output=null`, `prompt_version`/`model_used` vacíos). Las columnas `*_transcript` quedan en su default (deprecadas, no se escriben).
 - `PATCH /api/consultations/:id/summary` (confirmación médica, Sesión 8): guarda `clinical_summary` (resumen clínico NO literal) y pasa a `summarized`. **Reemplaza** al ex `PATCH .../transcription` (eliminado): desde la minimización legal no se persiste transcripción literal. `POST /api/clinical-summary` ayuda a redactar el resumen con IA pero **no persiste nada**.
 - `audit_logs`: un insert `consultation_created` por consulta y un `clinical_summary_confirmed` por confirmación (sin PHI: solo transición de status y un flag de presencia del resumen; **nunca** el contenido). Desde Sesión 6/7 se suman `clinical_analysis_generated`, `clinical_analysis_validated` (conteos por acción) y `clinical_section_validated` (sectionKey + acción), siempre sin contenido clínico.
@@ -108,7 +108,8 @@ create extension if not exists "pgcrypto";
 -- ENUMs
 -- 'summarized' agregado en 0004 (Sesión 8); 'transcribed' queda como legacy.
 create type consultation_status as enum ('draft', 'transcribed', 'summarized', 'ai_generated', 'validated');
-create type patient_sex as enum ('M', 'F', 'X', 'unknown');
+-- patient_gender agregado en 0005 (Sesión 9); el legacy patient_sex fue dropeado.
+create type patient_gender as enum ('female', 'male', 'non_binary', 'other', 'unknown');
 
 -- Médicos (1:1 con auth.users)
 create table doctors (
@@ -127,7 +128,7 @@ create table patients (
   full_name text,
   dni text,
   age int check (age between 0 and 130),
-  sex patient_sex default 'unknown',
+  gender patient_gender default 'unknown',
   coverage text,
   created_at timestamptz not null default now()
 );
@@ -214,5 +215,5 @@ Reglas:
 
 - **Minimización**: solo se guarda lo que el flujo clínico necesita.
 - **No PHI en logs** (server ni browser). Loguear IDs, estados y duraciones, nunca contenido.
-- **No PII innecesaria en prompts**: a OpenAI van datos clínicos y edad/sexo si aportan, no nombre/DNI/contacto.
+- **No PII innecesaria en prompts**: a OpenAI van datos clínicos y edad/género si aportan, no nombre/DNI/contacto.
 - Borrado/anonimización: fuera del MVP, pero el modelo (FKs, soft-delete futuro) no lo bloquea.

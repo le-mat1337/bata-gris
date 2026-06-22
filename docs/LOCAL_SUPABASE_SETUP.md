@@ -59,7 +59,7 @@ npm run dev
 
 ```bash
 psql postgresql://postgres:postgres@127.0.0.1:55322/postgres \
-  -c "select doctor_id, full_name, dni, sex from patients;" \
+  -c "select doctor_id, full_name, dni, gender from patients;" \
   -c "select status, original_transcript is not null as orig, corrected_transcript is not null as corr, ai_output from consultations;" \
   -c "select actor_id, action from audit_logs;"  # consultation_created + transcription_confirmed
 ```

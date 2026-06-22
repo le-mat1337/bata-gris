@@ -2,7 +2,7 @@
  * Tipos de la capa de consultas.
  *
  * Sesión 5: el formulario legacy desapareció; el flujo nuevo solo maneja la
- * identidad mínima modelada del paciente (nombre/DNI/edad/sexo/cobertura,
+ * identidad mínima modelada del paciente (nombre/DNI/edad/género/cobertura,
  * todos opcionales). El resto de la PII del prototipo (domicilio, teléfono,
  * email, nacionalidad, persona a cargo) quedó deliberadamente fuera del
  * modelo y no existe ni en la UI ni en la base.
@@ -13,8 +13,8 @@ import type { CampoClinico } from "@/lib/schemas/clinical-analysis"
 /** Re-export del estado explícito de campo clínico (ver schema Zod). */
 export type { CampoClinico } from "@/lib/schemas/clinical-analysis"
 
-/** Sexo tal como lo modela el enum `patient_sex` de la base. */
-export type PatientSex = "M" | "F" | "X" | "unknown"
+/** Género tal como lo modela el enum `patient_gender` de la base (Sesión 9). */
+export type PatientGender = "female" | "male" | "non_binary" | "other" | "unknown"
 
 /**
  * Estados del ciclo de vida de una consulta (enum `consultation_status`).
@@ -29,7 +29,7 @@ export interface NewConsultationPatientInput {
   fullName?: string
   dni?: string
   age?: number
-  sex?: PatientSex
+  gender?: PatientGender
   coverage?: string
 }
 
@@ -55,7 +55,7 @@ export interface ConsultationPatient {
   full_name: string | null
   dni: string | null
   age: number | null
-  sex: PatientSex | null
+  gender: PatientGender | null
   coverage: string | null
 }
 

@@ -118,10 +118,10 @@ function StructuredDataContent({ structuredData }: { structuredData: StructuredC
         )}
       </li>
       <li>
-        {contextuales.sexoMencionado ? (
-          <span className="text-gray-700">Sexo mencionado: {contextuales.sexoMencionado}</span>
+        {contextuales.generoMencionado ? (
+          <span className="text-gray-700">Género mencionado: {contextuales.generoMencionado}</span>
         ) : (
-          <MissingInfo label="Sexo" />
+          <MissingInfo label="Género" />
         )}
       </li>
       <li>
@@ -289,7 +289,7 @@ export function sectionOriginalToText(sectionKey: SectionKey, analysis: Clinical
       }
       const ctx = sd.datosContextuales
       lines.push(ctx.edadMencionada ? `Edad mencionada: ${ctx.edadMencionada}` : `Edad: ${MISSING_SUFFIX}`)
-      lines.push(ctx.sexoMencionado ? `Sexo mencionado: ${ctx.sexoMencionado}` : `Sexo: ${MISSING_SUFFIX}`)
+      lines.push(ctx.generoMencionado ? `Género mencionado: ${ctx.generoMencionado}` : `Género: ${MISSING_SUFFIX}`)
       lines.push(
         ctx.embarazoMencionado === "informado"
           ? "Embarazo: mencionado en la consulta"
