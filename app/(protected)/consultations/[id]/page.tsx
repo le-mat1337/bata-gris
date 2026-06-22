@@ -195,6 +195,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
         {status === "validated" &&
           (parsedValidation?.success ? (
             <ValidatedOutputView
+              consultationId={consultation.id}
               validation={parsedValidation.data}
               analysis={parsedAnalysis?.success ? parsedAnalysis.data : null}
               validatedAt={consultation.validated_at}

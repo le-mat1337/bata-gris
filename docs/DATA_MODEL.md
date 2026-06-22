@@ -45,7 +45,7 @@ AuditLog {
   id: string
   consultationId: string
   actorId: string
-  action: string             // created | clinical_summary_confirmed | ai_generated | section_edited | validated | rejected...
+  action: string             // created | clinical_summary_confirmed | ai_generated | section_edited | validated | rejected | final_report_downloaded...
   before?: object
   after?: object
   createdAt: Date
@@ -59,7 +59,11 @@ AuditLog {
 - `patients`: `fullName`→`full_name`, `dni`→`dni`, `age`→`age`, `gender` (`female`/`male`/`non_binary`/`other`, otro→`unknown`)→`gender`, `coverage`→`coverage`. Desde Sesión 9 el modelo usa `gender`/`patient_gender`; el legacy `sex`/`patient_sex` fue migrado y dropeado. `doctor_id` SIEMPRE de la sesión. El paciente se **reutiliza por DNI** dentro del médico.
 - `consultations`: nace `draft` y vacía (`clinical_summary=null`, `structured_data={}`, `ai_output={}`, `doctor_validated_output=null`, `prompt_version`/`model_used` vacíos). Las columnas `*_transcript` quedan en su default (deprecadas, no se escriben).
 - `PATCH /api/consultations/:id/summary` (confirmación médica, Sesión 8): guarda `clinical_summary` (resumen clínico NO literal) y pasa a `summarized`. **Reemplaza** al ex `PATCH .../transcription` (eliminado): desde la minimización legal no se persiste transcripción literal. `POST /api/clinical-summary` ayuda a redactar el resumen con IA pero **no persiste nada**.
-- `audit_logs`: un insert `consultation_created` por consulta y un `clinical_summary_confirmed` por confirmación (sin PHI: solo transición de status y un flag de presencia del resumen; **nunca** el contenido). Desde Sesión 6/7 se suman `clinical_analysis_generated`, `clinical_analysis_validated` (conteos por acción) y `clinical_section_validated` (sectionKey + acción), siempre sin contenido clínico.
+- `audit_logs`: un insert `consultation_created` por consulta y un `clinical_summary_confirmed` por confirmación (sin PHI: solo transición de status y un flag de presencia del resumen; **nunca** el contenido). Desde Sesión 6/7 se suman `clinical_analysis_generated`, `clinical_analysis_validated` (conteos por acción) y `clinical_section_validated` (sectionKey + acción), siempre sin contenido clínico. Desde Sesión 10 se suma `final_report_downloaded` (descarga del PDF; `after: { status: "validated", format: "pdf" }`, sin contenido del informe).
+
+### Exportación a PDF (Sesión 10)
+
+`GET /api/consultations/:id/final-report` genera **on-demand** un informe clínico validado en PDF y lo devuelve como descarga (`Content-Disposition: attachment`, `Cache-Control: no-store`). El PDF **no se persiste** (ni en disco ni en Supabase): se arma en memoria server-side (sesión + RLS, sin service role) a partir de `clinical_summary` + `doctor_validated_output` (nunca `*_transcript`, deprecadas). Solo se exporta para consultas `validated` (409 en otro estado). Las secciones rechazadas no incluyen el contenido IA; los diferenciales se rotulan como impresión clínica validada, nunca diagnóstico cerrado.
 
 ### Shape de `doctor_validated_output` (Sesión 7)
 

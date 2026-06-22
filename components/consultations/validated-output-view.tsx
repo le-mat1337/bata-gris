@@ -1,7 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { CheckCircle2, FileText, X } from "lucide-react"
+import { CheckCircle2, FileDown, FileText, X } from "lucide-react"
 import { AnalysisSectionContent } from "@/components/consultations/analysis-section-content"
 import type { ClinicalAnalysis } from "@/lib/schemas/clinical-analysis"
 import type { ClinicalValidation, ValidationAction } from "@/lib/schemas/clinical-validation"
@@ -21,6 +22,7 @@ const ACTION_BADGES: Record<ValidationAction, { label: string; className: string
 }
 
 interface ValidatedOutputViewProps {
+  consultationId: string
   validation: ClinicalValidation
   /** ai_output parseado, para render estructurado de las secciones aceptadas; null si no valida. */
   analysis: ClinicalAnalysis | null
@@ -28,7 +30,13 @@ interface ValidatedOutputViewProps {
   validationNotes: string | null
 }
 
-export function ValidatedOutputView({ validation, analysis, validatedAt, validationNotes }: ValidatedOutputViewProps) {
+export function ValidatedOutputView({
+  consultationId,
+  validation,
+  analysis,
+  validatedAt,
+  validationNotes,
+}: ValidatedOutputViewProps) {
   const counts: Record<ValidationAction, number> = { accepted: 0, edited: 0, rejected: 0 }
   for (const section of validation.sections) {
     counts[section.action] += 1
@@ -54,6 +62,17 @@ export function ValidatedOutputView({ validation, analysis, validatedAt, validat
           IA original se conserva sin modificaciones para trazabilidad.
         </AlertDescription>
       </Alert>
+
+      {/* El PDF se genera server-side desde la DB (sesión + RLS); el botón solo
+          navega a la descarga. No se envía contenido validado desde el cliente. */}
+      <div className="flex justify-end">
+        <Button asChild variant="outline">
+          <a href={`/api/consultations/${consultationId}/final-report`} download>
+            <FileDown className="mr-2 h-4 w-4" />
+            Descargar informe PDF
+          </a>
+        </Button>
+      </div>
 
       {validation.sections.map((section) => {
         const badge = ACTION_BADGES[section.action]

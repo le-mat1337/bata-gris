@@ -19,10 +19,8 @@ import {
   Siren,
   Stethoscope,
 } from "lucide-react"
-import {
-  AnalysisSectionContent,
-  sectionOriginalToText,
-} from "@/components/consultations/analysis-section-content"
+import { AnalysisSectionContent } from "@/components/consultations/analysis-section-content"
+import { sectionOriginalToText } from "@/lib/consultations/section-text"
 import {
   ValidationSectionCard,
   INITIAL_SECTION_STATE,

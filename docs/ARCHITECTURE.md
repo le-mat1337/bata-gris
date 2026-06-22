@@ -51,6 +51,7 @@ Regla central: **cada paso de IA está separado por una confirmación explícita
 | `GET` | `/api/consultations/:id` | Detalle de una consulta propia. | ✅ Sesión 4 |
 | `PATCH` | `/api/consultations/:id/summary` | Guarda el `clinical_summary` (resumen NO literal) confirmado por el médico, cambia status a `summarized`, escribe audit log sin PHI. Reemplaza al ex `.../transcription` (eliminado en Sesión 8 — minimización legal). | ✅ Sesión 8 |
 | `PATCH` | `/api/consultations/:id/validate` | Recibe las decisiones por sección (aceptar/editar/rechazar con motivo) sobre TODAS las secciones obligatorias, reconstruye los originales desde el `ai_output` guardado (nunca confía en el cliente), guarda `doctor_validated_output` + `validation_notes` + `validated_at` (status `validated`; 409 si no está en `ai_generated`), escribe audit log general + por sección. **No modifica `ai_output`.** | ✅ Sesión 7 |
+| `GET` | `/api/consultations/:id/final-report` | Genera **on-demand** el informe clínico validado en PDF (runtime Node, `@react-pdf/renderer`) desde `clinical_summary` + `doctor_validated_output`; solo `validated` (409 si no, 409 si el output validado no parsea); sin transcripciones; **no persiste** el PDF (`Cache-Control: no-store`); audit `final_report_downloaded` sin PHI. | ✅ Sesión 10 |
 
 Todos los endpoints exigen sesión de Supabase Auth. Ninguno acepta `doctorId` desde el cliente: se deriva del token.
 
@@ -97,12 +98,14 @@ app/
     consultations/[id]/route.ts                  # ✅
     consultations/[id]/summary/route.ts          # ✅ Sesión 8 (reemplaza transcription)
     consultations/[id]/validate/route.ts         # ✅ Sesión 7
+    consultations/[id]/final-report/route.ts     # ✅ Sesión 10 (PDF on-demand, no persiste)
 components/                 # UI (shadcn en components/ui; flujo en components/consultations)
 lib/
   supabase/
     client.ts               # browser client (anon key)
     server.ts               # server client (cookies de sesión)
-  consultations/            # tipos + mappers de la capa de consultas
+  consultations/            # tipos + mappers + section-text (serialización pura de secciones)
+  reports/                  # ✅ Sesión 10: final-report-data.ts + final-report-pdf.tsx + final-report-renderer.tsx
   schemas/                  # ✅ Zod: clinical-analysis.ts (Sesión 6) + clinical-validation.ts (Sesión 7) + clinical-summary.ts (Sesión 8)
   prompts/                  # ✅ prompts versionados: clinical-analysis.v1/.v2.ts + clinical-summary.v1.ts
 docs/

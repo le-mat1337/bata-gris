@@ -6,6 +6,7 @@
 - **PII del paciente**: nombre, DNI, edad, género, cobertura (el MVP minimiza: sin domicilio/teléfono/email — ver [DATA_MODEL.md](./DATA_MODEL.md)).
 - **PII del médico**: nombre, matrícula, email.
 - **Audio de la consulta** (voz = dato biométrico potencial): tránsito solamente, no se persiste.
+- **Informe PDF** (Sesión 10): contiene PHI/PII (paciente, médico, resumen y secciones validadas). Se genera **on-demand** del lado servidor y **no se persiste** (ni en disco ni en Supabase); su contenido está protegido por sesión/RLS durante la generación y nunca se loguea. El audit log solo registra el **evento** de descarga, sin contenido clínico.
 
 ## Riesgos principales
 
@@ -85,6 +86,15 @@ Reglas:
 | **Audio** | Tránsito, no persistido |
 | **Transcripción literal** | Tránsito/efímera, **no persistida** (solo estado del cliente durante el flujo) |
 | **Resumen clínico** | Persistido (`clinical_summary`), dato de salud, protegido por RLS, nunca en logs |
+| **Informe PDF** | Generado on-demand server-side, **no persistido**; PHI/PII protegida por sesión/RLS durante la generación, nunca logueada |
+
+## Exportación a PDF (Sesión 10)
+
+> **El informe clínico validado se genera on-demand y no se almacena.**
+>
+> - `GET /api/consultations/:id/final-report` arma el PDF en memoria (runtime Node) con **sesión + anon key + RLS**, nunca service role. Consulta ajena/inexistente → 404 indistinguible; sin sesión → 401; status ≠ `validated` → 409.
+> - Fuente: `clinical_summary` + `doctor_validated_output` (la versión firmada por el médico). **No** lee ni incluye transcripción literal (`*_transcript` deprecadas). Las secciones rechazadas no exponen el contenido IA; los diferenciales se presentan como impresión clínica validada, no como diagnóstico cerrado.
+> - El PDF **no se persiste** (sin storage, sin blobs en Supabase), no se cachea (`Cache-Control: no-store`) y su contenido nunca se loguea. El audit log `final_report_downloaded` registra solo el evento (`{ status: "validated", format: "pdf" }`), sin PHI.
 
 ## Consentimiento
 
