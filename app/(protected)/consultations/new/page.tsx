@@ -3,8 +3,10 @@ import { ArrowLeft } from "lucide-react"
 import { NewConsultationFlow } from "@/components/consultations/new-consultation-flow"
 
 /**
- * Nueva consulta (Sesión 5): draft → consentimiento → grabación →
- * transcripción → revisión → confirmación (transcribed). Sin IA.
+ * Nueva consulta (Sesión 5; minimización legal en Sesión 8): draft →
+ * consentimiento → grabación → transcripción efímera → resumen clínico →
+ * confirmación (summarized). La transcripción literal no se persiste. Sin IA
+ * de análisis en este flujo.
  */
 export default function NewConsultationPage() {
   return (

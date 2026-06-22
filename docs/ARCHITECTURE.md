@@ -13,12 +13,12 @@
     v
 [ /api/transcriptions ]
     |
-    |-- envía audio a OpenAI transcription
+    |-- envía audio a OpenAI transcription (transcripción EFÍMERA, no se persiste)
     |
     v
-[ Transcripción editable ]
+[ Resumen clínico editable ]   (opcional: /api/clinical-summary asiste con IA)
     |
-    |-- médico corrige/confirma
+    |-- médico redacta/confirma un resumen NO literal → /api/consultations/:id/summary
     |
     v
 [ /api/clinical-analysis ]
@@ -43,12 +43,13 @@ Regla central: **cada paso de IA está separado por una confirmación explícita
 
 | Método | Ruta | Función | Estado |
 |---|---|---|---|
-| `POST` | `/api/transcriptions` | Recibe audio, devuelve transcripción. No persiste audio. | ✅ Sesión 5 |
-| `POST` | `/api/clinical-analysis` | Recibe `consultationId`, lee `corrected_transcript` desde DB (nunca del body), genera estructuración + análisis IA validado con Zod estricto y guarda `structured_data`, `ai_output`, `prompt_version`, `model_used` (status `ai_generated`; 409 si ya generado). | ✅ Sesión 6 |
+| `POST` | `/api/transcriptions` | Recibe audio, devuelve transcripción **efímera**. No persiste audio ni transcripción. | ✅ Sesión 5 |
+| `POST` | `/api/clinical-summary` | Recibe una transcripción efímera, devuelve un **resumen clínico** asistido por IA. **No persiste nada.** | ✅ Sesión 8 |
+| `POST` | `/api/clinical-analysis` | Recibe `consultationId`, lee `clinical_summary` desde DB (nunca del body; nunca transcripción), genera estructuración + análisis IA validado con Zod estricto (`clinical-analysis.v2`) y guarda `structured_data`, `ai_output`, `prompt_version`, `model_used` (status `ai_generated`; exige `summarized`; 409 si ya generado). | ✅ Sesión 6 (entrada migrada en Sesión 8) |
 | `POST` | `/api/consultations` | Crea consulta (`draft`) del médico autenticado, con paciente opcional mínimo. | ✅ Sesión 4 (payload rediseñado en Sesión 5) |
 | `GET` | `/api/consultations` | Lista consultas del médico autenticado (RLS). | ✅ Sesión 4 |
 | `GET` | `/api/consultations/:id` | Detalle de una consulta propia. | ✅ Sesión 4 |
-| `PATCH` | `/api/consultations/:id/transcription` | Guarda `original_transcript` + `corrected_transcript` confirmados por el médico, cambia status a `transcribed`, escribe audit log. | ✅ Sesión 5 |
+| `PATCH` | `/api/consultations/:id/summary` | Guarda el `clinical_summary` (resumen NO literal) confirmado por el médico, cambia status a `summarized`, escribe audit log sin PHI. Reemplaza al ex `.../transcription` (eliminado en Sesión 8 — minimización legal). | ✅ Sesión 8 |
 | `PATCH` | `/api/consultations/:id/validate` | Recibe las decisiones por sección (aceptar/editar/rechazar con motivo) sobre TODAS las secciones obligatorias, reconstruye los originales desde el `ai_output` guardado (nunca confía en el cliente), guarda `doctor_validated_output` + `validation_notes` + `validated_at` (status `validated`; 409 si no está en `ai_generated`), escribe audit log general + por sección. **No modifica `ai_output`.** | ✅ Sesión 7 |
 
 Todos los endpoints exigen sesión de Supabase Auth. Ninguno acepta `doctorId` desde el cliente: se deriva del token.
@@ -58,11 +59,11 @@ Todos los endpoints exigen sesión de Supabase Auth. Ninguno acepta `doctorId` d
 ## Estados de la consulta
 
 ```txt
-draft -> transcribed -> ai_generated -> validated
+draft -> summarized -> ai_generated -> validated
 ```
 
-- `draft`: creada, sin transcripción confirmada.
-- `transcribed`: transcripción confirmada/corregida por el médico.
+- `draft`: creada, sin resumen clínico confirmado.
+- `summarized`: resumen clínico (NO literal) confirmado por el médico. Reemplaza al estado `transcribed`, que queda **legacy** (Sesión 8 — minimización legal; la transcripción literal ya no se persiste).
 - `ai_generated`: análisis IA generado, pendiente de validación.
 - `validated`: médico validó/editó/rechazó secciones; versión final guardada.
 
@@ -86,14 +87,15 @@ app/
   (protected)/
     page.tsx                # dashboard (botón "Nueva consulta" + listado)
     consultations/
-      new/page.tsx          # flujo nueva consulta (draft → transcribed)
+      new/page.tsx          # flujo nueva consulta (draft → summarized)
       [id]/page.tsx         # detalle simple
   api/
-    transcriptions/route.ts                      # ✅ Sesión 5
-    clinical-analysis/route.ts                   # ✅ Sesión 6
+    transcriptions/route.ts                      # ✅ Sesión 5 (transcripción efímera)
+    clinical-summary/route.ts                    # ✅ Sesión 8 (resumen asistido, no persiste)
+    clinical-analysis/route.ts                   # ✅ Sesión 6 (lee clinical_summary)
     consultations/route.ts                       # ✅
     consultations/[id]/route.ts                  # ✅
-    consultations/[id]/transcription/route.ts    # ✅ Sesión 5
+    consultations/[id]/summary/route.ts          # ✅ Sesión 8 (reemplaza transcription)
     consultations/[id]/validate/route.ts         # ✅ Sesión 7
 components/                 # UI (shadcn en components/ui; flujo en components/consultations)
 lib/
@@ -101,8 +103,8 @@ lib/
     client.ts               # browser client (anon key)
     server.ts               # server client (cookies de sesión)
   consultations/            # tipos + mappers de la capa de consultas
-  schemas/                  # ✅ Zod: clinical-analysis.ts (Sesión 6) + clinical-validation.ts (Sesión 7)
-  prompts/                  # ✅ prompts versionados: clinical-analysis.v1.ts (Sesión 6)
+  schemas/                  # ✅ Zod: clinical-analysis.ts (Sesión 6) + clinical-validation.ts (Sesión 7) + clinical-summary.ts (Sesión 8)
+  prompts/                  # ✅ prompts versionados: clinical-analysis.v1/.v2.ts + clinical-summary.v1.ts
 docs/
 supabase/
   migrations/               # SQL versionado
@@ -110,7 +112,7 @@ supabase/
 
 ## Decisiones de arquitectura clave
 
-- **Audio no se persiste por defecto** ([SECURITY_AND_PRIVACY.md](./SECURITY_AND_PRIVACY.md)): viaja browser → route handler → OpenAI y se descarta.
+- **Audio ni transcripción literal se persisten** ([SECURITY_AND_PRIVACY.md](./SECURITY_AND_PRIVACY.md), [ADR-017](./DECISIONS.md)): el audio y la transcripción viajan/quedan efímeros; se persiste solo el **resumen clínico** (`clinical_summary`) NO literal validado por el médico.
 - **Output IA y output validado son columnas separadas** (`ai_output` vs `doctor_validated_output`): nunca se pisa lo que generó la IA.
 - **Prompt versioning**: cada análisis guarda `prompt_version` y `model_used`.
 - **Zod en el borde**: todo JSON de IA se valida con Zod antes de mostrarse o persistirse; si no valida, se rechaza y se reintenta o se informa error, nunca se muestra parcial.

@@ -116,17 +116,18 @@ export async function POST(request: NextRequest) {
       patientId = created.id
     }
 
-    // La consulta nace draft y vacía. La transcripción se guarda recién
-    // cuando el médico la confirma (PATCH /:id/transcription) y la IA no
-    // se dispara en ningún punto de este flujo (Sesión 6 en adelante).
+    // La consulta nace draft y vacía. El resumen clínico se guarda recién
+    // cuando el médico lo confirma (PATCH /:id/summary) y la IA no se dispara
+    // en ningún punto de este flujo. Desde la Sesión 8 NO se persiste
+    // transcripción literal: las columnas *_transcript quedan deprecadas y se
+    // dejan en su default (no se escriben).
     const { data: consultation, error: consultationError } = await supabase
       .from("consultations")
       .insert({
         doctor_id: doctorId,
         patient_id: patientId,
         status: "draft",
-        original_transcript: "",
-        corrected_transcript: null,
+        clinical_summary: null,
         structured_data: {},
         ai_output: {},
         doctor_validated_output: null,

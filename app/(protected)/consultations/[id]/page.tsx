@@ -15,17 +15,24 @@ import type { ConsultationStatus, PatientSex } from "@/lib/consultations/types"
 /**
  * Detalle de una consulta propia. Server component con cliente de sesión:
  * RLS oculta consultas ajenas (→ 404).
- * - transcribed: el médico puede disparar manualmente el análisis IA (Sesión 6).
+ * - summarized: el médico puede disparar manualmente el análisis IA sobre el
+ *   resumen clínico confirmado.
  * - ai_generated: pantalla de validación médica por sección (Sesión 7):
  *   aceptar/editar/rechazar cada sección y confirmar la versión final. No hay
  *   botón de regenerar: el análisis guardado no se pisa.
  * - validated: se muestra la versión validada por el médico
  *   (doctor_validated_output), nunca la IA como final sin aclaración.
+ * - transcribed: estado LEGACY (formato anterior a la minimización de
+ *   transcripciones); sin resumen clínico, requiere reconstrucción manual.
+ *
+ * Desde la Sesión 8 NO se muestra ninguna transcripción literal: solo el
+ * resumen clínico (consultations.clinical_summary).
  */
 
 const STATUS_BADGES: Record<ConsultationStatus, { label: string; className: string }> = {
   draft: { label: "Borrador", className: "bg-slate-100 text-slate-700 border-slate-300" },
-  transcribed: { label: "Transcripción confirmada", className: "bg-teal-50 text-teal-700 border-teal-300" },
+  summarized: { label: "Resumen confirmado", className: "bg-teal-50 text-teal-700 border-teal-300" },
+  transcribed: { label: "Formato anterior", className: "bg-slate-100 text-slate-600 border-slate-300" },
   ai_generated: { label: "Pendiente de validación", className: "bg-amber-50 text-amber-700 border-amber-300" },
   validated: { label: "Validada", className: "bg-emerald-50 text-emerald-700 border-emerald-300" },
 }
@@ -55,7 +62,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   const { data: consultation } = await supabase
     .from("consultations")
     .select(
-      "id, status, created_at, validated_at, original_transcript, corrected_transcript, ai_output, doctor_validated_output, validation_notes, patient:patients(full_name, dni, age, sex, coverage)",
+      "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, patient:patients(full_name, dni, age, sex, coverage)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -66,6 +73,10 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
 
   const status = consultation.status as ConsultationStatus
   const badge = STATUS_BADGES[status] ?? { label: status, className: "" }
+  const clinicalSummary =
+    typeof consultation.clinical_summary === "string" && consultation.clinical_summary.trim().length > 0
+      ? consultation.clinical_summary
+      : null
   // Sin tipos generados de Supabase, la relación many-to-one se infiere como
   // array; PostgREST devuelve un objeto (o null). Se normalizan ambos casos.
   const rawPatient: unknown = consultation.patient
@@ -132,45 +143,41 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
           </CardContent>
         </Card>
 
-        {status === "draft" ? (
+        {status === "draft" && (
           <Card>
             <CardContent className="py-8 text-center text-gray-500">
-              Borrador sin transcripción confirmada todavía.
+              Borrador sin resumen clínico todavía.
             </CardContent>
           </Card>
-        ) : (
-          <>
-            {consultation.corrected_transcript && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <FileText className="h-4 w-4" />
-                    Transcripción confirmada por el médico
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="whitespace-pre-wrap rounded-md border bg-gray-50 p-4 text-sm text-gray-700">
-                    {consultation.corrected_transcript}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-            {consultation.original_transcript && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base text-gray-500">Transcripción original (referencia)</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="whitespace-pre-wrap rounded-md border bg-gray-50 p-4 text-sm text-gray-500">
-                    {consultation.original_transcript}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </>
         )}
 
-        {status === "transcribed" && <ClinicalAnalysisPanel consultationId={consultation.id} />}
+        {status === "transcribed" && (
+          <Card className="border-amber-200 bg-amber-50/60">
+            <CardContent className="py-6 text-sm text-amber-800">
+              Esta consulta pertenece a un formato anterior y no tiene resumen clínico guardado. La transcripción
+              literal ya no se conserva (minimización legal). Requiere reconstrucción manual del resumen antes de
+              generar el análisis.
+            </CardContent>
+          </Card>
+        )}
+
+        {clinicalSummary && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <FileText className="h-4 w-4" />
+                Resumen clínico de la consulta
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="whitespace-pre-wrap rounded-md border bg-gray-50 p-4 text-sm text-gray-700">
+                {clinicalSummary}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {status === "summarized" && <ClinicalAnalysisPanel consultationId={consultation.id} />}
 
         {status === "ai_generated" &&
           (parsedAnalysis?.success ? (

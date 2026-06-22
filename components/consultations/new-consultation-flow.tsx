@@ -12,16 +12,19 @@ import { Badge } from "@/components/ui/badge"
 import { CheckCircle, ShieldAlert, AlertTriangle, ArrowRight, Keyboard } from "lucide-react"
 import { VoiceRecorder } from "@/components/voice-recorder"
 import { PatientBasicForm } from "@/components/consultations/patient-basic-form"
-import { TranscriptionReview } from "@/components/consultations/transcription-review"
+import { ClinicalSummaryReview } from "@/components/consultations/clinical-summary-review"
 import type { NewConsultationPatientInput } from "@/lib/consultations/types"
 
 /**
- * Flujo de nueva consulta (Sesión 5): draft → transcribed.
+ * Flujo de nueva consulta (Sesión 5; minimización legal en Sesión 8):
+ * draft → summarized.
  *
  * Pasos: datos opcionales del paciente → crear draft → consentimiento verbal
- * explícito → grabación → transcripción → revisión/corrección → confirmación
- * médica. El flujo termina ahí: NO se dispara ningún análisis de IA (eso es
- * la Sesión 6, gateado por otra confirmación explícita).
+ * explícito → grabación → transcripción EFÍMERA → redacción/confirmación del
+ * RESUMEN CLÍNICO. La transcripción literal nunca se persiste: vive solo en
+ * el estado del cliente y se descarta al confirmar el resumen. El flujo
+ * termina ahí: NO se dispara ningún análisis de IA (gateado por otra
+ * confirmación explícita en la pantalla de detalle).
  */
 
 type FlowStep = "patient" | "record" | "review" | "done"
@@ -31,7 +34,8 @@ export function NewConsultationFlow() {
   const [patient, setPatient] = useState<NewConsultationPatientInput>({})
   const [consultationId, setConsultationId] = useState<string | null>(null)
   const [consentConfirmed, setConsentConfirmed] = useState(false)
-  const [originalTranscript, setOriginalTranscript] = useState("")
+  // Transcripción EFÍMERA: vive solo acá, nunca se persiste (minimización legal).
+  const [transcript, setTranscript] = useState("")
   const [manualMode, setManualMode] = useState(false)
   const [manualText, setManualText] = useState("")
   const [isCreating, setIsCreating] = useState(false)
@@ -60,20 +64,25 @@ export function NewConsultationFlow() {
   }
 
   const handleTranscription = (text: string) => {
-    setOriginalTranscript(text)
+    setTranscript(text)
     setStep("review")
   }
 
-  const confirmTranscription = async (correctedTranscript: string) => {
-    const response = await fetch(`/api/consultations/${consultationId}/transcription`, {
+  const confirmSummary = async (clinicalSummary: string) => {
+    const response = await fetch(`/api/consultations/${consultationId}/summary`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ originalTranscript, correctedTranscript }),
+      body: JSON.stringify({ clinicalSummary }),
     })
     const data = await response.json().catch(() => null)
     if (!response.ok) {
-      throw new Error(data?.error ?? "No se pudo confirmar la transcripción")
+      throw new Error(data?.error ?? "No se pudo confirmar el resumen clínico")
     }
+    // Minimización legal: descartamos la transcripción literal del estado del
+    // cliente apenas se persiste el resumen. Nunca se guardó ni se envió a la
+    // base de datos.
+    setTranscript("")
+    setManualText("")
     setStep("done")
   }
 
@@ -136,7 +145,7 @@ export function NewConsultationFlow() {
               <CardTitle className="text-base">Transcripción manual</CardTitle>
               <CardDescription>
                 Alternativa para entornos sin micrófono o sin clave de OpenAI: pegue o escriba el texto de la
-                consulta. Se tratará como la transcripción original a revisar.
+                consulta. Se tratará como transcripción temporal para construir el resumen clínico; no se guarda.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -166,7 +175,7 @@ export function NewConsultationFlow() {
   }
 
   if (step === "review") {
-    return <TranscriptionReview originalTranscript={originalTranscript} onConfirm={confirmTranscription} />
+    return <ClinicalSummaryReview transcript={transcript} onConfirm={confirmSummary} />
   }
 
   return (
@@ -174,11 +183,12 @@ export function NewConsultationFlow() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-green-700">
           <CheckCircle className="h-5 w-5" />
-          Transcripción confirmada
+          Resumen clínico confirmado
         </CardTitle>
         <CardDescription>
-          La consulta quedó en estado <Badge variant="outline">Transcripción confirmada</Badge> y está lista para el
-          análisis clínico en la siguiente etapa. No se ejecutó ningún análisis de IA.
+          La consulta quedó en estado <Badge variant="outline">Resumen confirmado</Badge> y está lista para el
+          análisis clínico orientativo en la siguiente etapa. La transcripción literal no se guardó. No se ejecutó
+          ningún análisis de IA.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex gap-3">

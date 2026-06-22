@@ -8,8 +8,9 @@ import { createClient } from "@/lib/supabase/server"
  * Reglas:
  * - Exige sesión (como todo endpoint; ver docs/ARCHITECTURE.md).
  * - El audio viaja browser → acá → OpenAI y se descarta: NO se persiste.
- * - La transcripción se devuelve al cliente; la persistencia ocurre recién
- *   cuando el médico la confirma (PATCH /api/consultations/[id]/transcription).
+ * - La transcripción se devuelve al cliente y es EFÍMERA: NO se persiste
+ *   (minimización legal, Sesión 8). Solo sirve para que el médico redacte el
+ *   resumen clínico, que se confirma vía PATCH /api/consultations/[id]/summary.
  * - Sin PHI en logs: ni audio, ni transcripción, ni cuerpos de error de
  *   terceros (pueden ecoar contenido). Solo códigos/estados.
  */

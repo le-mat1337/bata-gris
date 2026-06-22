@@ -24,7 +24,7 @@ No existe proyecto Supabase cloud; el desarrollo es 100% contra Supabase local (
 
 ```bash
 supabase start       # levanta el stack; imprime URL y claves para .env.local
-supabase db reset    # aplica supabase/migrations/ en orden (0001 + 0002 + 0003)
+supabase db reset    # aplica supabase/migrations/ en orden (0001 + 0002 + 0003 + 0004)
 psql postgresql://postgres:postgres@127.0.0.1:55322/postgres -c "\dt"   # doctors, patients, consultations, audit_logs, admin_users, doctor_invitations, admin_audit_logs
 ```
 
@@ -41,15 +41,18 @@ Sin `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` en `.env.local`
 ### Máquina de estados de la consulta
 
 ```
-draft → transcribed → ai_generated → validated
+draft → summarized → ai_generated → validated
 ```
+
+> **Minimización legal (Sesión 8, ADR-017)**: la app **no persiste transcripciones literales**. La transcripción existe solo como dato **efímero** (audio → route handler → OpenAI → texto temporal en el cliente → resumen clínico → descarte). Se persiste un **resumen clínico** (`consultations.clinical_summary`) NO literal, validado por el médico. El estado `transcribed` queda como **legacy** (ya no se escribe); las columnas `original_transcript`/`corrected_transcript` están **deprecadas** (no se escriben, no se leen, no se muestran).
 
 Cada transición es una **acción explícita del médico** vía un endpoint dedicado; la IA jamás dispara la siguiente etapa:
 
 - `POST /api/consultations` crea la consulta en `draft` (paciente opcional mínimo).
 - `POST /api/transcriptions` transcribe audio (no persiste nada; el audio nunca se guarda).
-- `PATCH /api/consultations/[id]/transcription` guarda transcripción confirmada por el médico → `transcribed`.
-- `POST /api/clinical-analysis` lee `corrected_transcript` **desde la DB** (nunca del body), genera análisis validado con Zod estricto → `ai_generated`. 409 si ya generado: `ai_output` nunca se regenera ni se pisa.
+- `POST /api/clinical-summary` genera un resumen clínico asistido por IA desde la transcripción efímera **sin persistir nada**; el médico siempre lo edita/confirma.
+- `PATCH /api/consultations/[id]/summary` guarda el **resumen clínico** confirmado por el médico → `summarized`. (Reemplaza al ex `PATCH .../transcription`, eliminado.)
+- `POST /api/clinical-analysis` lee `clinical_summary` **desde la DB** (nunca del body; nunca una transcripción), genera análisis validado con Zod estricto → `ai_generated`. 409 si ya generado: `ai_output` nunca se regenera ni se pisa.
 - `PATCH /api/consultations/[id]/validate` exige decisión (aceptar/editar/rechazar con motivo) sobre TODAS las secciones, reconstruye los originales server-side desde `ai_output` (el cliente solo manda decisiones) → `validated`. **Nunca escribe `ai_output`** (inmutable): siempre debe poder reconstruirse qué generó la IA vs. qué firmó el médico.
 
 Los endpoints que cambian estado verifican el status previo (409 si no corresponde) y escriben audit log append-only **sin PHI**.
@@ -61,7 +64,7 @@ Los endpoints que cambian estado verifican el status previo (409 si no correspon
 - **Supabase**: RLS activado en todas las tablas (aislamiento por médico). `SUPABASE_SERVICE_ROLE_KEY` está documentado pero la app **no lo usa**; jamás en route handlers de usuario.
 - **`proxy.ts`** (raíz): el ex-middleware de Next.js 16; refresca sesión y protege rutas vía `lib/supabase/proxy.ts`. `/api/*` sin sesión → 401 JSON.
 - **Schemas Zod** (`lib/schemas/`): contrato único IA ↔ app. `.strict()` en todo: campos extra ⇒ rechazo total, nunca persistencia parcial. El schema de análisis **no admite fármacos/dosis/vía** — lo que el schema no permite, la IA no puede devolver.
-- **Prompts versionados** (`lib/prompts/clinical-analysis.v1.ts`): nunca editar una versión publicada; cambios de prompt ⇒ nueva versión + revisión contra `AI_GUARDRAILS.md`. Cada análisis persiste `prompt_version` y `model_used`.
+- **Prompts versionados** (`lib/prompts/`): el análisis vigente es `clinical-analysis.v2.ts` (recibe el **resumen clínico**, no la transcripción; ver ADR-017), con `clinical-analysis.v1.ts` conservado inmutable para trazabilidad histórica; el resumen asistido usa `clinical-summary.v1.ts`. Nunca editar una versión publicada; cambios de prompt ⇒ nueva versión + revisión contra `AI_GUARDRAILS.md`. Cada análisis persiste `prompt_version` y `model_used`.
 
 ### Guardrails de IA (un cambio que los viole no se mergea)
 

@@ -16,7 +16,8 @@ import type { ConsultationListItem, ConsultationStatus } from "@/lib/consultatio
 
 const STATUS_BADGES: Record<ConsultationStatus, { label: string; className: string }> = {
   draft: { label: "Borrador", className: "bg-slate-100 text-slate-700 border-slate-300" },
-  transcribed: { label: "Transcripción confirmada", className: "bg-teal-50 text-teal-700 border-teal-300" },
+  summarized: { label: "Resumen confirmado", className: "bg-teal-50 text-teal-700 border-teal-300" },
+  transcribed: { label: "Formato anterior", className: "bg-slate-100 text-slate-600 border-slate-300" },
   ai_generated: { label: "Pendiente de validación", className: "bg-amber-50 text-amber-700 border-amber-300" },
   validated: { label: "Validada", className: "bg-emerald-50 text-emerald-700 border-emerald-300" },
 }

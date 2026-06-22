@@ -8,26 +8,27 @@ import {
   CLINICAL_ANALYSIS_MODEL,
   CLINICAL_ANALYSIS_PROMPT_VERSION,
   buildClinicalAnalysisPrompt,
-} from "@/lib/prompts/clinical-analysis.v1"
+} from "@/lib/prompts/clinical-analysis.v2"
 
 /**
- * Análisis clínico orientativo (Sesión 6): transcribed → ai_generated.
- * Reemplaza al legacy /api/ai-analysis (eliminado).
+ * Análisis clínico orientativo (Sesión 6; entrada migrada en Sesión 8):
+ * summarized → ai_generated. Reemplaza al legacy /api/ai-analysis (eliminado).
  *
  * Reglas:
  * - Sesión obligatoria; cliente con sesión (anon key + cookies + RLS), NUNCA
  *   service role. Consulta inexistente o ajena → 404 (indistinguible a propósito).
  * - El cliente solo manda consultationId. La entrada clínica es SIEMPRE el
- *   corrected_transcript guardado en DB: no se acepta texto clínico del body.
- * - A OpenAI viaja únicamente la transcripción corregida (sin nombre, DNI,
- *   cobertura ni ningún identificador del paciente).
+ *   clinical_summary guardado en DB: no se acepta texto clínico del body, y
+ *   NO se lee ninguna transcripción literal (deprecada — minimización legal).
+ * - A OpenAI viaja únicamente el resumen clínico (sin nombre, DNI, cobertura
+ *   ni ningún identificador del paciente).
  * - Output validado con Zod estricto; si OpenAI o Zod fallan, NO se persiste
  *   nada (nunca un análisis parcial).
  * - Se persiste: structured_data, ai_output (objeto completo + metadata),
  *   prompt_version, model_used, status = ai_generated. doctor_validated_output
  *   y validated_at siguen null hasta la validación médica (Sesión 7).
  * - Una consulta ai_generated NO se regenera (409): evita pisar ai_output.
- * - Sin PHI en logs ni audit log: ni transcripción, ni output IA; solo
+ * - Sin PHI en logs ni audit log: ni resumen clínico, ni output IA; solo
  *   códigos/estado/operación.
  */
 
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
 
     const { data: consultation, error: lookupError } = await supabase
       .from("consultations")
-      .select("id, status, corrected_transcript")
+      .select("id, status, clinical_summary")
       .eq("id", consultationId)
       .maybeSingle()
     if (lookupError) {
@@ -72,18 +73,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No encontrada" }, { status: 404 })
     }
 
-    if (consultation.status !== "transcribed") {
-      // Incluye ai_generated: no se regenera para no sobrescribir ai_output.
+    if (consultation.status !== "summarized") {
+      // Incluye ai_generated (no se regenera, para no pisar ai_output) y el
+      // legacy `transcribed` (formato anterior sin resumen clínico).
       return NextResponse.json(
         { error: "La consulta no admite generar análisis en su estado actual" },
         { status: 409 },
       )
     }
 
-    const correctedTranscript =
-      typeof consultation.corrected_transcript === "string" ? consultation.corrected_transcript.trim() : ""
-    if (!correctedTranscript) {
-      return NextResponse.json({ error: "La consulta no tiene transcripción confirmada" }, { status: 409 })
+    const clinicalSummary =
+      typeof consultation.clinical_summary === "string" ? consultation.clinical_summary.trim() : ""
+    if (!clinicalSummary) {
+      return NextResponse.json({ error: "La consulta no tiene resumen clínico confirmado" }, { status: 409 })
     }
 
     // El check de la key va después de las validaciones de estado para que
@@ -95,7 +97,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { system, prompt } = buildClinicalAnalysisPrompt(correctedTranscript)
+    const { system, prompt } = buildClinicalAnalysisPrompt(clinicalSummary)
 
     let generated: unknown
     try {
@@ -139,7 +141,7 @@ export async function POST(request: NextRequest) {
         status: "ai_generated",
       })
       .eq("id", consultationId)
-      .eq("status", "transcribed")
+      .eq("status", "summarized")
     if (updateError) {
       console.error("[api/clinical-analysis] update failed", { code: updateError.code })
       return NextResponse.json({ error: "Error interno" }, { status: 500 })
@@ -149,7 +151,7 @@ export async function POST(request: NextRequest) {
       consultation_id: consultationId,
       actor_id: user.id,
       action: "clinical_analysis_generated",
-      before: { status: "transcribed" },
+      before: { status: "summarized" },
       after: {
         status: "ai_generated",
         promptVersion: CLINICAL_ANALYSIS_PROMPT_VERSION,

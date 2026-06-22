@@ -16,8 +16,13 @@ export type { CampoClinico } from "@/lib/schemas/clinical-analysis"
 /** Sexo tal como lo modela el enum `patient_sex` de la base. */
 export type PatientSex = "M" | "F" | "X" | "unknown"
 
-/** Estados del ciclo de vida de una consulta (enum `consultation_status`). */
-export type ConsultationStatus = "draft" | "transcribed" | "ai_generated" | "validated"
+/**
+ * Estados del ciclo de vida de una consulta (enum `consultation_status`).
+ * Flujo vigente: draft → summarized → ai_generated → validated.
+ * `transcribed` es LEGACY (formato anterior a la Sesión 8, minimización de
+ * transcripciones): ya no se escribe, pero puede aparecer en filas viejas.
+ */
+export type ConsultationStatus = "draft" | "summarized" | "transcribed" | "ai_generated" | "validated"
 
 /** Datos opcionales del paciente que acepta `POST /api/consultations`. */
 export interface NewConsultationPatientInput {
@@ -62,3 +67,10 @@ export interface ConsultationListItem {
   structured_data: ConsultationStructuredData | null
   patient: ConsultationPatient | null
 }
+
+/**
+ * Resumen clínico de la consulta (Sesión 8). Texto NO literal, validado por
+ * el médico; reemplaza a las transcripciones literales (deprecadas). Null en
+ * `draft` y en filas legacy sin resumen.
+ */
+export type ClinicalSummary = string | null

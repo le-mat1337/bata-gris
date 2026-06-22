@@ -232,3 +232,28 @@ Hasta esta fecha todo el desarrollo y la validación fueron 100% locales (Supaba
 - Tener el service role cargado en Vercel (aunque sin uso) es una superficie de ataque mínima; revisable más adelante.
 - Ningún secreto se commitea ni se imprime; RLS nunca se desactiva. Aislamiento por médico re-verificado en cloud con dos cuentas ficticias (404 cruzado).
 - Bug del Vercel CLI 54.5.0 al cargar env vars de Preview "para todas las branches": se usó la REST API de Vercel como workaround (se resuelve actualizando el CLI).
+
+---
+
+## ADR-017: Minimización legal de transcripciones — se persiste resumen clínico, no transcripción literal
+
+### Estado
+Aceptada (2026-06-22) — Sesión 8. Matiza ADR-007 (audio no persistido) y ADR-012 (prompt versioning).
+
+### Contexto
+Hasta esta sesión la app persistía la transcripción literal de la consulta (`original_transcript` + `corrected_transcript`). Una transcripción textual de una consulta médica es un dato de salud altamente sensible (Ley 25.326): conserva citas literales del paciente, muletillas y el detalle conversacional completo, con poco valor clínico adicional sobre una síntesis y mucha exposición legal/privacidad. El audio ya no se persistía (ADR-007); faltaba dar el mismo paso con el texto literal.
+
+### Decisión
+- **No se persiste transcripción literal.** La transcripción existe solo como dato **efímero**: audio → route handler → OpenAI → texto temporal en el cliente → resumen clínico → descarte. No se guarda en DB, ni en prompts, ni en logs ni en audit logs.
+- La unidad persistida nueva es `consultations.clinical_summary` (texto): un **resumen clínico NO literal**, redactado/editado y confirmado por el médico, suficiente para alimentar el análisis orientativo.
+- Nuevo estado `summarized` en el enum `consultation_status`. Flujo: `draft → summarized → ai_generated → validated`. `transcribed` queda como valor **legacy** (no se elimina del enum; ya no se escribe).
+- Endpoints: se elimina `PATCH /api/consultations/[id]/transcription`; lo reemplaza `PATCH /api/consultations/[id]/summary` (persiste el resumen confirmado). Nuevo `POST /api/clinical-summary` genera un resumen asistido por IA desde la transcripción efímera **sin persistir nada**. `POST /api/clinical-analysis` pasa a leer `clinical_summary` (estado requerido `summarized`).
+- Columnas `original_transcript`/`corrected_transcript`: **deprecadas**. La migración `0004_minimize_transcripts.sql` agrega `clinical_summary`, agrega el valor de enum y **redacta** (`original_transcript=''`, `corrected_transcript=null`) cualquier contenido literal existente. No se dropean todavía (deuda técnica): se documentan con `comment on column` y dejan de escribirse/leerse/mostrarse.
+- Prompt de análisis: nueva versión **`clinical-analysis.v2`** (`lib/prompts/clinical-analysis.v2.ts`), porque el insumo cambió de transcripción literal a resumen clínico (cambio semánticamente relevante). `v1` se conserva inmutable para trazabilidad de outputs históricos; el literal `promptVersion` del schema acepta v1 **y** v2.
+
+### Consecuencias
+- **Sin constraint fuerte de DB**: no se agrega `check (status='draft' or clinical_summary is not null)` porque rompería las filas legacy `ai_generated`/`validated` (que tienen `clinical_summary=null`). La obligatoriedad "summarized ⇒ resumen presente" se valida en el endpoint.
+- **Filas legacy**: una consulta `transcribed` (formato anterior) queda sin transcripción (redactada) y sin resumen; la UI la marca como "formato anterior, requiere reconstrucción manual" y no permite generar análisis. No se reconstruye el resumen desde la transcripción (ya no existe).
+- Las filas `ai_generated`/`validated` previas siguen funcionando: su `ai_output` (v1) sigue siendo válido y renderizable; simplemente no muestran resumen/transcripción.
+- Menor superficie legal/privacidad: el dato más sensible (la conversación literal) deja de existir at-rest. El audio (ADR-007) y ahora la transcripción literal son ambos efímeros.
+- Deuda técnica: renombrar/dropear las columnas `*_transcript` y limpiar el valor `transcribed` del enum en una migración futura.

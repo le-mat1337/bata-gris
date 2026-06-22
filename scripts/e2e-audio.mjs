@@ -3,7 +3,7 @@
  * NO se ejecuta en prod ni se importa desde la app).
  *
  * Recorre la máquina de estados completa contra el dev server local:
- *   draft → transcribed → ai_generated → validated
+ *   draft → summarized → ai_generated → validated
  * usando los endpoints reales (sesión + RLS), subiendo un .mp4 real a
  * /api/transcriptions (gpt-4o-transcribe) y generando el análisis
  * (gpt-5.4-mini). No usa service role: se autentica como un médico común,
@@ -125,13 +125,26 @@ const transcription = transcribed.body.transcription
 console.log(`✓ Transcripción recibida (${transcription.length} caracteres)\n`)
 console.log("TRANSCRIPCIÓN:\n" + transcription)
 
-// --- 3. Confirmar transcripción (transcribed) ---
-step(3, "PATCH /api/consultations/:id/transcription → transcribed")
-const confirmed = await api(`/api/consultations/${consultationId}/transcription`, {
+// --- 3. Resumen clínico asistido (efímero) + confirmación (summarized) ---
+// Minimización legal (Sesión 8): la transcripción NO se persiste. Se genera un
+// resumen clínico no literal y se confirma; recién eso se guarda.
+step(3, "POST /api/clinical-summary (efímero) + PATCH /api/consultations/:id/summary → summarized")
+let clinicalSummary
+const summarized = await api("/api/clinical-summary", { method: "POST", json: { transcript: transcription } })
+if (summarized.status === 200 && summarized.body?.clinicalSummary) {
+  clinicalSummary = summarized.body.clinicalSummary
+  console.log(`✓ Resumen clínico generado por IA (${clinicalSummary.length} caracteres)`)
+} else {
+  // Sin OPENAI_API_KEY (503) u otro error: en el flujo real el médico redacta
+  // el resumen a mano. Para el harness usamos la transcripción como insumo.
+  clinicalSummary = transcription
+  console.log(`⚠ Resumen asistido no disponible (status ${summarized.status}); se usa texto manual`)
+}
+const confirmed = await api(`/api/consultations/${consultationId}/summary`, {
   method: "PATCH",
-  json: { originalTranscript: transcription, correctedTranscript: transcription },
+  json: { clinicalSummary },
 })
-if (confirmed.status !== 200) fail("No se confirmó la transcripción", confirmed)
+if (confirmed.status !== 200) fail("No se confirmó el resumen clínico", confirmed)
 console.log(`✓ Estado: ${confirmed.body.status}`)
 
 // --- 4. Análisis clínico orientativo (ai_generated) ---
@@ -152,11 +165,11 @@ if (detail.status === 200) {
 // --- 5. Validación médica: aceptar las 9 secciones (validated) ---
 step(5, "PATCH /api/consultations/:id/validate → validated (acepta todas las secciones)")
 const validatePayload = {
-  sourceAiMetadata: { promptVersion: "clinical-analysis.v1", modelUsed: "gpt-5.4-mini" },
+  sourceAiMetadata: { promptVersion: "clinical-analysis.v2", modelUsed: "gpt-5.4-mini" },
   sections: REQUIRED_SECTION_KEYS.map((sectionKey) => ({ sectionKey, action: "accepted" })),
 }
 const validated = await api(`/api/consultations/${consultationId}/validate`, { method: "PATCH", json: validatePayload })
 if (validated.status !== 200) fail("Validación falló", validated)
 console.log(`✓ Estado final: ${validated.body.status}`)
 
-console.log(`\n✅ Flujo completo OK — consulta ${consultationId}: draft → transcribed → ai_generated → validated`)
+console.log(`\n✅ Flujo completo OK — consulta ${consultationId}: draft → summarized → ai_generated → validated`)

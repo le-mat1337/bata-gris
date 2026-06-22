@@ -2,7 +2,7 @@
 
 ## Datos sensibles procesados
 
-- **Datos de salud** (categoría especialmente protegida — Ley 25.326, Argentina): síntomas, antecedentes, alergias, medicación, diagnósticos sugeridos, transcripción completa de la consulta.
+- **Datos de salud** (categoría especialmente protegida — Ley 25.326, Argentina): síntomas, antecedentes, alergias, medicación, diagnósticos sugeridos, **resumen clínico** de la consulta (`clinical_summary`). **La transcripción literal NO se persiste** desde la Sesión 8 (minimización legal, [ADR-017](./DECISIONS.md)): existe solo como dato efímero durante el flujo.
 - **PII del paciente**: nombre, DNI, edad, sexo, cobertura (el MVP minimiza: sin domicilio/teléfono/email — ver [DATA_MODEL.md](./DATA_MODEL.md)).
 - **PII del médico**: nombre, matrícula, email.
 - **Audio de la consulta** (voz = dato biométrico potencial): tránsito solamente, no se persiste.
@@ -65,15 +65,26 @@ Reglas:
 
 ## Logs
 
-- **No loggear PHI**: ni transcripciones, ni datos clínicos, ni nombres/DNI, ni prompts con contenido del paciente. Ni en server, ni en `console.log` del browser.
+- **No loggear PHI**: ni transcripciones, ni el resumen clínico, ni datos clínicos, ni nombres/DNI, ni prompts con contenido del paciente. Ni en server, ni en `console.log` del browser. Tampoco en audit logs (que registran solo transición de estado + flags, p. ej. `clinicalSummaryPresent`).
 - Loggear: IDs opacos, estados, duraciones, códigos de error, versión de prompt/modelo.
 - Mensajes de error al cliente: genéricos, sin contenido clínico ni stack traces.
 
-## Almacenamiento de audio — política recomendada
+## Minimización de audio y transcripción — política
 
-> **Por defecto, no almacenar audio.** El audio viaja browser → route handler → OpenAI y se descarta. Se guarda la transcripción y los metadatos (duración, timestamp, modelo).
+> **Por defecto, no almacenar audio ni transcripción literal.**
 >
-> Si en el futuro se decide almacenar audio (p.ej. para auditoría o mejora de calidad), debe ser una **decisión explícita y documentada** (ADR), con: consentimiento informado específico, cifrado at-rest, política de retención y borrado, y acceso restringido.
+> - **Audio**: viaja browser → route handler → OpenAI y se descarta. No se persiste (ADR-007).
+> - **Transcripción literal**: desde la Sesión 8 ([ADR-017](./DECISIONS.md)) **tampoco se persiste**. Existe solo como dato efímero (audio → texto temporal en el cliente → resumen clínico → descarte). Lo que se guarda es el **resumen clínico** (`clinical_summary`), una síntesis NO literal validada por el médico, más los metadatos (timestamp, modelo, versión de prompt). El endpoint `POST /api/clinical-summary` ayuda a redactar el resumen con IA pero **no persiste la transcripción ni el resumen**.
+>
+> Si en el futuro se decide almacenar audio o transcripción literal (p.ej. para auditoría o mejora de calidad), debe ser una **decisión explícita y documentada** (ADR), con: consentimiento informado específico, cifrado at-rest, política de retención y borrado, y acceso restringido.
+
+### Tabla de datos sensibles (resumen)
+
+| Dato | Tratamiento |
+|---|---|
+| **Audio** | Tránsito, no persistido |
+| **Transcripción literal** | Tránsito/efímera, **no persistida** (solo estado del cliente durante el flujo) |
+| **Resumen clínico** | Persistido (`clinical_summary`), dato de salud, protegido por RLS, nunca en logs |
 
 ## Consentimiento
 

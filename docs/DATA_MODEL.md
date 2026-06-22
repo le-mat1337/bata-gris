@@ -27,9 +27,10 @@ Consultation {
   id: string
   doctorId: string
   patientId?: string
-  status: "draft" | "transcribed" | "ai_generated" | "validated"
-  originalTranscript: string
-  correctedTranscript?: string
+  status: "draft" | "summarized" | "ai_generated" | "validated"  // "transcribed" = legacy (pre-Sesión 8)
+  clinicalSummary?: string        // resumen clínico NO literal validado por el médico (Sesión 8)
+  // originalTranscript / correctedTranscript: DEPRECADAS (Sesión 8 — minimización legal).
+  // La transcripción literal ya no se persiste; las columnas quedan vacías/null.
   structuredData: object          // datos clínicos estructurados (post-revisión)
   aiOutput: object                // output IA crudo — NUNCA se pisa
   doctorValidatedOutput?: object  // versión aceptada/editada por el médico
@@ -44,7 +45,7 @@ AuditLog {
   id: string
   consultationId: string
   actorId: string
-  action: string             // created | transcript_corrected | ai_generated | section_edited | validated | rejected...
+  action: string             // created | clinical_summary_confirmed | ai_generated | section_edited | validated | rejected...
   before?: object
   after?: object
   createdAt: Date
@@ -56,9 +57,9 @@ AuditLog {
 `POST /api/consultations` acepta solo `{ patient?: { fullName?, dni?, age?, sex?, coverage? } }` (Zod descarta cualquier otro campo, incluida PII no modelada):
 
 - `patients`: `fullName`→`full_name`, `dni`→`dni`, `age`→`age`, `sex` (`M`/`F`/`X`, otro→`unknown`)→`sex`, `coverage`→`coverage`. `doctor_id` SIEMPRE de la sesión. El paciente se **reutiliza por DNI** dentro del médico.
-- `consultations`: nace `draft` y vacía (`original_transcript=''`, `corrected_transcript=null`, `structured_data={}`, `ai_output={}`, `doctor_validated_output=null`, `prompt_version`/`model_used` vacíos).
-- `PATCH /api/consultations/:id/transcription` (confirmación médica): guarda `original_transcript` + `corrected_transcript` y pasa a `transcribed`. La estructuración (`structured_data`) y la IA (`ai_output`) llegan en Sesión 6; la validación (`doctor_validated_output`) en Sesión 7.
-- `audit_logs`: un insert `consultation_created` por consulta y un `transcription_confirmed` por confirmación (sin PHI: solo transición de status y si quedó paciente vinculado). Desde Sesión 6/7 se suman `clinical_analysis_generated`, `clinical_analysis_validated` (conteos por acción) y `clinical_section_validated` (sectionKey + acción), siempre sin contenido clínico.
+- `consultations`: nace `draft` y vacía (`clinical_summary=null`, `structured_data={}`, `ai_output={}`, `doctor_validated_output=null`, `prompt_version`/`model_used` vacíos). Las columnas `*_transcript` quedan en su default (deprecadas, no se escriben).
+- `PATCH /api/consultations/:id/summary` (confirmación médica, Sesión 8): guarda `clinical_summary` (resumen clínico NO literal) y pasa a `summarized`. **Reemplaza** al ex `PATCH .../transcription` (eliminado): desde la minimización legal no se persiste transcripción literal. `POST /api/clinical-summary` ayuda a redactar el resumen con IA pero **no persiste nada**.
+- `audit_logs`: un insert `consultation_created` por consulta y un `clinical_summary_confirmed` por confirmación (sin PHI: solo transición de status y un flag de presencia del resumen; **nunca** el contenido). Desde Sesión 6/7 se suman `clinical_analysis_generated`, `clinical_analysis_validated` (conteos por acción) y `clinical_section_validated` (sectionKey + acción), siempre sin contenido clínico.
 
 ### Shape de `doctor_validated_output` (Sesión 7)
 
@@ -92,7 +93,7 @@ Los strings clínicos se guardan literales: **"no informa" nunca se normaliza a 
 Principios:
 
 - `aiOutput` y `doctorValidatedOutput` **siempre separados**: trazabilidad de qué dijo la IA vs. qué firmó el médico.
-- `originalTranscript` y `correctedTranscript` separados por la misma razón.
+- `clinicalSummary` es la entrada clínica persistida (resumen NO literal). La transcripción literal **no se guarda** (Sesión 8 — minimización legal, ADR-017): solo vive efímera en el cliente durante el flujo.
 - `promptVersion` + `modelUsed` obligatorios en toda consulta con IA.
 - Campos de paciente opcionales: el MVP funciona incluso con paciente anónimo/ficticio.
 
@@ -105,7 +106,8 @@ Principios:
 create extension if not exists "pgcrypto";
 
 -- ENUMs
-create type consultation_status as enum ('draft', 'transcribed', 'ai_generated', 'validated');
+-- 'summarized' agregado en 0004 (Sesión 8); 'transcribed' queda como legacy.
+create type consultation_status as enum ('draft', 'transcribed', 'summarized', 'ai_generated', 'validated');
 create type patient_sex as enum ('M', 'F', 'X', 'unknown');
 
 -- Médicos (1:1 con auth.users)
@@ -136,8 +138,9 @@ create table consultations (
   doctor_id uuid not null references doctors (id),
   patient_id uuid references patients (id),
   status consultation_status not null default 'draft',
-  original_transcript text not null default '',
-  corrected_transcript text,
+  clinical_summary text,                          -- resumen clínico NO literal (Sesión 8, migración 0004)
+  original_transcript text not null default '',   -- DEPRECADA (Sesión 8): no se escribe ni se lee
+  corrected_transcript text,                      -- DEPRECADA (Sesión 8): no se escribe ni se lee
   structured_data jsonb not null default '{}',
   ai_output jsonb not null default '{}',
   doctor_validated_output jsonb,
@@ -203,7 +206,8 @@ Esta base contiene **datos de salud** (categoría especialmente protegida — Le
 | Domicilio / teléfono / email del paciente | **No modelados en MVP** | Decisión deliberada: el prototipo viejo los pedía y no aportan al flujo clínico del MVP |
 | Cobertura | `patients.coverage` | Opcional |
 | Datos clínicos (síntomas, antecedentes, alergias, diagnósticos) | `consultations.*` | Núcleo del producto; protegido por RLS; nunca en logs |
-| Transcripción (original y corregida) | `consultations.*_transcript` | Contiene PHI hablada; nunca en logs ni en mensajes de error |
+| Resumen clínico (NO literal, validado por el médico) | `consultations.clinical_summary` | Dato de salud; protegido por RLS; nunca en logs ni en mensajes de error |
+| Transcripción literal | **No se persiste** (Sesión 8) | Efímera/tránsito: vive solo en el cliente durante el flujo y se descarta. Columnas `*_transcript` deprecadas |
 | Audio | **No se persiste** | Ver [SECURITY_AND_PRIVACY.md](./SECURITY_AND_PRIVACY.md) |
 
 Reglas:

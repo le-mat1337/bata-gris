@@ -119,7 +119,9 @@ export const clinicalAnalysisSchema = z
     analysis: clinicalAnalysisOutputSchema,
     metadata: z
       .object({
-        promptVersion: z.literal("clinical-analysis.v1"),
+        // v1 (transcripción) y v2 (resumen clínico, Sesión 8) conviven: las
+        // filas legacy con análisis v1 siguen siendo válidas y renderizables.
+        promptVersion: z.enum(["clinical-analysis.v1", "clinical-analysis.v2"]),
         modelUsed: z.string().min(1),
       })
       .strict(),

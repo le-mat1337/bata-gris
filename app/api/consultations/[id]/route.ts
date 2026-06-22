@@ -9,8 +9,10 @@ import { createClient } from "@/lib/supabase/server"
  * RLS la oculta y se responde 404 (indistinguible a propósito).
  */
 
+// Desde la Sesión 8 no se exponen transcripciones literales (deprecadas): se
+// devuelve clinical_summary, el resumen clínico validado por el médico.
 const DETAIL_SELECT =
-  "id, status, created_at, validated_at, original_transcript, corrected_transcript, structured_data, ai_output, doctor_validated_output, validation_notes, prompt_version, model_used, patient:patients(id, full_name, dni, age, sex, coverage)"
+  "id, status, created_at, validated_at, clinical_summary, structured_data, ai_output, doctor_validated_output, validation_notes, prompt_version, model_used, patient:patients(id, full_name, dni, age, sex, coverage)"
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
