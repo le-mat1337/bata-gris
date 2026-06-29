@@ -278,3 +278,23 @@ El panel `/admin` necesita mostrar **uso por profesional** agregado a través de
 - La superficie del service role pasa de "user-management" a "user-management + analytics de uso agregado", siempre detrás de `requireAdmin()` y server-only. Sigue siendo una superficie acotada y auditada; no se abre acceso admin a la tabla cruda ni a contenido clínico.
 - El email/matrícula del profesional es identidad de la **cuenta**, no dato clínico ni PII de paciente: mostrarlos en el panel admin es coherente con la minimización (no se expone nada del paciente).
 - Los dashboards configurables del médico, gráficos (Recharts) y distribuciones clínicas (patología/género/edad) quedan **fuera de alcance**, por diseño, para sesiones futuras.
+
+## ADR-019: Dashboard configurable del médico — preferencias propias y agregados RLS, sin service role
+
+### Estado
+Aceptada (2026-06-29) — Sesión 16. Complementa ADR-018 (analytics admin) como su contracara: aquí cada médico ve **su propio** uso por el camino normal.
+
+### Contexto
+La home del médico (`/`) era hero + listado. La médica de referencia pidió un dashboard con métricas de uso propias (total de horas de consulta, distribución por patologías, por género y por edad) y poder elegir qué ver. A diferencia del panel admin (ADR-018), que necesita cruzar todos los médicos y por eso usa service role, el dashboard del médico es **de un solo médico**: encaja perfecto en el camino normal anon key + cookies + **RLS**, sin ninguna necesidad de bypasear RLS. Persistir "qué métricas mostrar" requiere una tabla nueva de preferencias.
+
+### Decisión
+- **Sin service role, sin `lib/admin/*`.** Toda la capa `lib/dashboard/` y el endpoint `/api/dashboard/preferences` operan con el cliente de sesión (RLS). La RLS de `consultations` y `patients` ya acota cada agregado al médico autenticado; no hay motivo para `createAdminClient()`. El `doctor_id` siempre sale de `auth.getUser()`, nunca del cliente.
+- **Preferencias como configuración visual, no clínica.** Tabla `doctor_dashboard_preferences` (una fila por médico, RLS `doctor_id = auth.uid()`, sin DELETE): `enabled_metrics` es solo un array jsonb de claves de un **dominio cerrado** (11 métricas) validado con Zod `.strict()` en la app; a nivel DB solo se garantiza que sea un array. No guarda nada clínico ni PII.
+- **Distribuciones género/edad: solo agregados por bucket.** Se leen únicamente `patients.gender`, `patients.birth_date` y `patients.age` (campos mínimos agregables); la salida es siempre por bucket (género con label amigable; edad en rangos `0-17 … 75+ / No informada`), **nunca** una fila o paciente individual, ni nombre/DNI/email/teléfono/dirección/cobertura. Con pocos datos se muestran igual los buckets (sin valores que reidentifiquen).
+- **Distribución por patologías queda fuera de alcance.** Implementarla exigiría leer diagnósticos orientativos (`ai_output`/`doctor_validated_output`) y normalizarlos (CIE-10/terminología) sin convertirlos en diagnósticos cerrados — una decisión clínica/terminológica que merece su propia sesión. La clave `pathology_distribution` no existe en el dominio; en la UI aparece como "próximamente" deshabilitada.
+- **Nada nuevo a OpenAI, nada clínico nuevo persistido.** El dashboard solo lee agregados ya existentes; no llama a IA ni guarda información clínica.
+
+### Consecuencias
+- El médico configura y persiste su vista; el listado de consultas recientes se mantiene. El endpoint existente `GET /api/metrics/usage-summary` sigue intacto.
+- La superficie de lectura de `patients` se amplía a `gender`/`birth_date`/`age` para agregación, pero acotada por RLS y reducida a buckets: coherente con la minimización (no se expone PII de paciente).
+- Patologías, normalización clínica/CIE-10, exportación de métricas, alertas y analytics avanzado quedan fuera de alcance, por diseño, para sesiones futuras.

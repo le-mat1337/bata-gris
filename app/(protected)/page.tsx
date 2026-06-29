@@ -3,17 +3,37 @@ import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertTriangle, PlusCircle } from "lucide-react"
 import { ConsultationList } from "@/components/consultations/consultation-list"
+import { DashboardMetrics } from "@/components/dashboard/dashboard-metrics"
+import { createClient } from "@/lib/supabase/server"
+import { getDoctorDashboardData } from "@/lib/dashboard/queries"
+import { getDoctorDashboardPreferences } from "@/lib/dashboard/preferences"
 import { APP_NAME } from "@/lib/brand"
 
 /**
- * Dashboard de la zona protegida (Sesión 5). Reemplaza al prototipo
- * monolítico legacy: sin paciente demo, sin grabación directa, sin IA.
- * El flujo de consulta vive en /consultations/new.
+ * Dashboard de la zona protegida.
+ *
+ * Sesión 16: la home suma una sección "Tus métricas" CONFIGURABLE por el médico
+ * (cards + gráficos simples de uso propio). Todo se calcula server-side con el
+ * cliente de SESIÓN (anon key + cookies + RLS): NUNCA service role, nunca lectura
+ * de contenido clínico ni PII de paciente. El listado de consultas recientes se
+ * mantiene. El layout protegido ya garantizó sesión + perfil completo.
  */
-export default function DashboardPage() {
+
+// Depende de la sesión y de datos que cambian con la actividad del médico.
+export const dynamic = "force-dynamic"
+
+export default async function DashboardPage() {
+  const supabase = await createClient()
+
+  // Agregados de uso propio + preferencias visuales, en paralelo (ambos RLS-bound).
+  const [dashboardData, enabledMetrics] = await Promise.all([
+    getDoctorDashboardData(supabase),
+    getDoctorDashboardPreferences(supabase),
+  ])
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
-      <div className="mx-auto max-w-4xl space-y-8 px-4 py-10">
+      <div className="mx-auto max-w-5xl space-y-8 px-4 py-10">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-2">
@@ -31,6 +51,8 @@ export default function DashboardPage() {
             </Button>
           </div>
         </section>
+
+        <DashboardMetrics data={dashboardData} initialEnabledMetrics={enabledMetrics} />
 
         <Alert className="border-amber-200 bg-amber-50/70">
           <AlertTriangle className="h-4 w-4 text-amber-600" />

@@ -90,6 +90,8 @@ Reglas:
 | **Resumen clínico** | Persistido (`clinical_summary`), dato de salud, protegido por RLS, nunca en logs |
 | **Informe PDF** | Generado on-demand server-side, **no persistido**; PHI/PII protegida por sesión/RLS durante la generación, nunca logueada |
 | **Métricas de uso** | Solo metadata técnica/estados (sin contenido clínico ni PII); `consultations` timing + `consultation_usage_events`, ambas protegidas por RLS por médico |
+| **Preferencias de dashboard** | Solo claves de visualización (`doctor_dashboard_preferences.enabled_metrics`, jsonb array, dominio cerrado); sin datos clínicos ni PII; RLS por médico, sin DELETE |
+| **Distribuciones género/edad (dashboard médico)** | Solo agregados por bucket de pacientes propios (RLS), leyendo únicamente `gender`/`birth_date`/`age`; nunca pacientes individuales ni nombre/DNI/contacto |
 
 ## Métricas de uso — política de privacidad (Sesión 14)
 
@@ -101,6 +103,8 @@ Reglas:
 > - `GET /api/metrics/usage-summary` devuelve solo agregados del médico autenticado (RLS-bound, sin service role).
 >
 > **Panel admin de uso por profesional (Sesión 15).** El panel `/admin` agrega métricas de uso **por médico** (cards globales + tabla). La capa `lib/admin/usage-analytics.ts` (`import "server-only"`) usa `createAdminClient()` (**service role, bypasea RLS**) y por eso **solo se invoca detrás de `requireAdmin()`** (la page lo hace antes de cualquier query). Lee únicamente columnas técnicas de tres tablas — `doctors` (identidad profesional: nombre/email/matrícula/alta), `consultations` (`status`, `input_mode`, `recording_duration_seconds`, `created_at`, `last_activity_at`) y `consultation_usage_events` (`doctor_id`, `event_type`, `created_at`; la metadata **no se lee**) — y **nunca** `clinical_summary`, transcripciones, `structured_data`, `ai_output`, `doctor_validated_output`, notas de validación/seguimiento, especialidad de interconsulta ni tablas/PII de pacientes. No hay endpoint público de admin analytics: todo se resuelve en el server component detrás de `requireAdmin()`. No se loguean filas, metadata ni PII.
+>
+> **Dashboard configurable del médico (Sesión 16).** La home `/` muestra métricas de uso **propio** (cards + gráficos) que el médico elige. Es la contracara del panel admin: agregados de UN solo médico, vía el camino normal **sesión + anon key + RLS**, **sin service role** (`lib/dashboard/` no importa `lib/admin/*` ni `createAdminClient()`). Los agregados (`lib/dashboard/queries.ts`) leen solo columnas técnicas de `consultations` (`status`, `input_mode`) y, para género/edad, **solo** `patients.gender`, `patients.birth_date` y `patients.age` (campos mínimos agregables) — **nunca** nombre, DNI, email, teléfono, dirección, cobertura, `clinical_summary`, `ai_output` ni `doctor_validated_output`. La salida es **siempre por bucket agregado**: jamás una fila/paciente individual; con pocos datos se muestran igual los buckets (sin valores que reidentifiquen). La tabla `doctor_dashboard_preferences` guarda **solo** claves de visualización (jsonb array, dominio cerrado validado con Zod), aislada por RLS (`doctor_id = auth.uid()`, sin DELETE); no contiene datos clínicos ni PII. `GET`/`PATCH /api/dashboard/preferences`: sesión obligatoria, payload `.strict()`, `doctor_id` derivado de la sesión (nunca del cliente), no se loguea el payload, no se envía nada a OpenAI. **Distribución por patologías queda fuera de alcance** (requeriría leer diagnósticos orientativos / normalización clínica): documentada como pendiente.
 
 ## Exportación a PDF (Sesión 10)
 

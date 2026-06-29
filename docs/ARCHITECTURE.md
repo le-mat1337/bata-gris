@@ -53,7 +53,8 @@ Regla central: **cada paso de IA está separado por una confirmación explícita
 | `PATCH` | `/api/consultations/:id/validate` | Recibe las decisiones por sección (aceptar/editar/rechazar con motivo) sobre TODAS las secciones obligatorias, reconstruye los originales desde el `ai_output` guardado (nunca confía en el cliente), guarda `doctor_validated_output` + `validation_notes` + `validated_at` (status `validated`; 409 si no está en `ai_generated`), escribe audit log general + por sección. **No modifica `ai_output`.** | ✅ Sesión 7 |
 | `GET` | `/api/consultations/:id/final-report` | Genera **on-demand** el informe clínico validado en PDF (runtime Node, `@react-pdf/renderer`) desde `clinical_summary` + `doctor_validated_output`; solo `validated` (409 si no, 409 si el output validado no parsea); sin transcripciones; **no persiste** el PDF (`Cache-Control: no-store`); audit `final_report_downloaded` sin PHI. Incluye la sección de seguimiento clínico si hay datos (Sesión 13). | ✅ Sesión 10 |
 | `PATCH` | `/api/consultations/:id/follow-up` | Guarda el **seguimiento clínico**: próxima consulta (`follow_up_*`) y la **decisión médica** de interconsulta (`interconsultation_*`). Permitido en `summarized`/`ai_generated`/`validated` (409 en `draft`/`transcribed`). El score/umbral/sugerencia se derivan server-side del `ai_output` (nunca del cliente); sin análisis la única decisión válida de interconsulta es `not_applicable`. **No modifica `ai_output`.** Audit `clinical_followup_updated` sin PHI (solo flags/metadatos). | ✅ Sesión 13 |
-| `GET` | `/api/metrics/usage-summary` | Devuelve **métricas de uso agregadas** del médico autenticado (cantidad de consultas por estado, horas/duración de grabación, modalidad de carga, última actividad, descargas de PDF). Sesión + RLS, sin service role, **sin PHI ni contenido clínico**. Sin UI todavía (base para dashboard futuro). | ✅ Sesión 14 |
+| `GET` | `/api/metrics/usage-summary` | Devuelve **métricas de uso agregadas** del médico autenticado (cantidad de consultas por estado, horas/duración de grabación, modalidad de carga, última actividad, descargas de PDF). Sesión + RLS, sin service role, **sin PHI ni contenido clínico**. Consumido por el dashboard del médico (Sesión 16). | ✅ Sesión 14 |
+| `GET`/`PATCH` | `/api/dashboard/preferences` | Lee/guarda las **preferencias visuales** del dashboard del médico (qué métricas mostrar). Sesión + RLS, sin service role; `doctor_id` de la sesión (nunca del cliente); payload `.strict()` con claves del dominio cerrado (`lib/dashboard/metrics.ts`); sin PHI/PII. 401 sin sesión, 400 payload inválido, 200 con preferencias normalizadas. | ✅ Sesión 16 |
 
 Todos los endpoints exigen sesión de Supabase Auth. Ninguno acepta `doctorId` desde el cliente: se deriva del token.
 
@@ -82,6 +83,7 @@ draft -> summarized -> ai_generated -> validated
 | **Audit log** | Trazabilidad de acciones (crear, editar, validar, rechazar) | Append-only. Escrito desde route handlers. |
 | **Métricas de uso (`consultation_usage_events` + timing en `consultations`)** | Instrumentación de **uso agregado y no clínico** (Sesión 14): cantidad de consultas, horas, modalidad de carga, actividad por usuario | Append-only, RLS por médico. Solo metadata técnica/estados (whitelist `usageEventMetadataSchema`); **nunca** contenido clínico ni PII. Distinta del audit log (traza clínica). Registro best-effort: no rompe el flujo clínico. |
 | **Panel admin de uso (`lib/admin/usage-analytics.ts` → `/admin`)** | Métricas **agregadas por profesional** (Sesión 15): cards globales + tabla por médico, filtro de rango `7d/30d/90d/all` | Server component detrás de `requireAdmin()`; service role **solo** tras autorizar admin. Lee solo columnas técnicas de `doctors`/`consultations`/`consultation_usage_events`; **nunca** `clinical_summary`/`ai_output`/`doctor_validated_output` ni PII de pacientes. Sin endpoint público. |
+| **Dashboard del médico (`lib/dashboard/` → `/` + `/api/dashboard/preferences`)** | Métricas de uso **propio** configurables (Sesión 16): cards + gráficos Recharts; el médico elige qué ver (`doctor_dashboard_preferences`) | Camino normal **sesión + RLS, sin service role** (no importa `lib/admin/*`). Agregados de un solo médico; género/edad solo por bucket leyendo `patients.gender`/`birth_date`/`age`; **nunca** PII de paciente ni `clinical_summary`/`ai_output`/`doctor_validated_output`. Distribución por patologías fuera de alcance. |
 | **Auth** | Supabase Auth (email/password en MVP) | Identidad del médico = `auth.users.id`, referenciada por `doctors`. |
 
 ## Estructura de carpetas objetivo
@@ -105,7 +107,8 @@ app/
     consultations/[id]/final-report/route.ts     # ✅ Sesión 10 (PDF on-demand, no persiste)
     consultations/[id]/follow-up/route.ts        # ✅ Sesión 13 (seguimiento clínico)
     metrics/usage-summary/route.ts               # ✅ Sesión 14 (agregados propios del médico)
-components/                 # UI (shadcn en components/ui; flujo en components/consultations)
+    dashboard/preferences/route.ts               # ✅ Sesión 16 (GET/PATCH preferencias visuales, RLS)
+components/                 # UI (shadcn en components/ui; flujo en components/consultations; dashboard en components/dashboard)
 lib/
   supabase/
     client.ts               # browser client (anon key)
@@ -113,6 +116,7 @@ lib/
   consultations/            # tipos + mappers + section-text (serialización pura de secciones)
   metrics/                  # ✅ Sesión 14: types.ts (eventos + metadata permitida) + usage-events.ts (recordUsageEvent) + queries.ts (agregados RLS-bound)
   admin/                    # ✅ server-only detrás de requireAdmin(): auth.ts + invitations.ts + queries.ts + usage-analytics.ts (uso por profesional, Sesión 15) + usage-range.ts (rangos, módulo puro)
+  dashboard/                # ✅ Sesión 16: metrics.ts (dominio cerrado + Zod) + preferences.ts (get/upsert RLS) + queries.ts (agregados propios: estado/modalidad/género/edad)
   reports/                  # ✅ Sesión 10: final-report-data.ts + final-report-pdf.tsx + final-report-renderer.tsx
   schemas/                  # ✅ Zod: clinical-analysis.ts (Sesión 6) + clinical-validation.ts (Sesión 7) + clinical-summary.ts (Sesión 8) + follow-up.ts (Sesión 13)
   prompts/                  # ✅ prompts versionados: clinical-analysis.v1/.v2.ts + clinical-summary.v1.ts
