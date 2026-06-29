@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { clinicalSummaryConfirmSchema } from "@/lib/schemas/clinical-summary"
+import { recordUsageEvent } from "@/lib/metrics/usage-events"
+import type { InputMode } from "@/lib/metrics/types"
 
 /**
  * Confirmación médica del RESUMEN CLÍNICO (Sesión 8): draft → summarized.
@@ -67,11 +69,23 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: "La consulta no admite confirmar el resumen clínico" }, { status: 409 })
     }
 
+    // Métrica técnica de uso (Sesión 14): modalidad de carga + duración de
+    // grabación. NO es contenido clínico ni transcripción. Si no llegan, se
+    // asume carga manual sin grabación (inputMode 'manual', duración 0). El
+    // schema ya validó defensivamente la duración (negativa/absurda ⇒ 400).
+    const inputMode: InputMode = parsed.data.inputMode ?? "manual"
+    const recordingDurationSeconds = parsed.data.recordingDurationSeconds ?? 0
+    const now = new Date().toISOString()
+
     const { error: updateError } = await supabase
       .from("consultations")
       .update({
         clinical_summary: parsed.data.clinicalSummary,
         status: "summarized",
+        input_mode: inputMode,
+        recording_duration_seconds: recordingDurationSeconds,
+        summary_confirmed_at: now,
+        last_activity_at: now,
       })
       .eq("id", id)
     if (updateError) {
@@ -89,6 +103,34 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     })
     if (auditError) {
       console.error("[api/consultations/:id/summary] audit insert failed", { code: auditError.code })
+    }
+
+    // Eventos de uso (best-effort, sin PHI). El evento NO guarda el resumen.
+    const usedAudio = inputMode === "audio" || inputMode === "mixed"
+    const usedManual = inputMode === "manual" || inputMode === "mixed"
+    await recordUsageEvent(supabase, {
+      doctorId: user.id,
+      consultationId: id,
+      eventType: "clinical_summary_confirmed",
+      durationSeconds: recordingDurationSeconds > 0 ? recordingDurationSeconds : null,
+      metadata: { status: "summarized", inputMode, hasRecordingDuration: recordingDurationSeconds > 0 },
+    })
+    if (usedAudio) {
+      await recordUsageEvent(supabase, {
+        doctorId: user.id,
+        consultationId: id,
+        eventType: "recording_used",
+        durationSeconds: recordingDurationSeconds > 0 ? recordingDurationSeconds : null,
+        metadata: { inputMode },
+      })
+    }
+    if (usedManual) {
+      await recordUsageEvent(supabase, {
+        doctorId: user.id,
+        consultationId: id,
+        eventType: "manual_input_used",
+        metadata: { inputMode },
+      })
     }
 
     return NextResponse.json({ success: true, consultationId: id, status: "summarized" })

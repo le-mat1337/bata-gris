@@ -3,6 +3,7 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { buildPatientAdminUpdate, buildPatientInsert, hasPatientData } from "@/lib/consultations/mappers"
 import { isValidBirthDate } from "@/lib/consultations/patient"
+import { recordUsageEvent } from "@/lib/metrics/usage-events"
 
 /**
  * Persistencia de consultas sobre Supabase (Sesión 4; payload rediseñado en
@@ -188,6 +189,16 @@ export async function POST(request: NextRequest) {
     if (auditError) {
       console.error("[api/consultations] audit insert failed", { code: auditError.code })
     }
+
+    // Métrica de uso (Sesión 14): evento técnico append-only, sin PHI. Es
+    // best-effort: si falla NO aborta la creación de la consulta. La consulta
+    // nace con last_activity_at = now() por default de columna.
+    await recordUsageEvent(supabase, {
+      doctorId,
+      consultationId: consultation.id,
+      eventType: "consultation_created",
+      metadata: { status: "draft" },
+    })
 
     return NextResponse.json({ success: true, consultationId: consultation.id, patientId })
   } catch (error) {

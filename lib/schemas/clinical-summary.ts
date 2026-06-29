@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { INPUT_MODES, MAX_RECORDING_SECONDS } from "@/lib/metrics/types"
 
 /**
  * Schemas del resumen clínico (Sesión 8 — minimización legal).
@@ -23,7 +24,16 @@ import { z } from "zod"
 const MIN_SUMMARY = 20
 const MAX_SUMMARY = 20000
 
-/** Body de confirmación del resumen clínico (lo que se persiste). */
+/**
+ * Body de confirmación del resumen clínico (lo que se persiste).
+ *
+ * `clinicalSummary` es el ÚNICO contenido clínico. Los dos campos opcionales son
+ * MÉTRICA TÉCNICA de uso (Sesión 14), no dato clínico ni transcripción:
+ * - `recordingDurationSeconds`: duración aproximada de la grabación. Validada
+ *   defensivamente: negativa o > 8 h ⇒ 400. Default 0 si se omite (carga manual).
+ * - `inputMode`: modalidad de carga (audio/manual/mixed/unknown).
+ * Ninguno se envía a OpenAI ni se loguea con su valor crudo.
+ */
 export const clinicalSummaryConfirmSchema = z
   .object({
     clinicalSummary: z
@@ -31,6 +41,13 @@ export const clinicalSummaryConfirmSchema = z
       .trim()
       .min(MIN_SUMMARY, "El resumen clínico es demasiado breve")
       .max(MAX_SUMMARY, "El resumen clínico es demasiado largo"),
+    recordingDurationSeconds: z
+      .number()
+      .int("La duración debe ser un entero de segundos")
+      .min(0, "La duración no puede ser negativa")
+      .max(MAX_RECORDING_SECONDS, "La duración supera el máximo permitido")
+      .optional(),
+    inputMode: z.enum(INPUT_MODES).optional(),
   })
   .strict()
 

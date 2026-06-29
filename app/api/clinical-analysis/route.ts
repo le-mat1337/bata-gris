@@ -5,6 +5,7 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { clinicalAnalysisGenerationSchema, clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
 import { computeInterconsultationSuggestion } from "@/lib/consultations/follow-up"
+import { recordUsageEvent } from "@/lib/metrics/usage-events"
 import {
   CLINICAL_ANALYSIS_MODEL,
   CLINICAL_ANALYSIS_PROMPT_VERSION,
@@ -138,6 +139,7 @@ export async function POST(request: NextRequest) {
     // `not_applicable`. No modifica ai_output (columnas separadas).
     const suggestion = computeInterconsultationSuggestion(fullAnalysis.data.analysis.triage.scoreNumerico)
 
+    const now = new Date().toISOString()
     const { error: updateError } = await supabase
       .from("consultations")
       .update({
@@ -146,6 +148,8 @@ export async function POST(request: NextRequest) {
         prompt_version: CLINICAL_ANALYSIS_PROMPT_VERSION,
         model_used: CLINICAL_ANALYSIS_MODEL,
         status: "ai_generated",
+        ai_generated_at: now,
+        last_activity_at: now,
         interconsultation_suggested_by_score: suggestion.interconsultation_suggested_by_score,
         interconsultation_score: suggestion.interconsultation_score,
         interconsultation_threshold: suggestion.interconsultation_threshold,
@@ -175,6 +179,21 @@ export async function POST(request: NextRequest) {
     if (auditError) {
       console.error("[api/clinical-analysis] audit insert failed", { code: auditError.code })
     }
+
+    // Métrica de uso (Sesión 14): best-effort, sin output IA ni contenido
+    // clínico. Solo metadata técnica de la generación.
+    await recordUsageEvent(supabase, {
+      doctorId: user.id,
+      consultationId,
+      eventType: "clinical_analysis_generated",
+      metadata: {
+        status: "ai_generated",
+        promptVersion: CLINICAL_ANALYSIS_PROMPT_VERSION,
+        modelUsed: CLINICAL_ANALYSIS_MODEL,
+        interconsultationSuggestedByScore: suggestion.interconsultation_suggested_by_score,
+        interconsultationScore: suggestion.interconsultation_score,
+      },
+    })
 
     return NextResponse.json({ success: true, consultationId, status: "ai_generated" })
   } catch (error) {

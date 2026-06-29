@@ -70,6 +70,7 @@ Reglas:
 - **No loggear PHI**: ni transcripciones, ni el resumen clínico, ni datos clínicos, ni nombres/DNI, ni prompts con contenido del paciente. Ni en server, ni en `console.log` del browser. Tampoco en audit logs (que registran solo transición de estado + flags, p. ej. `clinicalSummaryPresent`).
 - Loggear: IDs opacos, estados, duraciones, códigos de error, versión de prompt/modelo.
 - Mensajes de error al cliente: genéricos, sin contenido clínico ni stack traces.
+- **Métricas de uso** (Sesión 14): `recordUsageEvent` loguea solo el código de error y el `eventType`, nunca el payload; si la metadata no pasa el schema permitido, se descarta entera (no se filtra una clave inesperada) y se registra el evento sin metadata.
 
 ## Minimización de audio y transcripción — política
 
@@ -88,6 +89,16 @@ Reglas:
 | **Transcripción literal** | Tránsito/efímera, **no persistida** (solo estado del cliente durante el flujo) |
 | **Resumen clínico** | Persistido (`clinical_summary`), dato de salud, protegido por RLS, nunca en logs |
 | **Informe PDF** | Generado on-demand server-side, **no persistido**; PHI/PII protegida por sesión/RLS durante la generación, nunca logueada |
+| **Métricas de uso** | Solo metadata técnica/estados (sin contenido clínico ni PII); `consultations` timing + `consultation_usage_events`, ambas protegidas por RLS por médico |
+
+## Métricas de uso — política de privacidad (Sesión 14)
+
+> **Las métricas son agregadas y NO clínicas.** Sirven para medir uso de la plataforma (cantidad de consultas, horas, modalidad de carga, actividad por usuario) **sin abrir historias clínicas**.
+>
+> - **Nunca** se guarda en métricas: audio, transcripción, resumen clínico, output IA, prompts, nombres, DNI, email, teléfono, dirección, datos administrativos del paciente, notas médicas/de seguimiento, ni especialidad de interconsulta (puede contener dato clínico). La metadata permitida es una whitelist estricta (`usageEventMetadataSchema`); todo lo demás se rechaza.
+> - `recording_duration_seconds` es una **duración técnica aproximada** de la grabación: el audio sigue sin persistirse.
+> - Aislamiento por médico vía **RLS** en `consultations` y `consultation_usage_events`. Los helpers de agregación (`lib/metrics/queries.ts`) operan con **sesión + anon key**, nunca service role, y no leen `clinical_summary`/`ai_output`/`doctor_validated_output`.
+> - `GET /api/metrics/usage-summary` devuelve solo agregados del médico autenticado. El futuro panel admin (uso por profesional) consumirá agregados por `doctor_id` detrás de `requireAdmin()` en otra sesión; esta sesión **no** abre acceso admin a la tabla cruda.
 
 ## Exportación a PDF (Sesión 10)
 

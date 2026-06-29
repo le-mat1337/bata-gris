@@ -9,8 +9,12 @@ import { Mic, Square, Play, Pause, AlertTriangle } from "lucide-react"
 import { transcribeAudio } from "@/lib/transcription"
 
 interface VoiceRecorderProps {
-  /** Recibe el texto crudo devuelto por /api/transcriptions. */
-  onTranscription: (text: string) => void
+  /**
+   * Recibe el texto crudo devuelto por /api/transcriptions y la métrica técnica
+   * de la grabación (duración aproximada en segundos). La duración NO es dato
+   * clínico ni se persiste el audio: es solo métrica de uso (Sesión 14).
+   */
+  onTranscription: (text: string, meta: { durationSeconds: number }) => void
   /** Bloquea el inicio de grabación (p. ej. hasta confirmar consentimiento). */
   disabled?: boolean
 }
@@ -107,7 +111,9 @@ export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecord
     setError(null)
     try {
       const text = await transcribeAudio(audioBlob)
-      onTranscription(text)
+      // recordingTime acumula solo el tiempo grabado (excluye pausas). Métrica
+      // técnica de uso; el audio nunca se guarda.
+      onTranscription(text, { durationSeconds: recordingTime })
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo transcribir el audio")
     } finally {

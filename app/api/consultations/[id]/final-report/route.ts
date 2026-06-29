@@ -5,6 +5,7 @@ import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
 import { clinicalValidationSchema } from "@/lib/schemas/clinical-validation"
 import { buildFinalReportData } from "@/lib/reports/final-report-data"
 import { renderFinalReportPdf } from "@/lib/reports/final-report-renderer"
+import { recordUsageEvent } from "@/lib/metrics/usage-events"
 import { buildFullName, resolvePatientAge } from "@/lib/consultations/patient"
 import { INTERCONSULTATION_DECISIONS, type InterconsultationDecision } from "@/lib/consultations/follow-up"
 import type { PatientCoverageStatus, PatientGender } from "@/lib/consultations/types"
@@ -187,6 +188,23 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     if (auditError) {
       console.error("[api/consultations/:id/final-report] audit insert failed", { code: auditError.code })
     }
+
+    // Métrica de uso (Sesión 14): descarga del informe. La descarga es actividad
+    // real → se refresca last_activity_at (best-effort, no aborta la descarga).
+    const downloadedAt = new Date().toISOString()
+    const { error: activityError } = await supabase
+      .from("consultations")
+      .update({ last_activity_at: downloadedAt })
+      .eq("id", id)
+    if (activityError) {
+      console.error("[api/consultations/:id/final-report] last_activity update failed", { code: activityError.code })
+    }
+    await recordUsageEvent(supabase, {
+      doctorId: user.id,
+      consultationId: id,
+      eventType: "final_report_downloaded",
+      metadata: { status: "validated", format: "pdf" },
+    })
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,

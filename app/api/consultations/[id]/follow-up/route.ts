@@ -3,6 +3,7 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { followUpRequestSchema } from "@/lib/schemas/follow-up"
 import { normalizeEmptyString } from "@/lib/consultations/patient"
+import { recordUsageEvent } from "@/lib/metrics/usage-events"
 import {
   INTERCONSULTATION_SCORE_THRESHOLD,
   computeInterconsultationSuggestion,
@@ -122,6 +123,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         interconsultation_specialty: interconsultationSpecialty,
         interconsultation_notes: interconsultationNotes,
         interconsultation_decided_at: interconsultationDecidedAt,
+        last_activity_at: now,
       })
       .eq("id", id)
       .in("status", EDITABLE_STATUSES as unknown as string[])
@@ -161,6 +163,22 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (auditError) {
       console.error("[api/consultations/:id/follow-up] audit insert failed", { code: auditError.code })
     }
+
+    // Métrica de uso (Sesión 14): solo flags/decisión, sin notas/fecha/especialidad.
+    await recordUsageEvent(supabase, {
+      doctorId: user.id,
+      consultationId: id,
+      eventType: "followup_updated",
+      metadata: {
+        status: consultation.status,
+        followUpRequired: followUp.required,
+        hasFollowUpDate: followUpDate !== null,
+        hasFollowUpNotes: followUpNotes !== null,
+        interconsultationDecision,
+        interconsultationSuggestedByScore: suggestion.interconsultation_suggested_by_score,
+        hasInterconsultationNotes: interconsultationNotes !== null,
+      },
+    })
 
     return NextResponse.json({ success: true, consultationId: id, status: consultation.status })
   } catch (error) {

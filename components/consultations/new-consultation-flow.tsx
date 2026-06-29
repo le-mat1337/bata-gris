@@ -14,6 +14,7 @@ import { VoiceRecorder } from "@/components/voice-recorder"
 import { PatientBasicForm } from "@/components/consultations/patient-basic-form"
 import { ClinicalSummaryReview } from "@/components/consultations/clinical-summary-review"
 import type { NewConsultationPatientInput } from "@/lib/consultations/types"
+import { MAX_RECORDING_SECONDS, type InputMode } from "@/lib/metrics/types"
 
 /**
  * Flujo de nueva consulta (Sesión 5; minimización legal en Sesión 8):
@@ -36,6 +37,10 @@ export function NewConsultationFlow() {
   const [consentConfirmed, setConsentConfirmed] = useState(false)
   // Transcripción EFÍMERA: vive solo acá, nunca se persiste (minimización legal).
   const [transcript, setTranscript] = useState("")
+  // Métrica técnica de uso (Sesión 14): modalidad de carga + duración de
+  // grabación. No es dato clínico; no se guarda audio ni transcripción.
+  const [inputMode, setInputMode] = useState<InputMode>("unknown")
+  const [recordingDurationSeconds, setRecordingDurationSeconds] = useState(0)
   const [manualMode, setManualMode] = useState(false)
   const [manualText, setManualText] = useState("")
   const [isCreating, setIsCreating] = useState(false)
@@ -63,8 +68,19 @@ export function NewConsultationFlow() {
     }
   }
 
-  const handleTranscription = (text: string) => {
+  // Audio ⇒ llega meta con la duración (inputMode "audio"); carga manual ⇒ sin
+  // meta (inputMode "manual", duración 0). Métrica técnica, no dato clínico.
+  const handleTranscription = (text: string, meta?: { durationSeconds: number }) => {
     setTranscript(text)
+    if (meta) {
+      setInputMode("audio")
+      // Validación defensiva de límites antes de enviar al backend.
+      const seconds = Math.floor(meta.durationSeconds)
+      setRecordingDurationSeconds(Math.min(Math.max(seconds, 0), MAX_RECORDING_SECONDS))
+    } else {
+      setInputMode("manual")
+      setRecordingDurationSeconds(0)
+    }
     setStep("review")
   }
 
@@ -72,7 +88,9 @@ export function NewConsultationFlow() {
     const response = await fetch(`/api/consultations/${consultationId}/summary`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ clinicalSummary }),
+      // Junto al resumen (único contenido clínico) viaja la métrica técnica de
+      // uso. El backend la valida de nuevo defensivamente.
+      body: JSON.stringify({ clinicalSummary, inputMode, recordingDurationSeconds }),
     })
     const data = await response.json().catch(() => null)
     if (!response.ok) {

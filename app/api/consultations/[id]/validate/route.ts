@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
+import { recordUsageEvent } from "@/lib/metrics/usage-events"
 import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
 import {
   CLINICAL_VALIDATION_VERSION,
@@ -162,6 +163,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         doctor_validated_output: doctorValidatedOutput.data,
         validation_notes: validationNotes ?? null,
         validated_at: validatedAt,
+        last_activity_at: validatedAt,
         status: "validated",
       })
       .eq("id", id)
@@ -208,6 +210,15 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (auditError) {
       console.error("[api/consultations/:id/validate] audit insert failed", { code: auditError.code })
     }
+
+    // Métrica de uso (Sesión 14): solo conteos por acción + estado final. NO se
+    // guarda el contenido editado por el médico ni los motivos de rechazo.
+    await recordUsageEvent(supabase, {
+      doctorId: user.id,
+      consultationId: id,
+      eventType: "clinical_analysis_validated",
+      metadata: { status: "validated", validationActionCounts: counts },
+    })
 
     return NextResponse.json({ success: true, consultationId: id, status: "validated" })
   } catch (error) {
