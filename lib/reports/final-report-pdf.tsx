@@ -1,7 +1,7 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer"
 import type { PatientGender } from "@/lib/consultations/types"
 import type { ValidationAction } from "@/lib/schemas/clinical-validation"
-import type { FinalReportData } from "@/lib/reports/final-report-data"
+import type { FinalReportData, FinalReportPatient } from "@/lib/reports/final-report-data"
 
 /**
  * Plantilla del informe clínico validado en PDF (Sesión 10). Usa únicamente las
@@ -82,6 +82,22 @@ function formatDate(iso: string | null): string {
   }
 }
 
+/** Fecha de nacimiento (`YYYY-MM-DD`) en UTC, sin corrimiento por zona horaria. */
+function formatBirthDate(birthDate: string | null): string {
+  if (!birthDate) return "No informada"
+  const parsed = new Date(`${birthDate}T00:00:00Z`)
+  if (Number.isNaN(parsed.getTime())) return "No informada"
+  return parsed.toLocaleDateString("es-AR", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
+}
+
+/** Texto de cobertura sin inventar cobertura (null/unknown → "No informada"). */
+function formatCoverage(patient: FinalReportPatient): string {
+  const name = patient.coverage?.trim() || null
+  if (patient.coverageStatus === "without_coverage") return "Sin cobertura"
+  if (patient.coverageStatus === "with_coverage") return name ? `Con cobertura — ${name}` : "Con cobertura"
+  return name ?? "No informada"
+}
+
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
@@ -110,9 +126,20 @@ export function FinalReportDocument({ data }: { data: FinalReportData }) {
         <Text style={styles.sectionTitle}>Datos del paciente</Text>
         <Field label="Nombre" value={data.patient.fullName || "Sin identificar"} />
         <Field label="DNI" value={data.patient.dni || "No informado"} />
+        <Field label="Fecha nac." value={formatBirthDate(data.patient.birthDate)} />
         <Field label="Edad" value={data.patient.age != null ? `${data.patient.age} años` : "No informada"} />
         <Field label="Género" value={patientGender} />
-        <Field label="Cobertura" value={data.patient.coverage || "No informada"} />
+        <Field label="Nacionalidad" value={data.patient.nationality || "No informada"} />
+        <Field label="Dirección" value={data.patient.address || "No informada"} />
+        <Field label="Localidad" value={data.patient.locality || "No informada"} />
+        <Field label="País" value={data.patient.country || "No informado"} />
+        <Field label="Cód. postal" value={data.patient.postalCode || "No informado"} />
+        <Field label="Teléfono" value={data.patient.phone || "No informado"} />
+        <Field label="Mail" value={data.patient.email || "No informado"} />
+        <Field label="Cobertura" value={formatCoverage(data.patient)} />
+        {data.patient.complementaryStudies && (
+          <Field label="Estudios compl." value={data.patient.complementaryStudies} />
+        )}
 
         <Text style={styles.sectionTitle}>Datos del profesional</Text>
         <Field label="Médico" value={data.doctor.name} />

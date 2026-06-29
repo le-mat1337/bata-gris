@@ -10,7 +10,8 @@ import { ClinicalValidationPanel } from "@/components/consultations/clinical-val
 import { ValidatedOutputView } from "@/components/consultations/validated-output-view"
 import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
 import { clinicalValidationSchema } from "@/lib/schemas/clinical-validation"
-import type { ConsultationStatus, PatientGender } from "@/lib/consultations/types"
+import { buildFullName, resolvePatientAge } from "@/lib/consultations/patient"
+import type { ConsultationStatus, PatientCoverageStatus, PatientGender } from "@/lib/consultations/types"
 
 /**
  * Detalle de una consulta propia. Server component con cliente de sesión:
@@ -47,10 +48,41 @@ const GENDER_LABELS: Record<PatientGender, string> = {
 
 interface PatientRow {
   full_name: string | null
+  first_name: string | null
+  last_name: string | null
   dni: string | null
   age: number | null
+  birth_date: string | null
   gender: PatientGender | null
+  nationality: string | null
+  address: string | null
+  locality: string | null
+  country: string | null
+  postal_code: string | null
+  phone: string | null
+  email: string | null
   coverage: string | null
+  coverage_status: PatientCoverageStatus | null
+  complementary_studies: string | null
+}
+
+/** Texto de cobertura para el detalle, sin inventar cobertura. */
+function formatCoverage(patient: PatientRow | null): string {
+  if (!patient) return "No informada"
+  const status = patient.coverage_status
+  const name = patient.coverage?.trim() || null
+  if (status === "without_coverage") return "Sin cobertura"
+  if (status === "with_coverage") return name ? `Con cobertura — ${name}` : "Con cobertura"
+  // status null/unknown: caer al texto libre si existe.
+  return name ?? "No informada"
+}
+
+/** Fecha de nacimiento formateada (UTC para no correr el día por zona horaria). */
+function formatBirthDate(birthDate: string | null): string {
+  if (!birthDate) return "No informada"
+  const parsed = new Date(`${birthDate}T00:00:00Z`)
+  if (Number.isNaN(parsed.getTime())) return "No informada"
+  return parsed.toLocaleDateString("es-AR", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
 }
 
 export default async function ConsultationDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -63,7 +95,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   const { data: consultation } = await supabase
     .from("consultations")
     .select(
-      "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, patient:patients(full_name, dni, age, gender, coverage)",
+      "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, patient:patients(full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -127,20 +159,54 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
           </CardHeader>
           <CardContent className="grid gap-2 text-sm text-gray-700 sm:grid-cols-2">
             <p>
-              <strong>Nombre:</strong> {patient?.full_name || "Sin identificar"}
+              <strong>Nombre:</strong>{" "}
+              {buildFullName(patient?.first_name, patient?.last_name, patient?.full_name) || "Sin identificar"}
             </p>
             <p>
               <strong>DNI:</strong> {patient?.dni || "No informado"}
             </p>
             <p>
-              <strong>Edad:</strong> {patient?.age != null ? `${patient.age} años` : "No informada"}
+              <strong>Fecha de nacimiento:</strong> {formatBirthDate(patient?.birth_date ?? null)}
+            </p>
+            <p>
+              <strong>Edad:</strong>{" "}
+              {(() => {
+                const age = resolvePatientAge(patient?.birth_date, patient?.age)
+                return age != null ? `${age} años` : "No informada"
+              })()}
             </p>
             <p>
               <strong>Género:</strong> {GENDER_LABELS[patient?.gender ?? "unknown"]}
             </p>
-            <p className="sm:col-span-2">
-              <strong>Cobertura:</strong> {patient?.coverage || "No informada"}
+            <p>
+              <strong>Nacionalidad:</strong> {patient?.nationality || "No informada"}
             </p>
+            <p>
+              <strong>Dirección:</strong> {patient?.address || "No informada"}
+            </p>
+            <p>
+              <strong>Localidad:</strong> {patient?.locality || "No informada"}
+            </p>
+            <p>
+              <strong>País:</strong> {patient?.country || "No informado"}
+            </p>
+            <p>
+              <strong>Código postal:</strong> {patient?.postal_code || "No informado"}
+            </p>
+            <p>
+              <strong>Teléfono:</strong> {patient?.phone || "No informado"}
+            </p>
+            <p>
+              <strong>Mail:</strong> {patient?.email || "No informado"}
+            </p>
+            <p className="sm:col-span-2">
+              <strong>Cobertura:</strong> {formatCoverage(patient)}
+            </p>
+            {patient?.complementary_studies && (
+              <p className="sm:col-span-2 whitespace-pre-wrap">
+                <strong>Estudios complementarios:</strong> {patient.complementary_studies}
+              </p>
+            )}
           </CardContent>
         </Card>
 

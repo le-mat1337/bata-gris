@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server"
 // Desde la Sesión 8 no se exponen transcripciones literales (deprecadas): se
 // devuelve clinical_summary, el resumen clínico validado por el médico.
 const DETAIL_SELECT =
-  "id, status, created_at, validated_at, clinical_summary, structured_data, ai_output, doctor_validated_output, validation_notes, prompt_version, model_used, patient:patients(id, full_name, dni, age, gender, coverage)"
+  "id, status, created_at, validated_at, clinical_summary, structured_data, ai_output, doctor_validated_output, validation_notes, prompt_version, model_used, patient:patients(id, full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)"
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {

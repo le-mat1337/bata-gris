@@ -1,31 +1,48 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
-import { buildPatientInsert } from "@/lib/consultations/mappers"
+import { buildPatientAdminUpdate, buildPatientInsert, hasPatientData } from "@/lib/consultations/mappers"
+import { isValidBirthDate } from "@/lib/consultations/patient"
 
 /**
  * Persistencia de consultas sobre Supabase (Sesión 4; payload rediseñado en
- * Sesión 5: la consulta nace `draft` vacía, con paciente opcional mínimo).
+ * Sesión 5; ficha administrativa extendida en Sesión 12: la consulta nace
+ * `draft` vacía, con paciente opcional).
  *
  * Reglas de seguridad:
  * - Cliente con sesión (anon key + cookies + RLS). NUNCA service role.
  * - `doctor_id` sale SIEMPRE de la sesión (`auth.getUser()`); cualquier
  *   doctorId/doctorNombre/doctorMatricula del body se ignora.
- * - Solo se persiste la identidad mínima modelada del paciente
- *   (nombre/DNI/edad/género/cobertura): Zod (`.strict()`) descarta/rechaza
- *   todo lo demás (domicilio, teléfono, email y demás PII no modelada).
- * - Sin PHI en logs ni en mensajes de error: solo operación y código.
+ * - La ficha administrativa del paciente se persiste en `patients` (protegida
+ *   por RLS), pero NUNCA viaja a OpenAI, no se loguea ni entra al análisis IA.
+ *   Zod (`.strict()`) rechaza cualquier campo inesperado.
+ * - Sin PHI/PII en logs ni en mensajes de error: solo operación y código.
  */
 
 const consultationPayloadSchema = z
   .object({
     patient: z
       .object({
+        firstName: z.string().trim().max(150).optional(),
+        lastName: z.string().trim().max(150).optional(),
         fullName: z.string().trim().max(300).optional(),
         dni: z.string().trim().max(50).optional(),
-        age: z.number().int().min(0).max(130).optional(),
+        birthDate: z
+          .string()
+          .trim()
+          .refine((value) => isValidBirthDate(value), { message: "Fecha de nacimiento inválida" })
+          .optional(),
         gender: z.enum(["female", "male", "non_binary", "other", "unknown"]).optional(),
+        nationality: z.string().trim().max(100).optional(),
+        address: z.string().trim().max(300).optional(),
+        locality: z.string().trim().max(150).optional(),
+        country: z.string().trim().max(100).optional(),
+        postalCode: z.string().trim().max(20).optional(),
+        phone: z.string().trim().max(50).optional(),
+        email: z.string().trim().max(200).email().optional(),
         coverage: z.string().trim().max(300).optional(),
+        coverageStatus: z.enum(["with_coverage", "without_coverage", "unknown"]).optional(),
+        complementaryStudies: z.string().trim().max(5000).optional(),
       })
       .strict()
       .optional(),
@@ -33,7 +50,7 @@ const consultationPayloadSchema = z
   .strict()
 
 const LIST_SELECT =
-  "id, status, created_at, structured_data, patient:patients(id, full_name, dni, age, gender, coverage)"
+  "id, status, created_at, structured_data, patient:patients(id, full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)"
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
 
@@ -87,9 +104,11 @@ export async function POST(request: NextRequest) {
     const payload = parsed.data
 
     // Crear o reutilizar paciente. Reutiliza por DNI (dentro del médico, vía
-    // RLS); sin datos de identidad la consulta queda sin paciente asociado.
+    // RLS); sin datos identificatorios/administrativos la consulta queda sin
+    // paciente asociado (anónima).
     let patientId: string | null = null
-    const patientRow = buildPatientInsert(payload.patient ?? {}, doctorId)
+    const patientInput = payload.patient ?? {}
+    const patientRow = buildPatientInsert(patientInput, doctorId)
 
     if (patientRow.dni) {
       const { data: existing, error: lookupError } = await supabase
@@ -106,7 +125,19 @@ export async function POST(request: NextRequest) {
       patientId = existing?.id ?? null
     }
 
-    if (!patientId && (patientRow.full_name || patientRow.dni)) {
+    if (patientId) {
+      // Reuso por DNI: update conservador de la ficha administrativa. Solo pisa
+      // campos que el formulario trae con valor nuevo; nunca borra con null lo
+      // que el médico dejó vacío.
+      const adminUpdate = buildPatientAdminUpdate(patientInput)
+      if (adminUpdate) {
+        const { error: updateError } = await supabase.from("patients").update(adminUpdate).eq("id", patientId)
+        if (updateError) {
+          console.error("[api/consultations] patient update failed", { code: updateError.code })
+          return NextResponse.json({ error: "Error interno" }, { status: 500 })
+        }
+      }
+    } else if (hasPatientData(patientRow)) {
       const { data: created, error: insertError } = await supabase
         .from("patients")
         .insert(patientRow)

@@ -7,7 +7,48 @@ import {
   type ValidationAction,
 } from "@/lib/schemas/clinical-validation"
 import { sectionOriginalToText } from "@/lib/consultations/section-text"
-import type { PatientGender } from "@/lib/consultations/types"
+import type { PatientCoverageStatus, PatientGender } from "@/lib/consultations/types"
+
+/**
+ * Datos del paciente para el informe (Sesión 12: ficha administrativa
+ * extendida). Estos campos son PII administrativa: aparecen en el PDF que
+ * descarga el médico, pero NUNCA viajan a OpenAI ni a ningún prompt clínico.
+ */
+export interface FinalReportPatient {
+  fullName: string | null
+  dni: string | null
+  age: number | null
+  birthDate: string | null
+  gender: PatientGender | null
+  nationality: string | null
+  address: string | null
+  locality: string | null
+  country: string | null
+  postalCode: string | null
+  phone: string | null
+  email: string | null
+  coverage: string | null
+  coverageStatus: PatientCoverageStatus | null
+  complementaryStudies: string | null
+}
+
+const EMPTY_REPORT_PATIENT: FinalReportPatient = {
+  fullName: null,
+  dni: null,
+  age: null,
+  birthDate: null,
+  gender: null,
+  nationality: null,
+  address: null,
+  locality: null,
+  country: null,
+  postalCode: null,
+  phone: null,
+  email: null,
+  coverage: null,
+  coverageStatus: null,
+  complementaryStudies: null,
+}
 
 /**
  * Normalización de los datos de una consulta `validated` al shape que consume
@@ -56,13 +97,7 @@ export interface FinalReportData {
     licenseNumber: string
     email: string
   }
-  patient: {
-    fullName: string | null
-    dni: string | null
-    age: number | null
-    gender: PatientGender | null
-    coverage: string | null
-  }
+  patient: FinalReportPatient
   clinicalSummary: string | null
   sections: FinalReportSection[]
   validationNotes: string | null
@@ -84,13 +119,7 @@ export interface BuildFinalReportInput {
    *  null si el ai_output guardado no valida; en ese caso se cae al fallback. */
   analysis: ClinicalAnalysis | null
   doctor: { name: string; licenseNumber: string; email: string }
-  patient: {
-    fullName: string | null
-    dni: string | null
-    age: number | null
-    gender: PatientGender | null
-    coverage: string | null
-  } | null
+  patient: FinalReportPatient | null
 }
 
 /**
@@ -177,7 +206,7 @@ export function buildFinalReportData(input: BuildFinalReportInput): FinalReportD
     createdAt: input.createdAt,
     validatedAt: input.validatedAt,
     doctor: input.doctor,
-    patient: input.patient ?? { fullName: null, dni: null, age: null, gender: null, coverage: null },
+    patient: input.patient ?? EMPTY_REPORT_PATIENT,
     clinicalSummary: input.clinicalSummary,
     sections,
     validationNotes: input.validationNotes,

@@ -5,7 +5,8 @@ import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
 import { clinicalValidationSchema } from "@/lib/schemas/clinical-validation"
 import { buildFinalReportData } from "@/lib/reports/final-report-data"
 import { renderFinalReportPdf } from "@/lib/reports/final-report-renderer"
-import type { PatientGender } from "@/lib/consultations/types"
+import { buildFullName, resolvePatientAge } from "@/lib/consultations/patient"
+import type { PatientCoverageStatus, PatientGender } from "@/lib/consultations/types"
 
 /**
  * Descarga del informe clínico validado en PDF (Sesión 10).
@@ -29,14 +30,26 @@ export const dynamic = "force-dynamic"
 
 // No se seleccionan original_transcript / corrected_transcript (deprecadas).
 const REPORT_SELECT =
-  "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, prompt_version, model_used, patient:patients(full_name, dni, age, gender, coverage)"
+  "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, prompt_version, model_used, patient:patients(full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)"
 
 interface PatientRow {
   full_name: string | null
+  first_name: string | null
+  last_name: string | null
   dni: string | null
   age: number | null
+  birth_date: string | null
   gender: PatientGender | null
+  nationality: string | null
+  address: string | null
+  locality: string | null
+  country: string | null
+  postal_code: string | null
+  phone: string | null
+  email: string | null
   coverage: string | null
+  coverage_status: PatientCoverageStatus | null
+  complementary_studies: string | null
 }
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -126,11 +139,21 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       doctor: { name: doctor.name, licenseNumber: doctor.license_number, email: doctor.email },
       patient: patient
         ? {
-            fullName: patient.full_name,
+            fullName: buildFullName(patient.first_name, patient.last_name, patient.full_name),
             dni: patient.dni,
-            age: patient.age,
+            age: resolvePatientAge(patient.birth_date, patient.age),
+            birthDate: patient.birth_date,
             gender: patient.gender,
+            nationality: patient.nationality,
+            address: patient.address,
+            locality: patient.locality,
+            country: patient.country,
+            postalCode: patient.postal_code,
+            phone: patient.phone,
+            email: patient.email,
             coverage: patient.coverage,
+            coverageStatus: patient.coverage_status,
+            complementaryStudies: patient.complementary_studies,
           }
         : null,
     })

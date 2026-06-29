@@ -15,11 +15,27 @@ Doctor {
 Patient {
   id: string
   doctorId: string           // ownership
-  fullName?: string
+  // Identificación
+  fullName?: string          // compat: para filas nuevas se construye desde firstName + lastName
+  firstName?: string         // Sesión 12
+  lastName?: string          // Sesión 12
   dni?: string
-  age?: number
+  birthDate?: string         // Sesión 12 — fuente principal de la edad (se calcula en la app)
+  age?: number               // legacy/compat; derivado de birthDate al insertar
   gender?: "female" | "male" | "non_binary" | "other" | "unknown"  // Sesión 9 (reemplaza a `sex`)
-  coverage?: string          // obra social / prepaga
+  nationality?: string       // Sesión 12
+  // Contacto / domicilio (Sesión 12 — ficha administrativa; NO van a la IA)
+  address?: string
+  locality?: string
+  country?: string
+  postalCode?: string
+  phone?: string
+  email?: string
+  // Cobertura
+  coverage?: string          // obra social / prepaga (texto libre)
+  coverageStatus?: "with_coverage" | "without_coverage" | "unknown"  // Sesión 12; null = no informado
+  // Información complementaria
+  complementaryStudies?: string  // Sesión 12
   createdAt: Date
 }
 
@@ -52,11 +68,12 @@ AuditLog {
 }
 ```
 
-### Payload actual de la API (Sesión 5)
+### Payload actual de la API (Sesión 5; ficha administrativa extendida en Sesión 12)
 
-`POST /api/consultations` acepta solo `{ patient?: { fullName?, dni?, age?, gender?, coverage? } }` (Zod `.strict()` rechaza cualquier otro campo, incluida PII no modelada y el legacy `sex`):
+`POST /api/consultations` acepta `{ patient?: { firstName?, lastName?, fullName?, dni?, birthDate?, gender?, nationality?, address?, locality?, country?, postalCode?, phone?, email?, coverage?, coverageStatus?, complementaryStudies? } }` (Zod `.strict()` rechaza cualquier campo inesperado; `email` se valida con `.email()` si viene informado; `birthDate` debe ser una fecha real, no futura, con edad calculada en `[0, 130]`):
 
-- `patients`: `fullName`→`full_name`, `dni`→`dni`, `age`→`age`, `gender` (`female`/`male`/`non_binary`/`other`, otro→`unknown`)→`gender`, `coverage`→`coverage`. Desde Sesión 9 el modelo usa `gender`/`patient_gender`; el legacy `sex`/`patient_sex` fue migrado y dropeado. `doctor_id` SIEMPRE de la sesión. El paciente se **reutiliza por DNI** dentro del médico.
+- `patients`: la ficha administrativa se mapea 1:1 a las columnas (`firstName`→`first_name`, etc.). `full_name` se **construye** desde `first_name` + `last_name` (o cae al `fullName` legacy). `age` se **deriva** de `birth_date` al insertar (compat con lectores legacy); la fuente real de la edad es `birth_date` y se calcula en `lib/consultations/patient.ts`. `gender` (`female`/`male`/`non_binary`/`other`, otro→`unknown`). `coverage_status` (`with_coverage`/`without_coverage`/`unknown`; null = no informado): **no se inventa cobertura**. `doctor_id` SIEMPRE de la sesión. El paciente se **reutiliza por DNI** dentro del médico; al reutilizar, los datos administrativos se actualizan de forma **conservadora** (solo se pisan los campos que el formulario trae con valor nuevo; nunca se borra con vacío lo ya cargado). La consulta se crea si la ficha trae **cualquier** dato identificatorio/administrativo (no solo nombre/DNI); si no, queda anónima.
+- **La ficha administrativa (apellido, fecha de nacimiento, nacionalidad, domicilio, teléfono, email, estudios complementarios) NUNCA viaja a OpenAI, no se loguea ni participa del análisis clínico de IA** — los endpoints `/api/clinical-summary` y `/api/clinical-analysis` no leen la tabla `patients`. Cambio de decisión documentado: hasta la Sesión 11 el MVP no modelaba domicilio/teléfono/email; en Sesión 12 se agregan por requerimiento de gestión clínica, manteniendo RLS y la minimización frente a la IA.
 - `consultations`: nace `draft` y vacía (`clinical_summary=null`, `structured_data={}`, `ai_output={}`, `doctor_validated_output=null`, `prompt_version`/`model_used` vacíos). Las columnas `*_transcript` quedan en su default (deprecadas, no se escriben).
 - `PATCH /api/consultations/:id/summary` (confirmación médica, Sesión 8): guarda `clinical_summary` (resumen clínico NO literal) y pasa a `summarized`. **Reemplaza** al ex `PATCH .../transcription` (eliminado): desde la minimización legal no se persiste transcripción literal. `POST /api/clinical-summary` ayuda a redactar el resumen con IA pero **no persiste nada**.
 - `audit_logs`: un insert `consultation_created` por consulta y un `clinical_summary_confirmed` por confirmación (sin PHI: solo transición de status y un flag de presencia del resumen; **nunca** el contenido). Desde Sesión 6/7 se suman `clinical_analysis_generated`, `clinical_analysis_validated` (conteos por acción) y `clinical_section_validated` (sectionKey + acción), siempre sin contenido clínico. Desde Sesión 10 se suma `final_report_downloaded` (descarga del PDF; `after: { status: "validated", format: "pdf" }`, sin contenido del informe).
@@ -126,6 +143,11 @@ create table doctors (
 );
 
 -- Pacientes
+-- Ficha administrativa extendida agregada en 0006 (Sesión 12): first_name,
+-- last_name, birth_date, nationality, address, locality, country, postal_code,
+-- phone, email, coverage_status (check with_coverage|without_coverage|unknown)
+-- y complementary_studies. Toda esa PII administrativa está comentada en la
+-- migración como "no enviar a IA ni loguear".
 create table patients (
   id uuid primary key default gen_random_uuid(),
   doctor_id uuid not null references doctors (id),
@@ -135,6 +157,7 @@ create table patients (
   gender patient_gender default 'unknown',
   coverage text,
   created_at timestamptz not null default now()
+  -- + columnas administrativas de 0006 (ver arriba)
 );
 
 -- Consultas
@@ -207,9 +230,11 @@ Esta base contiene **datos de salud** (categoría especialmente protegida — Le
 | Dato | Dónde vive | Tratamiento |
 |---|---|---|
 | DNI | `patients.dni` | Opcional en MVP; minimizar; nunca en logs ni prompts |
-| Nombre completo | `patients.full_name` | Opcional; no enviarlo a OpenAI (la IA no lo necesita) |
-| Domicilio / teléfono / email del paciente | **No modelados en MVP** | Decisión deliberada: el prototipo viejo los pedía y no aportan al flujo clínico del MVP |
-| Cobertura | `patients.coverage` | Opcional |
+| Nombre / apellido / nombre completo | `patients.first_name` / `last_name` / `full_name` | Opcional; no enviarlo a OpenAI (la IA no lo necesita) |
+| Fecha de nacimiento / nacionalidad | `patients.birth_date` / `nationality` | Sesión 12; PII administrativa; protegida por RLS; no va a IA ni a logs |
+| Domicilio / localidad / país / CP / teléfono / email del paciente | `patients.address` / `locality` / `country` / `postal_code` / `phone` / `email` | **Sesión 12**: ficha administrativa por requerimiento de gestión clínica. Protegida por RLS; **nunca** a OpenAI, logs ni audit logs |
+| Cobertura | `patients.coverage` + `patients.coverage_status` | Opcional; `coverage_status` no inventa cobertura (null = no informado) |
+| Estudios complementarios | `patients.complementary_studies` | Sesión 12; PII administrativa; no va a IA ni a logs |
 | Datos clínicos (síntomas, antecedentes, alergias, diagnósticos) | `consultations.*` | Núcleo del producto; protegido por RLS; nunca en logs |
 | Resumen clínico (NO literal, validado por el médico) | `consultations.clinical_summary` | Dato de salud; protegido por RLS; nunca en logs ni en mensajes de error |
 | Transcripción literal | **No se persiste** (Sesión 8) | Efímera/tránsito: vive solo en el cliente durante el flujo y se descarta. Columnas `*_transcript` deprecadas |

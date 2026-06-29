@@ -1,11 +1,13 @@
 /**
  * Tipos de la capa de consultas.
  *
- * Sesión 5: el formulario legacy desapareció; el flujo nuevo solo maneja la
- * identidad mínima modelada del paciente (nombre/DNI/edad/género/cobertura,
- * todos opcionales). El resto de la PII del prototipo (domicilio, teléfono,
- * email, nacionalidad, persona a cargo) quedó deliberadamente fuera del
- * modelo y no existe ni en la UI ni en la base.
+ * Sesión 5: el formulario legacy desapareció y el flujo solo manejaba la
+ * identidad mínima del paciente. Sesión 12: por requerimiento de gestión
+ * clínica se agrega una ficha administrativa extendida (apellido, fecha de
+ * nacimiento, nacionalidad, domicilio, contacto, estudios complementarios).
+ * Esa PII administrativa sigue protegida por RLS y NUNCA se envía a OpenAI,
+ * no se loguea ni participa del análisis clínico de IA
+ * (ver docs/SECURITY_AND_PRIVACY.md).
  */
 
 import type { CampoClinico } from "@/lib/schemas/clinical-analysis"
@@ -17,6 +19,12 @@ export type { CampoClinico } from "@/lib/schemas/clinical-analysis"
 export type PatientGender = "female" | "male" | "non_binary" | "other" | "unknown"
 
 /**
+ * Estado de cobertura declarado (Sesión 12). `null`/ausente = no informado;
+ * nunca se inventa cobertura. `coverage` (texto libre) lo complementa.
+ */
+export type PatientCoverageStatus = "with_coverage" | "without_coverage" | "unknown"
+
+/**
  * Estados del ciclo de vida de una consulta (enum `consultation_status`).
  * Flujo vigente: draft → summarized → ai_generated → validated.
  * `transcribed` es LEGACY (formato anterior a la Sesión 8, minimización de
@@ -24,13 +32,29 @@ export type PatientGender = "female" | "male" | "non_binary" | "other" | "unknow
  */
 export type ConsultationStatus = "draft" | "summarized" | "transcribed" | "ai_generated" | "validated"
 
-/** Datos opcionales del paciente que acepta `POST /api/consultations`. */
+/**
+ * Datos opcionales del paciente que acepta `POST /api/consultations`.
+ * Ficha administrativa extendida (Sesión 12); todos los campos son opcionales
+ * y el paciente puede seguir siendo anónimo. `fullName` se mantiene solo por
+ * compatibilidad: para filas nuevas se construye desde `firstName`/`lastName`.
+ */
 export interface NewConsultationPatientInput {
+  firstName?: string
+  lastName?: string
   fullName?: string
   dni?: string
-  age?: number
+  birthDate?: string
   gender?: PatientGender
+  nationality?: string
+  address?: string
+  locality?: string
+  country?: string
+  postalCode?: string
+  phone?: string
+  email?: string
   coverage?: string
+  coverageStatus?: PatientCoverageStatus
+  complementaryStudies?: string
 }
 
 /**
@@ -53,10 +77,22 @@ export interface ConsultationStructuredData {
 export interface ConsultationPatient {
   id: string
   full_name: string | null
+  first_name: string | null
+  last_name: string | null
   dni: string | null
   age: number | null
+  birth_date: string | null
   gender: PatientGender | null
+  nationality: string | null
+  address: string | null
+  locality: string | null
+  country: string | null
+  postal_code: string | null
+  phone: string | null
+  email: string | null
   coverage: string | null
+  coverage_status: PatientCoverageStatus | null
+  complementary_studies: string | null
 }
 
 /** Item del listado `GET /api/consultations`. */

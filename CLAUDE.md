@@ -24,7 +24,7 @@ No existe proyecto Supabase cloud; el desarrollo es 100% contra Supabase local (
 
 ```bash
 supabase start       # levanta el stack; imprime URL y claves para .env.local
-supabase db reset    # aplica supabase/migrations/ en orden (0001 + 0002 + 0003 + 0004)
+supabase db reset    # aplica supabase/migrations/ en orden (0001 → 0006)
 psql postgresql://postgres:postgres@127.0.0.1:55322/postgres -c "\dt"   # doctors, patients, consultations, audit_logs, admin_users, doctor_invitations, admin_audit_logs
 ```
 

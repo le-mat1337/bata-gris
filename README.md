@@ -29,7 +29,7 @@ npm run dev
 >
 > ```bash
 > supabase start      # levanta el stack local (este repo usa puertos 5532x, ver supabase/config.toml)
-> supabase db reset   # aplica en orden las migraciones de supabase/migrations/ (0001 + 0002 + 0003)
+> supabase db reset   # aplica en orden las migraciones de supabase/migrations/ (0001 → 0006)
 > ```
 >
 > Copiar a `.env.local` la URL y la anon/publishable key que imprime `supabase start`. Guía completa en [docs/LOCAL_SUPABASE_SETUP.md](./docs/LOCAL_SUPABASE_SETUP.md). Sin esas claves, todas las rutas devuelven 500 (el proxy de auth no puede crear el cliente). Cuando se cree el proyecto Supabase real, aplicar las mismas migraciones y repetir la verificación de aislamiento RLS de [docs/SUPABASE_RLS_TEST_PLAN.md](./docs/SUPABASE_RLS_TEST_PLAN.md).
@@ -76,6 +76,7 @@ Toda la documentación vive en [`/docs`](./docs/README.md): estrategia del MVP, 
 10. ~~**Signup cerrado + invitaciones admin**: se eliminó el alta pública; el alta de médicos ahora es por invitación desde el panel `/admin` (solo admins) → enlace de un solo uso `/invite/<token>` donde el médico define su contraseña. Migración `0003`, RLS + RPC transaccional, service role acotado a user-management. Ver [docs/SECURITY_AND_PRIVACY.md](./docs/SECURITY_AND_PRIVACY.md) y [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).~~ ✅ (2026-06-16)
 11. ~~**Sesión 8**: minimización legal de transcripciones — la transcripción literal ya no se persiste (efímera); se guarda un resumen clínico NO literal (`clinical_summary`) validado por el médico. Migración `0004`, estado `summarized`, `PATCH /api/consultations/[id]/summary`, `POST /api/clinical-summary` (efímero) y `clinical-analysis.v2`. Ver [ADR-017](./docs/DECISIONS.md).~~ ✅ (2026-06-22)
 12. ~~**Sesión 9**: sexo → género — el modelo de paciente usa `gender`/`patient_gender` (enum `female`/`male`/`non_binary`/`other`/`unknown`); el legacy `sex`/`patient_sex` fue migrado y dropeado. Migración `0005`, `.strict()` en el payload de paciente, UI "Género", análisis con `generoMencionado`.~~ ✅ (2026-06-22)
-13. ~~**Sesión 10**: informe final validado descargable en PDF — `GET /api/consultations/[id]/final-report` genera on-demand (server-side, sin persistir) un PDF con el `clinical_summary` y la salida validada por el médico; sin transcripciones, sin diagnóstico automático; audit `final_report_downloaded` sin PHI. Dependencia `@react-pdf/renderer`.~~ ✅ (2026-06-22) **Sesión 11**: testing con casos clínicos ficticios.
+13. ~~**Sesión 10**: informe final validado descargable en PDF — `GET /api/consultations/[id]/final-report` genera on-demand (server-side, sin persistir) un PDF con el `clinical_summary` y la salida validada por el médico; sin transcripciones, sin diagnóstico automático; audit `final_report_downloaded` sin PHI. Dependencia `@react-pdf/renderer`.~~ ✅ (2026-06-22)
+14. ~~**Sesión 12**: ficha administrativa extendida del paciente — `patients` suma apellido, fecha de nacimiento (con edad calculada), nacionalidad, domicilio/localidad/país/CP, teléfono, email, `coverage_status` y estudios complementarios (migración `0006`). La ficha está protegida por RLS y **NUNCA** va a OpenAI, logs ni audit logs, ni participa del análisis clínico de IA. El detalle y el PDF muestran los nuevos campos; el PDF sigue sin transcripción.~~ ✅ (2026-06-29) **Sesión 11** (pendiente): testing con casos clínicos ficticios.
 
 Detalle en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md) y [docs/ROADMAP.md](./docs/ROADMAP.md).

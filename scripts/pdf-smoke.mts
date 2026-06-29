@@ -36,7 +36,23 @@ const data = buildFinalReportData({
   validation,
   analysis: null, // fuerza el serializador genérico (fallback) sobre `final`
   doctor: { name: "Dra. Prueba", licenseNumber: "MN 12345", email: "prueba@batagris.com" },
-  patient: { fullName: "Paciente Ficticio", dni: "30111222", age: 41, gender: "female", coverage: "OSDE" },
+  patient: {
+    fullName: "Ana Pérez",
+    dni: "30111222",
+    age: 36,
+    birthDate: "1990-06-29",
+    gender: "female",
+    nationality: "Argentina",
+    address: "Calle 1 123",
+    locality: "La Plata",
+    country: "Argentina",
+    postalCode: "1900",
+    phone: "+54 221 555-1234",
+    email: "ana@example.com",
+    coverage: "OSDE 210",
+    coverageStatus: "with_coverage",
+    complementaryStudies: "Rx tórax 2026 sin particularidades.",
+  },
 })
 
 // Asserts de shape sin PDF.
@@ -47,6 +63,11 @@ if (data.sections.length !== 9) throw new Error(`Esperaba 9 secciones, hay ${dat
 if (data.reportTitle !== "Informe clínico validado") throw new Error("Título incorrecto")
 const dx = data.sections.find((s) => s.key === "diagnosticosDiferenciales")
 if (!dx || !dx.label.includes("impresión clínica validada")) throw new Error("Label de diferenciales no aclarado")
+// Ficha administrativa extendida (Sesión 12) presente en el informe.
+if (data.patient.birthDate !== "1990-06-29") throw new Error("birthDate no propagada al informe")
+if (data.patient.phone !== "+54 221 555-1234") throw new Error("teléfono no propagado al informe")
+if (data.patient.complementaryStudies !== "Rx tórax 2026 sin particularidades.")
+  throw new Error("estudios complementarios no propagados al informe")
 
 const pdf = await renderFinalReportPdf(data)
 const header = pdf.subarray(0, 5).toString("latin1")
