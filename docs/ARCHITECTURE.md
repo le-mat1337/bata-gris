@@ -81,6 +81,7 @@ draft -> summarized -> ai_generated -> validated
 | **Schemas Zod (`lib/schemas/*`)** | Contrato único de datos IA ↔ app | Fuente de verdad del shape. Enums cerrados. Sin probabilidades numéricas. |
 | **Audit log** | Trazabilidad de acciones (crear, editar, validar, rechazar) | Append-only. Escrito desde route handlers. |
 | **Métricas de uso (`consultation_usage_events` + timing en `consultations`)** | Instrumentación de **uso agregado y no clínico** (Sesión 14): cantidad de consultas, horas, modalidad de carga, actividad por usuario | Append-only, RLS por médico. Solo metadata técnica/estados (whitelist `usageEventMetadataSchema`); **nunca** contenido clínico ni PII. Distinta del audit log (traza clínica). Registro best-effort: no rompe el flujo clínico. |
+| **Panel admin de uso (`lib/admin/usage-analytics.ts` → `/admin`)** | Métricas **agregadas por profesional** (Sesión 15): cards globales + tabla por médico, filtro de rango `7d/30d/90d/all` | Server component detrás de `requireAdmin()`; service role **solo** tras autorizar admin. Lee solo columnas técnicas de `doctors`/`consultations`/`consultation_usage_events`; **nunca** `clinical_summary`/`ai_output`/`doctor_validated_output` ni PII de pacientes. Sin endpoint público. |
 | **Auth** | Supabase Auth (email/password en MVP) | Identidad del médico = `auth.users.id`, referenciada por `doctors`. |
 
 ## Estructura de carpetas objetivo
@@ -111,6 +112,7 @@ lib/
     server.ts               # server client (cookies de sesión)
   consultations/            # tipos + mappers + section-text (serialización pura de secciones)
   metrics/                  # ✅ Sesión 14: types.ts (eventos + metadata permitida) + usage-events.ts (recordUsageEvent) + queries.ts (agregados RLS-bound)
+  admin/                    # ✅ server-only detrás de requireAdmin(): auth.ts + invitations.ts + queries.ts + usage-analytics.ts (uso por profesional, Sesión 15) + usage-range.ts (rangos, módulo puro)
   reports/                  # ✅ Sesión 10: final-report-data.ts + final-report-pdf.tsx + final-report-renderer.tsx
   schemas/                  # ✅ Zod: clinical-analysis.ts (Sesión 6) + clinical-validation.ts (Sesión 7) + clinical-summary.ts (Sesión 8) + follow-up.ts (Sesión 13)
   prompts/                  # ✅ prompts versionados: clinical-analysis.v1/.v2.ts + clinical-summary.v1.ts

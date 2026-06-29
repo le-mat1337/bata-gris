@@ -11,8 +11,13 @@ import {
 } from "@/components/ui/table"
 import { requireAdmin } from "@/lib/admin/auth"
 import { listDoctors, listInvitations } from "@/lib/admin/queries"
+import { getAdminDoctorUsageRows, summarizeUsageOverview } from "@/lib/admin/usage-analytics"
+import { normalizeUsageRange, rangeToFilters, usageRangeLabel } from "@/lib/admin/usage-range"
 import type { InvitationRow } from "@/lib/admin/invitations"
 import { InviteDoctorForm } from "./invite-doctor-form"
+import { UsageRangeFilter } from "./usage-range-filter"
+import { AdminUsageOverviewCards } from "@/components/admin/admin-usage-overview"
+import { AdminDoctorUsageTable } from "@/components/admin/admin-doctor-usage-table"
 import { revokeInvitationAction } from "./actions"
 import { APP_NAME } from "@/lib/brand"
 
@@ -52,10 +57,23 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })
 }
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string | string[] }>
+}) {
   await requireAdmin()
 
-  const [invitations, doctors] = await Promise.all([listInvitations(), listDoctors()])
+  // Rango de fecha del panel de uso (normalizado: inválido → default 30d).
+  const { range: rangeParam } = await searchParams
+  const range = normalizeUsageRange(rangeParam)
+
+  const [invitations, doctors, usageRows] = await Promise.all([
+    listInvitations(),
+    listDoctors(),
+    getAdminDoctorUsageRows(rangeToFilters(range)),
+  ])
+  const usageOverview = summarizeUsageOverview(usageRows)
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
@@ -133,6 +151,31 @@ export default async function AdminPage() {
               </TableBody>
             </Table>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <CardTitle>Uso por profesional</CardTitle>
+              <CardDescription>
+                Métricas agregadas de uso (no clínicas). Rango activo: {usageRangeLabel(range)}.
+              </CardDescription>
+            </div>
+            <UsageRangeFilter active={range} />
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <AdminUsageOverviewCards overview={usageOverview} />
+          {usageOverview.totalConsultations === 0 ? (
+            <p className="text-sm text-slate-500">
+              Sin actividad registrada en este rango. Probá ampliar el rango a “Todo”.
+            </p>
+          ) : null}
+          <div className="overflow-x-auto">
+            <AdminDoctorUsageTable rows={usageRows} />
+          </div>
         </CardContent>
       </Card>
 
