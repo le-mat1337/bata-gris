@@ -8,9 +8,16 @@ import { createClient } from "@/lib/supabase/server"
 import { ClinicalAnalysisPanel } from "@/components/consultations/clinical-analysis-panel"
 import { ClinicalValidationPanel } from "@/components/consultations/clinical-validation-panel"
 import { ValidatedOutputView } from "@/components/consultations/validated-output-view"
+import { ClinicalFollowUpPanel } from "@/components/consultations/clinical-follow-up-panel"
 import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
 import { clinicalValidationSchema } from "@/lib/schemas/clinical-validation"
 import { buildFullName, resolvePatientAge } from "@/lib/consultations/patient"
+import {
+  INTERCONSULTATION_DECISIONS,
+  INTERCONSULTATION_SCORE_THRESHOLD,
+  shouldSuggestInterconsultation,
+  type InterconsultationDecision,
+} from "@/lib/consultations/follow-up"
 import type { ConsultationStatus, PatientCoverageStatus, PatientGender } from "@/lib/consultations/types"
 
 /**
@@ -95,7 +102,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   const { data: consultation } = await supabase
     .from("consultations")
     .select(
-      "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, patient:patients(full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)",
+      "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, follow_up_required, follow_up_date, follow_up_notes, interconsultation_decision, interconsultation_specialty, interconsultation_notes, patient:patients(full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -122,6 +129,18 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
       : null
   const parsedValidation =
     status === "validated" ? clinicalValidationSchema.safeParse(consultation.doctor_validated_output) : null
+
+  // Seguimiento clínico (Sesión 13). El score sale del ai_output validado
+  // (fuente server), nunca de una columna que el cliente pueda tocar; la
+  // sugerencia por score se recalcula con el mismo helper que usa el endpoint.
+  const followUpAvailable = status === "summarized" || status === "ai_generated" || status === "validated"
+  const analysisAvailable = status === "ai_generated" || status === "validated"
+  const triageScore = analysisAvailable && parsedAnalysis?.success ? parsedAnalysis.data.analysis.triage.scoreNumerico : null
+  const interconsultationDecision: InterconsultationDecision = INTERCONSULTATION_DECISIONS.includes(
+    consultation.interconsultation_decision as InterconsultationDecision,
+  )
+    ? (consultation.interconsultation_decision as InterconsultationDecision)
+    : "not_applicable"
   const createdAt = new Date(consultation.created_at).toLocaleDateString("es-AR", {
     year: "numeric",
     month: "long",
@@ -275,6 +294,27 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
               </CardContent>
             </Card>
           ))}
+
+        {followUpAvailable && (
+          <ClinicalFollowUpPanel
+            consultationId={consultation.id}
+            analysisAvailable={analysisAvailable}
+            initial={{
+              followUpRequired:
+                typeof consultation.follow_up_required === "boolean" ? consultation.follow_up_required : null,
+              followUpDate: consultation.follow_up_date ?? null,
+              followUpNotes: consultation.follow_up_notes ?? null,
+              interconsultationDecision,
+              interconsultationSpecialty: consultation.interconsultation_specialty ?? null,
+              interconsultationNotes: consultation.interconsultation_notes ?? null,
+            }}
+            suggestion={{
+              suggestedByScore: shouldSuggestInterconsultation(triageScore),
+              score: triageScore,
+              threshold: INTERCONSULTATION_SCORE_THRESHOLD,
+            }}
+          />
+        )}
       </div>
     </div>
   )

@@ -7,6 +7,7 @@ import {
   type ValidationAction,
 } from "@/lib/schemas/clinical-validation"
 import { sectionOriginalToText } from "@/lib/consultations/section-text"
+import type { InterconsultationDecision } from "@/lib/consultations/follow-up"
 import type { PatientCoverageStatus, PatientGender } from "@/lib/consultations/types"
 
 /**
@@ -87,6 +88,22 @@ export interface FinalReportSection {
   rejectedReason?: string
 }
 
+/**
+ * Seguimiento clínico para el informe (Sesión 13). Solo se incluye si hay algo
+ * cargado (próxima consulta definida o una decisión de interconsulta distinta de
+ * "no aplica"). La interconsulta se presenta como DECISIÓN MÉDICA, nunca como
+ * mandato de la IA.
+ */
+export interface FinalReportFollowUp {
+  followUpRequired: boolean
+  followUpDate: string | null
+  followUpNotes: string | null
+  /** Solo se muestra si la decisión es distinta de "not_applicable". */
+  interconsultationDecision: InterconsultationDecision | null
+  interconsultationSpecialty: string | null
+  interconsultationNotes: string | null
+}
+
 export interface FinalReportData {
   reportTitle: string
   consultationId: string
@@ -101,6 +118,8 @@ export interface FinalReportData {
   clinicalSummary: string | null
   sections: FinalReportSection[]
   validationNotes: string | null
+  /** null cuando no hay seguimiento que mostrar. */
+  followUp: FinalReportFollowUp | null
   metadata: {
     validationVersion: string
     promptVersion: string
@@ -120,6 +139,43 @@ export interface BuildFinalReportInput {
   analysis: ClinicalAnalysis | null
   doctor: { name: string; licenseNumber: string; email: string }
   patient: FinalReportPatient | null
+  /** Datos de seguimiento crudos desde las columnas de `consultations`. */
+  followUp: {
+    required: boolean | null
+    date: string | null
+    notes: string | null
+    interconsultationDecision: InterconsultationDecision
+    interconsultationSpecialty: string | null
+    interconsultationNotes: string | null
+  }
+}
+
+/**
+ * Normaliza el seguimiento clínico para el informe. Devuelve null si no hay nada
+ * que mostrar: ni próxima consulta definida (required no es booleano) ni una
+ * decisión de interconsulta más allá de "no aplica".
+ */
+export function buildFollowUpReport(
+  input: BuildFinalReportInput["followUp"],
+): FinalReportFollowUp | null {
+  const hasFollowUp = typeof input.required === "boolean"
+  const hasInterconsultation = input.interconsultationDecision !== "not_applicable"
+  if (!hasFollowUp && !hasInterconsultation) return null
+
+  return {
+    followUpRequired: input.required === true,
+    followUpDate: input.required === true ? input.date : null,
+    followUpNotes: input.notes && input.notes.trim().length > 0 ? input.notes.trim() : null,
+    interconsultationDecision: hasInterconsultation ? input.interconsultationDecision : null,
+    interconsultationSpecialty:
+      hasInterconsultation && input.interconsultationSpecialty && input.interconsultationSpecialty.trim().length > 0
+        ? input.interconsultationSpecialty.trim()
+        : null,
+    interconsultationNotes:
+      hasInterconsultation && input.interconsultationNotes && input.interconsultationNotes.trim().length > 0
+        ? input.interconsultationNotes.trim()
+        : null,
+  }
 }
 
 /**
@@ -210,6 +266,7 @@ export function buildFinalReportData(input: BuildFinalReportInput): FinalReportD
     clinicalSummary: input.clinicalSummary,
     sections,
     validationNotes: input.validationNotes,
+    followUp: buildFollowUpReport(input.followUp),
     metadata: {
       validationVersion: input.validation.validationVersion,
       promptVersion: input.validation.sourceAiMetadata.promptVersion,

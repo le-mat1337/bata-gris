@@ -1,5 +1,6 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer"
 import type { PatientGender } from "@/lib/consultations/types"
+import type { InterconsultationDecision } from "@/lib/consultations/follow-up"
 import type { ValidationAction } from "@/lib/schemas/clinical-validation"
 import type { FinalReportData, FinalReportPatient } from "@/lib/reports/final-report-data"
 
@@ -26,6 +27,14 @@ const ACTION_LABELS: Record<ValidationAction, string> = {
   accepted: "Aceptada por el médico",
   edited: "Editada por el médico",
   rejected: "Rechazada por el médico",
+}
+
+/** Interconsulta presentada como DECISIÓN MÉDICA, nunca como mandato de la IA. */
+const INTERCONSULTATION_DECISION_LABELS: Record<InterconsultationDecision, string> = {
+  pending: "Pendiente de decisión médica",
+  accepted: "Aceptada (decisión médica)",
+  dismissed: "Descartada (decisión médica)",
+  not_applicable: "No aplica",
 }
 
 const styles = StyleSheet.create({
@@ -179,6 +188,34 @@ export function FinalReportDocument({ data }: { data: FinalReportData }) {
             <Text style={styles.sectionTitle}>Notas de validación</Text>
             <Text style={styles.body}>{data.validationNotes}</Text>
           </>
+        )}
+
+        {data.followUp && (
+          <View wrap={false}>
+            <Text style={styles.sectionTitle}>Seguimiento clínico</Text>
+            <Field
+              label="Próxima consulta"
+              value={data.followUp.followUpRequired ? "Sí" : "No"}
+            />
+            {data.followUp.followUpRequired && (
+              <Field label="Fecha" value={formatBirthDate(data.followUp.followUpDate)} />
+            )}
+            {data.followUp.followUpNotes && <Field label="Nota" value={data.followUp.followUpNotes} />}
+            {data.followUp.interconsultationDecision && (
+              <>
+                <Field
+                  label="Interconsulta"
+                  value={INTERCONSULTATION_DECISION_LABELS[data.followUp.interconsultationDecision]}
+                />
+                {data.followUp.interconsultationSpecialty && (
+                  <Field label="Especialidad" value={data.followUp.interconsultationSpecialty} />
+                )}
+                {data.followUp.interconsultationNotes && (
+                  <Field label="Nota interc." value={data.followUp.interconsultationNotes} />
+                )}
+              </>
+            )}
+          </View>
         )}
 
         <View style={styles.notice}>

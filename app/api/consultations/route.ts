@@ -50,7 +50,7 @@ const consultationPayloadSchema = z
   .strict()
 
 const LIST_SELECT =
-  "id, status, created_at, structured_data, patient:patients(id, full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)"
+  "id, status, created_at, structured_data, follow_up_required, interconsultation_decision, patient:patients(id, full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)"
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
 

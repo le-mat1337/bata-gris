@@ -95,12 +95,18 @@ export interface ConsultationPatient {
   complementary_studies: string | null
 }
 
+/** Decisión médica final sobre la interconsulta/derivación (Sesión 13). */
+export type InterconsultationDecision = "pending" | "accepted" | "dismissed" | "not_applicable"
+
 /** Item del listado `GET /api/consultations`. */
 export interface ConsultationListItem {
   id: string
   status: ConsultationStatus
   created_at: string
   structured_data: ConsultationStructuredData | null
+  /** Seguimiento clínico (Sesión 13); null en filas previas/sin definir. */
+  follow_up_required: boolean | null
+  interconsultation_decision: InterconsultationDecision | null
   patient: ConsultationPatient | null
 }
 

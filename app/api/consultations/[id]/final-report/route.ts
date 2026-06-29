@@ -6,6 +6,7 @@ import { clinicalValidationSchema } from "@/lib/schemas/clinical-validation"
 import { buildFinalReportData } from "@/lib/reports/final-report-data"
 import { renderFinalReportPdf } from "@/lib/reports/final-report-renderer"
 import { buildFullName, resolvePatientAge } from "@/lib/consultations/patient"
+import { INTERCONSULTATION_DECISIONS, type InterconsultationDecision } from "@/lib/consultations/follow-up"
 import type { PatientCoverageStatus, PatientGender } from "@/lib/consultations/types"
 
 /**
@@ -30,7 +31,7 @@ export const dynamic = "force-dynamic"
 
 // No se seleccionan original_transcript / corrected_transcript (deprecadas).
 const REPORT_SELECT =
-  "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, prompt_version, model_used, patient:patients(full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)"
+  "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, prompt_version, model_used, follow_up_required, follow_up_date, follow_up_notes, interconsultation_decision, interconsultation_specialty, interconsultation_notes, patient:patients(full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)"
 
 interface PatientRow {
   full_name: string | null
@@ -122,6 +123,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const rawPatient: unknown = consultation.patient
     const patient = (Array.isArray(rawPatient) ? (rawPatient[0] ?? null) : rawPatient) as PatientRow | null
 
+    const interconsultationDecision: InterconsultationDecision = INTERCONSULTATION_DECISIONS.includes(
+      consultation.interconsultation_decision as InterconsultationDecision,
+    )
+      ? (consultation.interconsultation_decision as InterconsultationDecision)
+      : "not_applicable"
+
     const reportData = buildFinalReportData({
       consultationId: consultation.id,
       createdAt: consultation.created_at,
@@ -156,6 +163,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
             complementaryStudies: patient.complementary_studies,
           }
         : null,
+      followUp: {
+        required: typeof consultation.follow_up_required === "boolean" ? consultation.follow_up_required : null,
+        date: consultation.follow_up_date ?? null,
+        notes: consultation.follow_up_notes ?? null,
+        interconsultationDecision,
+        interconsultationSpecialty: consultation.interconsultation_specialty ?? null,
+        interconsultationNotes: consultation.interconsultation_notes ?? null,
+      },
     })
 
     const pdfBuffer = await renderFinalReportPdf(reportData)

@@ -4,6 +4,7 @@ import { openai } from "@ai-sdk/openai"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { clinicalAnalysisGenerationSchema, clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
+import { computeInterconsultationSuggestion } from "@/lib/consultations/follow-up"
 import {
   CLINICAL_ANALYSIS_MODEL,
   CLINICAL_ANALYSIS_PROMPT_VERSION,
@@ -131,6 +132,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No se pudo generar el análisis clínico" }, { status: 502 })
     }
 
+    // Sugerencia orientativa de interconsulta por score (Sesión 13). Es
+    // metadata derivada del análisis recién validado, NO una decisión médica:
+    // si score >= umbral queda `pending` para que el médico decida; si no,
+    // `not_applicable`. No modifica ai_output (columnas separadas).
+    const suggestion = computeInterconsultationSuggestion(fullAnalysis.data.analysis.triage.scoreNumerico)
+
     const { error: updateError } = await supabase
       .from("consultations")
       .update({
@@ -139,6 +146,10 @@ export async function POST(request: NextRequest) {
         prompt_version: CLINICAL_ANALYSIS_PROMPT_VERSION,
         model_used: CLINICAL_ANALYSIS_MODEL,
         status: "ai_generated",
+        interconsultation_suggested_by_score: suggestion.interconsultation_suggested_by_score,
+        interconsultation_score: suggestion.interconsultation_score,
+        interconsultation_threshold: suggestion.interconsultation_threshold,
+        interconsultation_decision: suggestion.interconsultation_decision,
       })
       .eq("id", consultationId)
       .eq("status", "summarized")
@@ -156,6 +167,9 @@ export async function POST(request: NextRequest) {
         status: "ai_generated",
         promptVersion: CLINICAL_ANALYSIS_PROMPT_VERSION,
         modelUsed: CLINICAL_ANALYSIS_MODEL,
+        interconsultationSuggestedByScore: suggestion.interconsultation_suggested_by_score,
+        interconsultationScore: suggestion.interconsultation_score,
+        interconsultationThreshold: suggestion.interconsultation_threshold,
       },
     })
     if (auditError) {

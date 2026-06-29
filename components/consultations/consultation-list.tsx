@@ -143,9 +143,26 @@ export function ConsultationList() {
                       <Calendar className="h-4 w-4" />
                       {formatDate(consultation.created_at)}
                     </span>
-                    <Badge variant="outline" className={badge.className}>
-                      {badge.label}
-                    </Badge>
+                    <div className="flex flex-wrap justify-end gap-1.5">
+                      <Badge variant="outline" className={badge.className}>
+                        {badge.label}
+                      </Badge>
+                      {consultation.follow_up_required === true && (
+                        <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-300">
+                          Seguimiento
+                        </Badge>
+                      )}
+                      {consultation.interconsultation_decision === "pending" && (
+                        <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300">
+                          Interconsulta pendiente
+                        </Badge>
+                      )}
+                      {consultation.interconsultation_decision === "accepted" && (
+                        <Badge variant="outline" className="bg-teal-50 text-teal-700 border-teal-300">
+                          Interconsulta aceptada
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
