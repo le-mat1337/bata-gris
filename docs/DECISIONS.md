@@ -225,7 +225,7 @@ Hasta esta fecha todo el desarrollo y la validación fueron 100% locales (Supaba
 - **Supabase Cloud**: organización, proyecto y ref **según el entorno** (ver dashboard de Supabase; pendiente migrar el recurso cloud al nombre BataGris), región `sa-east-1`. Migraciones aplicadas con `supabase db push` (dry-run previo); RLS verificada por SQL. La config de Auth se aplica con `supabase config push` y el `config.toml` del repo se **revierte** a sus valores locales (sigue siendo la fuente de verdad de **dev local**, no de cloud).
 - **Vercel**: team y proyecto **según el entorno**, deploy por **CLI** (`vercel deploy`), **no** por integración Git cuando la cuenta GitHub local no tiene acceso de API al repositorio. Env vars en Production y Preview; `OPENAI_API_KEY` y `SUPABASE_SERVICE_ROLE_KEY` como **sensitive**.
 - **Email confirmation DESACTIVADA**: decisión **temporal de MVP/testing** (igual que local), para crear/loguear médicos ficticios sin SMTP. Reactivar + configurar SMTP antes de cualquier piloto con usuarios reales.
-- El camino normal sigue siendo **anon key + cookies de sesión + RLS**; el **service role NO se usa** en ningún route handler (queda cargado en Vercel solo por paridad/uso administrativo futuro justificado).
+- El camino normal sigue siendo **anon key + cookies de sesión + RLS**; el **service role NO se usa** en ningún route handler clínico (queda cargado en Vercel solo por paridad/uso administrativo futuro justificado). *(Actualizado: el uso administrativo se materializó tras `requireAdmin()` — invitaciones y, en Sesión 15, analytics de uso agregado; ver ADR-018. Nunca en route handlers clínicos.)*
 
 ### Consecuencias
 - Production (URL según el entorno) es pública; los **previews** quedan detrás de Vercel Deployment Protection (requieren SSO) — por eso el smoke test funcional corrió contra Production.
@@ -257,3 +257,24 @@ Hasta esta sesión la app persistía la transcripción literal de la consulta (`
 - Las filas `ai_generated`/`validated` previas siguen funcionando: su `ai_output` (v1) sigue siendo válido y renderizable; simplemente no muestran resumen/transcripción.
 - Menor superficie legal/privacidad: el dato más sensible (la conversación literal) deja de existir at-rest. El audio (ADR-007) y ahora la transcripción literal son ambos efímeros.
 - Deuda técnica: renombrar/dropear las columnas `*_transcript` y limpiar el valor `transcribed` del enum en una migración futura.
+
+---
+
+## ADR-018: Analytics admin de uso con service role tras `requireAdmin()` — agregado y no clínico
+
+### Estado
+Aceptada (2026-06-29) — Sesión 15. Actualiza ADR-016 (que declaraba el service role "sin uso en route handlers") y se apoya en la base técnica de la Sesión 14 (`consultation_usage_events` + columnas de timing).
+
+### Contexto
+El panel `/admin` necesita mostrar **uso por profesional** agregado a través de **todos** los médicos (cuántas consultas, horas, modalidad de carga, PDFs, etc.). El camino normal de la app es anon key + cookies de sesión + **RLS**, que aísla cada médico a sus propios datos — justamente lo contrario de lo que una vista admin cross-médico necesita. Desde el signup cerrado (ADR-016 + invitaciones) el service role ya se usa para user-management detrás de `requireAdmin()`; esta sesión lo extiende a analytics de uso. La afirmación de ADR-016 ("el service role **NO** se usa en ningún route handler... queda cargado solo por paridad/uso administrativo futuro") queda así **superada**: el uso administrativo futuro se materializó, acotado.
+
+### Decisión
+- **Service role solo detrás de `requireAdmin()`.** La capa `lib/admin/usage-analytics.ts` lleva `import "server-only"` y usa `createAdminClient()` (service role, **bypasea RLS**). La page `/admin` llama `requireAdmin()` **antes** de cualquier query; nunca se expone en una ruta pública ni se invoca sin autorizar admin. **No** se agrega un endpoint `/api/*`: todo se resuelve en el server component.
+- **Solo agregados, nunca contenido clínico.** Se leen únicamente columnas técnicas de tres tablas: `doctors` (identidad profesional: nombre/email/matrícula/alta), `consultations` (`status`, `input_mode`, `recording_duration_seconds`, `created_at`, `last_activity_at`) y `consultation_usage_events` (`doctor_id`, `event_type`, `created_at`; la `metadata` **no se lee**, solo se cuenta por tipo). **Nunca** `clinical_summary`, transcripciones, `structured_data`, `ai_output`, `doctor_validated_output`, notas de validación/seguimiento, especialidad de interconsulta, ni tablas/PII de pacientes.
+- **El service role nunca cruza a los route handlers clínicos** (`/api/clinical-analysis`, `/api/transcriptions`, `/api/consultations`): la regla de ADR-016 sigue intacta ahí.
+- Filtro de rango `7d|30d|90d|all` (default 30d, inválido → default) sobre `created_at`; agregación pura en JS por `doctor_id`.
+
+### Consecuencias
+- La superficie del service role pasa de "user-management" a "user-management + analytics de uso agregado", siempre detrás de `requireAdmin()` y server-only. Sigue siendo una superficie acotada y auditada; no se abre acceso admin a la tabla cruda ni a contenido clínico.
+- El email/matrícula del profesional es identidad de la **cuenta**, no dato clínico ni PII de paciente: mostrarlos en el panel admin es coherente con la minimización (no se expone nada del paciente).
+- Los dashboards configurables del médico, gráficos (Recharts) y distribuciones clínicas (patología/género/edad) quedan **fuera de alcance**, por diseño, para sesiones futuras.
