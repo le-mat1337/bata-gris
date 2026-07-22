@@ -8,6 +8,7 @@
 - **Audio de la consulta** (voz = dato biométrico potencial): tránsito solamente, no se persiste.
 - **Informe PDF** (Sesión 10): contiene PHI/PII (paciente, médico, resumen y secciones validadas). Se genera **on-demand** del lado servidor y **no se persiste** (ni en disco ni en Supabase); su contenido está protegido por sesión/RLS durante la generación y nunca se loguea. El audit log solo registra el **evento** de descarga, sin contenido clínico. Desde la Sesión 13 el PDF incluye una sección de **seguimiento clínico** (próxima consulta + interconsulta) si hay datos, con las mismas reglas (no se persiste, no se loguea).
 - **Seguimiento clínico** (Sesión 13): la próxima consulta (`follow_up_*`) y la interconsulta (`interconsultation_*`) viven en `consultations` (protegidas por RLS). La interconsulta se **sugiere** orientativamente por el score de triage IA, pero la **decisión final es del médico** y no la toma la IA. **No se envía información nueva a OpenAI** (el seguimiento no entra a ningún prompt). El audit `clinical_followup_updated` registra solo flags/metadatos (decisión, score, umbral, presencia de fecha/notas/especialidad), **nunca** el texto de notas ni la especialidad. `ai_output` permanece inmutable: la sugerencia se persiste en columnas separadas.
+- **Feedback IA — comentario libre** (Sesión 18): `consultations.ai_feedback_comment` es texto libre que el médico escribe al calificar el análisis IA como útil/no útil. **Se trata como si pudiera contener texto clínico** (el médico podría, sin darse cuenta, citar algo del caso al justificar su rating): protegido por RLS igual que el resto de la consulta, pero **prohibido explícitamente** en tres lugares — nunca viaja a OpenAI (no participa de ningún prompt), nunca se loguea ni entra a `audit_logs` (que solo registra `{rating, hasComment}`), y nunca se lee desde el analytics admin (`lib/admin/usage-analytics.ts` lee únicamente la columna `ai_feedback_rating`; `ai_feedback_comment` no forma parte de ningún `select`). El rating (`useful`/`not_useful`) sí es una métrica de producto agregable y admin puede ver sus conteos.
 
 ## Riesgos principales
 
@@ -46,6 +47,16 @@ El **alta pública está deshabilitada**. Un médico solo obtiene cuenta por inv
 - **Edición de perfil**: el admin puede editar nombre y matrícula de un médico (`updateDoctorProfile`); el **email de login no se toca** desde este flujo.
 - **RLS de `password_reset_requests`**: SELECT/INSERT/UPDATE exigen `is_app_admin()` (decidido con anon key + sesión, igual que el resto del panel — nunca con service role); sin policy de DELETE. El flujo público de consumo no pasa por estas policies: resuelve el token con service role (`lib/admin/password-resets.ts`), igual que `accept_doctor_invitation`.
 - **Auditoría sin PHI**: `admin_audit_logs` amplía su dominio con `password_reset_created`, `password_reset_used` (actor = el propio médico, igual que `doctor_invitation_accepted`), `password_reset_revoked`, `doctor_deactivated`, `doctor_reactivated`, `doctor_updated`. Solo ids opacos y el tipo de acción; nunca contraseñas, tokens ni PHI.
+
+### Feedback del médico sobre el análisis IA (Sesión 18)
+
+`PATCH /api/consultations/[id]/ai-feedback` (sesión + RLS, sin service role, como el resto de las rutas clínicas) guarda un rating (`useful`/`not_useful`) y un comentario opcional sobre el análisis IA ya generado. Reglas de minimización, las tres explícitas y verificadas por separado:
+
+- **Nunca a OpenAI**: el feedback no participa de ningún prompt (no hay reanálisis ni ajuste automático a partir de él); es un dato de producto que el médico deja para uso humano futuro, no un input de IA.
+- **Nunca a logs/audit con contenido**: el audit `ai_feedback_submitted` y el evento de uso `ai_feedback_submitted` (`consultation_usage_events`) registran solo `{status, rating, hasComment}` — nunca el texto del comentario. Verificado en la Sesión 18: dos envíos con y sin comentario producen `after`/`metadata` idénticos en shape, sin el texto.
+- **Nunca al analytics admin**: `lib/admin/usage-analytics.ts` lee `consultations.ai_feedback_rating` (para los conteos "Feedback IA" en `/admin`) pero **no** `ai_feedback_comment` — ni en el `select` de Supabase ni en ningún tipo intermedio. Solo el rating agregado es visible para el admin.
+
+El endpoint solo opera sobre consultas `ai_generated`/`validated` (409 en otros estados) y es editable (reenviar pisa rating/comentario/fecha); no modifica `ai_output` (columnas separadas, igual criterio que el seguimiento clínico de la Sesión 13).
 
 #### Bootstrap del primer admin
 

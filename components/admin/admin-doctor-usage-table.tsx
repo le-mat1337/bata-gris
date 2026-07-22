@@ -36,6 +36,11 @@ function formatModality(row: AdminDoctorUsageRow): string {
   return parts.length ? parts.join(" · ") : "—"
 }
 
+function formatFeedback(row: AdminDoctorUsageRow): string {
+  if (row.aiFeedbackUseful === 0 && row.aiFeedbackNotUseful === 0) return "—"
+  return `Útil ${row.aiFeedbackUseful} · No útil ${row.aiFeedbackNotUseful}`
+}
+
 export function AdminDoctorUsageTable({ rows }: { rows: AdminDoctorUsageRow[] }) {
   if (rows.length === 0) {
     return <p className="text-sm text-slate-500">No hay médicos con cuenta para mostrar.</p>
@@ -52,6 +57,7 @@ export function AdminDoctorUsageTable({ rows }: { rows: AdminDoctorUsageRow[] })
           <TableHead>Modalidad</TableHead>
           <TableHead className="text-right">PDFs</TableHead>
           <TableHead className="text-right">Seguimientos</TableHead>
+          <TableHead>Feedback IA</TableHead>
           <TableHead>Última actividad</TableHead>
           <TableHead className="text-right">Validación</TableHead>
         </TableRow>
@@ -76,6 +82,7 @@ export function AdminDoctorUsageTable({ rows }: { rows: AdminDoctorUsageRow[] })
             <TableCell className="text-sm text-slate-600">{formatModality(row)}</TableCell>
             <TableCell className="text-right">{row.pdfDownloads}</TableCell>
             <TableCell className="text-right">{row.followupUpdates}</TableCell>
+            <TableCell className="text-sm text-slate-600">{formatFeedback(row)}</TableCell>
             <TableCell className="text-sm text-slate-500">{formatActivity(row.lastActivityAt)}</TableCell>
             <TableCell className="text-right">
               {row.totalConsultations > 0 ? `${Math.round(row.validationRate * 100)}%` : "—"}

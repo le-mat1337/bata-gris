@@ -27,6 +27,7 @@ export const USAGE_EVENT_TYPES = [
   "final_report_downloaded",
   "recording_used",
   "manual_input_used",
+  "ai_feedback_submitted",
 ] as const
 export type UsageEventType = (typeof USAGE_EVENT_TYPES)[number]
 
@@ -63,6 +64,10 @@ export const usageEventMetadataSchema = z
     hasFollowUpNotes: z.boolean().optional(),
     interconsultationDecision: z.enum(["pending", "accepted", "dismissed", "not_applicable"]).optional(),
     hasInterconsultationNotes: z.boolean().optional(),
+    // Feedback IA (Sesión 18): el rating es agregable y no clínico; el
+    // comentario JAMÁS tiene clave acá (prohibido por diseño).
+    aiFeedbackRating: z.enum(["useful", "not_useful"]).optional(),
+    hasAiFeedbackComment: z.boolean().optional(),
   })
   .strict()
 

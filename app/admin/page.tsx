@@ -241,7 +241,8 @@ export default async function AdminPage({
                       <TableCell className="text-sm text-gray-500">{formatDate(reset.created_at)}</TableCell>
                       <TableCell className="text-sm text-gray-500">{formatDate(reset.expires_at)}</TableCell>
                       <TableCell className="text-right">
-                        {status === "pending" ? (
+                        {/* Se usa reset.status (DB) y no el status derivado: un pending vencido sigue siendo revocable */}
+                        {reset.status === "pending" ? (
                           <form action={revokePasswordResetAction}>
                             <input type="hidden" name="resetId" value={reset.id} />
                             <Button type="submit" variant="outline" size="sm">

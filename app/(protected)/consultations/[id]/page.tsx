@@ -9,8 +9,10 @@ import { ClinicalAnalysisPanel } from "@/components/consultations/clinical-analy
 import { ClinicalValidationPanel } from "@/components/consultations/clinical-validation-panel"
 import { ValidatedOutputView } from "@/components/consultations/validated-output-view"
 import { ClinicalFollowUpPanel } from "@/components/consultations/clinical-follow-up-panel"
+import { AiFeedbackPanel } from "@/components/consultations/ai-feedback-panel"
 import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
 import { clinicalValidationSchema } from "@/lib/schemas/clinical-validation"
+import type { AiFeedbackRating } from "@/lib/schemas/ai-feedback"
 import { buildFullName, resolvePatientAge } from "@/lib/consultations/patient"
 import {
   INTERCONSULTATION_DECISIONS,
@@ -102,7 +104,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   const { data: consultation } = await supabase
     .from("consultations")
     .select(
-      "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, follow_up_required, follow_up_date, follow_up_notes, interconsultation_decision, interconsultation_specialty, interconsultation_notes, patient:patients(full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)",
+      "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, follow_up_required, follow_up_date, follow_up_notes, interconsultation_decision, interconsultation_specialty, interconsultation_notes, ai_feedback_rating, ai_feedback_comment, ai_feedback_at, patient:patients(full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -294,6 +296,16 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
               </CardContent>
             </Card>
           ))}
+
+        {analysisAvailable && (
+          <AiFeedbackPanel
+            consultationId={consultation.id}
+            initial={{
+              rating: (consultation.ai_feedback_rating as AiFeedbackRating | null) ?? null,
+              comment: consultation.ai_feedback_comment ?? null,
+            }}
+          />
+        )}
 
         {followUpAvailable && (
           <ClinicalFollowUpPanel

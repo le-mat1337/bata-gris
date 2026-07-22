@@ -14,9 +14,12 @@ import { createAdminClient } from "@/lib/supabase/admin"
  *       · doctors                  → id, name, email, license_number, created_at
  *       · consultations            → columnas técnicas/estado/timing (lista abajo)
  *       · consultation_usage_events→ doctor_id, event_type, created_at
+ *   - Columnas permitidas de consultations: doctor_id, status, input_mode,
+ *     recording_duration_seconds, created_at, last_activity_at, ai_feedback_rating
+ *     (solo el rating; ai_feedback_comment está PROHIBIDO — puede contener texto clínico).
  *   - NUNCA lee `clinical_summary`, `original/corrected_transcript`,
  *     `structured_data`, `ai_output`, `doctor_validated_output`, `validation_notes`,
- *     `follow_up_notes`, `interconsultation_notes`/`_specialty`.
+ *     `follow_up_notes`, `interconsultation_notes`/`_specialty`, `ai_feedback_comment`.
  *   - NUNCA lee tablas de pacientes ni PII de paciente (DNI/teléfono/dirección/…).
  *   - NUNCA loguea filas, metadata ni PII: solo códigos de error.
  *   - La metadata de los eventos NO se lee (solo se cuentan por `event_type`).
@@ -64,6 +67,8 @@ export interface AdminDoctorUsageRow {
 
   pdfDownloads: number
   followupUpdates: number
+  aiFeedbackUseful: number
+  aiFeedbackNotUseful: number
 
   lastActivityAt: string | null
   validationRate: number
@@ -85,6 +90,7 @@ interface ConsultationRaw {
   recording_duration_seconds: number | null
   created_at: string
   last_activity_at: string | null
+  ai_feedback_rating: string | null
 }
 
 interface UsageEventRaw {
@@ -107,6 +113,8 @@ interface DoctorAccumulator {
   unknownInputConsultations: number
   pdfDownloads: number
   followupUpdates: number
+  aiFeedbackUseful: number
+  aiFeedbackNotUseful: number
   lastActivityAt: string | null
 }
 
@@ -124,6 +132,8 @@ function emptyAccumulator(): DoctorAccumulator {
     unknownInputConsultations: 0,
     pdfDownloads: 0,
     followupUpdates: 0,
+    aiFeedbackUseful: 0,
+    aiFeedbackNotUseful: 0,
     lastActivityAt: null,
   }
 }
@@ -165,7 +175,7 @@ export async function getAdminDoctorUsageRows(
   // created_at según el rango.
   let consultationsQuery = supabase
     .from("consultations")
-    .select("doctor_id, status, input_mode, recording_duration_seconds, created_at, last_activity_at")
+    .select("doctor_id, status, input_mode, recording_duration_seconds, created_at, last_activity_at, ai_feedback_rating")
   if (options.from) consultationsQuery = consultationsQuery.gte("created_at", options.from)
   if (options.to) consultationsQuery = consultationsQuery.lt("created_at", options.to)
   const { data: consultationsData, error: consultationsError } = await consultationsQuery
@@ -231,6 +241,10 @@ export async function getAdminDoctorUsageRows(
         a.unknownInputConsultations += 1
     }
 
+    // Feedback IA (Sesión 18): SOLO el rating; el comentario nunca se lee acá.
+    if (row.ai_feedback_rating === "useful") a.aiFeedbackUseful += 1
+    else if (row.ai_feedback_rating === "not_useful") a.aiFeedbackNotUseful += 1
+
     a.lastActivityAt = maxIso(a.lastActivityAt, row.last_activity_at)
   }
 
@@ -273,6 +287,8 @@ export async function getAdminDoctorUsageRows(
 
       pdfDownloads: a.pdfDownloads,
       followupUpdates: a.followupUpdates,
+      aiFeedbackUseful: a.aiFeedbackUseful,
+      aiFeedbackNotUseful: a.aiFeedbackNotUseful,
 
       lastActivityAt: a.lastActivityAt,
       validationRate:

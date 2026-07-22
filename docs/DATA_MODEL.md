@@ -56,6 +56,10 @@ Consultation {
   modelUsed: string
   createdAt: Date
   validatedAt?: Date
+  // Feedback opcional del médico sobre el análisis IA (Sesión 18)
+  aiFeedbackRating?: "useful" | "not_useful"
+  aiFeedbackComment?: string       // PUEDE contener texto clínico: nunca a OpenAI/logs/audit/analytics admin
+  aiFeedbackAt?: Date              // se pisa si el médico edita el feedback
 }
 
 AuditLog {
@@ -123,6 +127,16 @@ Dashboard de uso **propio** en la home protegida `/`: cards + gráficos simples 
 **Flujo**: `createPasswordReset(doctorId, actorId)` valida que el médico exista, no esté desactivado y no tenga un `pending` ya, genera el token (mismo generador que invitaciones) y devuelve el token crudo **una sola vez** (se muestra en la UI del admin, nunca se vuelve a mostrar). `consumePasswordReset(rawToken, newPassword)` hace un **claim atómico** (`pending` + no vencido → `used`, evita doble consumo concurrente), revalida que el médico siga activo (defensa ante carrera desactivación↔consumo) y cambia la contraseña vía Supabase Auth Admin; si el cambio de contraseña falla, revierte el claim para que el link siga siendo utilizable. `revokePasswordReset(resetId, actorId)` marca `revoked` solo si estaba `pending` (no-op silencioso si no).
 
 **`admin_audit_logs.action` amplía su dominio** (constraint reemplazado en `0010`) con `password_reset_created`, `password_reset_used`, `password_reset_revoked`, `doctor_deactivated`, `doctor_reactivated`, `doctor_updated`, sumándose a los ya existentes `doctor_invitation_created|revoked|accepted`. `password_reset_used` se audita con `actor_id = doctor_id` (el propio médico, igual que `doctor_invitation_accepted`); el resto con `actor_id` = admin.
+
+### Feedback del médico sobre el análisis IA (Sesión 18)
+
+`consultations` agrega (migración `0011`) feedback **opcional** del médico sobre el análisis IA ya generado: `ai_feedback_rating` (text; check `useful|not_useful` o `null`), `ai_feedback_comment` (text libre; **PUEDE contener texto clínico** — el médico escribe lo que quiera sobre por qué el análisis le sirvió o no), `ai_feedback_at` (timestamptz; se pisa en cada edición). Check de coherencia: `comment`/`at` solo pueden estar seteados si hay `rating`. Es una métrica de **producto** (calidad percibida de la IA), no un dato clínico del paciente — pero el comentario libre está tratado con el mismo cuidado que PHI porque el médico podría, sin darse cuenta, escribir algo del caso ahí.
+
+`PATCH /api/consultations/:id/ai-feedback` (Sesión 18): guarda/edita el rating + comentario. Sesión + RLS, sin service role; no acepta `doctorId` del cliente; consulta ajena/inexistente o `id` no-uuid → 404 indistinguible; sin sesión → 401; payload inválido (`.strict()`, `rating` fuera de dominio, campo extra) → 400; estado `draft`/`summarized`/legacy `transcribed` → 409 (solo `ai_generated`/`validated`). **Editable**: reenviar pisa rating/comentario/fecha (incluye "borrar" el comentario si no se reenvía). **Nunca modifica `ai_output`** (columnas separadas, igual criterio que seguimiento clínico). Audit `ai_feedback_submitted` con `after: {status, rating, hasComment}` — **nunca el texto**. Usage event `ai_feedback_submitted` con `metadata: {status, aiFeedbackRating, hasAiFeedbackComment}` — tampoco el texto.
+
+**`consultation_usage_events.event_type`** amplía su dominio (constraint reemplazado en `0011`) con `ai_feedback_submitted`, sumándose a los ya existentes (`consultation_created`, `clinical_summary_confirmed`, `clinical_analysis_generated`, `clinical_analysis_validated`, `followup_updated`, `final_report_downloaded`, `recording_used`, `manual_input_used`). La metadata permitida (`usageEventMetadataSchema`, `.strict()`) suma `aiFeedbackRating` (`useful|not_useful`) y `hasAiFeedbackComment` (bool) — el comentario en sí **no tiene clave** en el whitelist, por lo que un intento de incluirlo haría descartar la metadata entera.
+
+**Analytics admin** (`lib/admin/usage-analytics.ts`, Sesión 15, extendido en Sesión 18): la fila por médico suma `aiFeedbackUseful`/`aiFeedbackNotUseful`, contados leyendo **directamente** `consultations.ai_feedback_rating` (columna, no evento) — **nunca** `ai_feedback_comment`. `components/admin/admin-doctor-usage-table.tsx` muestra la columna "Feedback IA" como `Útil N · No útil N` (o `—` sin feedback).
 
 ### Exportación a PDF (Sesión 10)
 
