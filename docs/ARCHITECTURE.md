@@ -58,6 +58,14 @@ Regla central: **cada paso de IA está separado por una confirmación explícita
 
 Todos los endpoints exigen sesión de Supabase Auth. Ninguno acepta `doctorId` desde el cliente: se deriva del token.
 
+### Ruta pública `/reset-password/[token]` (Sesión 17)
+
+Única ruta de datos que **no exige sesión de Supabase Auth**: el médico llega desde un link de un solo uso generado en `/admin`. La autorización es tener el **token crudo** correcto (no vencido, no usado, no revocado, de un médico activo); todo se resuelve server-side con service role (`lib/admin/password-resets.ts`), nunca con RLS de usuario. `POST` (server action `resetPasswordAction`) valida contraseña (mín. 12, Zod), consume el token (claim atómico) y redirige a `/login`; nunca establece sesión. Cualquier fallo (token inválido/vencido/usado/revocado/médico desactivado) muestra el mismo error genérico "Enlace no disponible", sin distinguir motivo — igual criterio que `/invite/[token]`. Está listada como ruta pública en `lib/supabase/proxy.ts` junto a `/login` e `/invite/[token]`.
+
+### Flujo admin de ciclo de vida de cuenta (Sesión 17)
+
+`/admin` suma, detrás de `requireAdmin()` y con `createAdminClient()` (service role): reset de contraseña (`lib/admin/password-resets.ts`), baja/reactivación lógica y edición de perfil (`lib/admin/doctors.ts`). Server actions en `app/admin/actions.ts` re-verifican admin server-side en cada invocación vía `getCurrentUser()` + `isCurrentUserAdmin()` (nunca confían en que la UI ya lo hizo) — defensa en profundidad sobre el `requireAdmin()` que ya corre en la page — y devuelven mensajes de error genéricos hacia el cliente. La baja es reversible y nunca borra datos: `doctors.deactivated_at` (fuente de verdad para la UI y el layout protegido) + ban de Supabase Auth (bloquea logins nuevos e invalida refresh tokens); el layout protegido (`app/(protected)/layout.tsx`) revisa `deactivated_at` en cada request para cubrir sesiones ya abiertas.
+
 > Nota: todos los endpoints legacy del prototipo fueron eliminados (`/api/patient-records` en Sesión 4, `/api/transcribe` en Sesión 5, `/api/ai-analysis` en Sesión 6 — reemplazado por `/api/clinical-analysis`; ver [SUPABASE_MIGRATION_PLAN.md](./SUPABASE_MIGRATION_PLAN.md)).
 
 ## Estados de la consulta
@@ -84,6 +92,7 @@ draft -> summarized -> ai_generated -> validated
 | **Métricas de uso (`consultation_usage_events` + timing en `consultations`)** | Instrumentación de **uso agregado y no clínico** (Sesión 14): cantidad de consultas, horas, modalidad de carga, actividad por usuario | Append-only, RLS por médico. Solo metadata técnica/estados (whitelist `usageEventMetadataSchema`); **nunca** contenido clínico ni PII. Distinta del audit log (traza clínica). Registro best-effort: no rompe el flujo clínico. |
 | **Panel admin de uso (`lib/admin/usage-analytics.ts` → `/admin`)** | Métricas **agregadas por profesional** (Sesión 15): cards globales + tabla por médico, filtro de rango `7d/30d/90d/all` | Server component detrás de `requireAdmin()`; service role **solo** tras autorizar admin. Lee solo columnas técnicas de `doctors`/`consultations`/`consultation_usage_events`; **nunca** `clinical_summary`/`ai_output`/`doctor_validated_output` ni PII de pacientes. Sin endpoint público. |
 | **Dashboard del médico (`lib/dashboard/` → `/` + `/api/dashboard/preferences`)** | Métricas de uso **propio** configurables (Sesión 16): cards + gráficos Recharts; el médico elige qué ver (`doctor_dashboard_preferences`) | Camino normal **sesión + RLS, sin service role** (no importa `lib/admin/*`). Agregados de un solo médico; género/edad solo por bucket leyendo `patients.gender`/`birth_date`/`age`; **nunca** PII de paciente ni `clinical_summary`/`ai_output`/`doctor_validated_output`. Distribución por patologías fuera de alcance. |
+| **Gestión de cuentas de médicos (`lib/admin/doctors.ts` + `lib/admin/password-resets.ts` → `/admin` + `/reset-password/[token]`)** | Ciclo de vida de cuenta (Sesión 17): baja lógica/reactivación, reset de contraseña por link de un solo uso, edición de nombre/matrícula | Server actions re-verifican admin server-side (`getCurrentUser()` + `isCurrentUserAdmin()`) en cada invocación — defensa en profundidad sobre el `requireAdmin()` de la page; service role **solo** tras autorizar admin. Baja **nunca** borra datos (flag + ban de Auth, reversible). Reset: solo el SHA-256 del token en DB; el token crudo se muestra una única vez. Ruta pública `/reset-password/[token]` resuelve con service role, sin sesión de usuario. Layout protegido bloquea sesiones ya abiertas de cuentas desactivadas. |
 | **Auth** | Supabase Auth (email/password en MVP) | Identidad del médico = `auth.users.id`, referenciada por `doctors`. |
 
 ## Estructura de carpetas objetivo
@@ -108,6 +117,8 @@ app/
     consultations/[id]/follow-up/route.ts        # ✅ Sesión 13 (seguimiento clínico)
     metrics/usage-summary/route.ts               # ✅ Sesión 14 (agregados propios del médico)
     dashboard/preferences/route.ts               # ✅ Sesión 16 (GET/PATCH preferencias visuales, RLS)
+  reset-password/[token]/page.tsx + actions.ts   # ✅ Sesión 17 (ruta pública, consumo de reset por token)
+  admin/actions.ts + doctor-account-actions.tsx   # ✅ Sesión 17 (server actions de gestión de cuentas)
 components/                 # UI (shadcn en components/ui; flujo en components/consultations; dashboard en components/dashboard)
 lib/
   supabase/
@@ -115,7 +126,7 @@ lib/
     server.ts               # server client (cookies de sesión)
   consultations/            # tipos + mappers + section-text (serialización pura de secciones)
   metrics/                  # ✅ Sesión 14: types.ts (eventos + metadata permitida) + usage-events.ts (recordUsageEvent) + queries.ts (agregados RLS-bound)
-  admin/                    # ✅ server-only detrás de requireAdmin(): auth.ts + invitations.ts + queries.ts + usage-analytics.ts (uso por profesional, Sesión 15) + usage-range.ts (rangos, módulo puro)
+  admin/                    # ✅ server-only detrás de requireAdmin(): auth.ts + invitations.ts + queries.ts + usage-analytics.ts (uso por profesional, Sesión 15) + usage-range.ts (rangos, módulo puro) + doctors.ts + password-resets.ts (gestión de cuentas, Sesión 17)
   dashboard/                # ✅ Sesión 16: metrics.ts (dominio cerrado + Zod) + preferences.ts (get/upsert RLS) + queries.ts (agregados propios: estado/modalidad/género/edad)
   reports/                  # ✅ Sesión 10: final-report-data.ts + final-report-pdf.tsx + final-report-renderer.tsx
   schemas/                  # ✅ Zod: clinical-analysis.ts (Sesión 6) + clinical-validation.ts (Sesión 7) + clinical-summary.ts (Sesión 8) + follow-up.ts (Sesión 13)

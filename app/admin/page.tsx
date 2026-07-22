@@ -10,15 +10,17 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { requireAdmin } from "@/lib/admin/auth"
-import { listDoctors, listInvitations } from "@/lib/admin/queries"
+import { listDoctors, listInvitations, listPasswordResets } from "@/lib/admin/queries"
 import { getAdminDoctorUsageRows, summarizeUsageOverview } from "@/lib/admin/usage-analytics"
 import { normalizeUsageRange, rangeToFilters, usageRangeLabel } from "@/lib/admin/usage-range"
 import type { InvitationRow } from "@/lib/admin/invitations"
+import type { PasswordResetAdminRow } from "@/lib/admin/queries"
 import { InviteDoctorForm } from "./invite-doctor-form"
 import { UsageRangeFilter } from "./usage-range-filter"
 import { AdminUsageOverviewCards } from "@/components/admin/admin-usage-overview"
 import { AdminDoctorUsageTable } from "@/components/admin/admin-doctor-usage-table"
-import { revokeInvitationAction } from "./actions"
+import { revokeInvitationAction, revokePasswordResetAction } from "./actions"
+import { DoctorAccountActions } from "./doctor-account-actions"
 import { APP_NAME } from "@/lib/brand"
 
 /**
@@ -53,6 +55,29 @@ const STATUS_VARIANT: Record<DisplayStatus, "default" | "secondary" | "destructi
   expired: "outline",
 }
 
+type ResetDisplayStatus = "pending" | "used" | "revoked" | "expired"
+
+function displayResetStatus(reset: PasswordResetAdminRow): ResetDisplayStatus {
+  if (reset.status === "pending" && new Date(reset.expires_at).getTime() <= Date.now()) {
+    return "expired"
+  }
+  return reset.status
+}
+
+const RESET_STATUS_LABEL: Record<ResetDisplayStatus, string> = {
+  pending: "Pendiente",
+  used: "Usado",
+  revoked: "Revocado",
+  expired: "Vencido",
+}
+
+const RESET_STATUS_VARIANT: Record<ResetDisplayStatus, "default" | "secondary" | "destructive" | "outline"> = {
+  pending: "default",
+  used: "secondary",
+  revoked: "destructive",
+  expired: "outline",
+}
+
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })
 }
@@ -68,10 +93,11 @@ export default async function AdminPage({
   const { range: rangeParam } = await searchParams
   const range = normalizeUsageRange(rangeParam)
 
-  const [invitations, doctors, usageRows] = await Promise.all([
+  const [invitations, doctors, usageRows, passwordResets] = await Promise.all([
     listInvitations(),
     listDoctors(),
     getAdminDoctorUsageRows(rangeToFilters(range)),
+    listPasswordResets(),
   ])
   const usageOverview = summarizeUsageOverview(usageRows)
 
@@ -181,6 +207,62 @@ export default async function AdminPage({
 
       <Card>
         <CardHeader>
+          <CardTitle>Resets de contraseña</CardTitle>
+          <CardDescription>
+            Links de un solo uso generados desde “Gestionar” en la tabla de médicos.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {passwordResets.length === 0 ? (
+            <p className="text-sm text-gray-500">Todavía no hay resets de contraseña.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Médico</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead>Creado</TableHead>
+                  <TableHead>Expira</TableHead>
+                  <TableHead className="text-right">Acción</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {passwordResets.map((reset) => {
+                  const status = displayResetStatus(reset)
+                  return (
+                    <TableRow key={reset.id}>
+                      <TableCell>
+                        <div className="font-medium">{reset.doctor?.name ?? "—"}</div>
+                        <div className="text-xs text-slate-500">{reset.doctor?.email ?? ""}</div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={RESET_STATUS_VARIANT[status]}>{RESET_STATUS_LABEL[status]}</Badge>
+                      </TableCell>
+                      <TableCell className="text-sm text-gray-500">{formatDate(reset.created_at)}</TableCell>
+                      <TableCell className="text-sm text-gray-500">{formatDate(reset.expires_at)}</TableCell>
+                      <TableCell className="text-right">
+                        {status === "pending" ? (
+                          <form action={revokePasswordResetAction}>
+                            <input type="hidden" name="resetId" value={reset.id} />
+                            <Button type="submit" variant="outline" size="sm">
+                              Revocar
+                            </Button>
+                          </form>
+                        ) : (
+                          <span className="text-xs text-gray-400">—</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Médicos</CardTitle>
           <CardDescription>{doctors.length} médico(s) con cuenta.</CardDescription>
         </CardHeader>
@@ -195,6 +277,8 @@ export default async function AdminPage({
                   <TableHead>Nombre</TableHead>
                   <TableHead>Matrícula</TableHead>
                   <TableHead>Alta</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead>Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -205,6 +289,23 @@ export default async function AdminPage({
                     <TableCell>{doc.license_number}</TableCell>
                     <TableCell className="text-sm text-gray-500">
                       {formatDate(doc.created_at)}
+                    </TableCell>
+                    <TableCell>
+                      {doc.deactivated_at ? (
+                        <Badge variant="destructive">Desactivada</Badge>
+                      ) : (
+                        <Badge variant="secondary">Activa</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <DoctorAccountActions
+                        doctor={{
+                          id: doc.id,
+                          name: doc.name,
+                          licenseNumber: doc.license_number,
+                          deactivated: doc.deactivated_at !== null,
+                        }}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}

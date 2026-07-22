@@ -25,7 +25,7 @@ No existe proyecto Supabase cloud; el desarrollo es 100% contra Supabase local (
 ```bash
 supabase start       # levanta el stack; imprime URL y claves para .env.local
 supabase db reset    # aplica supabase/migrations/ en orden (0001 → 0006)
-psql postgresql://postgres:postgres@127.0.0.1:55322/postgres -c "\dt"   # doctors, patients, consultations, audit_logs, admin_users, doctor_invitations, admin_audit_logs
+psql postgresql://postgres:postgres@127.0.0.1:55322/postgres -c "\dt"   # doctors, patients, consultations, audit_logs, admin_users, doctor_invitations, admin_audit_logs, password_reset_requests
 ```
 
 Sin `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` en `.env.local`, todas las rutas devuelven 500. `OPENAI_API_KEY` es opcional (solo transcripción/análisis IA) y suele no estar cargada: en sesiones previas el análisis IA de prueba se sembró por SQL. Guía completa: `docs/LOCAL_SUPABASE_SETUP.md`.

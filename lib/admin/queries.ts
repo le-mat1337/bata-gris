@@ -17,6 +17,7 @@ export type DoctorRow = {
   name: string
   license_number: string
   created_at: string
+  deactivated_at: string | null
 }
 
 export async function listInvitations(): Promise<InvitationRow[]> {
@@ -37,7 +38,7 @@ export async function listDoctors(): Promise<DoctorRow[]> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from("doctors")
-    .select("id, email, name, license_number, created_at")
+    .select("id, email, name, license_number, created_at, deactivated_at")
     .order("created_at", { ascending: false })
 
   if (error) {
@@ -45,4 +46,36 @@ export async function listDoctors(): Promise<DoctorRow[]> {
     return []
   }
   return (data ?? []) as DoctorRow[]
+}
+
+export type PasswordResetAdminRow = {
+  id: string
+  status: "pending" | "used" | "revoked" | "expired"
+  expires_at: string
+  created_at: string
+  used_at: string | null
+  doctor: { name: string; email: string } | null
+}
+
+/** Resets de contraseña con identidad del médico (solo panel admin). */
+export async function listPasswordResets(): Promise<PasswordResetAdminRow[]> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase
+    .from("password_reset_requests")
+    .select("id, status, expires_at, created_at, used_at, doctor:doctors(name, email)")
+    .order("created_at", { ascending: false })
+
+  if (error) {
+    console.error("[admin/queries] listPasswordResets failed", { code: error.code })
+    return []
+  }
+
+  return (data ?? []).map((row) => {
+    const rawDoctor: unknown = row.doctor
+    const doctor = (Array.isArray(rawDoctor) ? (rawDoctor[0] ?? null) : rawDoctor) as {
+      name: string
+      email: string
+    } | null
+    return { ...row, doctor } as PasswordResetAdminRow
+  })
 }

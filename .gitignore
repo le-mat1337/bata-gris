@@ -35,3 +35,7 @@ next-env.d.ts
 graphify-out/cache/
 graphify-out/.graphify_python
 graphify-out/.graphify_root
+
+# Artefactos locales de sesiones de agente (no versionar)
+.superpowers/
+.playwright-mcp/

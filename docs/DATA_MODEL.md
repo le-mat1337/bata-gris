@@ -10,6 +10,7 @@ Doctor {
   email: string
   organizationId?: string    // futuro multi-consultorio; nullable en MVP
   createdAt: Date
+  deactivatedAt?: Date       // Sesión 17 — baja lógica (null = cuenta activa); nunca borrado
 }
 
 Patient {
@@ -111,6 +112,18 @@ Dashboard de uso **propio** en la home protegida `/`: cards + gráficos simples 
 
 **Helpers/endpoint**: `lib/dashboard/preferences.ts` (`getDoctorDashboardPreferences`/`upsertDoctorDashboardPreferences`, `doctor_id` de `auth.getUser()`, lectura tolerante → defaults) y `lib/dashboard/queries.ts` (`getDoctorDashboardData`, RLS-bound). Las distribuciones leen solo: de `consultations` `status` e `input_mode` (buckets disjuntos); de `patients` **solo** `gender`, `birth_date` y `age` legacy (edad calculada en la app; buckets `0-17/18-29/30-44/45-59/60-74/75+/No informada`; género con label amigable). **Solo agregados por bucket, nunca pacientes individuales ni nombre/DNI/contacto.** `GET`/`PATCH /api/dashboard/preferences` (sesión + RLS, payload `.strict()`, sin service role, sin `doctorId` del cliente). `GET /api/metrics/usage-summary` se mantiene.
 
+### Gestión de cuentas de médicos desde `/admin` (Sesión 17)
+
+`/admin` suma acciones de ciclo de vida de cuenta sobre médicos ya invitados, todas re-verificando admin server-side (`getCurrentUser()` + `isCurrentUserAdmin()`, defensa en profundidad sobre el `requireAdmin()` de la page) con `createAdminClient()` (service role).
+
+**`doctors.deactivated_at`** (migración `0010`, timestamptz nullable; `null` = cuenta activa): baja **lógica**, nunca se borra la cuenta ni sus datos clínicos. La setea/limpia solo `lib/admin/doctors.ts` (`deactivateDoctor`/`reactivateDoctor`), en conjunto con un ban de Supabase Auth (`ban_duration` ≈100 años reversible con `"none"`) que bloquea logins nuevos e invalida refresh tokens. `deactivated_at` es la fuente de verdad para la UI (`/admin`) y para el layout protegido (bloquea sesiones ya abiertas). Al desactivar se revocan además los resets de contraseña `pending` del médico. `updateDoctorProfile` actualiza `name`/`license_number` (el email de login no se toca).
+
+**Tabla `password_reset_requests`** (migración `0010`): reset de contraseña por link de un solo uso, espejo del patrón de `doctor_invitations`. `id`, `doctor_id` (→`doctors`), `token_hash` (text, unique — SHA-256 del token crudo; **el token crudo nunca se persiste ni se loguea**), `status` (`pending|used|revoked|expired`, default `pending`), `created_by` (→`auth.users`, admin que lo generó), `expires_at`, `created_at`, `used_at`. Índice único parcial `uniq_pending_reset_per_doctor` garantiza **a lo sumo un reset `pending` por médico** (la app pre-chequea antes de insertar; el índice es la garantía real ante carreras). Sin DELETE: el ciclo de vida es `pending → used/revoked/expired`. **RLS**: SELECT/INSERT/UPDATE solo `is_app_admin()` (sesión + RLS de admin, no service role para decidir); el flujo público `/reset-password/<token>` no pasa por estas policies — resuelve el token con service role vía `lib/admin/password-resets.ts` (`getPasswordResetByRawToken`/`consumePasswordReset`), igual que `accept_doctor_invitation` para invitaciones.
+
+**Flujo**: `createPasswordReset(doctorId, actorId)` valida que el médico exista, no esté desactivado y no tenga un `pending` ya, genera el token (mismo generador que invitaciones) y devuelve el token crudo **una sola vez** (se muestra en la UI del admin, nunca se vuelve a mostrar). `consumePasswordReset(rawToken, newPassword)` hace un **claim atómico** (`pending` + no vencido → `used`, evita doble consumo concurrente), revalida que el médico siga activo (defensa ante carrera desactivación↔consumo) y cambia la contraseña vía Supabase Auth Admin; si el cambio de contraseña falla, revierte el claim para que el link siga siendo utilizable. `revokePasswordReset(resetId, actorId)` marca `revoked` solo si estaba `pending` (no-op silencioso si no).
+
+**`admin_audit_logs.action` amplía su dominio** (constraint reemplazado en `0010`) con `password_reset_created`, `password_reset_used`, `password_reset_revoked`, `doctor_deactivated`, `doctor_reactivated`, `doctor_updated`, sumándose a los ya existentes `doctor_invitation_created|revoked|accepted`. `password_reset_used` se audita con `actor_id = doctor_id` (el propio médico, igual que `doctor_invitation_accepted`); el resto con `actor_id` = admin.
+
 ### Exportación a PDF (Sesión 10)
 
 `GET /api/consultations/:id/final-report` genera **on-demand** un informe clínico validado en PDF y lo devuelve como descarga (`Content-Disposition: attachment`, `Cache-Control: no-store`). El PDF **no se persiste** (ni en disco ni en Supabase): se arma en memoria server-side (sesión + RLS, sin service role) a partir de `clinical_summary` + `doctor_validated_output` (nunca `*_transcript`, deprecadas). Solo se exporta para consultas `validated` (409 en otro estado). Las secciones rechazadas no incluyen el contenido IA; los diferenciales se rotulan como impresión clínica validada, nunca diagnóstico cerrado.
@@ -166,14 +179,34 @@ create type consultation_status as enum ('draft', 'transcribed', 'summarized', '
 create type patient_gender as enum ('female', 'male', 'non_binary', 'other', 'unknown');
 
 -- Médicos (1:1 con auth.users)
+-- deactivated_at agregado en 0010 (Sesión 17): baja lógica, null = activa.
 create table doctors (
   id uuid primary key references auth.users (id) on delete cascade,
   name text not null,
   license_number text not null,
   email text not null,
   organization_id uuid,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  deactivated_at timestamptz
 );
+
+-- Resets de contraseña por link de un solo uso (0010, Sesión 17)
+create table password_reset_requests (
+  id uuid primary key default gen_random_uuid(),
+  doctor_id uuid not null references doctors (id),
+  token_hash text not null unique,   -- SHA-256 del token crudo; el crudo nunca se persiste
+  status text not null default 'pending'
+    check (status in ('pending', 'used', 'revoked', 'expired')),
+  created_by uuid references auth.users (id),
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  used_at timestamptz
+);
+-- A lo sumo un reset pending por médico:
+create unique index uniq_pending_reset_per_doctor
+  on password_reset_requests (doctor_id) where status = 'pending';
+alter table password_reset_requests enable row level security;
+-- RLS: solo is_app_admin() (select/insert/update); sin DELETE.
 
 -- Pacientes
 -- Ficha administrativa extendida agregada en 0006 (Sesión 12): first_name,

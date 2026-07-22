@@ -10,3 +10,20 @@ export type InviteFormState = {
 }
 
 export const inviteFormInitialState: InviteFormState = { status: "idle" }
+
+/** Estado del form "resetear contraseña" (el link se muestra una sola vez). */
+export type ResetFormState = {
+  status: "idle" | "success" | "error"
+  message?: string
+  resetLink?: string
+}
+
+export const resetFormInitialState: ResetFormState = { status: "idle" }
+
+/** Estado del form de edición de perfil profesional. */
+export type EditDoctorFormState = {
+  status: "idle" | "success" | "error"
+  message?: string
+}
+
+export const editDoctorFormInitialState: EditDoctorFormState = { status: "idle" }

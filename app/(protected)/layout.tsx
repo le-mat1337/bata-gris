@@ -25,9 +25,33 @@ export default async function ProtectedLayout({ children }: { children: React.Re
 
   const { data: doctor } = await supabase
     .from("doctors")
-    .select("name, license_number")
+    .select("name, license_number, deactivated_at")
     .eq("id", user.id)
     .maybeSingle()
+
+  // Baja lógica (Sesión 17): una cuenta desactivada con sesión aún viva no debe
+  // acceder al flujo clínico. El ban de Supabase Auth bloquea logins nuevos;
+  // esto cubre las sesiones existentes hasta que expiren.
+  if (doctor?.deactivated_at) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-slate-50 to-white p-4">
+        <div className="w-full max-w-md space-y-4 rounded-lg border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <BrandMark size="lg" className="mx-auto" />
+          <h1 className="text-xl font-semibold text-slate-900">Cuenta desactivada</h1>
+          <p className="text-sm text-slate-600">
+            Tu cuenta fue desactivada por el administrador. Tus datos no fueron eliminados. Si creés
+            que es un error, contactá al administrador.
+          </p>
+          <form action="/logout" method="post">
+            <Button type="submit" variant="outline" className="w-full">
+              <LogOut className="mr-1 h-4 w-4" />
+              Cerrar sesión
+            </Button>
+          </form>
+        </div>
+      </div>
+    )
+  }
 
   if (!doctor?.name || !doctor?.license_number) {
     redirect("/profile")
