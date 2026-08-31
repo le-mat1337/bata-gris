@@ -2,6 +2,11 @@ import OpenAI from "openai"
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 
+const SUPPORTED_AUDIO_TYPES = {
+  "audio/mp4": "mp4",
+  "audio/webm": "webm",
+} as const
+
 /**
  * Transcripción de audio (Sesión 5). Reemplaza al legacy /api/transcribe.
  *
@@ -38,11 +43,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Falta el audio a transcribir" }, { status: 400 })
     }
 
+    const mimeType = file.type.split(";", 1)[0].toLowerCase()
+    const extension = SUPPORTED_AUDIO_TYPES[mimeType as keyof typeof SUPPORTED_AUDIO_TYPES]
+    if (!extension) {
+      return NextResponse.json(
+        { error: "El formato de audio generado por el navegador no es compatible" },
+        { status: 415 },
+      )
+    }
+
     const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
     const buffer = await file.arrayBuffer()
 
     const transcription = await openai.audio.transcriptions.create({
-      file: new File([buffer], "audio.webm", { type: "audio/webm" }),
+      file: new File([buffer], `audio.${extension}`, { type: mimeType }),
       model: "gpt-4o-transcribe",
       language: "es",
       prompt:

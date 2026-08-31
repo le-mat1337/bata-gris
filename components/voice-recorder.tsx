@@ -19,6 +19,21 @@ interface VoiceRecorderProps {
   disabled?: boolean
 }
 
+// Chrome/Firefox suelen grabar WebM/Opus; Safari (especialmente iOS) usa
+// MP4/AAC. Elegimos un formato que el navegador declare soportar y luego
+// preservamos el MIME real hasta el endpoint de transcripción.
+function getSupportedMimeType() {
+  if (typeof MediaRecorder.isTypeSupported !== "function") return undefined
+
+  const candidates = [
+    "audio/webm;codecs=opus",
+    "audio/mp4;codecs=mp4a.40.2",
+    "audio/mp4",
+  ]
+
+  return candidates.find((mimeType) => MediaRecorder.isTypeSupported(mimeType))
+}
+
 export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecorderProps) {
   const [isRecording, setIsRecording] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
@@ -48,9 +63,10 @@ export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecord
         },
       })
 
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: "audio/webm;codecs=opus",
-      })
+      const supportedMimeType = getSupportedMimeType()
+      const mediaRecorder = supportedMimeType
+        ? new MediaRecorder(stream, { mimeType: supportedMimeType })
+        : new MediaRecorder(stream)
 
       mediaRecorderRef.current = mediaRecorder
       chunksRef.current = []
@@ -62,7 +78,8 @@ export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecord
       }
 
       mediaRecorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" })
+        const mimeType = mediaRecorder.mimeType || chunksRef.current[0]?.type
+        const blob = new Blob(chunksRef.current, { type: mimeType })
         setAudioBlob(blob)
         stream.getTracks().forEach((track) => track.stop())
       }
