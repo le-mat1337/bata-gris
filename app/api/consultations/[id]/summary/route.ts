@@ -77,7 +77,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const recordingDurationSeconds = parsed.data.recordingDurationSeconds ?? 0
     const now = new Date().toISOString()
 
-    const { error: updateError } = await supabase
+    const { data: updated, error: updateError } = await supabase
       .from("consultations")
       .update({
         clinical_summary: parsed.data.clinicalSummary,
@@ -88,9 +88,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         last_activity_at: now,
       })
       .eq("id", id)
+      .eq("status", consultation.status)
+      .select("id")
+      .maybeSingle()
     if (updateError) {
       console.error("[api/consultations/:id/summary] update failed", { code: updateError.code })
       return NextResponse.json({ error: "Error interno" }, { status: 500 })
+    }
+
+    if (!updated) {
+      return NextResponse.json({ error: "La consulta cambió o fue eliminada. Actualice la página." }, { status: 409 })
     }
 
     // Audit sin PHI: nunca el contenido del resumen, solo transición + flag.

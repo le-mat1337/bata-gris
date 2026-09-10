@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -30,10 +31,11 @@ import { MAX_RECORDING_SECONDS, type InputMode } from "@/lib/metrics/types"
 
 type FlowStep = "patient" | "record" | "review" | "done"
 
-export function NewConsultationFlow() {
-  const [step, setStep] = useState<FlowStep>("patient")
+export function NewConsultationFlow({ draftId }: { draftId?: string }) {
+  const router = useRouter()
+  const [step, setStep] = useState<FlowStep>(draftId ? "record" : "patient")
   const [patient, setPatient] = useState<NewConsultationPatientInput>({})
-  const [consultationId, setConsultationId] = useState<string | null>(null)
+  const [consultationId, setConsultationId] = useState<string | null>(draftId ?? null)
   const [consentConfirmed, setConsentConfirmed] = useState(false)
   // Transcripción EFÍMERA: vive solo acá, nunca se persiste (minimización legal).
   const [transcript, setTranscript] = useState("")
@@ -102,6 +104,7 @@ export function NewConsultationFlow() {
     setTranscript("")
     setManualText("")
     setStep("done")
+    router.refresh()
   }
 
   if (step === "patient") {

@@ -9,6 +9,7 @@ import { ClinicalAnalysisPanel } from "@/components/consultations/clinical-analy
 import { ClinicalValidationPanel } from "@/components/consultations/clinical-validation-panel"
 import { ValidatedOutputView } from "@/components/consultations/validated-output-view"
 import { ClinicalFollowUpPanel } from "@/components/consultations/clinical-follow-up-panel"
+import { DraftConsultationActions } from "@/components/consultations/draft-consultation-actions"
 import { AiFeedbackPanel } from "@/components/consultations/ai-feedback-panel"
 import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
 import { clinicalValidationSchema } from "@/lib/schemas/clinical-validation"
@@ -232,11 +233,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
         </Card>
 
         {status === "draft" && (
-          <Card>
-            <CardContent className="py-8 text-center text-gray-500">
-              Borrador sin resumen clínico todavía.
-            </CardContent>
-          </Card>
+          <DraftConsultationActions consultationId={consultation.id} />
         )}
 
         {status === "transcribed" && (

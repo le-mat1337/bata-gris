@@ -48,3 +48,42 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Error interno" }, { status: 500 })
   }
 }
+
+/** Elimina únicamente borradores propios; RLS también impone ambas condiciones. */
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await params
+    if (!z.string().uuid().safeParse(id).success) {
+      return NextResponse.json({ error: "No encontrada" }, { status: 404 })
+    }
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 })
+
+    const { data: consultation, error: lookupError } = await supabase
+      .from("consultations").select("id, status").eq("id", id).eq("doctor_id", user.id).maybeSingle()
+    if (lookupError) {
+      console.error("[api/consultations/:id] delete lookup failed", { code: lookupError.code })
+      return NextResponse.json({ error: "Error interno" }, { status: 500 })
+    }
+    if (!consultation) return NextResponse.json({ error: "No encontrada" }, { status: 404 })
+    if (consultation.status !== "draft") {
+      return NextResponse.json({ error: "Solo se pueden eliminar consultas en borrador" }, { status: 409 })
+    }
+
+    // El filtro de estado evita borrar si otro proceso acaba de confirmar el resumen.
+    const { data: deleted, error } = await supabase.from("consultations")
+      .delete().eq("id", id).eq("doctor_id", user.id).eq("status", "draft").select("id").maybeSingle()
+    if (error) {
+      console.error("[api/consultations/:id] delete failed", { code: error.code })
+      return NextResponse.json({ error: "No se pudo eliminar el borrador" }, { status: 500 })
+    }
+    if (!deleted) {
+      return NextResponse.json({ error: "El borrador ya no está disponible. Actualice la página." }, { status: 409 })
+    }
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error("[api/consultations/:id] DELETE failed", { name: error instanceof Error ? error.name : "unknown" })
+    return NextResponse.json({ error: "Error interno" }, { status: 500 })
+  }
+}

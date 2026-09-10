@@ -143,6 +143,9 @@ export function ConsultationList() {
                       <Calendar className="h-4 w-4" />
                       {formatDate(consultation.created_at)}
                     </span>
+                    {consultation.status === "draft" && (
+                      <span className="text-sm font-medium text-primary">Editar o eliminar borrador →</span>
+                    )}
                     <div className="flex flex-wrap justify-end gap-1.5">
                       <Badge variant="outline" className={badge.className}>
                         {badge.label}
