@@ -14,7 +14,7 @@ import { AiFeedbackPanel } from "@/components/consultations/ai-feedback-panel"
 import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
 import { clinicalValidationSchema } from "@/lib/schemas/clinical-validation"
 import type { AiFeedbackRating } from "@/lib/schemas/ai-feedback"
-import { buildFullName, resolvePatientAge } from "@/lib/consultations/patient"
+import { buildFullName, resolvePatientAge, patientToInput } from "@/lib/consultations/patient"
 import {
   INTERCONSULTATION_DECISIONS,
   INTERCONSULTATION_SCORE_THRESHOLD,
@@ -233,7 +233,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
         </Card>
 
         {status === "draft" && (
-          <DraftConsultationActions consultationId={consultation.id} />
+          <DraftConsultationActions consultationId={consultation.id} initialPatient={patientToInput(patient)} />
         )}
 
         {status === "transcribed" && (

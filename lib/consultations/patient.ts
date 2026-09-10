@@ -1,3 +1,5 @@
+import type { ConsultationPatient, NewConsultationPatientInput } from "./types"
+
 /**
  * Helpers puros de la ficha administrativa del paciente (Sesión 12).
  *
@@ -98,4 +100,27 @@ export function resolvePatientAge(
     if (fromBirth != null) return fromBirth
   }
   return typeof legacyAge === "number" && legacyAge >= 0 && legacyAge <= 130 ? legacyAge : null
+}
+
+/** Campos editables; nombres legacy completos permanecen visibles sin dividirlos. */
+export function patientToInput(patient: Omit<ConsultationPatient, "id"> | null): NewConsultationPatientInput {
+  if (!patient) return {}
+  return {
+    firstName: patient.first_name ?? undefined,
+    lastName: patient.last_name ?? undefined,
+    fullName: !patient.first_name && !patient.last_name ? patient.full_name ?? undefined : undefined,
+    dni: patient.dni ?? undefined,
+    birthDate: patient.birth_date ?? undefined,
+    gender: patient.gender ?? "unknown",
+    nationality: patient.nationality ?? undefined,
+    address: patient.address ?? undefined,
+    locality: patient.locality ?? undefined,
+    country: patient.country ?? undefined,
+    postalCode: patient.postal_code ?? undefined,
+    phone: patient.phone ?? undefined,
+    email: patient.email ?? undefined,
+    coverage: patient.coverage ?? undefined,
+    coverageStatus: patient.coverage_status ?? "unknown",
+    complementaryStudies: patient.complementary_studies ?? undefined,
+  }
 }

@@ -10,8 +10,15 @@ import {
 } from "@/components/ui/alert-dialog"
 import { NewConsultationFlow } from "@/components/consultations/new-consultation-flow"
 
-export function DraftConsultationActions({ consultationId }: { consultationId: string }) {
+import { DraftPatientEditor } from "@/components/consultations/draft-patient-editor"
+import type { NewConsultationPatientInput } from "@/lib/consultations/types"
+
+export function DraftConsultationActions({ consultationId, initialPatient }: {
+  consultationId: string
+  initialPatient: NewConsultationPatientInput
+}) {
   const router = useRouter()
+  const [clinicalStep, setClinicalStep] = useState(false)
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -64,7 +71,15 @@ export function DraftConsultationActions({ consultationId }: { consultationId: s
           </div>
         </CardContent>
       </Card>
-      {editing && <NewConsultationFlow draftId={consultationId} />}
+      {editing && (
+        <>
+          {!clinicalStep ? (
+            <DraftPatientEditor consultationId={consultationId} initialPatient={initialPatient} onContinue={() => setClinicalStep(true)} />
+          ) : (
+            <NewConsultationFlow draftId={consultationId} />
+          )}
+        </>
+      )}
     </div>
   )
 }

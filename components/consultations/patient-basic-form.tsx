@@ -262,7 +262,7 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
             <Select
               value={coverageStatus}
               onValueChange={(v) =>
-                onChange({ ...value, coverageStatus: v as PatientCoverageStatus })
+                onChange({ ...value, coverageStatus: v as PatientCoverageStatus, coverage: v === "without_coverage" ? undefined : value.coverage })
               }
               disabled={disabled}
             >

@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { buildPatientAdminUpdate, buildPatientInsert, hasPatientData } from "@/lib/consultations/mappers"
-import { isValidBirthDate } from "@/lib/consultations/patient"
+import { consultationPayloadSchema } from "@/lib/schemas/consultation-patient"
 import { recordUsageEvent } from "@/lib/metrics/usage-events"
 
 /**
@@ -20,35 +19,6 @@ import { recordUsageEvent } from "@/lib/metrics/usage-events"
  * - Sin PHI/PII en logs ni en mensajes de error: solo operación y código.
  */
 
-const consultationPayloadSchema = z
-  .object({
-    patient: z
-      .object({
-        firstName: z.string().trim().max(150).optional(),
-        lastName: z.string().trim().max(150).optional(),
-        fullName: z.string().trim().max(300).optional(),
-        dni: z.string().trim().max(50).optional(),
-        birthDate: z
-          .string()
-          .trim()
-          .refine((value) => isValidBirthDate(value), { message: "Fecha de nacimiento inválida" })
-          .optional(),
-        gender: z.enum(["female", "male", "non_binary", "other", "unknown"]).optional(),
-        nationality: z.string().trim().max(100).optional(),
-        address: z.string().trim().max(300).optional(),
-        locality: z.string().trim().max(150).optional(),
-        country: z.string().trim().max(100).optional(),
-        postalCode: z.string().trim().max(20).optional(),
-        phone: z.string().trim().max(50).optional(),
-        email: z.string().trim().max(200).email().optional(),
-        coverage: z.string().trim().max(300).optional(),
-        coverageStatus: z.enum(["with_coverage", "without_coverage", "unknown"]).optional(),
-        complementaryStudies: z.string().trim().max(5000).optional(),
-      })
-      .strict()
-      .optional(),
-  })
-  .strict()
 
 const LIST_SELECT =
   "id, status, created_at, structured_data, follow_up_required, interconsultation_decision, patient:patients(id, full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)"
