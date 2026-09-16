@@ -61,6 +61,19 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
       (audioWork || isCreating || !!manualText || !!transcript || Object.values(patient).some(Boolean)),
   )
 
+  const changeMode = (manual: boolean) => {
+    if (!consentConfirmed || manual === manualMode) return
+    if (
+      (audioWork || manualText) &&
+      !window.confirm(
+        "¿Cambiar de modalidad y descartar el material temporal? La grabación se detendrá. Se conservan la consulta y su paciente.",
+      )
+    )
+      return
+    setManualText("")
+    setManualMode(manual)
+  }
+
   const createDraft = async () => {
     if (creating.current || creationUncertain || consultationId) return
     creating.current = true
@@ -218,28 +231,39 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
             </Label>
           </div>
 
-          <VoiceRecorder
-            onTranscription={handleTranscription}
-            onWorkChange={setAudioWork}
-            disabled={!consentConfirmed}
-          />
-
+          <div role="group" aria-label="Modalidad de registro" className="grid gap-3 sm:grid-cols-2">
+            <Button
+              variant={!manualMode ? "default" : "outline"}
+              aria-pressed={!manualMode}
+              disabled={!consentConfirmed}
+              onClick={() => changeMode(false)}
+            >
+              Grabar consulta
+            </Button>
+            <Button
+              variant={manualMode ? "default" : "outline"}
+              aria-pressed={manualMode}
+              disabled={!consentConfirmed}
+              onClick={() => changeMode(true)}
+            >
+              <Keyboard className="mr-2 h-4 w-4" />
+              Escribir consulta
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Registrá la conversación con el micrófono o escribí material de referencia para redactar el
+            resumen clínico.
+          </p>
           {!manualMode ? (
-            <div className="text-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setManualMode(true)}
-                disabled={!consentConfirmed}
-              >
-                <Keyboard className="mr-2 h-4 w-4" />
-                Escribir consulta
-              </Button>
-            </div>
+            <VoiceRecorder
+              onTranscription={handleTranscription}
+              onWorkChange={setAudioWork}
+              disabled={!consentConfirmed}
+            />
           ) : (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Transcripción manual</CardTitle>
+                <CardTitle className="text-base">Escribir la consulta</CardTitle>
                 <CardDescription>
                   Escribí o pegá el texto de la consulta. Se tratará como transcripción temporal para
                   construir el resumen clínico; no se guarda.
@@ -255,7 +279,7 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
                   placeholder="Texto de la consulta..."
                 />
                 <div className="flex flex-wrap justify-end gap-2">
-                  <Button variant="outline" onClick={() => setManualMode(false)}>
+                  <Button variant="outline" onClick={() => changeMode(false)}>
                     Cancelar
                   </Button>
                   <Button

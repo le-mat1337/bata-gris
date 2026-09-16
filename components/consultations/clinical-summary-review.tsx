@@ -123,30 +123,6 @@ export function ClinicalSummaryReview({ transcript, onConfirm }: ClinicalSummary
         </AlertDescription>
       </Alert>
 
-      <Collapsible>
-        <Card className="border-slate-200">
-          <CardHeader className="pb-3">
-            <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 text-left">
-              <CardTitle className="flex items-center gap-2 text-base text-slate-600">
-                <FileText className="h-4 w-4" />
-                Transcripción temporal (no se guarda)
-              </CardTitle>
-              <ChevronDown className="h-4 w-4 text-slate-400" />
-            </CollapsibleTrigger>
-            <CardDescription>
-              Material efímero para apoyar la redacción del resumen. Se descarta al confirmar.
-            </CardDescription>
-          </CardHeader>
-          <CollapsibleContent>
-            <CardContent>
-              <div className="whitespace-pre-wrap rounded-md border bg-gray-50 p-4 text-sm text-gray-700">
-                {transcript || "Sin texto temporal."}
-              </div>
-            </CardContent>
-          </CollapsibleContent>
-        </Card>
-      </Collapsible>
-
       <Card>
         <CardHeader>
           <CardTitle>Resumen clínico a guardar</CardTitle>
@@ -258,6 +234,29 @@ export function ClinicalSummaryReview({ transcript, onConfirm }: ClinicalSummary
           </div>
         </CardContent>
       </Card>
+      <Collapsible>
+        <Card className="border-slate-200">
+          <CardHeader className="pb-3">
+            <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 text-left">
+              <CardTitle className="flex items-center gap-2 text-base text-slate-600">
+                <FileText className="h-4 w-4" />
+                Transcripción temporal (no se guarda)
+              </CardTitle>
+              <ChevronDown className="h-4 w-4 text-slate-400" />
+            </CollapsibleTrigger>
+            <CardDescription>
+              Material efímero para apoyar la redacción del resumen. Se descarta al confirmar.
+            </CardDescription>
+          </CardHeader>
+          <CollapsibleContent>
+            <CardContent>
+              <div className="whitespace-pre-wrap break-words rounded-md border bg-gray-50 p-4 text-sm text-gray-700">
+                {transcript || "Sin texto temporal."}
+              </div>
+            </CardContent>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
     </div>
   )
 }

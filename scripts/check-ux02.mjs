@@ -10,7 +10,7 @@ const s = JSON.parse(fs.readFileSync("/tmp/batagris-supabase-status.json"))
 assert.equal(s.API_URL, "http://127.0.0.1:55321")
 const base = process.env.UX02_BASE_URL || "http://127.0.0.1:3103"
 assert.equal(new URL(base).hostname, "127.0.0.1")
-const output = fileURLToPath(new URL("../docs/ux/evidence/ux-02", import.meta.url))
+const output = process.env.UX02_OUTPUT || fileURLToPath(new URL("../docs/ux/evidence/ux-02", import.meta.url))
 fs.mkdirSync(output, { recursive: true })
 const results = []
 const check = (label) => {
@@ -134,8 +134,10 @@ const check = (label) => {
   await page.getByRole("alertdialog").waitFor()
   await page.getByRole("button", { name: "Seguir trabajando" }).click()
   check("Logout protegido antes de enviar el formulario")
+  page.once("dialog", dialog => dialog.accept())
+  await page.getByRole("button", { name: "Grabar consulta", exact: true }).click()
   await page.getByRole("button", { name: "Iniciar Grabación" }).click()
-  await page.getByText("GRABANDO", { exact: true }).waitFor()
+  await page.getByText("Grabando", { exact: true }).waitFor()
   await page.getByRole("link", { name: "Volver al inicio", exact: true }).click()
   await page.getByRole("button", { name: "Seguir trabajando" }).click()
   assert(await page.evaluate(() => window.__tracks.some((t) => t.readyState === "live")))

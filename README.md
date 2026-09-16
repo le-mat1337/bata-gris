@@ -98,6 +98,9 @@ captura/resumen/revisión parcial al salir y consulta el estado real antes de re
 El resumen asistido llega como propuesta separada con confirmación de reemplazo. Confirmar el resumen
 lleva al análisis pendiente, cuya generación sigue siendo manual. Audio, transcripción y trabajo sin
 confirmar siguen solo en memoria; no hay autosave ni recuperación tras cierre/recarga.
-Ver [evidencia UX-02](./docs/ux/evidence/ux-02/README.md). La siguiente etapa es UX-03;
+Ver [evidencia UX-02](./docs/ux/evidence/ux-02/README.md). UX-03 agrega modalidades claras, captura con MIME negociado, límite de 4 MB,
+estados y errores diferenciados y reintento con audio en memoria. Conserva los guards y
+reconciliación de UX-02. Ver [evidencia UX-03](./docs/ux/evidence/ux-03/README.md).
+La siguiente etapa es UX-04A;
 UX-04B mantiene pendiente su decisión de retención.
 Evidencia local, capturas y límites en [IMPLEMENTATION_STATUS.md](./docs/ux/IMPLEMENTATION_STATUS.md).

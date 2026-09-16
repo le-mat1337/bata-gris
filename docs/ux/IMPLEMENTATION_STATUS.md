@@ -12,13 +12,16 @@ Rama de implementación: `feat/ux-01-base-navegacion`, basada en `b09f81a` (árb
 **UX-02 implementada**, con verificación local detallada en [evidencia UX-02](evidence/ux-02/README.md).
 Rama `feat/ux-02-continuidad-borradores`, basada en UX-01 `9ef8222` (árbol inicial limpio).
 
-**Próxima etapa: UX-03.** Usar [CODEX_PROMPT.md](CODEX_PROMPT.md), ajustando la etapa.
+**UX-03 implementada y verificada localmente**, con [evidencia y límites](evidence/ux-03/README.md).
+Rama `feat/ux-03-registro-audio-resumen`, basada en UX-02 `0240c3f` (árbol inicial limpio).
+
+**Próxima etapa: UX-04A.** Usar [CODEX_PROMPT.md](CODEX_PROMPT.md), ajustando la etapa.
 
 | Etapa | Estado | Evidencia / commit de implementación |
 |---|---|---|
 | UX-01 | Verificada | Alcance local: [capturas, comandos y límites](evidence/ux-01/README.md); commit de esta entrega en la rama de implementación |
 | UX-02 | Verificada | Alcance local: [27 comprobaciones, capturas y límites](evidence/ux-02/README.md); commit de esta entrega en la rama de implementación |
-| UX-03 | Pendiente | — |
+| UX-03 | Verificada | [Audio, contratos, capturas y regresión UX-02](evidence/ux-03/README.md) |
 | UX-04A | Pendiente | — |
 | UX-04B | Pendiente de diseño y retención | — |
 | UX-05 | Pendiente | — |
@@ -109,3 +112,16 @@ fuera de este cambio; sanear una copia no invalida los valores originales.
   Capturas a 390/1440 y reflow a 320; sin dispositivos móviles físicos ni IA real.
 - Comandos, capturas, escenarios comprobados y límites en [evidencia UX-02](evidence/ux-02/README.md).
   UX-04B sigue pendiente de retención; ninguna recuperación de revisión parcial activada.
+
+### 2026-09-16 — UX-03
+
+- Modalidades claras con descarte confirmado, mismo ID/paciente y consentimiento sin cambios.
+- Captura con MIME negociado, tamaño acotado, estados explícitos, limpieza y permisos tardíos.
+  Reintento con audio en memoria y bloqueo síncrono de doble envío. Sin retry automático del SDK.
+- Editor de resumen principal, transcripción secundaria y propuesta/reconciliación UX-02 intactas.
+- Lint/build correctos; contrato con proveedor simulado, Chromium con micrófono sintético,
+  regresión completa UX-02. Capturas a 390/1440 y reflow a 320. Ver evidencia para distinción
+  entre mocks y capacidades reales; sin dispositivos físicos, IA real ni zoom nativo.
+- Sin persistencia nueva, modificaciones de prompts/modelos, tablas, auth/RLS ni políticas clínicas.
+  Consentimiento escrito y retención UX-04B pendientes; propuesta acotada en evidencia UX-03.
+- Próxima etapa UX-04A. Sin merge, push ni despliegue.

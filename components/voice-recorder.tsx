@@ -3,238 +3,319 @@
 import { useState, useRef, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Mic, Square, Play, Pause, AlertTriangle } from "lucide-react"
 import { transcribeAudio } from "@/lib/transcription"
+import {
+  audioExtension,
+  microphoneError,
+  MAX_AUDIO_BYTES,
+  MAX_CAPTURE_SECONDS,
+  RECORDING_MIMES,
+} from "@/lib/audio"
 
+type State = "ready" | "permission" | "recording" | "paused" | "stopping" | "audio" | "transcribing" | "error"
+const labels: Record<State, string> = {
+  ready: "Listo para grabar",
+  permission: "Solicitando permiso al micrófono…",
+  recording: "Grabando",
+  paused: "Pausado",
+  stopping: "Preparando audio…",
+  audio: "Audio listo",
+  transcribing: "Transcribiendo…",
+  error: "Revisá el aviso antes de continuar",
+}
 interface VoiceRecorderProps {
-  /**
-   * Recibe el texto crudo devuelto por /api/transcriptions y la métrica técnica
-   * de la grabación (duración aproximada en segundos). La duración NO es dato
-   * clínico ni se persiste el audio: es solo métrica de uso (Sesión 14).
-   */
   onTranscription: (text: string, meta: { durationSeconds: number }) => void
-  /** Bloquea el inicio de grabación (p. ej. hasta confirmar consentimiento). */
   onWorkChange?: (active: boolean) => void
   disabled?: boolean
 }
 
 export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false }: VoiceRecorderProps) {
-  const [isRecording, setIsRecording] = useState(false)
-  const [isPaused, setIsPaused] = useState(false)
-  const [recordingTime, setRecordingTime] = useState(0)
-  const [audioBlob, setAudioBlob] = useState<Blob | null>(null)
-  const [isTranscribing, setIsTranscribing] = useState(false)
+  const [state, setState] = useState<State>("ready")
+  const phase = useRef<State>("ready")
+  const [seconds, setSeconds] = useState(0)
+  const duration = useRef(0)
+  const [audio, setAudio] = useState<Blob | null>(null)
   const [error, setError] = useState<string | null>(null)
-
   const alive = useRef(true)
-  const starting = useRef(false)
-  const [isStarting, setIsStarting] = useState(false)
-  const streamRef = useRef<MediaStream | null>(null)
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
-  const chunksRef = useRef<Blob[]>([])
-  const timerRef = useRef<NodeJS.Timeout | null>(null)
+  const generation = useRef(0)
+  const stream = useRef<MediaStream | null>(null)
+  const recorder = useRef<MediaRecorder | null>(null)
+  const chunks = useRef<Blob[]>([])
+  const bytes = useRef(0)
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null)
+  const request = useRef<AbortController | null>(null)
+  const transition = (next: State) => {
+    phase.current = next
+    setState(next)
+  }
+  const clearTimer = () => {
+    if (timer.current) clearInterval(timer.current)
+    timer.current = null
+  }
+  const releaseTracks = () => {
+    stream.current?.getTracks().forEach((t) => t.stop())
+    stream.current = null
+  }
 
   useEffect(() => {
-    onWorkChange?.(isStarting || isRecording || !!audioBlob || isTranscribing)
-  }, [isStarting, isRecording, audioBlob, isTranscribing, onWorkChange])
+    onWorkChange?.(
+      !!audio || ["permission", "recording", "paused", "stopping", "transcribing"].includes(state),
+    )
+  }, [state, audio, onWorkChange])
 
   useEffect(() => {
     alive.current = true
     const release = () => {
       alive.current = false
-      if (timerRef.current) clearInterval(timerRef.current)
-      const recorder = mediaRecorderRef.current
-      if (recorder) {
-        recorder.ondataavailable = null
-        recorder.onstop = null
-        if (recorder.state !== "inactive") recorder.stop()
+      generation.current++
+      clearTimer()
+      request.current?.abort()
+      const current = recorder.current
+      if (current) {
+        current.ondataavailable = null
+        current.onstop = null
+        current.onerror = null
+        if (current.state !== "inactive") current.stop()
       }
-      streamRef.current?.getTracks().forEach((track) => track.stop())
-      chunksRef.current = []
+      releaseTracks()
+      chunks.current = []
     }
-    window.addEventListener("batagris:leave", release)
-    window.addEventListener("pagehide", release)
+    const discard = () => {
+      release()
+      setAudio(null)
+      setSeconds(0)
+      duration.current = 0
+      transition("ready")
+      setError(null)
+      onWorkChange?.(false)
+    }
+    const restore = (event: PageTransitionEvent) => {
+      // BFCache no es recuperación de audio: pagehide ya descartó el material.
+      if (event.persisted) alive.current = true
+    }
+    const hidden = () => {
+      if (document.visibilityState !== "hidden") return
+      // Permiso tardío: invalidar la solicitud aunque el navegador no permita cancelarla.
+      if (phase.current === "permission") {
+        generation.current++
+        transition("error")
+        setError(
+          "Se interrumpió la solicitud de micrófono. Volvé a iniciar cuando esta pestaña esté visible.",
+        )
+      }
+      const current = recorder.current
+      if (current && ["recording", "paused"].includes(current.state)) {
+        transition("stopping")
+        clearTimer()
+        setError(
+          "La grabación se detuvo al ocultar la pestaña. Revisá el material disponible; no se graba en segundo plano.",
+        )
+        current.stop()
+        releaseTracks()
+      }
+    }
+    window.addEventListener("batagris:leave", discard)
+    window.addEventListener("pagehide", discard)
+    window.addEventListener("pageshow", restore)
+    document.addEventListener("visibilitychange", hidden)
     return () => {
       release()
       onWorkChange?.(false)
-      window.removeEventListener("batagris:leave", release)
-      window.removeEventListener("pagehide", release)
+      window.removeEventListener("batagris:leave", discard)
+      window.removeEventListener("pagehide", discard)
+      window.removeEventListener("pageshow", restore)
+      document.removeEventListener("visibilitychange", hidden)
     }
   }, [onWorkChange])
 
-  const startRecording = async () => {
-    if (starting.current || isRecording || isTranscribing) return
-    if (audioBlob && !window.confirm("¿Descartar el audio temporal y empezar otra grabación?")) return
-    starting.current = true
-    setIsStarting(true)
+  const stop = (message?: string) => {
+    if (!["recording", "paused"].includes(phase.current)) return
+    transition("stopping")
+    clearTimer()
+    if (message) setError(message)
+    if (recorder.current?.state !== "inactive") recorder.current?.stop()
+    releaseTracks()
+  }
+
+  const start = async () => {
+    if (disabled || !alive.current || !["ready", "audio", "error"].includes(phase.current)) return
+    if (audio && !window.confirm("¿Descartar el audio temporal y empezar otra grabación?")) return
+    const token = ++generation.current
+    transition("permission")
     setError(null)
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          sampleRate: 44100,
-        },
+      const mime =
+        typeof MediaRecorder !== "undefined" && RECORDING_MIMES.find((m) => MediaRecorder.isTypeSupported(m))
+      if (!mime || !navigator.mediaDevices?.getUserMedia) throw new DOMException("", "NotSupportedError")
+      const acquired = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
       })
-
-      if (!alive.current) {
-        stream.getTracks().forEach((track) => track.stop())
+      if (!alive.current || token !== generation.current) {
+        acquired.getTracks().forEach((t) => t.stop())
         return
       }
-      streamRef.current = stream
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: "audio/webm;codecs=opus",
-      })
-
-      mediaRecorderRef.current = mediaRecorder
-      chunksRef.current = []
-
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          chunksRef.current.push(event.data)
+      stream.current = acquired
+      const current = new MediaRecorder(acquired, { mimeType: mime })
+      if (!audioExtension(current.mimeType)) throw new DOMException("", "NotSupportedError")
+      recorder.current = current
+      chunks.current = []
+      bytes.current = 0
+      current.ondataavailable = (event) => {
+        if (!alive.current || token !== generation.current || !event.data.size) return
+        chunks.current.push(event.data)
+        bytes.current += event.data.size
+        if (bytes.current >= MAX_AUDIO_BYTES)
+          stop(
+            "Se alcanzó el límite de tamaño. Si el audio supera 4 MB no podrá enviarse; podés escribir la consulta.",
+          )
+      }
+      current.onstop = () => {
+        clearTimer()
+        releaseTracks()
+        if (!alive.current || token !== generation.current) return
+        const blob = new Blob(chunks.current, { type: current.mimeType })
+        chunks.current = []
+        if (!blob.size) {
+          transition("error")
+          setError("No se capturó audio. Revisá el micrófono y reintentá.")
+          return
         }
+        setAudio(blob)
+        transition(blob.size > MAX_AUDIO_BYTES ? "error" : "audio")
+        if (blob.size > MAX_AUDIO_BYTES)
+          setError(
+            "El audio supera 4 MB y no puede enviarse. Sigue en memoria; podés escribir la consulta o confirmar otra grabación.",
+          )
       }
-
-      mediaRecorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" })
-        setAudioBlob(blob)
-        stream.getTracks().forEach((track) => track.stop())
+      current.onerror = () => {
+        setError("El dispositivo interrumpió la grabación. El audio disponible puede estar incompleto.")
+        clearTimer()
+        releaseTracks()
+        if (current.state !== "inactive") current.stop()
       }
-
-      mediaRecorder.start(1000) // Collect data every second
-      setIsRecording(true)
-      setRecordingTime(0)
-      setAudioBlob(null)
-
-      timerRef.current = setInterval(() => {
-        setRecordingTime((prev) => prev + 1)
+      acquired
+        .getTracks()
+        .forEach((t) =>
+          t.addEventListener("ended", () =>
+            stop("Se desconectó el micrófono. El audio disponible puede estar incompleto."),
+          ),
+        )
+      current.start(1000)
+      setAudio(null)
+      duration.current = 0
+      setSeconds(0)
+      transition("recording")
+      timer.current = setInterval(() => {
+        if (phase.current !== "recording") return
+        duration.current++
+        setSeconds(duration.current)
+        if (duration.current >= MAX_CAPTURE_SECONDS)
+          stop("Se alcanzó el máximo de 8 horas de captura. Revisá el audio disponible.")
       }, 1000)
-    } catch {
-      streamRef.current?.getTracks().forEach((track) => track.stop())
-      setError("No se pudo acceder al micrófono. Verifique los permisos del navegador.")
-    } finally {
-      starting.current = false
-      if (alive.current) setIsStarting(false)
-    }
-  }
-
-  const pauseRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      if (isPaused) {
-        mediaRecorderRef.current.resume()
-        timerRef.current = setInterval(() => {
-          setRecordingTime((prev) => prev + 1)
-        }, 1000)
-      } else {
-        mediaRecorderRef.current.pause()
-        if (timerRef.current) clearInterval(timerRef.current)
+    } catch (failure) {
+      if (token !== generation.current) return
+      releaseTracks()
+      clearTimer()
+      if (alive.current) {
+        transition("error")
+        setError(microphoneError(failure))
       }
-      setIsPaused(!isPaused)
     }
   }
 
-  const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop()
-      setIsRecording(false)
-      setIsPaused(false)
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
-  }
-
-  const handleTranscribe = async () => {
-    if (!audioBlob) return
-
-    setIsTranscribing(true)
-    setError(null)
+  const pause = () => {
+    const current = recorder.current
+    if (!current) return
     try {
-      const text = await transcribeAudio(audioBlob)
-      // recordingTime acumula solo el tiempo grabado (excluye pausas). Métrica
-      // técnica de uso; el audio nunca se guarda.
-      if (!alive.current) return
-      onTranscription(text, { durationSeconds: recordingTime })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo transcribir el audio")
-    } finally {
-      setIsTranscribing(false)
+      if (phase.current === "recording" && current.state === "recording") {
+        current.pause()
+        transition("paused")
+      } else if (phase.current === "paused" && current.state === "paused") {
+        current.resume()
+        transition("recording")
+      }
+    } catch {
+      stop("Se interrumpió la captura. Revisá el audio disponible.")
     }
   }
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`
+  const transcribe = async () => {
+    if (disabled || !audio || !["audio", "error"].includes(phase.current) || audio.size > MAX_AUDIO_BYTES)
+      return
+    transition("transcribing")
+    setError(null)
+    const controller = new AbortController()
+    request.current = controller
+    try {
+      const text = await transcribeAudio(audio, controller.signal)
+      if (alive.current && !controller.signal.aborted)
+        onTranscription(text, { durationSeconds: duration.current })
+    } catch (failure) {
+      if (alive.current && !controller.signal.aborted) {
+        transition("error")
+        setError(failure instanceof Error ? failure.message : "No se pudo transcribir. Podés reintentar.")
+      }
+    }
   }
-
+  const active = state === "recording" || state === "paused"
   return (
-    <Card className="w-full">
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Mic className="h-5 w-5" />
-          Grabación de la consulta
-        </CardTitle>
+        <CardTitle>Grabación de la consulta</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="text-center">
-          <div className="text-6xl font-mono font-bold text-primary mb-4">{formatTime(recordingTime)}</div>
-
-          <div className="flex items-center justify-center gap-2 mb-4">
-            {isRecording && (
-              <Badge variant={isPaused ? "secondary" : "destructive"} className="animate-pulse">
-                {isPaused ? "PAUSADO" : "GRABANDO"}
-              </Badge>
-            )}
-            {audioBlob && !isRecording && <Badge variant="outline">Audio listo para transcribir</Badge>}
-          </div>
-        </div>
-
+      <CardContent className="space-y-5">
+        <p role="status" className="text-center font-medium">
+          {labels[state]}
+        </p>
+        <p className="text-center font-mono text-5xl tabular-nums">
+          {Math.floor(seconds / 60)
+            .toString()
+            .padStart(2, "0")}
+          :{(seconds % 60).toString().padStart(2, "0")}
+        </p>
         {error && (
           <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-
-        <div className="flex flex-wrap justify-center gap-4">
-          {!isRecording ? (
-            <Button
-              onClick={startRecording}
-              size="lg"
-              className="bg-red-600 hover:bg-red-700"
-              disabled={disabled || isStarting || isTranscribing}
-            >
-              <Mic className="h-5 w-5 mr-2" />
-              Iniciar Grabación
-            </Button>
-          ) : (
+        <div className="flex flex-wrap justify-center gap-3">
+          {active ? (
             <>
-              <Button onClick={pauseRecording} size="lg" variant="outline">
-                {isPaused ? <Play className="h-5 w-5 mr-2" /> : <Pause className="h-5 w-5 mr-2" />}
-                {isPaused ? "Reanudar" : "Pausar"}
+              <Button variant="outline" onClick={pause}>
+                {state === "paused" ? "Reanudar" : "Pausar"}
               </Button>
-              <Button onClick={stopRecording} size="lg" variant="destructive">
-                <Square className="h-5 w-5 mr-2" />
+              <Button variant="destructive" onClick={() => stop()}>
                 Detener
               </Button>
             </>
+          ) : (
+            <Button onClick={start} disabled={disabled || !["ready", "audio", "error"].includes(state)}>
+              {audio ? "Nueva grabación" : "Iniciar Grabación"}
+            </Button>
+          )}
+          {audio && !active && (
+            <Button
+              onClick={transcribe}
+              disabled={disabled || !["audio", "error"].includes(state) || audio.size > MAX_AUDIO_BYTES}
+            >
+              {state === "transcribing"
+                ? "Transcribiendo…"
+                : state === "error"
+                  ? "Reintentar transcripción"
+                  : "Transcribir Audio"}
+            </Button>
           )}
         </div>
-
-        {audioBlob && !isRecording && (
-          <div className="text-center">
-            <Button onClick={handleTranscribe} disabled={isTranscribing} size="lg">
-              {isTranscribing ? "Transcribiendo..." : "Transcribir Audio"}
-            </Button>
-          </div>
-        )}
-
-        <div className="text-sm text-gray-500 text-center">
-          <p>• El audio no se almacena: se usa solo para generar la transcripción</p>
-          <p>• Hable claramente y mantenga un volumen adecuado</p>
-          <p>• La grabación se puede pausar y reanudar según sea necesario</p>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          Máximo 4 MB por audio; la duración disponible depende del formato. La captura se detiene al alcanzar
+          ese tamaño o 8 horas, lo que ocurra primero. Un último fragmento puede superar el límite y no podrá
+          enviarse.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Mantené esta pestaña visible. Una interrupción puede dejar audio incompleto. Audio y transcripción
+          solo viven en esta pestaña: se pierden al salir o recargar. No se garantiza grabación en segundo
+          plano.
+        </p>
       </CardContent>
     </Card>
   )

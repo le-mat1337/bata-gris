@@ -1,5 +1,6 @@
 import OpenAI from "openai"
 import { NextResponse } from "next/server"
+import { audioExtension, MAX_AUDIO_BYTES, MAX_MULTIPART_BYTES } from "@/lib/audio"
 import { createClient } from "@/lib/supabase/server"
 
 /**
@@ -15,6 +16,9 @@ import { createClient } from "@/lib/supabase/server"
  *   terceros (pueden ecoar contenido). Solo códigos/estados.
  */
 
+const json = (body: unknown, status = 200) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } })
+
 export async function POST(request: Request) {
   try {
     const supabase = await createClient()
@@ -22,40 +26,62 @@ export async function POST(request: Request) {
       data: { user },
     } = await supabase.auth.getUser()
     if (!user) {
-      return NextResponse.json({ error: "No autenticado" }, { status: 401 })
+      return json({ error: "No autenticado" }, 401)
     }
 
-    if (!process.env.OPENAI_API_KEY) {
-      return NextResponse.json(
-        { error: "OPENAI_API_KEY no está configurada en el servidor. Completá .env.local para transcribir." },
-        { status: 503 },
-      )
+    const declared = Number(request.headers.get("content-length"))
+    if (declared > MAX_MULTIPART_BYTES) return json({ error: "Audio demasiado grande" }, 413)
+    // Acotar también requests sin Content-Length antes de parsear multipart.
+    const reader = request.body?.getReader()
+    if (!reader) return json({ error: "Falta el audio" }, 400)
+    const chunks: Uint8Array[] = []
+    let size = 0
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.byteLength
+      if (size > MAX_MULTIPART_BYTES) {
+        await reader.cancel()
+        return json({ error: "Audio demasiado grande" }, 413)
+      }
+      chunks.push(value)
     }
-
-    const formData = await request.formData()
+    let formData: FormData
+    try {
+      formData = await new Response(Buffer.concat(chunks), {
+        headers: { "Content-Type": request.headers.get("content-type") ?? "" },
+      }).formData()
+    } catch {
+      return json({ error: "Envío de audio inválido" }, 400)
+    }
     const file = formData.get("audio")
-    if (!(file instanceof Blob) || file.size === 0) {
-      return NextResponse.json({ error: "Falta el audio a transcribir" }, { status: 400 })
-    }
+    if (!(file instanceof File) || file.size === 0)
+      return json({ error: "Falta el audio a transcribir" }, 400)
+    if (file.size > MAX_AUDIO_BYTES) return json({ error: "Audio demasiado grande" }, 413)
+    const extension = audioExtension(file.type)
+    if (!extension || file.name.split(".").pop()?.toLowerCase() !== extension)
+      return json({ error: "Formato de audio incompatible" }, 415)
+    if (!process.env.OPENAI_API_KEY)
+      return json({ error: "El servicio de transcripción no está disponible. Podés reintentar." }, 503)
 
-    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 0, timeout: 80000 })
     const buffer = await file.arrayBuffer()
 
     const transcription = await openai.audio.transcriptions.create({
-      file: new File([buffer], "audio.webm", { type: "audio/webm" }),
+      file: new File([buffer], `audio.${extension}`, { type: file.type }),
       model: "gpt-4o-transcribe",
       language: "es",
       prompt:
         "Consulta médica entre un profesional y un paciente en Argentina (español rioplatense). El paciente puede usar voseo y términos coloquiales: 'me duele la panza', 'estoy descompuesto', 'me agito', 'tengo puntadas', 'mareos', 'falta de aire', 'pinchazos'. Aparecen términos médicos, síntomas, antecedentes, medicación y estudios. Transcribí literalmente lo que se dice, respetando las expresiones coloquiales y sin corregir ni completar lo que el hablante no dijo.",
     })
 
-    return NextResponse.json({ transcription: transcription.text })
+    return json({ transcription: transcription.text })
   } catch (error) {
     const status = error instanceof OpenAI.APIError ? error.status : null
     console.error("[api/transcriptions] POST failed", {
       name: error instanceof Error ? error.name : "unknown",
       status,
     })
-    return NextResponse.json({ error: "No se pudo transcribir el audio" }, { status: 500 })
+    return json({ error: "No se pudo transcribir el audio" }, status === 400 ? 422 : 503)
   }
 }
