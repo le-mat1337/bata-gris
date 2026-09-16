@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useConsultationTransition } from "@/hooks/use-consultation-transition"
+import { useWorkProtection } from "./work-protection"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -9,7 +10,7 @@ import { AlertTriangle, Loader2, Sparkles } from "lucide-react"
 
 /**
  * Disparador manual del análisis clínico orientativo (Sesión 6). Solo se
- * renderiza para consultas en estado `transcribed`: la IA nunca corre sola,
+ * renderiza para consultas en estado `summarized`: la IA nunca corre sola,
  * la dispara el médico con un click explícito. Al terminar se refresca el
  * server component para mostrar el estado `ai_generated`.
  */
@@ -20,28 +21,20 @@ interface ClinicalAnalysisPanelProps {
 
 export function ClinicalAnalysisPanel({ consultationId }: ClinicalAnalysisPanelProps) {
   const router = useRouter()
-  const [isGenerating, setIsGenerating] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const handleGenerate = async () => {
-    setIsGenerating(true)
-    setError(null)
-    try {
-      const response = await fetch("/api/clinical-analysis", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ consultationId }),
-      })
-      const data = await response.json().catch(() => null)
-      if (!response.ok) {
-        throw new Error(data?.error ?? "No se pudo generar el análisis clínico")
-      }
-      router.refresh()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo generar el análisis clínico")
-      setIsGenerating(false)
-    }
-  }
+  const {
+    run,
+    pending: isGenerating,
+    error,
+    checkingOnly,
+  } = useConsultationTransition({
+    id: consultationId,
+    from: "summarized",
+    completed: ["ai_generated", "validated"],
+    onCompleted: () => router.refresh(),
+    generation: true,
+  })
+  useWorkProtection(isGenerating || checkingOnly)
+  const handleGenerate = () => run("/api/clinical-analysis", "POST", { consultationId })
 
   return (
     <Card>
@@ -51,7 +44,7 @@ export function ClinicalAnalysisPanel({ consultationId }: ClinicalAnalysisPanelP
           Análisis clínico orientativo
         </CardTitle>
         <CardDescription>
-          La IA generará un análisis orientativo que requiere validación médica. No diagnostica ni prescribe.
+          Resumen guardado. La IA generará un análisis orientativo que requiere validación médica. No diagnostica ni prescribe.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -71,7 +64,7 @@ export function ClinicalAnalysisPanel({ consultationId }: ClinicalAnalysisPanelP
             ) : (
               <>
                 <Sparkles className="mr-2 h-4 w-4" />
-                Generar análisis clínico orientativo
+                {checkingOnly ? "Comprobar estado del análisis" : "Generar análisis clínico orientativo"}
               </>
             )}
           </Button>

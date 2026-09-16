@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
 
     const { data: consultation, error: lookupError } = await supabase
       .from("consultations")
-      .select("id, status, clinical_summary")
+      .select("id, status, clinical_summary, summary_confirmed_at")
       .eq("id", consultationId)
       .maybeSingle()
     if (lookupError) {
@@ -94,7 +94,10 @@ export async function POST(request: NextRequest) {
     // 404/409 sean diagnosticables aun sin OpenAI configurado.
     if (!process.env.OPENAI_API_KEY) {
       return NextResponse.json(
-        { error: "OPENAI_API_KEY no está configurada en el servidor. Completá .env.local para generar el análisis." },
+        {
+          error:
+            "OPENAI_API_KEY no está configurada en el servidor. Completá .env.local para generar el análisis.",
+        },
         { status: 503 },
       )
     }
@@ -140,7 +143,7 @@ export async function POST(request: NextRequest) {
     const suggestion = computeInterconsultationSuggestion(fullAnalysis.data.analysis.triage.scoreNumerico)
 
     const now = new Date().toISOString()
-    const { error: updateError } = await supabase
+    let update = supabase
       .from("consultations")
       .update({
         structured_data: fullAnalysis.data.structuredData,
@@ -157,9 +160,22 @@ export async function POST(request: NextRequest) {
       })
       .eq("id", consultationId)
       .eq("status", "summarized")
+    // Token técnico existente; nunca filtrar por texto clínico en la URL de PostgREST.
+    update =
+      consultation.summary_confirmed_at === null
+        ? update.is("summary_confirmed_at", null)
+        : update.eq("summary_confirmed_at", consultation.summary_confirmed_at)
+    const { data: updated, error: updateError } = await update.select("id").maybeSingle()
     if (updateError) {
       console.error("[api/clinical-analysis] update failed", { code: updateError.code })
       return NextResponse.json({ error: "Error interno" }, { status: 500 })
+    }
+
+    if (!updated) {
+      return NextResponse.json(
+        { error: "La consulta cambió durante la generación. Consultá el estado guardado." },
+        { status: 409 },
+      )
     }
 
     const { error: auditError } = await supabase.from("audit_logs").insert({

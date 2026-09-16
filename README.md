@@ -93,5 +93,11 @@ La experiencia objetivo desktop/mobile, el plan por etapas y el prompt para Code
 [docs/ux/README.md](./docs/ux/README.md). **UX-01 implementa** la base visual, navegación adaptativa,
 Inicio operativo, Consultas, Métricas y ficha progresiva con contexto de paciente. Las métricas y sus
 preferencias están en `/metrics`; `/consultations` reutiliza el listado vigente (búsqueda/paginación
-quedan para UX-05). La continuidad de borradores y protección de trabajo corresponden a UX-02.
+quedan para UX-05). **UX-02 permite continuar un draft con el mismo ID y paciente**, protege
+captura/resumen/revisión parcial al salir y consulta el estado real antes de reintentar transiciones.
+El resumen asistido llega como propuesta separada con confirmación de reemplazo. Confirmar el resumen
+lleva al análisis pendiente, cuya generación sigue siendo manual. Audio, transcripción y trabajo sin
+confirmar siguen solo en memoria; no hay autosave ni recuperación tras cierre/recarga.
+Ver [evidencia UX-02](./docs/ux/evidence/ux-02/README.md). La siguiente etapa es UX-03;
+UX-04B mantiene pendiente su decisión de retención.
 Evidencia local, capturas y límites en [IMPLEMENTATION_STATUS.md](./docs/ux/IMPLEMENTATION_STATUS.md).

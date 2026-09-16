@@ -1,4 +1,5 @@
 import type React from "react"
+import { WorkProtection } from "@/components/consultations/work-protection"
 import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { LogOut } from "lucide-react"
@@ -61,8 +62,10 @@ export default async function ProtectedLayout({ children }: { children: React.Re
 
   const isAdmin = await isCurrentUserAdmin()
   return (
-    <AppShell doctor={doctor} isAdmin={isAdmin}>
-      {children}
-    </AppShell>
+    <WorkProtection>
+      <AppShell doctor={doctor} isAdmin={isAdmin}>
+        {children}
+      </AppShell>
+    </WorkProtection>
   )
 }

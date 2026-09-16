@@ -7,7 +7,7 @@ export const CONSULTATION_PRESENTATION: Record<
 > = {
   draft: {
     label: "Consulta sin completar",
-    action: "Ver borrador",
+    action: "Continuar consulta",
     className: "bg-slate-100 text-slate-700 border-slate-300",
   },
   summarized: {

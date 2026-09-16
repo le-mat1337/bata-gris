@@ -1,3 +1,4 @@
+import { NewConsultationFlow } from "@/components/consultations/new-consultation-flow"
 import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
 import { ConsultationContext, ConsultationProgress } from "@/components/consultations/consultation-context"
 import Link from "next/link"
@@ -171,10 +172,12 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
           <p className="mt-1 text-sm text-slate-500">{createdAt}</p>
         </div>
 
-        <ConsultationProgress
-          current={status === "validated" ? 3 : status === "draft" || status === "transcribed" ? 1 : 2}
-          complete={status === "validated"}
-        />
+        {status !== "draft" && (
+          <ConsultationProgress
+            current={status === "validated" ? 3 : status === "transcribed" ? 1 : 2}
+            complete={status === "validated"}
+          />
+        )}
         <ConsultationContext
           name={buildFullName(patient?.first_name, patient?.last_name, patient?.full_name)}
           dni={patient?.dni}
@@ -243,14 +246,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
           </Card>
         </details>
 
-        {status === "draft" && (
-          <Card>
-            <CardContent className="py-8 text-center text-gray-500">
-              Borrador sin resumen clínico guardado. El audio y el texto temporal no se conservan al salir. La
-              continuación de este borrador todavía no está disponible.
-            </CardContent>
-          </Card>
-        )}
+        {status === "draft" && <NewConsultationFlow key={id} existingId={id} />}
 
         {status === "transcribed" && (
           <Card className="border-amber-200 bg-amber-50/60">

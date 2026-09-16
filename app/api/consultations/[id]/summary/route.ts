@@ -52,7 +52,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     const { data: consultation, error: lookupError } = await supabase
       .from("consultations")
-      .select("id, status")
+      .select("id, status, clinical_summary, summary_confirmed_at")
       .eq("id", id)
       .maybeSingle()
     if (lookupError) {
@@ -66,7 +66,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     // Solo se confirma/edita el resumen desde draft o summarized. Una consulta
     // ya analizada/validada (o legacy `transcribed`) no se pisa por acá.
     if (consultation.status !== "draft" && consultation.status !== "summarized") {
-      return NextResponse.json({ error: "La consulta no admite confirmar el resumen clínico" }, { status: 409 })
+      return NextResponse.json(
+        { error: "La consulta no admite confirmar el resumen clínico" },
+        { status: 409 },
+      )
+    }
+
+    // Repetir exactamente lo ya confirmado no vuelve a transicionar ni registra eventos duplicados.
+    if (
+      consultation.status === "summarized" &&
+      consultation.clinical_summary === parsed.data.clinicalSummary
+    ) {
+      return NextResponse.json({ success: true, consultationId: id, status: "summarized" })
     }
 
     // Métrica técnica de uso (Sesión 14): modalidad de carga + duración de
@@ -75,9 +86,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     // schema ya validó defensivamente la duración (negativa/absurda ⇒ 400).
     const inputMode: InputMode = parsed.data.inputMode ?? "manual"
     const recordingDurationSeconds = parsed.data.recordingDurationSeconds ?? 0
-    const now = new Date().toISOString()
+    const previousConfirmation = consultation.summary_confirmed_at
+      ? new Date(consultation.summary_confirmed_at).getTime()
+      : 0
+    const now = new Date(Math.max(Date.now(), previousConfirmation + 1)).toISOString()
 
-    const { error: updateError } = await supabase
+    let update = supabase
       .from("consultations")
       .update({
         clinical_summary: parsed.data.clinicalSummary,
@@ -88,9 +102,24 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         last_activity_at: now,
       })
       .eq("id", id)
+      .eq("status", consultation.status)
+    // Comparación atómica con timestamp existente: no poner contenido clínico en filtros/URLs.
+    // Ni otro resumen ni un análisis concurrente pueden ser pisados.
+    update =
+      consultation.summary_confirmed_at === null
+        ? update.is("summary_confirmed_at", null)
+        : update.eq("summary_confirmed_at", consultation.summary_confirmed_at)
+    const { data: updated, error: updateError } = await update.select("id").maybeSingle()
     if (updateError) {
       console.error("[api/consultations/:id/summary] update failed", { code: updateError.code })
       return NextResponse.json({ error: "Error interno" }, { status: 500 })
+    }
+
+    if (!updated) {
+      return NextResponse.json(
+        { error: "La consulta cambió mientras se confirmaba el resumen. Consultá el estado guardado." },
+        { status: 409 },
+      )
     }
 
     // Audit sin PHI: nunca el contenido del resumen, solo transición + flag.

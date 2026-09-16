@@ -9,12 +9,15 @@ Rama de especificación: `docs/ux-redesign-spec`.
 [evidencia UX-01](evidence/ux-01/README.md). No equivale a validación con médicos ni en dispositivos físicos.
 Rama de implementación: `feat/ux-01-base-navegacion`, basada en `b09f81a` (árbol inicial limpio).
 
-**Próxima etapa: UX-02.** Usar [CODEX_PROMPT.md](CODEX_PROMPT.md), ajustando la etapa.
+**UX-02 implementada**, con verificación local detallada en [evidencia UX-02](evidence/ux-02/README.md).
+Rama `feat/ux-02-continuidad-borradores`, basada en UX-01 `9ef8222` (árbol inicial limpio).
+
+**Próxima etapa: UX-03.** Usar [CODEX_PROMPT.md](CODEX_PROMPT.md), ajustando la etapa.
 
 | Etapa | Estado | Evidencia / commit de implementación |
 |---|---|---|
 | UX-01 | Verificada | Alcance local: [capturas, comandos y límites](evidence/ux-01/README.md); commit de esta entrega en la rama de implementación |
-| UX-02 | Pendiente | — |
+| UX-02 | Verificada | Alcance local: [27 comprobaciones, capturas y límites](evidence/ux-02/README.md); commit de esta entrega en la rama de implementación |
 | UX-03 | Pendiente | — |
 | UX-04A | Pendiente | — |
 | UX-04B | Pendiente de diseño y retención | — |
@@ -79,3 +82,30 @@ fuera de este cambio; sanear una copia no invalida los valores originales.
 - Históricos corregidos en CLINICAL_SAFETY.md según ADR-017. Sin nueva contradicción clínica bloqueante.
 - Próxima acción: UX-02, reabrir draft conservando ID y proteger trabajo temporal al navegar.
   No usar “Ver borrador” actual como evidencia de recuperación. UX-04B sigue sin política de retención aprobada.
+
+### 2026-09-16 — UX-02
+
+- Base comprobada: rama UX-01 en `9ef8222`, sin cambios ajenos. Sin AGENTS.md aplicable;
+  CLAUDE.md contrastado con ADR-017 y ADRs posteriores. Rama nueva basada en esa base, sin main.
+- El detalle `draft` reutiliza captura/escritura con ID existente y paciente del servidor.
+  Crear consulta navega al ID confirmado; recargar permite reingresar material temporal, no recuperarlo.
+- Resumen asistido como propuesta aparte; reemplazo confirmado y editor conservado ante respuesta tardía.
+  Guardado confirmado refresca el detalle y ofrece análisis manual; nunca lo genera al navegar.
+- Guardas de enlaces, historial, logout y beforeunload para ficha inicial, captura, resumen y revisión
+  parcial; liberación de tracks al confirmar salida/desmontar, incluso permiso de micrófono tardío.
+  Aviso explícito de límites móviles y pérdida de memoria al cerrar/recargar.
+- GET sin caché antes de enviar y después de respuestas inciertas/409. Bloqueo síncrono de doble envío.
+  Análisis incierto permite comprobar sin reenviar. Alta sin ID conocido remite a Consultas para evitar
+  duplicados; no adivina identidad ni empareja por nombre. Validación muestra la versión del servidor.
+- Confirmación de resumen idempotente si es idéntico. Escrituras condicionales por estado y
+  `summary_confirmed_at` existente; timestamp monotónico al confirmar. Análisis comprueba fila
+  efectivamente actualizada y versión del resumen antes de auditar; no altera prompts ni schemas.
+  El token técnico evita colocar texto clínico en filtros/URLs de PostgREST.
+- Sin tablas, migraciones, autosave, políticas nuevas, storage de audio/transcripción, modificaciones
+  de endpoints de audio, proveedores ni dependencias. Nueve decisiones/motivos, consentimiento escrito,
+  auth/RLS, invitaciones, legacy y original IA inmutable conservados. CSP/referencias intactas.
+- Lint sin errores (10 warnings heredados), build/TypeScript exitosos; 27 comprobaciones contra
+  Supabase local y Chromium, con micrófono sintético, respuestas perdidas y timeout real de 20 s.
+  Capturas a 390/1440 y reflow a 320; sin dispositivos móviles físicos ni IA real.
+- Comandos, capturas, escenarios comprobados y límites en [evidencia UX-02](evidence/ux-02/README.md).
+  UX-04B sigue pendiente de retención; ninguna recuperación de revisión parcial activada.

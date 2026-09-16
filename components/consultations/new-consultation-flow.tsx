@@ -2,8 +2,11 @@
 
 import { ConsultationProgress } from "./consultation-context"
 import { SavedPatientContext } from "./saved-patient-context"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useWorkProtection } from "./work-protection"
+import { readConsultation } from "@/lib/consultations/reconcile"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -32,10 +35,15 @@ import { MAX_RECORDING_SECONDS, type InputMode } from "@/lib/metrics/types"
 
 type FlowStep = "patient" | "record" | "review" | "done"
 
-export function NewConsultationFlow() {
-  const [step, setStep] = useState<FlowStep>("patient")
+export function NewConsultationFlow({ existingId }: { existingId?: string }) {
+  const router = useRouter()
+  const creating = useRef(false)
+  const [creationUncertain, setCreationUncertain] = useState(false)
+  const [audioWork, setAudioWork] = useState(false)
+  const [conflict, setConflict] = useState(false)
+  const [step, setStep] = useState<FlowStep>(existingId ? "record" : "patient")
   const [patient, setPatient] = useState<NewConsultationPatientInput>({})
-  const [consultationId, setConsultationId] = useState<string | null>(null)
+  const [consultationId, setConsultationId] = useState<string | null>(existingId ?? null)
   const [consentConfirmed, setConsentConfirmed] = useState(false)
   // Transcripción EFÍMERA: vive solo acá, nunca se persiste (minimización legal).
   const [transcript, setTranscript] = useState("")
@@ -48,7 +56,14 @@ export function NewConsultationFlow() {
   const [isCreating, setIsCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  useWorkProtection(
+    step !== "done" &&
+      (audioWork || isCreating || !!manualText || !!transcript || Object.values(patient).some(Boolean)),
+  )
+
   const createDraft = async () => {
+    if (creating.current || creationUncertain || consultationId) return
+    creating.current = true
     setIsCreating(true)
     setError(null)
     try {
@@ -56,16 +71,25 @@ export function NewConsultationFlow() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ patient }),
+        signal: AbortSignal.timeout(20000),
       })
       const data = await response.json().catch(() => null)
       if (!response.ok) {
+        if (response.status >= 500) setCreationUncertain(true)
         throw new Error(data?.error ?? "No se pudo crear la consulta")
       }
+      if (!data?.consultationId) {
+        setCreationUncertain(true)
+        throw new Error("Respuesta de creación incompleta")
+      }
       setConsultationId(data.consultationId)
-      setStep("record")
+      router.replace(`/consultations/${data.consultationId}`)
     } catch (err) {
+      if (err instanceof Error && ["TimeoutError", "TypeError", "AbortError"].includes(err.name))
+        setCreationUncertain(true)
       setError(err instanceof Error ? err.message : "No se pudo crear la consulta")
     } finally {
+      creating.current = false
       setIsCreating(false)
     }
   }
@@ -73,6 +97,12 @@ export function NewConsultationFlow() {
   // Audio ⇒ llega meta con la duración (inputMode "audio"); carga manual ⇒ sin
   // meta (inputMode "manual", duración 0). Métrica técnica, no dato clínico.
   const handleTranscription = (text: string, meta?: { durationSeconds: number }) => {
+    if (
+      !meta &&
+      audioWork &&
+      !window.confirm("¿Continuar con el texto y descartar el audio temporal? La grabación se detendrá.")
+    )
+      return
     setTranscript(text)
     if (meta) {
       setInputMode("audio")
@@ -87,16 +117,29 @@ export function NewConsultationFlow() {
   }
 
   const confirmSummary = async (clinicalSummary: string) => {
-    const response = await fetch(`/api/consultations/${consultationId}/summary`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      // Junto al resumen (único contenido clínico) viaja la métrica técnica de
-      // uso. El backend la valida de nuevo defensivamente.
-      body: JSON.stringify({ clinicalSummary, inputMode, recordingDurationSeconds }),
-    })
-    const data = await response.json().catch(() => null)
-    if (!response.ok) {
-      throw new Error(data?.error ?? "No se pudo confirmar el resumen clínico")
+    if (!consultationId) return
+    const verify = async () => {
+      const current = await readConsultation(consultationId)
+      if (current.status === "draft") return false
+      if (current.clinical_summary === clinicalSummary) return true
+      setConflict(true)
+      throw new Error(
+        "La consulta cambió en otra pestaña. Tu texto sigue aquí, pero no reemplazará el resumen guardado. Abrí el estado guardado para revisarlo.",
+      )
+    }
+    if (!(await verify())) {
+      try {
+        const response = await fetch(`/api/consultations/${consultationId}/summary`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ clinicalSummary, inputMode, recordingDurationSeconds }),
+          signal: AbortSignal.timeout(20000),
+        })
+        if (!response.ok)
+          throw new Error("No se pudo confirmar el resumen clínico. Comprobá el estado antes de reintentar.")
+      } catch (error) {
+        if (!(await verify())) throw error
+      }
     }
     // Minimización legal: descartamos la transcripción literal del estado del
     // cliente apenas se persiste el resumen. Nunca se guardó ni se envió a la
@@ -104,13 +147,29 @@ export function NewConsultationFlow() {
     setTranscript("")
     setManualText("")
     setStep("done")
+    router.refresh()
   }
 
   const renderStep = () => {
     if (step === "patient") {
       return (
         <div className="space-y-6">
-          <PatientBasicForm value={patient} onChange={setPatient} disabled={isCreating} />
+          <PatientBasicForm
+            value={patient}
+            onChange={setPatient}
+            disabled={isCreating || creationUncertain}
+          />
+          {creationUncertain && (
+            <Alert>
+              <AlertDescription>
+                La creación pudo completarse. Para evitar duplicados, revisá{" "}
+                <Link className="underline" href="/consultations">
+                  Consultas
+                </Link>{" "}
+                y abrí el borrador existente antes de iniciar otra consulta.
+              </AlertDescription>
+            </Alert>
+          )}
           {error && (
             <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
@@ -122,7 +181,7 @@ export function NewConsultationFlow() {
             completes.
           </p>
           <div className="flex justify-end">
-            <Button onClick={createDraft} disabled={isCreating}>
+            <Button onClick={createDraft} disabled={isCreating || creationUncertain}>
               {isCreating
                 ? "Creando consulta..."
                 : Object.values(patient).some((v) => Boolean(v?.trim()))
@@ -159,7 +218,11 @@ export function NewConsultationFlow() {
             </Label>
           </div>
 
-          <VoiceRecorder onTranscription={handleTranscription} disabled={!consentConfirmed} />
+          <VoiceRecorder
+            onTranscription={handleTranscription}
+            onWorkChange={setAudioWork}
+            disabled={!consentConfirmed}
+          />
 
           {!manualMode ? (
             <div className="text-center">
@@ -211,7 +274,16 @@ export function NewConsultationFlow() {
     }
 
     if (step === "review") {
-      return <ClinicalSummaryReview transcript={transcript} onConfirm={confirmSummary} />
+      return (
+        <>
+          <ClinicalSummaryReview transcript={transcript} onConfirm={confirmSummary} />
+          {conflict && (
+            <Button asChild variant="outline">
+              <Link href={`/consultations/${consultationId}`}>Abrir estado guardado</Link>
+            </Button>
+          )}
+        </>
+      )
     }
 
     return (
@@ -230,7 +302,7 @@ export function NewConsultationFlow() {
         <CardContent className="flex flex-wrap gap-3">
           {consultationId && (
             <Button asChild variant="outline">
-              <Link href={`/consultations/${consultationId}`}>Ver consulta</Link>
+              <a href={`/consultations/${consultationId}`}>Continuar al análisis orientativo</a>
             </Button>
           )}
           <Button asChild>
@@ -243,12 +315,21 @@ export function NewConsultationFlow() {
   return (
     <div className="space-y-6">
       <ConsultationProgress current={step === "patient" ? 0 : step === "record" ? 1 : 2} />
-      {consultationId && <SavedPatientContext consultationId={consultationId} />}
+      {consultationId && !existingId && <SavedPatientContext consultationId={consultationId} />}
+      {existingId && step === "record" && (
+        <Alert>
+          <AlertTitle>Continuar esta consulta</AlertTitle>
+          <AlertDescription>
+            El borrador y su paciente están guardados. El material temporal de una sesión anterior no se
+            recupera: podés volver a grabar o escribir aquí, sin crear otra consulta.
+          </AlertDescription>
+        </Alert>
+      )}
       {step !== "patient" && (
         <p className="text-sm text-muted-foreground">
           {step === "done"
             ? "Resumen guardado en la consulta. El análisis y la validación médica siguen pendientes."
-            : "El audio y el texto temporal se mantienen solo en esta pestaña. Se pierden al cerrar o recargar."}
+            : "Trabajo local: audio, transcripción y resumen sin confirmar se pierden al cerrar o recargar. El navegador puede no avisar, especialmente en celulares. No hay recuperación automática."}
         </p>
       )}
       {renderStep()}

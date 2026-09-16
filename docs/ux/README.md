@@ -3,8 +3,8 @@
 Especificación preparada el 2026-09-16 a partir del análisis de `main` en
 `934a1335bc32c673b55927fb3e134dc1af6de6c4` y de tres referencias HTML provistas por la CEO.
 
-Este paquete documenta la experiencia objetivo. **UX-01 ya tiene implementación y evidencia local**;
-las demás etapas siguen pendientes. Consultar el estado antes de atribuir capacidades al producto.
+Este paquete documenta la experiencia objetivo. **UX-01 y UX-02 tienen implementación y evidencia local**;
+las etapas desde UX-03 siguen pendientes. Consultar el estado antes de atribuir capacidades al producto.
 La auditoría inicial fue de código y HTML/CSS/JavaScript; no incluyó una prueba navegada,
 mediciones de rendimiento ni pruebas con médicos. Las hipótesis visuales requieren verificación.
 
@@ -25,12 +25,14 @@ los schemas/endpoints de la etapa. Este paquete no reemplaza los guardrails clí
 La rama de especificación aportó documentación y referencias saneadas. La implementación UX-01
 en `feat/ux-01-base-navegacion` suma base visual, shell protegido, Inicio, Consultas, Métricas y
 consulta representativa. Conserva contratos, base de datos y dependencias; no incluye despliegues.
-Ver [evidencia local y límites](evidence/ux-01/README.md).
+Ver [evidencia UX-01](evidence/ux-01/README.md). UX-02 continúa desde `9ef8222` en
+`feat/ux-02-continuidad-borradores`: reabre drafts, protege trabajo temporal y reconcilia
+transiciones sin nueva persistencia. Ver [evidencia UX-02 y límites](evidence/ux-02/README.md).
 
 ## Uso
 
 En una sesión de Codex con esta rama como base, pegar el bloque de `CODEX_PROMPT.md`.
-La etapa inicial es **UX-01**. Al finalizar una etapa, registrar evidencia y actualizar
+La siguiente etapa es **UX-03**, partiendo de UX-02. Al finalizar una etapa, registrar evidencia y actualizar
 `IMPLEMENTATION_STATUS.md`; la siguiente sesión ejecuta la primera etapa pendiente con
 sus dependencias completas. No implementar todo el plan en una sola ejecución.
 

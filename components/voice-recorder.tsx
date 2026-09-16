@@ -16,10 +16,11 @@ interface VoiceRecorderProps {
    */
   onTranscription: (text: string, meta: { durationSeconds: number }) => void
   /** Bloquea el inicio de grabación (p. ej. hasta confirmar consentimiento). */
+  onWorkChange?: (active: boolean) => void
   disabled?: boolean
 }
 
-export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecorderProps) {
+export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false }: VoiceRecorderProps) {
   const [isRecording, setIsRecording] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const [recordingTime, setRecordingTime] = useState(0)
@@ -27,17 +28,47 @@ export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecord
   const [isTranscribing, setIsTranscribing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const alive = useRef(true)
+  const starting = useRef(false)
+  const [isStarting, setIsStarting] = useState(false)
+  const streamRef = useRef<MediaStream | null>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const timerRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
-    return () => {
+    onWorkChange?.(isStarting || isRecording || !!audioBlob || isTranscribing)
+  }, [isStarting, isRecording, audioBlob, isTranscribing, onWorkChange])
+
+  useEffect(() => {
+    alive.current = true
+    const release = () => {
+      alive.current = false
       if (timerRef.current) clearInterval(timerRef.current)
+      const recorder = mediaRecorderRef.current
+      if (recorder) {
+        recorder.ondataavailable = null
+        recorder.onstop = null
+        if (recorder.state !== "inactive") recorder.stop()
+      }
+      streamRef.current?.getTracks().forEach((track) => track.stop())
+      chunksRef.current = []
     }
-  }, [])
+    window.addEventListener("batagris:leave", release)
+    window.addEventListener("pagehide", release)
+    return () => {
+      release()
+      onWorkChange?.(false)
+      window.removeEventListener("batagris:leave", release)
+      window.removeEventListener("pagehide", release)
+    }
+  }, [onWorkChange])
 
   const startRecording = async () => {
+    if (starting.current || isRecording || isTranscribing) return
+    if (audioBlob && !window.confirm("¿Descartar el audio temporal y empezar otra grabación?")) return
+    starting.current = true
+    setIsStarting(true)
     setError(null)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -48,6 +79,11 @@ export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecord
         },
       })
 
+      if (!alive.current) {
+        stream.getTracks().forEach((track) => track.stop())
+        return
+      }
+      streamRef.current = stream
       const mediaRecorder = new MediaRecorder(stream, {
         mimeType: "audio/webm;codecs=opus",
       })
@@ -76,7 +112,11 @@ export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecord
         setRecordingTime((prev) => prev + 1)
       }, 1000)
     } catch {
+      streamRef.current?.getTracks().forEach((track) => track.stop())
       setError("No se pudo acceder al micrófono. Verifique los permisos del navegador.")
+    } finally {
+      starting.current = false
+      if (alive.current) setIsStarting(false)
     }
   }
 
@@ -113,6 +153,7 @@ export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecord
       const text = await transcribeAudio(audioBlob)
       // recordingTime acumula solo el tiempo grabado (excluye pausas). Métrica
       // técnica de uso; el audio nunca se guarda.
+      if (!alive.current) return
       onTranscription(text, { durationSeconds: recordingTime })
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo transcribir el audio")
@@ -156,13 +197,13 @@ export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecord
           </Alert>
         )}
 
-        <div className="flex justify-center gap-4">
+        <div className="flex flex-wrap justify-center gap-4">
           {!isRecording ? (
             <Button
               onClick={startRecording}
               size="lg"
               className="bg-red-600 hover:bg-red-700"
-              disabled={disabled || isTranscribing}
+              disabled={disabled || isStarting || isTranscribing}
             >
               <Mic className="h-5 w-5 mr-2" />
               Iniciar Grabación
@@ -183,11 +224,7 @@ export function VoiceRecorder({ onTranscription, disabled = false }: VoiceRecord
 
         {audioBlob && !isRecording && (
           <div className="text-center">
-            <Button
-              onClick={handleTranscribe}
-              disabled={isTranscribing}
-              size="lg"
-            >
+            <Button onClick={handleTranscribe} disabled={isTranscribing} size="lg">
               {isTranscribing ? "Transcribiendo..." : "Transcribir Audio"}
             </Button>
           </div>

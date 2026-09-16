@@ -1,6 +1,8 @@
 "use client"
 
 import { useMemo, useState, type ReactNode } from "react"
+import { useConsultationTransition } from "@/hooks/use-consultation-transition"
+import { useWorkProtection } from "./work-protection"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -68,15 +70,33 @@ interface ClinicalValidationPanelProps {
 
 export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalValidationPanelProps) {
   const router = useRouter()
-  const [sections, setSections] = useState<Record<SectionKey, SectionReviewState>>(() =>
-    Object.fromEntries(REQUIRED_SECTION_KEYS.map((key) => [key, INITIAL_SECTION_STATE])) as Record<
-      SectionKey,
-      SectionReviewState
-    >,
+  const [sections, setSections] = useState<Record<SectionKey, SectionReviewState>>(
+    () =>
+      Object.fromEntries(REQUIRED_SECTION_KEYS.map((key) => [key, INITIAL_SECTION_STATE])) as Record<
+        SectionKey,
+        SectionReviewState
+      >,
   )
   const [validationNotes, setValidationNotes] = useState("")
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [completedOnServer, setCompletedOnServer] = useState(false)
+  const {
+    run,
+    pending: isSubmitting,
+    error,
+  } = useConsultationTransition({
+    id: consultationId,
+    from: "ai_generated",
+    completed: ["validated"],
+    onCompleted: () => setCompletedOnServer(true),
+  })
+  useWorkProtection(
+    !completedOnServer &&
+      (isSubmitting ||
+        !!validationNotes ||
+        Object.values(sections).some(
+          (section) => section.action !== null || !!section.editedText || !!section.note,
+        )),
+  )
 
   const originalTexts = useMemo(
     () =>
@@ -91,48 +111,49 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
 
   const handleConfirm = async () => {
     if (!allResolved || isSubmitting) return
-    setIsSubmitting(true)
-    setError(null)
-    try {
-      const payload: ClinicalValidationRequest = {
-        sourceAiMetadata: {
-          promptVersion: analysis.metadata.promptVersion,
-          modelUsed: analysis.metadata.modelUsed,
-        },
-        sections: REQUIRED_SECTION_KEYS.map((sectionKey) => {
-          const state = sections[sectionKey]
-          if (state.action === "edited") {
-            return {
-              sectionKey,
-              action: "edited" as const,
-              final: state.editedText.trim(),
-              ...(state.note.trim() ? { note: state.note.trim() } : {}),
-            }
-          }
-          if (state.action === "rejected") {
-            return { sectionKey, action: "rejected" as const, final: null, note: state.note.trim() }
-          }
-          // accepted: el servidor copia el original desde ai_output; no se manda contenido.
-          return { sectionKey, action: "accepted" as const }
-        }),
-        ...(validationNotes.trim() ? { validationNotes: validationNotes.trim() } : {}),
-      }
 
-      const response = await fetch(`/api/consultations/${consultationId}/validate`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      })
-      const data = await response.json().catch(() => null)
-      if (!response.ok) {
-        throw new Error(data?.error ?? "No se pudo confirmar la validación médica")
-      }
-      router.refresh()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo confirmar la validación médica")
-      setIsSubmitting(false)
+    const payload: ClinicalValidationRequest = {
+      sourceAiMetadata: {
+        promptVersion: analysis.metadata.promptVersion,
+        modelUsed: analysis.metadata.modelUsed,
+      },
+      sections: REQUIRED_SECTION_KEYS.map((sectionKey) => {
+        const state = sections[sectionKey]
+        if (state.action === "edited") {
+          return {
+            sectionKey,
+            action: "edited" as const,
+            final: state.editedText.trim(),
+            ...(state.note.trim() ? { note: state.note.trim() } : {}),
+          }
+        }
+        if (state.action === "rejected") {
+          return { sectionKey, action: "rejected" as const, final: null, note: state.note.trim() }
+        }
+        // accepted: el servidor copia el original desde ai_output; no se manda contenido.
+        return { sectionKey, action: "accepted" as const }
+      }),
+      ...(validationNotes.trim() ? { validationNotes: validationNotes.trim() } : {}),
     }
+
+    await run(`/api/consultations/${consultationId}/validate`, "PATCH", payload)
   }
+
+  if (completedOnServer)
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Validación guardada en el servidor</CardTitle>
+          <CardDescription>
+            La consulta ya está validada. Se mostrará la versión guardada, que puede provenir de otra pestaña.
+            No se volverán a enviar las decisiones locales.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button onClick={() => router.refresh()}>Ver versión guardada</Button>
+        </CardContent>
+      </Card>
+    )
 
   return (
     <div className="space-y-6">
