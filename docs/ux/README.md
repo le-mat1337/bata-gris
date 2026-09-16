@@ -1,0 +1,40 @@
+# Rediseño de experiencia de BataGris
+
+Especificación preparada el 2026-09-16 a partir del análisis de `main` en
+`934a1335bc32c673b55927fb3e134dc1af6de6c4` y de tres referencias HTML provistas por la CEO.
+
+Este paquete documenta la experiencia objetivo. **No afirma que las mejoras estén implementadas.**
+La auditoría inicial fue de código y HTML/CSS/JavaScript; no incluyó una prueba navegada,
+mediciones de rendimiento ni pruebas con médicos. Las hipótesis visuales requieren verificación.
+
+## Orden de lectura
+
+1. [Especificación de producto](PRODUCT_UX_SPEC.md): requisitos y decisiones de experiencia.
+2. [Plan de implementación](IMPLEMENTATION_PLAN.md): etapas, dependencias y aceptación.
+3. [Estado de implementación](IMPLEMENTATION_STATUS.md): punto de reanudación y decisiones pendientes.
+4. [Prompt para Codex](CODEX_PROMPT.md): instrucciones para ejecutar una etapa.
+5. [Referencias visuales](references/README.md): alcance y modificaciones de los adjuntos.
+
+Antes de implementar, leer también `CLAUDE.md`, el README raíz, `docs/DECISIONS.md`,
+`docs/AI_GUARDRAILS.md`, `docs/CLINICAL_SAFETY.md`, `docs/SECURITY_AND_PRIVACY.md` y
+los schemas/endpoints de la etapa. Este paquete no reemplaza los guardrails clínicos.
+
+## Alcance de esta rama
+
+Documentación, prompts y referencias saneadas. Sin cambios en la aplicación, contratos,
+base de datos, dependencias ni despliegues. Los documentos definen trabajo futuro por etapas.
+
+## Uso
+
+En una sesión de Codex con esta rama como base, pegar el bloque de `CODEX_PROMPT.md`.
+La etapa inicial es **UX-01**. Al finalizar una etapa, registrar evidencia y actualizar
+`IMPLEMENTATION_STATUS.md`; la siguiente sesión ejecuta la primera etapa pendiente con
+sus dependencias completas. No implementar todo el plan en una sola ejecución.
+
+## Documentación histórica
+
+Hay pasajes antiguos que mencionan persistencia de transcripciones, ausencia de entorno
+cloud o ausencia total de service role. Para el comportamiento vigente, contrastar los ADRs
+posteriores (especialmente ADR-017), seguridad/privacidad actual, migraciones y código.
+No restaurar comportamientos legacy por seguir un comentario desactualizado. Si dos reglas
+vigentes realmente se contradicen, documentar el conflicto y aislar esa parte del trabajo.

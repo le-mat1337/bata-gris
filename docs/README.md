@@ -47,3 +47,9 @@ En la raíz del repo existe `graphify-out/`, un **grafo de conocimiento del proy
 - Este software es un prototipo de investigación/desarrollo. **No usar con pacientes reales** hasta completar las fases de seguridad y piloto controlado del [ROADMAP.md](./ROADMAP.md).
 - Las salidas de IA son orientativas, pueden contener errores y **requieren validación médica obligatoria**.
 - "No informa" **nunca** se interpreta como "niega" o "ausente". Ver [AI_GUARDRAILS.md](./AI_GUARDRAILS.md).
+
+## Rediseño UX/UI desktop y mobile
+
+Ver [paquete UX](./ux/README.md): especificación de producto, implementación incremental,
+estado por etapa, prompt para Codex y referencias visuales saneadas. Este paquete documenta
+mejoras pendientes; no reemplaza los guardrails clínicos ni las decisiones de privacidad vigentes.

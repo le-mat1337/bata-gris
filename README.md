@@ -86,3 +86,9 @@ Toda la documentación vive en [`/docs`](./docs/README.md): estrategia del MVP, 
 20. ~~**Sesión 18**: feedback del médico sobre el análisis IA — el médico puede marcar un análisis IA generado como **útil/no útil** + comentario libre opcional, editable, desde el detalle de la consulta. Migración `0011` (`consultations.ai_feedback_rating/_comment/_at`), `PATCH /api/consultations/[id]/ai-feedback` (sesión + RLS, sin service role, 409 fuera de `ai_generated`/`validated`, **no modifica `ai_output`**), panel `ai-feedback-panel.tsx`. El comentario se trata como potencial PHI: **nunca** viaja a OpenAI, **nunca** a logs/audit con su texto (solo `{rating, hasComment}`), **nunca** al analytics admin (que solo lee el rating). `/admin` suma la columna "Feedback IA" con conteos agregados. Verificado end-to-end contra Supabase local (2026-07-21): script API en dos pasadas (9/9 checks) + SQL post-checks (rating/comentario/audit/usage events coinciden con lo esperado) + walkthrough por navegador con Playwright MCP (guardar, recargar y confirmar persistencia, editar; admin ve los conteos sin ver comentarios). `npm run lint`/`npm run build` pasan.~~ ✅ (2026-07-21)
 
 Detalle en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md) y [docs/ROADMAP.md](./docs/ROADMAP.md).
+
+## Rediseño UX/UI
+
+La experiencia objetivo desktop/mobile, el plan por etapas y el prompt para Codex están en
+[docs/ux/README.md](./docs/ux/README.md). Es una especificación de trabajo futuro; el estado real
+se registra en [IMPLEMENTATION_STATUS.md](./docs/ux/IMPLEMENTATION_STATUS.md).

@@ -1,0 +1,286 @@
+# Especificación UX/UI de BataGris
+
+Fecha: 2026-09-16. Base auditada: `934a1335bc32c673b55927fb3e134dc1af6de6c4`.
+Estado: dirección propuesta para implementación incremental; sin validación de usabilidad todavía.
+
+## 1. Objetivo y usuario
+
+El médico debe iniciar, registrar, revisar, validar y recuperar una consulta sin tutorial.
+En cada pantalla debe reconocer: paciente actual, etapa, siguiente acción, información guardada
+ y trabajo pendiente. Diseñar para consultorio y uso completo desde computadora o celular.
+La UI debe reducir búsqueda, desplazamiento y repetición, conservando las decisiones médicas.
+
+Criterio de éxito: tareas completas sin ayuda, sin confusión de paciente, sin pérdida silenciosa
+de trabajo persistible y sin presentar una propuesta IA como conclusión médica validada.
+El tiempo de revisión clínica no se optimiza eliminando decisiones profesionales.
+
+## 2. Límites del producto
+
+- Mantener `draft → summarized → ai_generated → validated`; `transcribed` es legacy.
+- Las cuatro etapas visuales no sustituyen los estados de negocio.
+- Cada generación IA y transición clínica requiere acción explícita; no encadenar IA automáticamente.
+- Mantener las nueve secciones obligatorias definidas por `REQUIRED_SECTION_KEYS`. No aceptar todas,
+  ocultar decisiones requeridas ni quitar motivos de rechazo para reducir clics.
+- `ai_output` inmutable; originales reconstruidos en servidor. Separar la salida IA de la validada.
+- No persistir audio ni transcripción literal; tampoco en localStorage, sessionStorage, IndexedDB,
+  caché de service worker, telemetría o borradores. No recuperar columnas transcript legacy.
+- Persistir el resumen confirmado según contrato vigente. Un borrador nuevo de revisión requiere
+  esquema separado, RLS y reglas explícitas; no reutilizar el campo de resultado validado.
+- Identidad del médico de la sesión; autorización en servidor y RLS. Sin service role clínico.
+- La ficha administrativa no se añade a prompts ni al análisis; no PHI/PII en logs/analytics.
+- Conservar CIE-10 a verificar, probabilidad cualitativa y distinción informado/negado/no informado.
+- El score orientativo actual es 1–4. No importar Manchester, cinco niveles, tiempos de espera,
+  prescripción, predicción de enfermedades ni CIE-11 desde las referencias.
+- Mantener restricción a casos ficticios y avisos del prototipo mientras siga vigente ese alcance.
+- No cambiar prompts, modelos, políticas clínicas o permisos como efecto lateral de un rediseño.
+- Conservar invitaciones cerradas, login, perfil, administración y compatibilidad de registros legacy.
+
+## 3. Referencias y dirección visual
+
+`references/index-2.html` es la referencia principal: fondo claro, superficies blancas,
+acciones con etiquetas, foco en paciente y consulta. Del primer HTML tomar agrupación y contexto;
+del tercero, visibilidad de estados. No copiar su funcionalidad ni su integración técnica.
+
+Dirección: fondo gris cálido muy claro, superficies blancas, texto oscuro, un acento teal/verde
+petróleo, bordes discretos, sombras mínimas y radios consistentes. Usar tokens semánticos y
+componentes shadcn/ui existentes. Mantener Next/React/Tailwind actuales; no añadir una biblioteca
+visual ni actualizar dependencias sin necesidad concreta. Nombre visible: `BataGris`, vía `lib/brand.ts`.
+
+Texto clínico: base 16 px, interlineado cómodo y ancho de lectura contenido (aprox. 65–80 caracteres).
+Texto secundario legible, no reducir datos esenciales a 9–11 px. Una familia sans serif;
+monoespaciada solo cuando ayude, por ejemplo el temporizador. Lucide y etiquetas explícitas.
+Color acompañado por texto/icono; rojo reservado para grabación, alertas o acciones destructivas
+según contexto. Evitar que todos los paneles parezcan advertencias. Modo oscuro fuera de la primera entrega.
+
+## 4. Arquitectura de información
+
+Objetivo final: Inicio, Pacientes, Consultas y Métricas. Perfil y Salir en menú de cuenta;
+Administración separada según permisos. Nueva consulta es una acción destacada, no otra sección vacía.
+
+Rutas propuestas (adaptar a convenciones vigentes): `/`, `/patients`, `/patients/[id]`,
+`/consultations`, `/consultations/new`, `/consultations/[id]`, `/metrics`.
+Pacientes todavía requiere implementación: no publicar enlaces rotos ni pantallas simuladas
+como capacidades disponibles durante etapas intermedias. No cambiar URLs existentes innecesariamente.
+
+Desktop: navegación lateral compacta con etiquetas. Mobile: navegación inferior fuera de la
+consulta y cabecera compacta. Durante la consulta, priorizar una barra de acción contextual;
+evitar dos barras inferiores que compitan. Salida explícita con protección si hay cambios.
+
+## 5. Inicio operativo — UX-HOME
+
+Orden: acción Nueva consulta; pendientes con siguiente acción; consultas recientes; resumen
+breve de actividad con acceso a Métricas. No colocar una grilla extensa de métricas antes del trabajo.
+
+| Estado | Etiqueta orientada a tarea | Acción |
+|---|---|---|
+| draft | Consulta sin completar | Continuar consulta |
+| summarized | Resumen confirmado | Generar análisis |
+| ai_generated | Revisión médica pendiente | Revisar análisis |
+| validated | Consulta validada | Ver informe |
+| transcribed | Formato anterior | Ver detalle y recuperación disponible |
+
+Los enlaces deben llegar al contexto adecuado; navegar no dispara generación. Sin datos: una
+invitación breve a crear consulta. Error de carga: mensaje y reintento; no presentar error como cero.
+Centralizar etiquetas para que lista, detalle, progreso y métricas no contradigan estados.
+
+## 6. Pacientes e identificación — UX-PAT
+
+Búsqueda por nombre, apellido o documento con resultados paginados y alcance del médico.
+Mostrar identificadores suficientes para homónimos, sin información administrativa innecesaria.
+Selección explícita; no seleccionar automáticamente por nombre ni fusionar pacientes por similitud.
+
+Alta rápida: nombre, apellido, documento y fecha de nacimiento como identificación inicial,
+con opcionalidad coherente con contratos existentes. Género, cobertura, contacto, domicilio y
+estudios en grupos ampliables. Edad derivada y fecha inválida con mensaje asociado al campo.
+Mantener la opción explícita Continuar sin identificar; no inventar requisitos obligatorios.
+
+Separar seleccionar paciente, crear paciente y editar ficha. El POST actual reutiliza por DNI
+y puede actualizar campos: sustituir esa sorpresa por confirmación/edición explícita.
+La selección mediante `patientId` exige validación server-side y RLS; referencias ajenas no revelan existencia.
+Definir manejo de duplicados existentes y creación concurrente antes de añadir unicidad en SQL.
+No sobrescribir ni borrar silenciosamente datos al iniciar otra consulta.
+
+Ficha: identidad, datos administrativos ampliables e historial paginado del paciente. No inferir
+antecedentes longitudinales ni alergias persistentes desde análisis no validado. La consulta mantiene
+su paciente asociado: cambiarlo después de capturar contenido queda fuera de este alcance.
+
+## 7. Recorrido de consulta — UX-FLOW
+
+Etapas visuales: Paciente → Registrar consulta → Revisar → Finalizar.
+Mostrar progreso textual y contexto del paciente. Permitir volver donde el estado lo admita sin
+recrear la consulta ni deshacer transiciones clínicas. No prometer edición de estados inmutables.
+
+### Registro
+
+Grabar consulta y Escribir consulta son opciones visibles. Escribir no es una herramienta de
+configuración. Mantener los guards vigentes de consentimiento; revisar por separado si debe
+aplicarse la misma condición a escritura, sin modificarla silenciosamente por UX.
+
+Grabación: listo, solicitando permiso, grabando, pausado, audio listo, transcribiendo y error.
+Botón de micrófono con etiqueta; el logo no graba. Temporizador legible, controles Pausar/Reanudar/
+Detener. Confirmar antes de descartar audio al iniciar otra grabación. No porcentaje ficticio.
+
+Detectar MIME compatible; preservar formato/extensión reales en componente, cliente y endpoint.
+Validar tipos y límites; no basta cambiar MediaRecorder si el servidor vuelve a forzar WebM.
+Liberar tracks y timers al salir o fallar, manejar interrupciones y prevenir acciones duplicadas.
+No prometer grabación en segundo plano. Error de permisos debe distinguirse de formato no soportado,
+dispositivo ausente o servicio no disponible. Probar navegador real en iOS y Android cuando sea posible.
+
+### Resumen
+
+Transcripción temporal secundaria y ampliable. Resumen como editor principal, con generación
+asistida explícita. Desktop: comparación lateral opcional; mobile: contenido secuencial.
+Diferenciar Resumen confirmado por el médico de Síntesis propuesta por IA en el análisis posterior.
+
+Proteger texto editado: confirmar reemplazo al regenerar; una respuesta tardía no pisa cambios
+hechos después de iniciada la solicitud. Considerar versión local o respuesta candidata con elección
+explícita. Cancelar/regresar no borra cambios sin advertencia. Confirmar resumen solo después de
+validación y respuesta exitosa; mostrar error junto al editor manteniendo el contenido.
+
+Después de guardar: Resumen guardado. Ya podés generar el análisis. La acción principal es
+Generar análisis orientativo; no dispararlo por navegación, render o finalización del guardado.
+
+### Análisis y revisión
+
+El original es orientativo y conserva fundamento, evidencia, incertidumbre, CIE-10 a verificar,
+preguntas faltantes y limitaciones. No crear indicadores de precisión no medidos.
+
+Índice de nueve secciones en desktop; acceso Siguiente pendiente en mobile. Progreso X/9 visible.
+Secciones resueltas contraíbles y reabribles; no ocultar alertas relevantes por defecto ni permitir
+aceptar una sección sin contenido accesible. Toda decisión sigue siendo explícita.
+
+Estados locales: Pendiente, Editando, Falta motivo, Revisada. Editar con texto vacío y Rechazar sin
+motivo no cuentan como resueltos. Cambiar una decisión debe conservar ediciones mientras no se
+confirme descarte. Vista previa de la versión final antes de confirmación; no marcar validada antes
+del éxito del servidor. Sin Aceptar todo. Atajos opcionales nunca sustituyen controles visibles.
+
+### Resultado y seguimiento
+
+Mostrar versión validada, fecha y profesional; descargar PDF generado desde datos autorizados en
+servidor. Carga/error de descarga accionables; no reemplazar por HTML de error descargado como PDF.
+Secciones rechazadas mantienen motivo y no muestran propuesta IA como contenido final.
+
+Seguimiento: fecha/nota y decisión de interconsulta según contrato actual. No llamar a guardar fecha
+Turno agendado ni decir Recordatorio enviado: no hay agenda ni mensajería en este alcance.
+La sugerencia basada en score IA debe identificarse como propuesta original, especialmente si el
+médico modificó/rechazó triage. No recalcular una decisión clínica a partir de texto libre editado.
+Feedback IA opcional al final; no afirmar que entrena el modelo automáticamente.
+
+## 8. Continuidad y persistencia — UX-SAVE
+
+| Dato | Persistencia/recuperación |
+|---|---|
+| Consulta draft y paciente | Recuperar por mismo ID, sin POST duplicado |
+| Audio/transcripción temporal | Solo memoria; explicar pérdida al cerrar; nunca almacenamiento persistente |
+| Resumen confirmado | Servidor, según contrato actual |
+| Resumen en edición sin confirmar | Memoria en alcance inicial; proteger salida, no prometer recuperación |
+| Revisión parcial de nueve secciones | Extensión separada UX-04B, pendiente de decisión de retención |
+| Resultado validado | Contrato vigente; original IA inmutable |
+
+Reabrir draft ofrece continuar captura o escritura sobre la consulta existente. Si se perdió
+material temporal, explicarlo y permitir reingreso; no afirmar que fue recuperado.
+
+Guardas al navegar y aviso de cierre cuando el navegador lo permita. No depender exclusivamente
+de beforeunload en mobile. Reintentos de operaciones persistentes deben verificar estado real para
+no duplicar consultas/generaciones después de timeout. Al recibir 401 pedir reingreso sin exponer
+datos; no prometer conservar memoria después de un cierre. 409 requiere reconciliar estado, no pisarlo.
+
+Estados de guardado exactos: Cambios sin guardar, Guardando, Guardado y No se pudo guardar.
+Solo anunciar Guardado tras confirmación. La validación parcial no es validación final.
+
+UX-04B necesita decisión documentada de retención/borrado, un schema separado, RLS por médico,
+versionado del borrador y vínculo verificable al análisis. Control optimista de concurrencia:
+si otra pestaña cambió la versión, mostrar conflicto; nunca último escritor gana silenciosamente.
+No guardar transcripciones ni audio bajo nombres nuevos; no introducir autosave de texto literal.
+
+## 9. Listas y métricas — UX-LIST
+
+Historial con búsqueda, filtros fecha/estado, orden estable y paginación server-side. Conservar
+filtros y posición al regresar. No enviar todos los pacientes/consultas al navegador para filtrar.
+Minimizar select/payload. Búsquedas de nombre/documento no deben terminar en logs o analytics;
+evitar datos identificatorios en URLs persistidas en historiales sin evaluar ese riesgo.
+Resultados: identidad, fecha, estado y acción; motivo solo si existe y con procedencia coherente.
+
+Métricas en destino propio, manteniendo preferencias. Explicar período, denominador y si cuenta
+pacientes únicos o consultas. Separar error de carga de cero/sin actividad. Datos también legibles
+sin hover, no únicamente mediante color. No introducir gráficos clínicos derivados de texto IA,
+precisión, adherencia, ahorro de tiempo, etnia o patología sin alcance y datos aprobados.
+
+## 10. Responsive y accesibilidad — UX-A11Y
+
+| Área | Desktop | Mobile |
+|---|---|---|
+| Identidad | Cabecera compacta ampliable | Nombre/identificador breve ampliable |
+| Formulario | Dos columnas donde ayude | Una columna |
+| Revisión | Índice y contenido | Sección expandida y siguiente pendiente |
+| Listados | Filas legibles | Tarjetas compactas |
+| Filtros | Barra | Panel con filtros activos visibles |
+| Formularios largos | Página/panel amplio | Pantalla completa |
+
+Objetivos: controles principales 44–48 px, inputs 16 px, zoom habilitado, flujo a 320 CSS px,
+contraste WCAG AA (texto normal 4.5:1; texto grande 3:1; controles relevantes 3:1), foco visible,
+orden lógico y etiquetas programáticas. Color no es el único indicador. Errores asociados al campo,
+foco al primer error y anuncios aria-live moderados. Respeto por reduced-motion. Diálogos con foco
+contenido y restaurado al cerrar. Sin dependencia de hover, gestos ocultos ni iconos sin nombre.
+
+Barras fijas reservan espacio, respetan safe areas y no tapan foco/teclado. Evitar múltiples scrolls
+anidados y scroll horizontal global. Probar 360/390, 768 y 1280/1440 px, además de reflow a 320 y zoom.
+No declarar compatibilidad Safari/Android únicamente por emulación de ancho.
+
+## 11. Lenguaje y estados comunes — UX-COPY
+
+Voseo profesional consistente: Revisá, Confirmá, Guardá. Acciones con verbo y objeto.
+No mostrar variables de entorno, proveedor de DB, nombres de columnas o stack traces al médico.
+Metadatos de trazabilidad bajo demanda, sin eliminarlos.
+
+| Situación | Mensaje/acción |
+|---|---|
+| Servicio sin configurar | La transcripción no está disponible. Reintentar o continuar por escrito. |
+| Resumen guardado | Resumen guardado. Generar análisis orientativo. |
+| Draft reabierto | Esta consulta está pendiente. Continuar consulta. |
+| Validación incompleta | Faltan X secciones. Ir a la siguiente pendiente. |
+| Campo inválido | Mensaje específico y asociado al campo; nunca Payload inválido como única ayuda |
+| Análisis incompatible | Revisión manual/soporte según capacidad real; no ofrecer regeneración prohibida |
+| Resultado vacío | Explicar ausencia y siguiente acción |
+
+No esconder errores en toast efímero como único canal. Mantener entradas ante error recuperable.
+Login/invitación/reset/perfil conservan estados y restricciones; no copiar Google login de los HTML.
+
+## 12. Auditoría inicial y trazabilidad
+
+| Hallazgo comprobado en base auditada | Fuente | Requisito |
+|---|---|---|
+| Métricas preceden consultas | app/(protected)/page.tsx | UX-HOME |
+| Ficha extensa de cuatro bloques | components/consultations/patient-basic-form.tsx | UX-PAT |
+| Cierre del resumen prioriza inicio | components/consultations/new-consultation-flow.tsx | UX-FLOW |
+| Draft sin acción de continuar | app/(protected)/consultations/[id]/page.tsx | UX-SAVE |
+| Revisión parcial solo en useState | components/consultations/clinical-validation-panel.tsx | UX-SAVE |
+| Estado de tarjeta puede adelantarse a validez | components/consultations/validation-section-card.tsx | UX-FLOW |
+| Respuesta IA reemplaza editor | components/consultations/clinical-summary-review.tsx | UX-FLOW |
+| MIME WebM fijado en tres capas | components/voice-recorder.tsx; lib/transcription.ts; app/api/transcriptions/route.ts | UX-FLOW |
+| Reuso por DNI actualiza ficha; lista sin paginación | app/api/consultations/route.ts | UX-PAT, UX-LIST |
+| Errores de agregación devuelven vacíos | lib/dashboard/queries.ts | UX-LIST |
+| Detalle administrativo precede contenido | app/(protected)/consultations/[id]/page.tsx | UX-FLOW |
+
+Revalidar contra HEAD antes de implementar; no asumir que la auditoría permanece idéntica.
+
+## 13. Fuera de alcance y decisiones pendientes
+
+Fuera: motor predictivo, Manchester/cola de guardia, mapa corporal, enfermería, mensajería,
+CSV masivo, cambios de proveedor, prescripción, CIE-11, entrenamiento automático, modo offline
+con datos clínicos y rediseño funcional del admin. Mejoras responsive compartidas no deben romperlo.
+
+Pendientes acotados: retención de revisión parcial; política de consentimiento para escritura;
+recuperación de legacy incompatible; reglas de duplicados/documentos en gestión de pacientes.
+Las tareas independientes pueden avanzar con contratos actuales. Documentar una propuesta concreta
+antes de solicitar una decisión; no expandir el alcance ni eliminar guards para resolver el conflicto.
+
+## 14. Fuentes de accesibilidad y plataforma
+
+- https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html
+- https://www.w3.org/WAI/WCAG22/Understanding/reflow.html
+- https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html
+- https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder/isTypeSupported_static
+
+44–48 px es el objetivo de comodidad de este producto; el mínimo WCAG 2.2 AA para target size
+es 24×24 CSS px con excepciones. No confundir estos criterios.
