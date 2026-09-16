@@ -73,7 +73,7 @@ export function DashboardPreferencesForm({
     <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5">
       <div className="space-y-1">
         <p className="text-sm font-medium text-slate-800">Configurar métricas</p>
-        <p className="text-xs text-slate-500">Elegí qué métricas querés ver en tu dashboard.</p>
+        <p className="text-xs text-slate-500">Elegí qué métricas querés ver en Métricas.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
@@ -92,14 +92,6 @@ export function DashboardPreferencesForm({
             </div>
           )
         })}
-
-        {/* Pendiente documentado: distribución por patologías (fuera de alcance). */}
-        <div className="flex items-center gap-2.5 opacity-60">
-          <Checkbox id="metric-pathology" disabled aria-disabled />
-          <Label htmlFor="metric-pathology" className="text-sm font-normal text-slate-500">
-            Distribución por patologías — próximamente
-          </Label>
-        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

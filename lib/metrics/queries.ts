@@ -45,12 +45,16 @@ interface ConsultationMetricsRow {
  * sin contenido clínico. Si algo falla, loguea el código y devuelve el resumen
  * vacío (no rompe el caller).
  */
-export async function getDoctorUsageSummary(supabase: SupabaseServerClient): Promise<DoctorUsageSummary> {
+export async function getDoctorUsageSummary(
+  supabase: SupabaseServerClient,
+  options: { throwOnError?: boolean } = {},
+): Promise<DoctorUsageSummary> {
   const { data, error } = await supabase
     .from("consultations")
     .select("status, input_mode, recording_duration_seconds, last_activity_at")
   if (error) {
     console.error("[metrics/queries] consultations summary failed", { code: error.code })
+    if (options.throwOnError) throw new Error("No se pudieron cargar las métricas")
     return { ...EMPTY_SUMMARY }
   }
 
@@ -88,7 +92,10 @@ export async function getDoctorUsageSummary(supabase: SupabaseServerClient): Pro
       summary.manualInputConsultations += 1
     }
 
-    if (row.last_activity_at && (summary.lastActivityAt === null || row.last_activity_at > summary.lastActivityAt)) {
+    if (
+      row.last_activity_at &&
+      (summary.lastActivityAt === null || row.last_activity_at > summary.lastActivityAt)
+    ) {
       summary.lastActivityAt = row.last_activity_at
     }
   }
@@ -104,6 +111,7 @@ export async function getDoctorUsageSummary(supabase: SupabaseServerClient): Pro
     .eq("event_type", "final_report_downloaded")
   if (eventsError) {
     console.error("[metrics/queries] pdf downloads count failed", { code: eventsError.code })
+    if (options.throwOnError) throw new Error("No se pudieron cargar las métricas")
   } else {
     summary.pdfDownloads = count ?? 0
   }
@@ -112,7 +120,9 @@ export async function getDoctorUsageSummary(supabase: SupabaseServerClient): Pro
 }
 
 /** Alias semántico: agregados del médico AUTENTICADO (la RLS ya lo acota). */
-export async function getCurrentDoctorUsageSummary(supabase: SupabaseServerClient): Promise<DoctorUsageSummary> {
+export async function getCurrentDoctorUsageSummary(
+  supabase: SupabaseServerClient,
+): Promise<DoctorUsageSummary> {
   return getDoctorUsageSummary(supabase)
 }
 
@@ -123,7 +133,7 @@ export async function getCurrentDoctorUsageSummary(supabase: SupabaseServerClien
  */
 export async function getDoctorUsageDailySeries(
   supabase: SupabaseServerClient,
-  options: { days?: number } = {},
+  options: { days?: number; throwOnError?: boolean } = {},
 ): Promise<DoctorUsageDailyPoint[]> {
   const days = options.days && options.days > 0 ? Math.min(options.days, 365) : 30
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
@@ -135,6 +145,7 @@ export async function getDoctorUsageDailySeries(
     .order("created_at", { ascending: true })
   if (error) {
     console.error("[metrics/queries] daily series failed", { code: error.code })
+    if (options.throwOnError) throw new Error("No se pudieron cargar las métricas")
     return []
   }
 

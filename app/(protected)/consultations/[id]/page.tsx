@@ -1,3 +1,5 @@
+import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
+import { ConsultationContext, ConsultationProgress } from "@/components/consultations/consultation-context"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { z } from "zod"
@@ -38,14 +40,6 @@ import type { ConsultationStatus, PatientCoverageStatus, PatientGender } from "@
  * Desde la Sesión 8 NO se muestra ninguna transcripción literal: solo el
  * resumen clínico (consultations.clinical_summary).
  */
-
-const STATUS_BADGES: Record<ConsultationStatus, { label: string; className: string }> = {
-  draft: { label: "Borrador", className: "bg-slate-100 text-slate-700 border-slate-300" },
-  summarized: { label: "Resumen confirmado", className: "bg-teal-50 text-teal-700 border-teal-300" },
-  transcribed: { label: "Formato anterior", className: "bg-slate-100 text-slate-600 border-slate-300" },
-  ai_generated: { label: "Pendiente de validación", className: "bg-amber-50 text-amber-700 border-amber-300" },
-  validated: { label: "Validada", className: "bg-emerald-50 text-emerald-700 border-emerald-300" },
-}
 
 const GENDER_LABELS: Record<PatientGender, string> = {
   female: "Femenino",
@@ -91,7 +85,12 @@ function formatBirthDate(birthDate: string | null): string {
   if (!birthDate) return "No informada"
   const parsed = new Date(`${birthDate}T00:00:00Z`)
   if (Number.isNaN(parsed.getTime())) return "No informada"
-  return parsed.toLocaleDateString("es-AR", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
+  return parsed.toLocaleDateString("es-AR", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  })
 }
 
 export default async function ConsultationDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -114,7 +113,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   }
 
   const status = consultation.status as ConsultationStatus
-  const badge = STATUS_BADGES[status] ?? { label: status, className: "" }
+  const badge = CONSULTATION_PRESENTATION[status] ?? { label: status, className: "" }
   const clinicalSummary =
     typeof consultation.clinical_summary === "string" && consultation.clinical_summary.trim().length > 0
       ? consultation.clinical_summary
@@ -137,7 +136,8 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   // sugerencia por score se recalcula con el mismo helper que usa el endpoint.
   const followUpAvailable = status === "summarized" || status === "ai_generated" || status === "validated"
   const analysisAvailable = status === "ai_generated" || status === "validated"
-  const triageScore = analysisAvailable && parsedAnalysis?.success ? parsedAnalysis.data.analysis.triage.scoreNumerico : null
+  const triageScore =
+    analysisAvailable && parsedAnalysis?.success ? parsedAnalysis.data.analysis.triage.scoreNumerico : null
   const interconsultationDecision: InterconsultationDecision = INTERCONSULTATION_DECISIONS.includes(
     consultation.interconsultation_decision as InterconsultationDecision,
   )
@@ -152,12 +152,12 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   })
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
-      <div className="mx-auto max-w-3xl space-y-6 px-4 py-10">
+    <div>
+      <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:py-8">
         <div>
           <Link
             href="/"
-            className="inline-flex items-center gap-1 text-sm text-slate-500 transition-colors hover:text-slate-900"
+            className="inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 transition-colors hover:text-slate-900"
           >
             <ArrowLeft className="h-4 w-4" />
             Volver al inicio
@@ -171,70 +171,83 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
           <p className="mt-1 text-sm text-slate-500">{createdAt}</p>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <User className="h-4 w-4" />
-              Paciente
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-2 text-sm text-gray-700 sm:grid-cols-2">
-            <p>
-              <strong>Nombre:</strong>{" "}
-              {buildFullName(patient?.first_name, patient?.last_name, patient?.full_name) || "Sin identificar"}
-            </p>
-            <p>
-              <strong>DNI:</strong> {patient?.dni || "No informado"}
-            </p>
-            <p>
-              <strong>Fecha de nacimiento:</strong> {formatBirthDate(patient?.birth_date ?? null)}
-            </p>
-            <p>
-              <strong>Edad:</strong>{" "}
-              {(() => {
-                const age = resolvePatientAge(patient?.birth_date, patient?.age)
-                return age != null ? `${age} años` : "No informada"
-              })()}
-            </p>
-            <p>
-              <strong>Género:</strong> {GENDER_LABELS[patient?.gender ?? "unknown"]}
-            </p>
-            <p>
-              <strong>Nacionalidad:</strong> {patient?.nationality || "No informada"}
-            </p>
-            <p>
-              <strong>Dirección:</strong> {patient?.address || "No informada"}
-            </p>
-            <p>
-              <strong>Localidad:</strong> {patient?.locality || "No informada"}
-            </p>
-            <p>
-              <strong>País:</strong> {patient?.country || "No informado"}
-            </p>
-            <p>
-              <strong>Código postal:</strong> {patient?.postal_code || "No informado"}
-            </p>
-            <p>
-              <strong>Teléfono:</strong> {patient?.phone || "No informado"}
-            </p>
-            <p>
-              <strong>Mail:</strong> {patient?.email || "No informado"}
-            </p>
-            <p className="sm:col-span-2">
-              <strong>Cobertura:</strong> {formatCoverage(patient)}
-            </p>
-            {patient?.complementary_studies && (
-              <p className="sm:col-span-2 whitespace-pre-wrap">
-                <strong>Estudios complementarios:</strong> {patient.complementary_studies}
+        <ConsultationProgress
+          current={status === "validated" ? 3 : status === "draft" || status === "transcribed" ? 1 : 2}
+          complete={status === "validated"}
+        />
+        <ConsultationContext
+          name={buildFullName(patient?.first_name, patient?.last_name, patient?.full_name)}
+          dni={patient?.dni}
+        />
+        <details className="rounded-xl border bg-card">
+          <summary className="min-h-12 p-4 font-medium">Datos del paciente</summary>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <User className="h-4 w-4" />
+                Paciente
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-2 break-words text-base text-gray-700 sm:grid-cols-2">
+              <p>
+                <strong>Nombre:</strong>{" "}
+                {buildFullName(patient?.first_name, patient?.last_name, patient?.full_name) ||
+                  "Sin identificar"}
               </p>
-            )}
-          </CardContent>
-        </Card>
+              <p>
+                <strong>DNI:</strong> {patient?.dni || "No informado"}
+              </p>
+              <p>
+                <strong>Fecha de nacimiento:</strong> {formatBirthDate(patient?.birth_date ?? null)}
+              </p>
+              <p>
+                <strong>Edad:</strong>{" "}
+                {(() => {
+                  const age = resolvePatientAge(patient?.birth_date, patient?.age)
+                  return age != null ? `${age} años` : "No informada"
+                })()}
+              </p>
+              <p>
+                <strong>Género:</strong> {GENDER_LABELS[patient?.gender ?? "unknown"]}
+              </p>
+              <p>
+                <strong>Nacionalidad:</strong> {patient?.nationality || "No informada"}
+              </p>
+              <p>
+                <strong>Dirección:</strong> {patient?.address || "No informada"}
+              </p>
+              <p>
+                <strong>Localidad:</strong> {patient?.locality || "No informada"}
+              </p>
+              <p>
+                <strong>País:</strong> {patient?.country || "No informado"}
+              </p>
+              <p>
+                <strong>Código postal:</strong> {patient?.postal_code || "No informado"}
+              </p>
+              <p>
+                <strong>Teléfono:</strong> {patient?.phone || "No informado"}
+              </p>
+              <p>
+                <strong>Mail:</strong> {patient?.email || "No informado"}
+              </p>
+              <p className="sm:col-span-2">
+                <strong>Cobertura:</strong> {formatCoverage(patient)}
+              </p>
+              {patient?.complementary_studies && (
+                <p className="sm:col-span-2 whitespace-pre-wrap">
+                  <strong>Estudios complementarios:</strong> {patient.complementary_studies}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </details>
 
         {status === "draft" && (
           <Card>
             <CardContent className="py-8 text-center text-gray-500">
-              Borrador sin resumen clínico todavía.
+              Borrador sin resumen clínico guardado. El audio y el texto temporal no se conservan al salir. La
+              continuación de este borrador todavía no está disponible.
             </CardContent>
           </Card>
         )}
@@ -242,9 +255,9 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
         {status === "transcribed" && (
           <Card className="border-amber-200 bg-amber-50/60">
             <CardContent className="py-6 text-sm text-amber-800">
-              Esta consulta pertenece a un formato anterior y no tiene resumen clínico guardado. La transcripción
-              literal ya no se conserva (minimización legal). Requiere reconstrucción manual del resumen antes de
-              generar el análisis.
+              Esta consulta pertenece a un formato anterior y no tiene resumen clínico guardado. La
+              transcripción literal ya no se conserva (minimización legal). La recuperación de este formato
+              todavía no está disponible.
             </CardContent>
           </Card>
         )}
@@ -258,7 +271,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="whitespace-pre-wrap rounded-md border bg-gray-50 p-4 text-sm text-gray-700">
+              <div className="whitespace-pre-wrap rounded-md border bg-gray-50 p-4 text-base leading-relaxed text-gray-700">
                 {clinicalSummary}
               </div>
             </CardContent>
@@ -267,14 +280,21 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
 
         {status === "summarized" && <ClinicalAnalysisPanel consultationId={consultation.id} />}
 
+        {status === "ai_generated" && (
+          <p className="text-sm text-muted-foreground">
+            Las decisiones de revisión están solo en esta pestaña hasta confirmar la validación. No se
+            recuperan al recargar.
+          </p>
+        )}
+
         {status === "ai_generated" &&
           (parsedAnalysis?.success ? (
             <ClinicalValidationPanel consultationId={consultation.id} analysis={parsedAnalysis.data} />
           ) : (
             <Card>
               <CardContent className="py-8 text-center text-sm text-gray-500">
-                El análisis IA guardado no pudo interpretarse con el formato vigente. No se muestra contenido parcial;
-                requiere regeneración o revisión manual.
+                El análisis IA guardado no pudo interpretarse con el formato vigente. No se muestra contenido
+                parcial; requiere revisión manual. El análisis original no se puede regenerar.
               </CardContent>
             </Card>
           ))}

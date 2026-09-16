@@ -90,5 +90,8 @@ Detalle en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md) y [docs/RO
 ## Rediseño UX/UI
 
 La experiencia objetivo desktop/mobile, el plan por etapas y el prompt para Codex están en
-[docs/ux/README.md](./docs/ux/README.md). Es una especificación de trabajo futuro; el estado real
-se registra en [IMPLEMENTATION_STATUS.md](./docs/ux/IMPLEMENTATION_STATUS.md).
+[docs/ux/README.md](./docs/ux/README.md). **UX-01 implementa** la base visual, navegación adaptativa,
+Inicio operativo, Consultas, Métricas y ficha progresiva con contexto de paciente. Las métricas y sus
+preferencias están en `/metrics`; `/consultations` reutiliza el listado vigente (búsqueda/paginación
+quedan para UX-05). La continuidad de borradores y protección de trabajo corresponden a UX-02.
+Evidencia local, capturas y límites en [IMPLEMENTATION_STATUS.md](./docs/ux/IMPLEMENTATION_STATUS.md).

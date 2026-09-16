@@ -1,3 +1,4 @@
+import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
 import type { createClient } from "@/lib/supabase/server"
 import type { DoctorUsageDailyPoint, DoctorUsageSummary } from "@/lib/metrics/types"
 import { getDoctorUsageDailySeries, getDoctorUsageSummary } from "@/lib/metrics/queries"
@@ -13,7 +14,7 @@ import { getDoctorUsageDailySeries, getDoctorUsageSummary } from "@/lib/metrics/
  *   (género, fecha de nacimiento/edad). NUNCA `clinical_summary`, `ai_output`,
  *   `doctor_validated_output`, ni nombre/DNI/email/teléfono/dirección.
  * - Producen SOLO agregados (conteos por bucket). Nunca filas individuales de
- *   paciente. Si una query falla, loguea el código y devuelve agregado vacío.
+ *   paciente. Si una query falla, loguea solo el código y lanza un error genérico.
  */
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
@@ -63,13 +64,9 @@ const INPUT_MODE_LABELS: Record<string, string> = {
 
 // ── Estado actual de la consulta (buckets disjuntos, orden de flujo) ───────
 const STATUS_ORDER = ["draft", "summarized", "ai_generated", "validated"] as const
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Borrador",
-  summarized: "Resumen",
-  ai_generated: "IA generada",
-  validated: "Validada",
-  transcribed: "Formato anterior", // legacy: solo se muestra si aparece
-}
+const STATUS_LABELS: Record<string, string> = Object.fromEntries(
+  Object.entries(CONSULTATION_PRESENTATION).map(([status, presentation]) => [status, presentation.label]),
+)
 
 // ── Género (label amigable; nunca se expone el valor crudo del enum) ───────
 const GENDER_ORDER = ["female", "male", "non_binary", "other", "unknown"] as const
@@ -108,13 +105,7 @@ async function getConsultationDistributions(supabase: SupabaseServerClient): Pro
   const { data, error } = await supabase.from("consultations").select("status, input_mode")
   if (error) {
     console.error("[dashboard/queries] consultation distributions failed", { code: error.code })
-    return {
-      statusDistribution: STATUS_ORDER.map((status) => ({ status: STATUS_LABELS[status], count: 0 })),
-      inputModeDistribution: INPUT_MODE_ORDER.map((inputMode) => ({
-        inputMode: INPUT_MODE_LABELS[inputMode],
-        count: 0,
-      })),
-    }
+    throw new Error("No se pudieron cargar las métricas")
   }
 
   const rows = (data ?? []) as ConsultationDistributionRow[]
@@ -180,10 +171,7 @@ async function getPatientDistributions(supabase: SupabaseServerClient): Promise<
   const { data, error } = await supabase.from("patients").select("gender, birth_date, age")
   if (error) {
     console.error("[dashboard/queries] patient distributions failed", { code: error.code })
-    return {
-      genderDistribution: GENDER_ORDER.map((gender) => ({ gender: GENDER_LABELS[gender], count: 0 })),
-      ageDistribution: AGE_BUCKETS.map((bucket) => ({ bucket, count: 0 })),
-    }
+    throw new Error("No se pudieron cargar las métricas")
   }
 
   const rows = (data ?? []) as PatientDistributionRow[]
@@ -222,8 +210,8 @@ async function getPatientDistributions(supabase: SupabaseServerClient): Promise<
  */
 export async function getDoctorDashboardData(supabase: SupabaseServerClient): Promise<DoctorDashboardData> {
   const [usageSummary, dailySeries, consultationDistributions, patientDistributions] = await Promise.all([
-    getDoctorUsageSummary(supabase),
-    getDoctorUsageDailySeries(supabase, { days: 30 }),
+    getDoctorUsageSummary(supabase, { throwOnError: true }),
+    getDoctorUsageDailySeries(supabase, { days: 30, throwOnError: true }),
     getConsultationDistributions(supabase),
     getPatientDistributions(supabase),
   ])

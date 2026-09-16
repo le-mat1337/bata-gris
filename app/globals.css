@@ -14,7 +14,7 @@ body {
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
+    --background: 45 20% 97%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
@@ -25,13 +25,13 @@ body {
     --secondary: 210 20% 94%;
     --secondary-foreground: 222 47% 11%;
     --muted: 210 20% 94%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 215 19% 35%;
     --accent: 173 58% 92%;
     --accent-foreground: 173 80% 24%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
     --border: 214 32% 91%;
-    --input: 214 32% 91%;
+    --input: 215 16% 55%;
     --ring: 173 80% 24%;
     --chart-1: 173 80% 24%;
     --chart-2: 197 37% 24%;
@@ -90,5 +90,15 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer base {
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+  html { scroll-padding-block: 1rem 6rem; }
+  input, textarea, select { min-width: 0; }
+  summary { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   }
 }

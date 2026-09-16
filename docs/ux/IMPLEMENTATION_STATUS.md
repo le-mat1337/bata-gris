@@ -5,15 +5,15 @@ Rama de especificación: `docs/ux-redesign-spec`.
 
 ## Situación actual
 
-Paquete documental preparado. **No se implementaron cambios de aplicación.**
-No se ejecutaron build, pruebas de aplicación, navegación ni pruebas con médicos en esta entrega.
-Se verifican estructura documental, enlaces relativos, referencias saneadas y diff solo documental.
+**UX-01 implementada y verificada en entorno local**, con alcance y límites detallados en
+[evidencia UX-01](evidence/ux-01/README.md). No equivale a validación con médicos ni en dispositivos físicos.
+Rama de implementación: `feat/ux-01-base-navegacion`, basada en `b09f81a` (árbol inicial limpio).
 
-**Próxima etapa: UX-01.** Usar [CODEX_PROMPT.md](CODEX_PROMPT.md).
+**Próxima etapa: UX-02.** Usar [CODEX_PROMPT.md](CODEX_PROMPT.md), ajustando la etapa.
 
 | Etapa | Estado | Evidencia / commit de implementación |
 |---|---|---|
-| UX-01 | Pendiente | — |
+| UX-01 | Verificada | Alcance local: [capturas, comandos y límites](evidence/ux-01/README.md); commit de esta entrega en la rama de implementación |
 | UX-02 | Pendiente | — |
 | UX-03 | Pendiente | — |
 | UX-04A | Pendiente | — |
@@ -50,15 +50,32 @@ de versionar. Se agregó CSP restrictiva a los tres archivos para bloquear scrip
 No se ejecutaron ni se probaron credenciales. Si estaban activas, corresponde revocarlas/rotarlas
 fuera de este cambio; sanear una copia no invalida los valores originales.
 
-## Registro por sesión (completar al ejecutar)
+## Registro por sesión
 
-- Fecha y etapa:
-- Base y commit/PR de implementación:
-- Cambios entregados:
-- Criterios comprobados y evidencia:
-- Comandos ejecutados y resultado:
-- Navegadores/viewports realmente probados:
-- Pruebas no ejecutadas y razón:
-- Cambios de schema/ADR, si existen:
-- Riesgos/regresiones o decisiones pendientes:
-- Próxima acción concreta:
+### 2026-09-16 — UX-01
+
+- Base real `b09f81a4e33774bf026b360026829d9c359fa9d6`; diferencia con `934a133` solo documental.
+  No AGENTS.md aplicable. CLAUDE.md contrastado con ADRs posteriores y endpoints actuales.
+- Tokens, controles de 44–48 px, navegación lateral/móvil, menú de cuenta con perfil/logout y
+  Administración según permiso. Sin destino Pacientes ni opciones de métricas pendientes.
+- Inicio prioriza Nueva consulta, hasta 3 pendientes y 5 recientes; actividad breve con conteos
+  exactos propios. `/consultations` reutiliza el GET vigente, sin nueva búsqueda/paginación.
+- `/metrics` conserva agregados y preferencias; los errores de carga no se convierten en cero.
+  Las funciones de métricas usadas por endpoints conservan su comportamiento anterior por defecto.
+- Ficha progresiva sin quitar campos ni alterar opcionalidad; progreso visual y paciente asociado
+  consultado desde el servidor; detalle administrativo ampliable. Se aclara memoria local y guardado.
+- Lint exitoso (10 warnings preexistentes); build exitoso con TypeScript. `git diff --check` limpio.
+- Recorrido en Chromium headless/Playwright contra Supabase local: login, vacío, errores 503
+  controlados y reintentos, valores al contraer, consentimiento, consulta escrita y resumen guardado,
+  detalle, historial, preferencias persistidas, teclado, perfil, admin por rol, logout y enlaces
+  inválidos de invitación/reset. Ver registro completo en [resultados.json](evidence/ux-01/resultados.json).
+- Inicio/Nueva consulta capturados a 390 y 1440; reflow a 320/390/768/1440 sin overflow global.
+  Ficha expandida a 320 y controles dentro del viewport. Contraste de tokens medido y foco visible.
+  Zoom CSS 200% comprobado; **no** zoom nativo, dispositivos físicos, teclado virtual ni safe areas físicas.
+- Sin prueba de audio/IA/PDF/validación completa ni usuarios médicos; no se afirma haberlas ejecutado.
+  Fallos server-side de métricas/contexto revisados en código, no inyectados en el navegador.
+- Sin nuevo schema, ADR, retención, storage de transcripción/audio, cambios de prompts/modelos,
+  endpoints clínicos o permisos. Referencias y CSP intactas. Sin infraestructura/merge/despliegue.
+- Históricos corregidos en CLINICAL_SAFETY.md según ADR-017. Sin nueva contradicción clínica bloqueante.
+- Próxima acción: UX-02, reabrir draft conservando ID y proteger trabajo temporal al navegar.
+  No usar “Ver borrador” actual como evidencia de recuperación. UX-04B sigue sin política de retención aprobada.

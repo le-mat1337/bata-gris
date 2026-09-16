@@ -30,6 +30,7 @@ interface PreferencesRow {
  */
 export async function getDoctorDashboardPreferences(
   supabase: SupabaseServerClient,
+  options: { throwOnError?: boolean } = {},
 ): Promise<DashboardMetricKey[]> {
   const {
     data: { user },
@@ -44,6 +45,7 @@ export async function getDoctorDashboardPreferences(
 
   if (error) {
     console.error("[dashboard/preferences] read failed", { code: error.code })
+    if (options.throwOnError) throw new Error("No se pudieron cargar las preferencias")
     return [...DEFAULT_DASHBOARD_METRICS]
   }
 

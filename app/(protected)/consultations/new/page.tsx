@@ -10,19 +10,19 @@ import { NewConsultationFlow } from "@/components/consultations/new-consultation
  */
 export default function NewConsultationPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
-      <div className="mx-auto max-w-3xl space-y-6 px-4 py-10">
+    <div>
+      <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:py-8">
         <div>
           <Link
             href="/"
-            className="inline-flex items-center gap-1 text-sm text-slate-500 transition-colors hover:text-slate-900"
+            className="inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 transition-colors hover:text-slate-900"
           >
             <ArrowLeft className="h-4 w-4" />
             Volver al inicio
           </Link>
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">Nueva consulta</h1>
           <p className="mt-1 text-pretty text-slate-600">
-            Se crea como borrador; la grabación requiere consentimiento verbal del paciente.
+            Identificá al paciente y registrá la consulta. Después podrás revisar el resumen y el análisis.
           </p>
         </div>
         <NewConsultationFlow />

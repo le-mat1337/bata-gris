@@ -51,5 +51,5 @@ En la raíz del repo existe `graphify-out/`, un **grafo de conocimiento del proy
 ## Rediseño UX/UI desktop y mobile
 
 Ver [paquete UX](./ux/README.md): especificación de producto, implementación incremental,
-estado por etapa, prompt para Codex y referencias visuales saneadas. Este paquete documenta
-mejoras pendientes; no reemplaza los guardrails clínicos ni las decisiones de privacidad vigentes.
+estado por etapa, prompt para Codex y referencias visuales saneadas. UX-01 entrega la base visual y navegación;
+la evidencia y las etapas pendientes están en el estado de implementación. No reemplaza los guardrails clínicos ni las decisiones de privacidad vigentes.

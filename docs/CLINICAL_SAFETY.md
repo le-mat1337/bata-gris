@@ -7,14 +7,14 @@ Riesgos clínicos del producto y mitigaciones a nivel MVP. Complementa [AI_GUARD
 | # | Riesgo | Descripción | Mitigación MVP |
 |---|---|---|---|
 | 1 | **Automation bias** | El médico tiende a aceptar lo que sugiere el sistema sin cuestionarlo | Validación por sección (aceptar/editar/rechazar), badges "Generado por IA", evidencia en contra visible en cada diferencial, sin auto-aceptar |
-| 2 | **Mala transcripción** | Error de transcripción ("no tiene alergia" → "tiene alergia") propaga datos clínicos falsos | Transcripción **siempre editable** y de confirmación obligatoria antes de estructurar; transcripción original conservada |
+| 2 | **Mala transcripción** | Error de transcripción ("no tiene alergia" → "tiene alergia") propaga datos clínicos falsos | Transcripción efímera; resumen clínico revisado y confirmado por el médico antes del análisis (ADR-017). No se conserva la transcripción original |
 | 3 | **Omisión de alergias** | Sugerencias sin saber alergias → riesgo de reacción grave | "No informa" se marca como información faltante con advertencia; sin sugerencias farmacológicas en MVP |
 | 4 | **Omisión de medicación actual** | Interacciones no detectables | Igual que #3: campo faltante = riesgo visible, no ausencia |
 | 5 | **Pacientes pediátricos** | Dosis, diferenciales y red flags distintos; el modelo puede aplicar lógica de adulto | Edad como dato prioritario; si falta, va a `preguntasFaltantes`; sin sugerencias farmacológicas; caso pediátrico incluido en tests ficticios |
 | 6 | **Pacientes geriátricos** | Polifarmacia, presentaciones atípicas | Idem #5; `limitaciones` debe mencionarlo cuando la edad sea avanzada o desconocida |
 | 7 | **Embarazo** | Sugerencias inseguras en embarazo no informado | "No informa embarazo" nunca habilita sugerencias farmacológicas; advertencia explícita en mujeres en edad fértil |
 | 8 | **Dialectos / acento** | Transcripción degradada con acentos regionales o términos coloquiales | Prompt de transcripción con contexto rioplatense; diccionario coloquial→médico como apoyo visible (no silencioso); revisión obligatoria |
-| 9 | **Conectividad** | Corte a mitad de consulta → pérdida de audio o estado inconsistente | Estados de consulta explícitos (`draft`→...); errores visibles; el flujo se puede retomar desde la transcripción guardada |
+| 9 | **Conectividad** | Corte a mitad de consulta → pérdida de audio o estado inconsistente | Estados explícitos y errores visibles; solo el resumen confirmado se persiste. Audio/transcripción y revisión parcial no se recuperan al recargar; continuidad de draft pendiente de UX-02 |
 | 10 | **CIE-10 inválido** | El modelo inventa códigos | CIE-10 opcional y marcado "a verificar" en UI; sin validación de catálogo en MVP (documentado como limitación) |
 | 11 | **Sugerencias terapéuticas inseguras** | Fármacos/dosis incorrectos | **Eliminadas del schema**: el MVP no genera tratamiento farmacológico (el prototipo viejo sí lo hacía — corregido en el diseño nuevo) |
 | 12 | **Diagnóstico diferencial incompleto** | El modelo omite el diagnóstico real → falsa tranquilidad | UI presenta la lista como "sugerencias, no exhaustivas"; `limitaciones` siempre presente; el médico mantiene responsabilidad diagnóstica plena |
@@ -23,7 +23,7 @@ Riesgos clínicos del producto y mitigaciones a nivel MVP. Complementa [AI_GUARD
 ## Mitigaciones transversales del MVP
 
 - **Revisión médica obligatoria** en cada paso; la IA nunca encadena pasos sola.
-- **Transcripción editable** y conservación de la original.
+- **Resumen clínico revisado y confirmado**; audio y transcripción efímeros, sin conservación de la original (ADR-017).
 - **Campos faltantes visibles** como advertencia (nunca defaults silenciosos).
 - **Output IA separado del output validado** (`ai_output` vs `doctor_validated_output`).
 - **Auditoría mínima**: audit log append-only de cada acción sobre la consulta.

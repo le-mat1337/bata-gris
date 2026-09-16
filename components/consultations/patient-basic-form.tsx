@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { User, MapPin, ShieldCheck, ClipboardList } from "lucide-react"
+import { User } from "lucide-react"
 import { calculateAgeFromBirthDate } from "@/lib/consultations/patient"
 import type {
   NewConsultationPatientInput,
@@ -65,7 +65,7 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
             Identificación
           </CardTitle>
           <CardDescription>
-            Datos opcionales: la consulta puede crearse con paciente anónimo.
+            Todos los datos son opcionales. Podés continuar sin identificar al paciente.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -113,9 +113,12 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
               max="9999-12-31"
               autoComplete="off"
               aria-invalid={birthDateInvalid}
+              aria-describedby={birthDateInvalid ? "birth-date-error" : undefined}
             />
             {birthDateInvalid && (
-              <p className="text-xs text-red-600">Fecha de nacimiento inválida o futura.</p>
+              <p id="birth-date-error" className="text-sm text-red-700">
+                Fecha de nacimiento inválida o futura.
+              </p>
             )}
           </div>
           <div className="space-y-2">
@@ -123,13 +126,21 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
             <Input
               id="patient-age"
               value={computedAge != null ? `${computedAge} años` : ""}
-              placeholder="Se calcula desde la fecha de nacimiento"
+              placeholder="Sin fecha informada"
               readOnly
               disabled={disabled}
               tabIndex={-1}
               className="bg-slate-50 text-slate-600"
             />
           </div>
+        </CardContent>
+      </Card>
+
+      <details className="rounded-xl border bg-card">
+        <summary className="min-h-12 p-4 font-medium">
+          Género y nacionalidad <span className="font-normal text-muted-foreground">· opcional</span>
+        </summary>
+        <div className="grid gap-4 p-4 pt-0 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="patient-gender">Género</Label>
             <Select
@@ -160,20 +171,15 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
               autoComplete="off"
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </details>
 
       {/* ── Contacto / domicilio ─────────────────────────────────────── */}
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2.5 text-base">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-primary">
-              <MapPin className="h-4 w-4" />
-            </span>
-            Contacto y domicilio
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+      <details className="rounded-xl border bg-card">
+        <summary className="min-h-12 p-4 font-medium">
+          Contacto y domicilio <span className="font-normal text-muted-foreground">· opcional</span>
+        </summary>
+        <div className="p-4 pt-0 grid gap-4 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="patient-address">Dirección</Label>
             <Input
@@ -243,27 +249,20 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
               autoComplete="off"
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </details>
 
       {/* ── Cobertura ────────────────────────────────────────────────── */}
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2.5 text-base">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-primary">
-              <ShieldCheck className="h-4 w-4" />
-            </span>
-            Cobertura médica
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+      <details className="rounded-xl border bg-card">
+        <summary className="min-h-12 p-4 font-medium">
+          Cobertura médica <span className="font-normal text-muted-foreground">· opcional</span>
+        </summary>
+        <div className="p-4 pt-0 grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="patient-coverage-status">Situación de cobertura</Label>
             <Select
               value={coverageStatus}
-              onValueChange={(v) =>
-                onChange({ ...value, coverageStatus: v as PatientCoverageStatus })
-              }
+              onValueChange={(v) => onChange({ ...value, coverageStatus: v as PatientCoverageStatus })}
               disabled={disabled}
             >
               <SelectTrigger id="patient-coverage-status">
@@ -290,21 +289,19 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
               placeholder={coverageStatus === "without_coverage" ? "Sin cobertura" : undefined}
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </details>
 
       {/* ── Información complementaria ────────────────────────────────── */}
-      <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2.5 text-base">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-primary">
-              <ClipboardList className="h-4 w-4" />
-            </span>
-            Información complementaria
-          </CardTitle>
-          <CardDescription>Dato administrativo; no reemplaza ni alimenta el análisis clínico de IA.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <details className="rounded-xl border bg-card">
+        <summary className="min-h-12 p-4 font-medium">
+          Información complementaria <span className="font-normal text-muted-foreground">· opcional</span>
+        </summary>
+        <div className="p-4 pt-0 ">
+          <p className="mb-4 text-sm text-muted-foreground">
+            Dato administrativo; no alimenta el análisis de IA.
+          </p>
+
           <div className="space-y-2">
             <Label htmlFor="patient-complementary-studies">Estudios complementarios</Label>
             <Textarea
@@ -316,8 +313,8 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
               rows={4}
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </details>
     </div>
   )
 }

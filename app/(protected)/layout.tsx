@@ -3,6 +3,8 @@ import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { LogOut } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
+import { AppShell } from "@/components/layout/app-shell"
+import { isCurrentUserAdmin } from "@/lib/admin/auth"
 import { BrandMark } from "@/components/layout/brand-mark"
 
 /**
@@ -39,8 +41,8 @@ export default async function ProtectedLayout({ children }: { children: React.Re
           <BrandMark size="lg" className="mx-auto" />
           <h1 className="text-xl font-semibold text-slate-900">Cuenta desactivada</h1>
           <p className="text-sm text-slate-600">
-            Tu cuenta fue desactivada por el administrador. Tus datos no fueron eliminados. Si creés
-            que es un error, contactá al administrador.
+            Tu cuenta fue desactivada por el administrador. Tus datos no fueron eliminados. Si creés que es un
+            error, contactá al administrador.
           </p>
           <form action="/logout" method="post">
             <Button type="submit" variant="outline" className="w-full">
@@ -57,26 +59,10 @@ export default async function ProtectedLayout({ children }: { children: React.Re
     redirect("/profile")
   }
 
+  const isAdmin = await isCurrentUserAdmin()
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur supports-[backdrop-filter]:bg-white/70">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-          <BrandMark size="sm" />
-          <div className="flex items-center gap-4">
-            <div className="text-right text-sm">
-              <p className="font-medium text-slate-900">{doctor.name}</p>
-              <p className="text-slate-500">Matrícula: {doctor.license_number}</p>
-            </div>
-            <form action="/logout" method="post">
-              <Button type="submit" variant="outline" size="sm">
-                <LogOut className="mr-1 h-4 w-4" />
-                Salir
-              </Button>
-            </form>
-          </div>
-        </div>
-      </header>
-      <div className="flex-1">{children}</div>
-    </div>
+    <AppShell doctor={doctor} isAdmin={isAdmin}>
+      {children}
+    </AppShell>
   )
 }

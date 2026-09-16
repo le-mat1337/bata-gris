@@ -57,7 +57,11 @@ function ChartCard({
         <CardTitle className="text-sm font-medium text-slate-700">{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        {hasContent ? children : <p className="py-8 text-center text-sm text-slate-400">{EMPTY_STATE}</p>}
+        {hasContent ? (
+          children
+        ) : (
+          <p className="py-8 text-center text-sm text-muted-foreground">{EMPTY_STATE}</p>
+        )}
       </CardContent>
     </Card>
   )
@@ -73,8 +77,14 @@ export function DashboardMetrics({
   const [enabled, setEnabled] = useState<Set<DashboardMetricKey>>(new Set(initialEnabledMetrics))
   const [configOpen, setConfigOpen] = useState(false)
 
-  const { usageSummary, dailySeries, statusDistribution, inputModeDistribution, genderDistribution, ageDistribution } =
-    data
+  const {
+    usageSummary,
+    dailySeries,
+    statusDistribution,
+    inputModeDistribution,
+    genderDistribution,
+    ageDistribution,
+  } = data
 
   // ── Cards escalares ──────────────────────────────────────────────────────
   const cardConfig: Record<string, { label: string; value: string; hint?: string }> = {
@@ -138,14 +148,14 @@ export function DashboardMetrics({
 
       {nothingSelected ? (
         <Card>
-          <CardContent className="py-8 text-center text-sm text-slate-400">
+          <CardContent className="py-8 text-center text-sm text-muted-foreground">
             No hay métricas seleccionadas. Usá “Configurar métricas” para elegir qué ver.
           </CardContent>
         </Card>
       ) : null}
 
       {enabledCards.length > 0 ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {enabledCards.map((m) => {
             const c = cardConfig[m.key]
             return <DashboardMetricCard key={m.key} label={c.label} value={c.value} hint={c.hint} />
@@ -167,7 +177,14 @@ export function DashboardMetrics({
           ) : null}
           {showStatus ? (
             <ChartCard title="Estados de consultas" hasContent={hasData(statusData)}>
-              <DistributionBarChart data={statusData} color="#6366f1" />
+              <dl className="space-y-3">
+                {statusData.map(({ label, count }) => (
+                  <div key={label} className="flex items-start justify-between gap-4 border-b pb-2">
+                    <dt className="min-w-0 text-sm text-muted-foreground">{label}</dt>
+                    <dd className="font-semibold tabular-nums">{count}</dd>
+                  </div>
+                ))}
+              </dl>
             </ChartCard>
           ) : null}
           {showGender ? (
