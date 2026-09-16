@@ -1,8 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { FinalReportDownload } from "./final-report-download"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { CheckCircle2, FileDown, FileText, X } from "lucide-react"
+import { CheckCircle2, FileText, X } from "lucide-react"
 import { AnalysisSectionContent } from "@/components/consultations/analysis-section-content"
 import type { ClinicalAnalysis } from "@/lib/schemas/clinical-analysis"
 import type { ClinicalValidation, ValidationAction } from "@/lib/schemas/clinical-validation"
@@ -16,7 +16,10 @@ import type { ClinicalValidation, ValidationAction } from "@/lib/schemas/clinica
  */
 
 const ACTION_BADGES: Record<ValidationAction, { label: string; className: string }> = {
-  accepted: { label: "Aceptada por el médico", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  accepted: {
+    label: "Aceptada por el médico",
+    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
   edited: { label: "Editada por el médico", className: "bg-teal-50 text-teal-700 border-teal-200" },
   rejected: { label: "Rechazada por el médico", className: "bg-red-50 text-red-700 border-red-200" },
 }
@@ -26,6 +29,7 @@ interface ValidatedOutputViewProps {
   validation: ClinicalValidation
   /** ai_output parseado, para render estructurado de las secciones aceptadas; null si no valida. */
   analysis: ClinicalAnalysis | null
+  doctorName: string | null
   validatedAt: string | null
   validationNotes: string | null
 }
@@ -34,6 +38,7 @@ export function ValidatedOutputView({
   consultationId,
   validation,
   analysis,
+  doctorName,
   validatedAt,
   validationNotes,
 }: ValidatedOutputViewProps) {
@@ -52,27 +57,19 @@ export function ValidatedOutputView({
     : null
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 break-words">
       <Alert className="border-emerald-200 bg-emerald-50 text-emerald-800">
         <CheckCircle2 className="h-4 w-4" />
         <AlertDescription>
-          <strong>Versión validada por el médico.</strong> Cada sección del análisis IA fue revisada y
-          aceptada, editada o rechazada{validatedAtLabel && <> el {validatedAtLabel}</>}. Secciones:{" "}
-          {counts.accepted} aceptadas · {counts.edited} editadas · {counts.rejected} rechazadas. El análisis
-          IA original se conserva sin modificaciones para trazabilidad.
+          <strong>Versión validada por el médico.</strong> Guardada en el servidor
+          {doctorName ? ` · ${doctorName}` : ""}. Cada sección del análisis IA fue revisada y aceptada,
+          editada o rechazada{validatedAtLabel && <> el {validatedAtLabel}</>}. Secciones: {counts.accepted}{" "}
+          aceptadas · {counts.edited} editadas · {counts.rejected} rechazadas. El análisis IA original se
+          conserva sin modificaciones para trazabilidad.
         </AlertDescription>
       </Alert>
 
-      {/* El PDF se genera server-side desde la DB (sesión + RLS); el botón solo
-          navega a la descarga. No se envía contenido validado desde el cliente. */}
-      <div className="flex justify-end">
-        <Button asChild variant="outline">
-          <a href={`/api/consultations/${consultationId}/final-report`} download>
-            <FileDown className="mr-2 h-4 w-4" />
-            Descargar informe PDF
-          </a>
-        </Button>
-      </div>
+      <FinalReportDownload consultationId={consultationId} />
 
       {validation.sections.map((section) => {
         const badge = ACTION_BADGES[section.action]
@@ -86,7 +83,7 @@ export function ValidatedOutputView({
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm">
+            <CardContent className="space-y-3 text-base leading-relaxed">
               {section.action === "rejected" ? (
                 <div className="rounded-md border border-red-300 bg-red-50 p-3 text-red-800">
                   <p className="flex items-center gap-1 font-medium">

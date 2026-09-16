@@ -34,6 +34,7 @@ import {
   type ClinicalValidationRequest,
   type SectionKey,
 } from "@/lib/schemas/clinical-validation"
+import { isResolved, reviewStatus, reviewRequest } from "@/lib/consultations/review"
 import type { ClinicalAnalysis } from "@/lib/schemas/clinical-analysis"
 
 /**
@@ -56,13 +57,6 @@ const SECTION_ICONS: Record<SectionKey, ReactNode> = {
   disclaimer: <ScrollText className="h-4 w-4" />,
 }
 
-function isResolved(state: SectionReviewState): boolean {
-  if (state.action === "accepted") return true
-  if (state.action === "edited") return state.editedText.trim().length > 0
-  if (state.action === "rejected") return state.note.trim().length > 0
-  return false
-}
-
 interface ClinicalValidationPanelProps {
   consultationId: string
   analysis: ClinicalAnalysis
@@ -77,6 +71,9 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
         SectionReviewState
       >,
   )
+  const [preview, setPreview] = useState<ClinicalValidationRequest | null>(null)
+  const [collapsed, setCollapsed] = useState<Partial<Record<SectionKey, boolean>>>({})
+  const [active, setActive] = useState<SectionKey | null>(null)
   const [validationNotes, setValidationNotes] = useState("")
   const [completedOnServer, setCompletedOnServer] = useState(false)
   const {
@@ -109,34 +106,30 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
   const resolvedCount = REQUIRED_SECTION_KEYS.filter((key) => isResolved(sections[key])).length
   const allResolved = resolvedCount === REQUIRED_SECTION_KEYS.length
 
+  const payload = reviewRequest(analysis, sections, validationNotes)
+  const navigate = (key: SectionKey) => {
+    setCollapsed((previous) => ({ ...previous, [key]: false }))
+    setActive(key)
+    requestAnimationFrame(() => {
+      document.getElementById(`heading-${key}`)?.focus()
+      document.getElementById(`review-${key}`)?.scrollIntoView({ block: "start" })
+    })
+  }
+  const nextPending = () => {
+    const start = active ? REQUIRED_SECTION_KEYS.indexOf(active) + 1 : 0
+    const ordered = [...REQUIRED_SECTION_KEYS.slice(start), ...REQUIRED_SECTION_KEYS.slice(0, start)]
+    const next = ordered.find((key) => !isResolved(sections[key]))
+    if (next) navigate(next)
+  }
+  const showPreview = () => {
+    if (!payload) return
+    setPreview(payload)
+    requestAnimationFrame(() => document.getElementById("preview-title")?.focus())
+  }
   const handleConfirm = async () => {
-    if (!allResolved || isSubmitting) return
+    if (!preview || isSubmitting) return
 
-    const payload: ClinicalValidationRequest = {
-      sourceAiMetadata: {
-        promptVersion: analysis.metadata.promptVersion,
-        modelUsed: analysis.metadata.modelUsed,
-      },
-      sections: REQUIRED_SECTION_KEYS.map((sectionKey) => {
-        const state = sections[sectionKey]
-        if (state.action === "edited") {
-          return {
-            sectionKey,
-            action: "edited" as const,
-            final: state.editedText.trim(),
-            ...(state.note.trim() ? { note: state.note.trim() } : {}),
-          }
-        }
-        if (state.action === "rejected") {
-          return { sectionKey, action: "rejected" as const, final: null, note: state.note.trim() }
-        }
-        // accepted: el servidor copia el original desde ai_output; no se manda contenido.
-        return { sectionKey, action: "accepted" as const }
-      }),
-      ...(validationNotes.trim() ? { validationNotes: validationNotes.trim() } : {}),
-    }
-
-    await run(`/api/consultations/${consultationId}/validate`, "PATCH", payload)
+    await run(`/api/consultations/${consultationId}/validate`, "PATCH", preview)
   }
 
   if (completedOnServer)
@@ -166,76 +159,176 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
         </AlertDescription>
       </Alert>
 
-      {REQUIRED_SECTION_KEYS.map((sectionKey) => (
-        <ValidationSectionCard
-          key={sectionKey}
-          sectionKey={sectionKey}
-          label={SECTION_LABELS[sectionKey]}
-          icon={SECTION_ICONS[sectionKey]}
-          originalContent={<AnalysisSectionContent sectionKey={sectionKey} analysis={analysis} />}
-          originalText={originalTexts[sectionKey]}
-          state={sections[sectionKey]}
-          disabled={isSubmitting}
-          onChange={(next) => setSections((prev) => ({ ...prev, [sectionKey]: next }))}
-        />
-      ))}
+      <div hidden={preview !== null} className="space-y-6">
+        <nav aria-label="Índice de revisión" className="rounded-xl border bg-card p-4">
+          <p role="status" className="font-semibold">
+            {resolvedCount}/9 secciones revisadas
+          </p>
+          <progress aria-label="Progreso de revisión" value={resolvedCount} max={9} className="my-3 w-full" />
+          <Button type="button" variant="outline" onClick={nextPending} disabled={allResolved}>
+            Siguiente pendiente
+          </Button>
+          <ol className="mt-3 grid gap-1 md:grid-cols-2">
+            {REQUIRED_SECTION_KEYS.map((key, index) => (
+              <li key={key}>
+                <button
+                  type="button"
+                  onClick={() => navigate(key)}
+                  className="min-h-11 w-full rounded-md p-2 text-left text-sm hover:bg-muted"
+                  aria-current={active === key ? "step" : undefined}
+                >
+                  {index + 1}. {SECTION_LABELS[key]} — {reviewStatus(sections[key])}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        {REQUIRED_SECTION_KEYS.map((sectionKey) => (
+          <ValidationSectionCard
+            key={sectionKey}
+            sectionKey={sectionKey}
+            label={SECTION_LABELS[sectionKey]}
+            icon={SECTION_ICONS[sectionKey]}
+            originalContent={<AnalysisSectionContent sectionKey={sectionKey} analysis={analysis} />}
+            originalText={originalTexts[sectionKey]}
+            state={sections[sectionKey]}
+            keepOriginalVisible={["triage", "pautasAlarma", "limitaciones"].includes(sectionKey)}
+            expanded={!collapsed[sectionKey]}
+            onToggle={() => setCollapsed((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }))}
+            disabled={isSubmitting}
+            onChange={(next) => setSections((prev) => ({ ...prev, [sectionKey]: next }))}
+          />
+        ))}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ClipboardCheck className="h-4 w-4" />
-            Confirmar validación médica
-          </CardTitle>
-          <CardDescription>
-            La versión confirmada se guarda como salida validada por el médico. El análisis IA original se
-            conserva sin modificaciones para trazabilidad.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="validation-notes">Notas de validación (opcional)</Label>
-            <Textarea
-              id="validation-notes"
-              value={validationNotes}
-              onChange={(event) => setValidationNotes(event.target.value)}
-              placeholder="Observaciones generales del médico sobre esta validación"
-              rows={3}
-              disabled={isSubmitting}
-            />
-          </div>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ClipboardCheck className="h-4 w-4" />
+              Confirmar validación médica
+            </CardTitle>
+            <CardDescription>
+              La versión confirmada se guarda como salida validada por el médico. El análisis IA original se
+              conserva sin modificaciones para trazabilidad.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="validation-notes">Notas de validación (opcional)</Label>
+              <Textarea
+                id="validation-notes"
+                maxLength={5000}
+                value={validationNotes}
+                onChange={(event) => setValidationNotes(event.target.value)}
+                placeholder="Observaciones generales del médico sobre esta validación"
+                rows={3}
+                disabled={isSubmitting}
+              />
+            </div>
 
+            {error && (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-gray-600">
+                {resolvedCount}/{REQUIRED_SECTION_KEYS.length} secciones revisadas
+                {!allResolved && " — resolvé todas las secciones para poder confirmar"}
+              </p>
+              <Button
+                id="preview-button"
+                onClick={showPreview}
+                disabled={!payload || isSubmitting}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Confirmando validación...
+                  </>
+                ) : (
+                  <>
+                    <ClipboardCheck className="mr-2 h-4 w-4" />
+                    Ver vista previa
+                  </>
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+      {preview && (
+        <section aria-labelledby="preview-title" className="space-y-6 break-words">
+          <h2 id="preview-title" tabIndex={-1} className="text-2xl font-semibold">
+            Vista previa local · sin confirmar
+          </h2>
+          <p>
+            Estas son las decisiones que se enviarán. Esta vista no guarda ni firma la consulta. La revisión
+            se pierde al recargar.
+          </p>
+          {preview.sections.map((section) => (
+            <Card key={section.sectionKey}>
+              <CardHeader>
+                <CardTitle className="text-base">{SECTION_LABELS[section.sectionKey]}</CardTitle>
+                <CardDescription>
+                  {section.action === "accepted"
+                    ? "Original IA aceptado para la versión final"
+                    : section.action === "edited"
+                      ? "Edición médica propuesta"
+                      : "Rechazo propuesto · sin contenido final"}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-base leading-relaxed">
+                {section.action === "accepted" ? (
+                  <AnalysisSectionContent sectionKey={section.sectionKey} analysis={analysis} />
+                ) : section.action === "edited" ? (
+                  <p className="whitespace-pre-wrap">{String(section.final)}</p>
+                ) : null}
+                {section.note && (
+                  <p className="whitespace-pre-wrap">
+                    <strong>Motivo / nota:</strong> {section.note}
+                  </p>
+                )}
+                {section.action !== "accepted" && (
+                  <details>
+                    <summary className="min-h-11 cursor-pointer py-2">Comparar con original IA</summary>
+                    <AnalysisSectionContent sectionKey={section.sectionKey} analysis={analysis} />
+                  </details>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+          {preview.validationNotes && (
+            <p className="whitespace-pre-wrap">
+              <strong>Notas de validación:</strong> {preview.validationNotes}
+            </p>
+          )}
           {error && (
             <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription>
+                {error} Las decisiones locales se conservan en esta pestaña.
+              </AlertDescription>
             </Alert>
           )}
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-gray-600">
-              {resolvedCount}/{REQUIRED_SECTION_KEYS.length} secciones revisadas
-              {!allResolved && " — resolvé todas las secciones para poder confirmar"}
-            </p>
+          <div className="flex flex-wrap gap-3">
             <Button
-              onClick={handleConfirm}
-              disabled={!allResolved || isSubmitting}
-              className="bg-green-600 hover:bg-green-700"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => {
+                setPreview(null)
+                requestAnimationFrame(() => document.getElementById("preview-button")?.focus())
+              }}
             >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Confirmando validación...
-                </>
-              ) : (
-                <>
-                  <ClipboardCheck className="mr-2 h-4 w-4" />
-                  Confirmar validación médica
-                </>
-              )}
+              Volver a revisar
+            </Button>
+            <Button onClick={handleConfirm} disabled={isSubmitting}>
+              {isSubmitting ? "Confirmando validación..." : "Confirmar validación médica"}
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        </section>
+      )}
     </div>
   )
 }

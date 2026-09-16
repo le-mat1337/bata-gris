@@ -3,8 +3,8 @@
 Especificación preparada el 2026-09-16 a partir del análisis de `main` en
 `934a1335bc32c673b55927fb3e134dc1af6de6c4` y de tres referencias HTML provistas por la CEO.
 
-Este paquete documenta la experiencia objetivo. **UX-01, UX-02 y UX-03 tienen implementación y evidencia local**;
-las etapas desde UX-04A siguen pendientes. Consultar el estado antes de atribuir capacidades al producto.
+Este paquete documenta la experiencia objetivo. **UX-01, UX-02, UX-03 y UX-04A tienen implementación y evidencia local**;
+UX-04B sigue pendiente de autorización y ADR de retención, y UX-05/UX-06 siguen pendientes. Consultar el estado antes de atribuir capacidades al producto.
 La auditoría inicial fue de código y HTML/CSS/JavaScript; no incluyó una prueba navegada,
 mediciones de rendimiento ni pruebas con médicos. Las hipótesis visuales requieren verificación.
 

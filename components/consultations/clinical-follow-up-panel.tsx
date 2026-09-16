@@ -53,7 +53,9 @@ type FollowUpChoice = "" | "yes" | "no"
 
 function todayIso(): string {
   const now = new Date()
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString().slice(0, 10)
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
+    .toISOString()
+    .slice(0, 10)
 }
 
 export function ClinicalFollowUpPanel({
@@ -137,7 +139,8 @@ export function ClinicalFollowUpPanel({
           Seguimiento clínico
         </CardTitle>
         <CardDescription>
-          Próxima consulta y decisión médica sobre interconsulta/derivación. La IA solo sugiere; el médico decide.
+          Próxima consulta y decisión médica sobre interconsulta/derivación. Guardar una fecha no reserva un
+          turno ni envía un recordatorio.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -203,22 +206,23 @@ export function ClinicalFollowUpPanel({
             <Alert className="border-slate-200 bg-slate-50 text-slate-700">
               <Info className="h-4 w-4" />
               <AlertDescription>
-                La sugerencia de interconsulta estará disponible luego de generar el análisis clínico orientativo.
+                La sugerencia de interconsulta estará disponible luego de generar el análisis clínico
+                orientativo.
               </AlertDescription>
             </Alert>
           ) : suggestion.suggestedByScore ? (
             <Alert className="border-amber-200 bg-amber-50 text-amber-800">
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
-                Sugerencia orientativa: el score de triage fue {suggestion.score}/4. Considerar interconsulta o
-                derivación según criterio médico.
+                Sugerencia del original IA (orientativa): el score de triage fue {suggestion.score}/4.
+                Considerar interconsulta o derivación según criterio médico.
               </AlertDescription>
             </Alert>
           ) : (
             <Alert className="border-slate-200 bg-slate-50 text-slate-700">
               <Info className="h-4 w-4" />
               <AlertDescription>
-                Sin sugerencia automática de interconsulta por score (score {suggestion.score}/4, umbral{" "}
+                Original IA sin sugerencia de interconsulta por score (score {suggestion.score}/4, umbral{" "}
                 {suggestion.threshold}/4).
               </AlertDescription>
             </Alert>
@@ -234,7 +238,11 @@ export function ClinicalFollowUpPanel({
                   className="gap-2"
                 >
                   {DECISION_OPTIONS.map((option) => (
-                    <label key={option.value} className="flex items-center gap-2 text-sm" htmlFor={`ic-${option.value}`}>
+                    <label
+                      key={option.value}
+                      className="flex items-center gap-2 text-sm"
+                      htmlFor={`ic-${option.value}`}
+                    >
                       <RadioGroupItem id={`ic-${option.value}`} value={option.value} />
                       {option.label}
                     </label>
@@ -269,8 +277,8 @@ export function ClinicalFollowUpPanel({
               </div>
 
               <p className="text-xs text-slate-500">
-                La sugerencia es orientativa y no reemplaza el criterio médico. La decisión final queda registrada
-                como decisión médica.
+                La sugerencia proviene del triage original IA, incluso si fue editado o rechazado. No
+                reemplaza el criterio médico. La decisión final queda registrada como decisión médica.
               </p>
             </>
           )}

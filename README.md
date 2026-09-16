@@ -101,6 +101,9 @@ confirmar siguen solo en memoria; no hay autosave ni recuperación tras cierre/r
 Ver [evidencia UX-02](./docs/ux/evidence/ux-02/README.md). UX-03 agrega modalidades claras, captura con MIME negociado, límite de 4 MB,
 estados y errores diferenciados y reintento con audio en memoria. Conserva los guards y
 reconciliación de UX-02. Ver [evidencia UX-03](./docs/ux/evidence/ux-03/README.md).
-La siguiente etapa es UX-04A;
-UX-04B mantiene pendiente su decisión de retención.
+**UX-04A agrega revisión navegable de las nueve secciones**, progreso según decisiones válidas,
+contraer/reabrir sin perder texto, cambio de decisión advertido y vista previa local antes de confirmar.
+El cierre muestra la versión guardada; PDF con carga/error, seguimiento y feedback mantienen sus contratos.
+Ver [evidencia UX-04A](./docs/ux/evidence/ux-04a/README.md).
+UX-04B sigue separada, pendiente de autorización y ADR de retención; UX-05 puede avanzar si se difiere.
 Evidencia local, capturas y límites en [IMPLEMENTATION_STATUS.md](./docs/ux/IMPLEMENTATION_STATUS.md).

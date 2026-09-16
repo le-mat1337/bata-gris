@@ -1,0 +1,64 @@
+import {
+  clinicalValidationRequestSchema,
+  editedTextSchema,
+  rejectionNoteSchema,
+  REQUIRED_SECTION_KEYS,
+  type ClinicalValidationRequest,
+  type SectionKey,
+  type ValidationAction,
+} from "@/lib/schemas/clinical-validation"
+import type { ClinicalAnalysis } from "@/lib/schemas/clinical-analysis"
+
+export interface SectionReviewState {
+  action: ValidationAction | null
+  editedText: string
+  note: string
+}
+export const INITIAL_SECTION_STATE: SectionReviewState = { action: null, editedText: "", note: "" }
+export function isResolved(state: SectionReviewState): boolean {
+  if (state.action === "accepted") return true
+  if (state.action === "edited")
+    return editedTextSchema.safeParse(state.editedText).success && state.note.trim().length <= 2000
+  if (state.action === "rejected") return rejectionNoteSchema.safeParse(state.note).success
+  return false
+}
+export function reviewStatus(state: SectionReviewState): string {
+  if (!isResolved(state))
+    return state.action === "edited"
+      ? "Editando — revisá el texto"
+      : state.action === "rejected"
+        ? "Falta motivo válido"
+        : "Pendiente de revisión"
+  return state.action === "accepted"
+    ? "Revisada · aceptada"
+    : state.action === "edited"
+      ? "Revisada · editada"
+      : "Revisada · rechazada"
+}
+/** Único payload para previa y envío. No contiene originales ni datos de firma. */
+export function reviewRequest(
+  analysis: ClinicalAnalysis,
+  sections: Record<SectionKey, SectionReviewState>,
+  notes: string,
+) {
+  if (!REQUIRED_SECTION_KEYS.every((key) => isResolved(sections[key]))) return null
+  const payload: ClinicalValidationRequest = {
+    sourceAiMetadata: analysis.metadata,
+    sections: REQUIRED_SECTION_KEYS.map((sectionKey) => {
+      const state = sections[sectionKey]
+      if (state.action === "edited")
+        return {
+          sectionKey,
+          action: "edited",
+          final: state.editedText.trim(),
+          ...(state.note.trim() ? { note: state.note.trim() } : {}),
+        }
+      if (state.action === "rejected")
+        return { sectionKey, action: "rejected", final: null, note: state.note.trim() }
+      return { sectionKey, action: "accepted" }
+    }),
+    ...(notes.trim() ? { validationNotes: notes.trim() } : {}),
+  }
+  const parsed = clinicalValidationRequestSchema.safeParse(payload)
+  return parsed.success ? parsed.data : null
+}

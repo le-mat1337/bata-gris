@@ -302,12 +302,12 @@ const check = (label) => {
   await page.getByRole("link", { name: "Volver al inicio", exact: true }).click()
   await page.getByRole("alertdialog").waitFor()
   await page.getByRole("button", { name: "Seguir trabajando" }).click()
-  await page.getByText("1/9 secciones revisadas", { exact: false }).waitFor()
+  await page.getByText("1/9 secciones revisadas", { exact: false }).first().waitFor()
   check("Revisión parcial protegida sin persistencia")
-  assert(await page.getByRole("button", { name: "Confirmar validación médica", exact: true }).isDisabled())
+  assert(await page.getByRole("button", { name: "Ver vista previa", exact: true }).isDisabled())
   for (let i = 1; i < 8; i++) await page.getByRole("button", { name: "Aceptar", exact: true }).nth(i).click()
   await page.getByRole("button", { name: "Rechazar", exact: true }).nth(8).click()
-  assert(await page.getByRole("button", { name: "Confirmar validación médica", exact: true }).isDisabled())
+  assert(await page.getByRole("button", { name: "Ver vista previa", exact: true }).isDisabled())
   await page.getByLabel("Motivo del rechazo (obligatorio)").fill("Motivo ficticio de prueba de interfaz.")
   let validations = 0
   await page.route("**/api/consultations/*/validate", async (route) => {
@@ -315,6 +315,7 @@ const check = (label) => {
     await route.fetch()
     await route.abort("failed")
   })
+  await page.getByRole("button", { name: "Ver vista previa", exact: true }).click()
   await page.getByRole("button", { name: "Confirmar validación médica", exact: true }).dblclick()
   await page.getByText("Validación guardada en el servidor", { exact: true }).waitFor()
   assert.equal(validations, 1)

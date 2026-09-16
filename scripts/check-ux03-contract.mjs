@@ -117,8 +117,9 @@ async function run() {
     /No se reconoció texto/,
   )
   results.push("Cliente maneja error no JSON y respuesta vacía sin descartar audio ni exponer cuerpos")
-  fs.mkdirSync("docs/ux/evidence/ux-03", { recursive: true })
-  fs.writeFileSync("docs/ux/evidence/ux-03/contrato.json", JSON.stringify(results, null, 2) + "\n")
+  const output = process.env.UX03_OUTPUT || "docs/ux/evidence/ux-03"
+  fs.mkdirSync(output, { recursive: true })
+  fs.writeFileSync(output + "/contrato.json", JSON.stringify(results, null, 2) + "\n")
   console.log(results.join("\n"))
 }
 run().catch(() => {

@@ -113,6 +113,12 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
     notFound()
   }
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  const { data: doctor } = user
+    ? await supabase.from("doctors").select("name").eq("id", user.id).maybeSingle()
+    : { data: null }
   const status = consultation.status as ConsultationStatus
   const badge = CONSULTATION_PRESENTATION[status] ?? { label: status, className: "" }
   const clinicalSummary =
@@ -290,7 +296,9 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
             <Card>
               <CardContent className="py-8 text-center text-sm text-gray-500">
                 El análisis IA guardado no pudo interpretarse con el formato vigente. No se muestra contenido
-                parcial; requiere revisión manual. El análisis original no se puede regenerar.
+                parcial. Conservá esta consulta y solicitá asistencia al administrador por los canales
+                habituales. La recuperación de este formato no está disponible y el análisis original no se
+                puede regenerar.
               </CardContent>
             </Card>
           ))}
@@ -300,6 +308,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
             <ValidatedOutputView
               consultationId={consultation.id}
               validation={parsedValidation.data}
+              doctorName={doctor?.name ?? null}
               analysis={parsedAnalysis?.success ? parsedAnalysis.data : null}
               validatedAt={consultation.validated_at}
               validationNotes={consultation.validation_notes}
@@ -312,16 +321,6 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
               </CardContent>
             </Card>
           ))}
-
-        {analysisAvailable && (
-          <AiFeedbackPanel
-            consultationId={consultation.id}
-            initial={{
-              rating: (consultation.ai_feedback_rating as AiFeedbackRating | null) ?? null,
-              comment: consultation.ai_feedback_comment ?? null,
-            }}
-          />
-        )}
 
         {followUpAvailable && (
           <ClinicalFollowUpPanel
@@ -340,6 +339,15 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
               suggestedByScore: shouldSuggestInterconsultation(triageScore),
               score: triageScore,
               threshold: INTERCONSULTATION_SCORE_THRESHOLD,
+            }}
+          />
+        )}
+        {analysisAvailable && (
+          <AiFeedbackPanel
+            consultationId={consultation.id}
+            initial={{
+              rating: (consultation.ai_feedback_rating as AiFeedbackRating | null) ?? null,
+              comment: consultation.ai_feedback_comment ?? null,
             }}
           />
         )}

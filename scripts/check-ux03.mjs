@@ -10,7 +10,7 @@ const s = JSON.parse(fs.readFileSync("/tmp/batagris-supabase-status.json"))
 assert.equal(s.API_URL, "http://127.0.0.1:55321")
 const base = process.env.UX03_BASE_URL || "http://127.0.0.1:3103"
 assert.equal(new URL(base).hostname, "127.0.0.1")
-const output = fileURLToPath(new URL("../docs/ux/evidence/ux-03", import.meta.url))
+const output = process.env.UX03_OUTPUT || fileURLToPath(new URL("../docs/ux/evidence/ux-03", import.meta.url))
 fs.mkdirSync(output, { recursive: true })
 const results = []
 const check = (label) => {

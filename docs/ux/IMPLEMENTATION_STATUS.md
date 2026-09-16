@@ -15,14 +15,17 @@ Rama `feat/ux-02-continuidad-borradores`, basada en UX-01 `9ef8222` (árbol inic
 **UX-03 implementada y verificada localmente**, con [evidencia y límites](evidence/ux-03/README.md).
 Rama `feat/ux-03-registro-audio-resumen`, basada en UX-02 `0240c3f` (árbol inicial limpio).
 
-**Próxima etapa: UX-04A.** Usar [CODEX_PROMPT.md](CODEX_PROMPT.md), ajustando la etapa.
+**UX-04A implementada y verificada localmente**, con [evidencia y límites](evidence/ux-04a/README.md).
+Rama `feat/ux-04a-revision-finalizacion`, basada en UX-03 `68fbd74` (árbol inicial limpio).
+**Próxima etapa:** resolver por separado autorización/ADR de UX-04B o diferirla y seguir con UX-05,
+que depende de UX-04A. Este pedido no autoriza UX-04B.
 
 | Etapa | Estado | Evidencia / commit de implementación |
 |---|---|---|
 | UX-01 | Verificada | Alcance local: [capturas, comandos y límites](evidence/ux-01/README.md); commit de esta entrega en la rama de implementación |
 | UX-02 | Verificada | Alcance local: [27 comprobaciones, capturas y límites](evidence/ux-02/README.md); commit de esta entrega en la rama de implementación |
 | UX-03 | Verificada | [Audio, contratos, capturas y regresión UX-02](evidence/ux-03/README.md) |
-| UX-04A | Pendiente | — |
+| UX-04A | Verificada | [Revisión, previa, cierre/PDF y regresiones](evidence/ux-04a/README.md) |
 | UX-04B | Pendiente de diseño y retención | — |
 | UX-05 | Pendiente | — |
 | UX-06 | Pendiente | — |
@@ -125,3 +128,25 @@ fuera de este cambio; sanear una copia no invalida los valores originales.
 - Sin persistencia nueva, modificaciones de prompts/modelos, tablas, auth/RLS ni políticas clínicas.
   Consentimiento escrito y retención UX-04B pendientes; propuesta acotada en evidencia UX-03.
 - Próxima etapa UX-04A. Sin merge, push ni despliegue.
+
+### 2026-09-16 — UX-04A
+
+- Base comprobada `68fbd74`, sin cambios ajenos ni AGENTS.md aplicable; CLAUDE.md, ADR-017,
+  contratos y referencias saneadas contrastados antes de editar. Rama nueva desde UX-03.
+- Nueve secciones navegables, progreso y pendientes con validez de schemas existentes; tarjetas
+  reabribles, foco útil y texto/motivo conservados. Triage, pautas y limitaciones siguen visibles
+  al contraer. Cambio de decisión con aviso y cancelación; edición retenida solo en memoria.
+- Previa local desde el mismo payload del envío, diferenciando original IA, edición y rechazo.
+  No persiste ni firma. Nueve decisiones válidas obligatorias; cierre tras GET reconciliado,
+  versión efectivamente guardada (también ante otra pestaña), fecha y profesional.
+- Descarga PDF con bloqueo/carga/error y comprobación de tipo/cabecera; endpoint autenticado
+  existente. Orden final: informe/PDF, seguimiento y feedback opcional. Sugerencia de interconsulta
+  rotulada como original IA; guardar fecha no promete agenda ni mensajes.
+- Chromium headless contra Supabase local, IA externa desactivada: errores/timeout real/respuesta
+  perdida/409, protección de salida, PDF real y versión final. Capturas 390/1440 y reflow 320.
+  Regresiones completas UX-02 (27) y UX-03 (10 + 4 grupos de contrato) en evidencia separada.
+- Lint sin errores (10 warnings heredados), build/TypeScript y diff-check correctos. Comandos,
+  distinción entre mocks y navegador real, alcance y límites en la evidencia.
+- Sin tablas, migraciones, autosave, persistencia parcial/temporal, cambios de prompts/modelos,
+  consentimiento, retención, auth/RLS ni contratos clínicos. HTML/CSP intactos.
+- UX-04B no autorizada por esta entrega; requiere decisión y ADR. Sin merge, push ni despliegue.
