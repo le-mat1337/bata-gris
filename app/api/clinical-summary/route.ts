@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "OPENAI_API_KEY no está configurada en el servidor. Redactá el resumen clínico manualmente.",
+            "El resumen asistido no está disponible en este momento. Podés redactar y confirmar el resumen clínico manualmente.",
         },
         { status: 503 },
       )

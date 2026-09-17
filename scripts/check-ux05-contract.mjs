@@ -3,7 +3,8 @@ import fs from "node:fs"
 import assert from "node:assert/strict"
 import vm from "node:vm"
 import ts from "typescript"
-const output = "docs/ux/evidence/ux-05/contrato.json"
+const directory = process.env.UX05_OUTPUT || "docs/ux/evidence/ux-05"
+const output = directory + "/contrato.json"
 const results = []
 function moduleFrom(path, imports) {
   const compiled = ts.transpileModule(fs.readFileSync(path, "utf8"), {
@@ -128,6 +129,6 @@ assert.equal(
 results.push(
   "Error de preferencias no sustituye por defaults en lectura estricta; elección vacía sigue siendo válida (DB simulada)",
 )
-fs.mkdirSync("docs/ux/evidence/ux-05", { recursive: true })
+fs.mkdirSync(directory, { recursive: true })
 fs.writeFileSync(output, JSON.stringify(results, null, 2) + "\n")
 console.log(`${results.length} grupos de contrato UX-05 correctos`)

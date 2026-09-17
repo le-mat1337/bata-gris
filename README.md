@@ -117,5 +117,10 @@ con errores diferenciados de cero y lecturas completas por lotes en servidor.
 Requiere la migración forward-only `202609160001_ux05_patient_admin.sql`, aplicada y probada solo
 localmente. Ver [evidencia UX-05, comandos y límites](docs/ux/evidence/ux-05/README.md) y
 [ADR-021](docs/DECISIONS.md#adr-021-identificación-explícita-y-fichas-separadas--ux-05).
-La siguiente etapa es UX-06: debe registrar que **UX-04B sigue diferida y no autorizada**,
-sin afirmar recuperación de revisión parcial tras recarga/cierre. Sin merge, push ni despliegue.
+**UX-06 ejecutó la verificación transversal local** y corrigió respuestas inciertas y recuperación
+ante desconexión en el editor de ficha, salida protegida al iniciar otra consulta y mensajes de servicio no disponible. Regresiones,
+recorrido hasta PDF, cuentas/roles y matriz visual con evidencia y pendientes en
+[evidencia UX-06](docs/ux/evidence/ux-06/README.md). La deriva local `0012/0013` impide certificar
+instalación limpia; no se reseteó ni migró la base. **UX-04B sigue diferida y no autorizada**:
+no existe recuperación de revisión parcial tras recarga/cierre. Sin merge, push ni despliegue.
+Siguiente paso: revisión del diff y pruebas externas pendientes; no habilita etapas futuras.

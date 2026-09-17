@@ -4,7 +4,7 @@ Especificación preparada el 2026-09-16 a partir del análisis de `main` en
 `934a1335bc32c673b55927fb3e134dc1af6de6c4` y de tres referencias HTML provistas por la CEO.
 
 Este paquete documenta la experiencia objetivo. **UX-01, UX-02, UX-03, UX-04A y UX-05 tienen implementación y evidencia local**;
-UX-04B sigue diferida, sin autorización ni ADR de retención; UX-06 sigue pendiente. Consultar el estado antes de atribuir capacidades al producto.
+UX-04B sigue diferida, sin autorización ni ADR de retención. UX-06 ejecutó la verificación local y correcciones, con [matriz y límites](evidence/ux-06/README.md). Consultar el estado antes de atribuir capacidades al producto.
 La auditoría inicial fue de código y HTML/CSS/JavaScript; no incluyó una prueba navegada,
 mediciones de rendimiento ni pruebas con médicos. Las hipótesis visuales requieren verificación.
 
@@ -35,7 +35,7 @@ sin persistencia nueva. Ver [evidencia UX-03 y límites](evidence/ux-03/README.m
 ## Uso
 
 En una sesión de Codex con esta rama como base, pegar el bloque de `CODEX_PROMPT.md`.
-La siguiente etapa es **UX-06**, partiendo de UX-05 y registrando UX-04B como diferida, sin prometer recuperación de revisión parcial. Al finalizar una etapa, registrar evidencia y actualizar
+UX-06 tiene evidencia local; el siguiente paso es revisar el diff y completar las verificaciones externas pendientes. UX-04B sigue diferida y no autorizada; no existe recuperación de revisión parcial tras recarga/cierre. Al finalizar una etapa, registrar evidencia y actualizar
 `IMPLEMENTATION_STATUS.md`; la siguiente sesión ejecuta la primera etapa pendiente con
 sus dependencias completas. No implementar todo el plan en una sola ejecución.
 

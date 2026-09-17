@@ -6,7 +6,10 @@ import { createClient } from "@supabase/supabase-js"
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
 const s = JSON.parse(fs.readFileSync("/tmp/batagris-supabase-status.json"))
 assert.equal(s.API_URL, "http://127.0.0.1:55321")
-const base = "http://127.0.0.1:3106"
+const base = process.env.UX05_BASE_URL || "http://127.0.0.1:3106"
+assert.equal(new URL(base).hostname, "127.0.0.1")
+const output = process.env.UX05_OUTPUT || "docs/ux/evidence/ux-05"
+fs.mkdirSync(output, { recursive: true })
 const admin = createClient(s.API_URL, s.SERVICE_ROLE_KEY, { auth: { persistSession: false } })
 const email = `ux05-editor-${randomUUID()}@example.test`,
   password = randomBytes(24).toString("base64url")
@@ -98,5 +101,5 @@ try {
 } finally {
   await browser.close()
 }
-fs.writeFileSync("docs/ux/evidence/ux-05/editor.json", JSON.stringify(results, null, 2) + "\n")
+fs.writeFileSync(output + "/editor.json", JSON.stringify(results, null, 2) + "\n")
 console.log(`${results.length} grupos de edición correctos`)

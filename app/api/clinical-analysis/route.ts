@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "OPENAI_API_KEY no está configurada en el servidor. Completá .env.local para generar el análisis.",
+            "El análisis orientativo no está disponible en este momento. Tu resumen sigue guardado. Contactá al administrador si el problema continúa.",
         },
         { status: 503 },
       )

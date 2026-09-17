@@ -3,11 +3,7 @@ import { notFound } from "next/navigation"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { PATIENT_SELECT } from "@/lib/patients/server"
-import {
-  PatientEditor,
-  StartPatientConsultation,
-  type PatientRecord,
-} from "@/components/patients/patient-editor"
+import { PatientEditor, type PatientRecord } from "@/components/patients/patient-editor"
 import { RegistryList } from "@/components/patients/registry-list"
 export const dynamic = "force-dynamic"
 export default async function PatientPage({ params }: { params: Promise<{ id: string }> }) {
@@ -30,7 +26,6 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         DNI: {patient.dni || "No informado"} · Nacimiento: {patient.birth_date || "No informado"}
       </p>
       <p className="break-all text-sm text-muted-foreground">Ficha: {patient.id}</p>
-      <StartPatientConsultation patientId={id} />
       <PatientEditor patient={patient} />
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold">Historial de este paciente</h2>

@@ -9,7 +9,7 @@ const s = JSON.parse(fs.readFileSync("/tmp/batagris-supabase-status.json"))
 assert.equal(s.API_URL, "http://127.0.0.1:55321")
 const base = process.env.UX05_BASE_URL || "http://127.0.0.1:3106"
 assert.equal(new URL(base).hostname, "127.0.0.1")
-const output = "docs/ux/evidence/ux-05"
+const output = process.env.UX05_OUTPUT || "docs/ux/evidence/ux-05"
 fs.mkdirSync(output, { recursive: true })
 const results = []
 function check(label) {
@@ -41,12 +41,13 @@ async function doctor(label) {
 }
 const a = await doctor("a"),
   b = await doctor("b")
-// Antes de la migración: datos ficticios duplicados para probar conservación.
+// Esquema previamente aplicado: el script no aplica ni repara migraciones.
 const applied =
   pg([
     "-Atc",
     "select count(*) from information_schema.columns where table_schema='public' and table_name='patients' and column_name='admin_version'",
   ]).trim() === "1"
+assert(applied, "Aplicá y verificá la migración UX-05 por separado antes de ejecutar pruebas")
 let historical = []
 {
   const r = await admin
@@ -61,15 +62,6 @@ let historical = []
     .select("id")
   assert(!r.error)
   historical = r.data.map((p) => p.id)
-  if (!applied) {
-    pg([
-      "-1",
-      "-f",
-      "supabase/migrations/202609160001_ux05_patient_admin.sql",
-      "-c",
-      "insert into supabase_migrations.schema_migrations(version,name,statements) values ('202609160001','ux05_patient_admin',array[]::text[])",
-    ])
-  }
 }
 const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",
@@ -121,7 +113,7 @@ try {
       JSON.stringify({ preservados: 2, seleccionables: true, editablesSinCambiarDNI: true, fusionados: 0 }) +
         "\n",
     )
-    check("Duplicados ficticios previos a migración se conservan, seleccionan y editan por ID sin fusión")
+    check("Duplicados ficticios en esquema vigente se conservan, seleccionan y editan por ID sin fusión")
   }
   const originalInput = {
     firstName: "Paciente ficticio",

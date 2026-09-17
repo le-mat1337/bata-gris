@@ -41,6 +41,7 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
   const [value, setValue] = useState(initial)
   const [editing, setEditing] = useState(!patient)
   const [busy, setBusy] = useState(false)
+  const [starting, setStarting] = useState(false)
   const lock = useRef(false)
   const [error, setError] = useState("")
   const [uncertain, setUncertain] = useState(false)
@@ -50,7 +51,7 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
   const dirty = JSON.stringify(initial) !== JSON.stringify(value)
   useWorkProtection(editing && !saved && (dirty || busy))
   async function save(confirmDocumentMatch = false) {
-    if (lock.current) return
+    if (lock.current || uncertain || code === "version_conflict") return
     const parsed = patientInputSchema.safeParse(value)
     if (!parsed.success) {
       setError("Revisá la fecha, el email y la longitud de los campos.")
@@ -66,6 +67,7 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
         .filter((k) => value[k as keyof typeof fields] !== initial[k as keyof typeof fields])
         .map((k) => [k, value[k as keyof typeof fields] ?? ""]),
     )
+    let rejected = false
     try {
       const response = await fetch(patient ? `/api/patients/${patient.id}` : "/api/patients", {
         method: patient ? "PATCH" : "POST",
@@ -77,10 +79,16 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
       })
       const data = await response.json()
       if (!response.ok) {
-        if (response.status >= 500 && !patient) setUncertain(true)
+        rejected = [400, 401, 403, 404, 409].includes(response.status)
         setCode(data.code || "")
         throw new Error(data.error || "No se pudo guardar")
       }
+      if (
+        patient
+          ? data.patient?.id !== patient.id || !Number.isInteger(data.patient?.admin_version)
+          : typeof data.patientId !== "string"
+      )
+        throw new Error("Respuesta incompleta")
       setSaved(true)
       if (patient) {
         setInitial(toInput(data.patient))
@@ -90,21 +98,22 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
         router.refresh()
       } else router.replace(`/patients/${data.patientId}`)
     } catch (e) {
-      if (!patient && e instanceof Error && ["TimeoutError", "TypeError", "AbortError"].includes(e.name))
+      if (!rejected) {
         setUncertain(true)
-      setError(
-        e instanceof Error && !["TimeoutError", "TypeError"].includes(e.name)
-          ? e.message
-          : "Respuesta incierta. Revisá Pacientes antes de repetir el alta o la edición.",
-      )
+        setError("Respuesta incierta. Revisá la versión guardada antes de repetir el alta o la edición.")
+      } else {
+        setError(e instanceof Error ? e.message : "No se pudo guardar la ficha.")
+      }
     } finally {
       lock.current = false
       setBusy(false)
     }
   }
+  // El control de alta ocupa la misma posición en ambos modos para conservar su bloqueo ante incertidumbre.
   if (!editing)
     return (
       <div className="space-y-4">
+        {patient && <StartPatientConsultation patientId={patient.id} onPendingChange={setStarting} />}
         <details className="rounded-xl border bg-card p-4">
           <summary className="min-h-11 cursor-pointer font-semibold">Ficha administrativa</summary>
           <dl className="grid gap-4 pt-4 sm:grid-cols-2">
@@ -146,6 +155,7 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
         {saved && <p role="status">Ficha guardada.</p>}
         <Button
           variant="outline"
+          disabled={starting}
           onClick={() => {
             setEditing(true)
             setSaved(false)
@@ -157,6 +167,12 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
     )
   return (
     <div className="space-y-4">
+      {patient && <StartPatientConsultation patientId={patient.id} disabled onPendingChange={setStarting} />}
+      {patient && (
+        <p className="text-sm text-muted-foreground">
+          Guardá o cancelá la edición de la ficha antes de iniciar una consulta.
+        </p>
+      )}
       <p>
         Guardar la ficha es una acción administrativa explícita. No cambia el paciente de consultas
         existentes.
@@ -166,6 +182,7 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
           <Label htmlFor="legacy-full-name">Nombre completo (registro anterior)</Label>
           <Input
             id="legacy-full-name"
+            disabled={busy}
             value={value.fullName}
             onChange={(e) => setValue({ ...value, fullName: e.target.value })}
           />
@@ -174,11 +191,17 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
       <PatientBasicForm value={value} onChange={setValue} disabled={busy} />
       {uncertain && (
         <p>
-          El alta pudo completarse.{" "}
-          <Link className="underline" href="/patients">
-            Revisá Pacientes
-          </Link>{" "}
-          antes de iniciar otra ficha.
+          {patient ? (
+            "La edición pudo completarse. Revisá la versión guardada antes de volver a guardar."
+          ) : (
+            <>
+              El alta pudo completarse.{" "}
+              <Link className="underline" href="/patients">
+                Revisá Pacientes
+              </Link>{" "}
+              antes de iniciar otra ficha.
+            </>
+          )}
         </p>
       )}
       {error && (
@@ -207,22 +230,38 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
             : "Crear ficha separada con este documento"}
         </Button>
       )}
-      {code === "version_conflict" && (
+      {patient && (code === "version_conflict" || uncertain) && (
         <Button
           variant="outline"
+          disabled={busy}
           onClick={async () => {
-            if (!window.confirm("¿Descartar tus cambios locales y cargar la ficha guardada?")) return
-            const r = await fetch(`/api/patients/${patient!.id}`, { cache: "no-store" })
-            if (!r.ok) {
-              setError("No se pudo cargar la ficha. Tus cambios siguen aquí.")
+            if (lock.current || !window.confirm("¿Descartar tus cambios locales y cargar la ficha guardada?"))
               return
+            lock.current = true
+            setBusy(true)
+            try {
+              const r = await fetch(`/api/patients/${patient.id}`, {
+                cache: "no-store",
+                signal: AbortSignal.timeout(20000),
+              })
+              if (!r.ok) throw new Error("Ficha no disponible")
+              const data = await r.json()
+              if (data.patient?.id !== patient.id || !Number.isInteger(data.patient?.admin_version))
+                throw new Error("Respuesta incompleta")
+              setInitial(toInput(data.patient))
+              setValue(toInput(data.patient))
+              setVersion(data.patient.admin_version)
+              setCode("")
+              setError("")
+              setUncertain(false)
+            } catch {
+              setError(
+                "No se pudo cargar la ficha. Tus cambios siguen aquí. Reintentá cuando tengas conexión.",
+              )
+            } finally {
+              lock.current = false
+              setBusy(false)
             }
-            const data = await r.json()
-            setInitial(toInput(data.patient))
-            setValue(toInput(data.patient))
-            setVersion(data.patient.admin_version)
-            setCode("")
-            setError("")
           }}
         >
           Revisar versión guardada
@@ -253,15 +292,24 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
     </div>
   )
 }
-export function StartPatientConsultation({ patientId }: { patientId: string }) {
+function StartPatientConsultation({
+  patientId,
+  disabled = false,
+  onPendingChange,
+}: {
+  patientId: string
+  disabled?: boolean
+  onPendingChange: (pending: boolean) => void
+}) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const lock = useRef(false)
   async function start() {
-    if (lock.current) return
+    if (lock.current || disabled) return
     lock.current = true
     setBusy(true)
+    onPendingChange(true)
     try {
       const r = await fetch("/api/consultations", {
         method: "POST",
@@ -273,13 +321,14 @@ export function StartPatientConsultation({ patientId }: { patientId: string }) {
       if (!r.ok) throw new Error()
       router.push(`/consultations/${data.consultationId}`)
     } catch {
+      onPendingChange(false)
       setError("No se pudo confirmar el alta. Revisá Consultas antes de repetir para evitar duplicados.")
     }
     // Ante respuesta incierta no reenvía; salida a Consultas disponible.
   }
   return (
     <div>
-      <Button disabled={busy} onClick={start}>
+      <Button disabled={busy || disabled} onClick={start}>
         Nueva consulta con este paciente
       </Button>
       {error && <p role="alert">{error}</p>}

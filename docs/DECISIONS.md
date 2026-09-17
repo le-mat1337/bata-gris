@@ -367,3 +367,15 @@ consulta puede quedar una ficha sin consultas; se debe revisar Pacientes antes d
 Una respuesta incierta bloquea reenvío automático en UI. El corte temporal de paginación no es un
 snapshot transaccional: cambios administrativos/estado posteriores pueden cambiar qué filas cumplen
 un filtro. Las métricas se agregan server-side por lotes, sin snapshot único entre agregados.
+
+
+### Verificación UX-06 de ADR-021 (2026-09-17)
+
+Sin modificar la decisión ni agregar persistencia: una respuesta administrativa perdida, truncada
+o incompleta bloquea otro guardado en UI. Para una ficha existente se ofrece revisar explícitamente
+la versión guardada; solo una lectura válida reemplaza cambios locales y habilita continuar.
+Desconexión/timeout de esa lectura mantiene el editor y muestra error recuperable. Iniciar consulta
+desde una ficha requiere primero guardar o cancelar su edición, evitando descartar cambios al navegar. Un alta sin ID
+confirmado remite a Pacientes, sin emparejar automáticamente ni repetir el POST.
+Ver [reproducciones y límites de UX-06](ux/evidence/ux-06/README.md). Las pruebas usan el esquema
+local con deriva 0012/0013; no certifican instalación limpia ni introducen borrado/cambio de asociación.

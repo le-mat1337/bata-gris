@@ -19,8 +19,12 @@ Rama `feat/ux-03-registro-audio-resumen`, basada en UX-02 `0240c3f` (árbol inic
 Rama `feat/ux-04a-revision-finalizacion`, basada en UX-03 `68fbd74` (árbol inicial limpio).
 **UX-05 implementada y verificada localmente**, con [evidencia y límites](evidence/ux-05/README.md).
 Rama `feat/ux-05-pacientes-historial-metricas`, basada en UX-04A `76372ed` (árbol inicial limpio).
-**Próxima etapa: UX-06**. Debe registrar **UX-04B diferida y no autorizada**, sin afirmar recuperación
- de revisión parcial tras recarga/cierre. No se implementó autosave ni se definió retención.
+**UX-06 verificada en el alcance local disponible**, con correcciones de editor y mensajes 503,
+[matriz de aceptación y pendientes explícitos](evidence/ux-06/README.md).
+Rama `feat/ux-06-verificacion-integral`, basada en UX-05 `a0bb644` (árbol inicial limpio).
+**UX-04B sigue diferida y no autorizada**. No existe recuperación de revisión parcial tras
+recarga/cierre; no se implementó autosave ni se definió retención.
+Siguiente paso: revisar el diff y completar las verificaciones externas pendientes, sin habilitar UX-04B.
 
 | Etapa | Estado | Evidencia / commit de implementación |
 |---|---|---|
@@ -30,7 +34,7 @@ Rama `feat/ux-05-pacientes-historial-metricas`, basada en UX-04A `76372ed` (árb
 | UX-04A | Verificada | [Revisión, previa, cierre/PDF y regresiones](evidence/ux-04a/README.md) |
 | UX-04B | Diferida, no autorizada | Sin persistencia parcial; autorización/retención pendientes |
 | UX-05 | Verificada localmente | [Pacientes, historial, concurrencia, RLS y regresiones](evidence/ux-05/README.md) |
-| UX-06 | Pendiente | — |
+| UX-06 | Verificada (alcance local) | [Regresiones, correcciones, matriz y pendientes](evidence/ux-06/README.md); sin certificación multiplataforma/clínica |
 
 Estados permitidos: Pendiente, En curso, Bloqueada, Implementada pendiente de verificación,
 Verificada, Diferida. Verificada requiere evidencia de los criterios de aceptación aplicables.
@@ -169,3 +173,31 @@ fuera de este cambio; sanear una copia no invalida los valores originales.
 - Chromium real, anchos emulados 390/1440 y reflow 320, dos médicos ficticios, concurrencia,
   errores inyectados y regresiones completas UX-02/03/04A. Sin IA externa ni dispositivos físicos.
 - UX-04B sigue diferida/no autorizada. UX-06 debe explicitarlo; no recuperación de revisión parcial.
+
+### 2026-09-17 — UX-06
+
+- Base real UX-05 `a0bb644`, árbol limpio, rama propia. Sin AGENTS.md aplicables; CLAUDE.md
+  contrastado con ADR-017/021, plan, seguridad y evidencia previa.
+- Correcciones reproducidas: lectura de versión en conflicto sin manejo de desconexión;
+  alta persistida con JSON truncado sin bloqueo de repetición. El editor conserva cambios,
+  exige lectura explícita después de respuesta incierta y controla errores/timeout de recuperación.
+- Iniciar consulta desde ficha en edición ya no descarta trabajo: exige guardar/cancelar antes.
+  Campo legacy bloqueado durante guardado; alta posterior conserva asociación e identidad.
+- Mensajes 503 reales de resumen/análisis orientados al médico, sin instrucciones `.env`.
+  Estados, payloads, consentimiento, prompts/modelos y generación manual conservados.
+- Scripts UX-05 admiten output separado; se retiró su aplicación automática de migraciones.
+  Todas las regresiones pertinentes ejecutadas en UX-06 sin sobrescribir evidencia histórica.
+- Chromium real headless, Supabase local e IA externa desactivada. Audio sintético; IA y fallos
+  de transporte simulados según cada grupo. PDF real extraído; aislamiento, identidad, revisión,
+  reconciliación, pacientes, filtros, métricas y cuentas/roles con evidencia enlazada en la matriz.
+- Matriz 320/360/390/768/1280/1440 CSS px, capturas desktop/mobile, teclado y foco en regresiones.
+  Sin dispositivos físicos, Safari/Firefox, lector de pantalla, zoom nativo ni médicos. Error de
+  agregación solo con DB mock, sin caída real de Supabase ni error SSR de Métricas end-to-end.
+- Lint/build correctos, 10 warnings heredados. Funciones locales coincidentes, SECURITY INVOKER/RLS
+  comprobados, marcadores ficticios ausentes en las superficies auditadas. Muestreo no equivale a
+  auditoría total de observabilidad. Sin cambios de esquema/infraestructura.
+- Deriva `0012/0013` documentada, sin utilizar/revertir/incorporar ni resetear. No certifica instalación
+  limpia. Límites ADR-021 (alta no atómica y falta de snapshot/idempotencia global) conservados.
+- **UX-04B diferida y no autorizada; revisión parcial solo en memoria, sin recuperación tras recarga/cierre.**
+  Sin merge, push ni despliegue. Siguiente paso: revisión del diff y verificaciones pendientes con
+  las capacidades apropiadas; evidencia local no implica aprobación clínica ni de despliegue.
