@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { User } from "lucide-react"
+import { patientInputSchema } from "@/lib/patients/schema"
 import { calculateAgeFromBirthDate } from "@/lib/consultations/patient"
 import type {
   NewConsultationPatientInput,
@@ -51,6 +52,7 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
   // Edad derivada de la fecha de nacimiento; null si vacía/inválida/futura.
   const computedAge = value.birthDate ? calculateAgeFromBirthDate(value.birthDate) : null
   const birthDateInvalid = Boolean(value.birthDate && value.birthDate.length > 0 && computedAge == null)
+  const emailInvalid = !patientInputSchema.shape.email.safeParse(value.email).success
   const coverageStatus = value.coverageStatus ?? "unknown"
 
   return (
@@ -241,6 +243,8 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
             <Label htmlFor="patient-email">Mail</Label>
             <Input
               id="patient-email"
+              aria-invalid={emailInvalid}
+              aria-describedby={emailInvalid ? "patient-email-error" : undefined}
               type="email"
               value={value.email ?? ""}
               onChange={(e) => set("email", e.target.value)}
@@ -248,6 +252,11 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
               maxLength={200}
               autoComplete="off"
             />
+            {emailInvalid && (
+              <p id="patient-email-error" className="text-sm text-red-700">
+                Ingresá un email válido o dejá el campo vacío.
+              </p>
+            )}
           </div>
         </div>
       </details>

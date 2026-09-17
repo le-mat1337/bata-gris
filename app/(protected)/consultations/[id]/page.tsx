@@ -51,6 +51,7 @@ const GENDER_LABELS: Record<PatientGender, string> = {
 }
 
 interface PatientRow {
+  id: string
   full_name: string | null
   first_name: string | null
   last_name: string | null
@@ -104,7 +105,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   const { data: consultation } = await supabase
     .from("consultations")
     .select(
-      "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, follow_up_required, follow_up_date, follow_up_notes, interconsultation_decision, interconsultation_specialty, interconsultation_notes, ai_feedback_rating, ai_feedback_comment, ai_feedback_at, patient:patients(full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)",
+      "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, follow_up_required, follow_up_date, follow_up_notes, interconsultation_decision, interconsultation_specialty, interconsultation_notes, ai_feedback_rating, ai_feedback_comment, ai_feedback_at, patient:patients(id, full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -169,6 +170,23 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
             <ArrowLeft className="h-4 w-4" />
             Volver al inicio
           </Link>
+          <div className="flex flex-wrap gap-4">
+            <Link
+              href="/consultations"
+              className="inline-flex min-h-11 items-center text-sm text-primary underline"
+            >
+              Volver a consultas
+            </Link>
+            {patient && (
+              <Link
+                prefetch={false}
+                href={`/patients/${patient.id}`}
+                className="inline-flex min-h-11 items-center text-sm text-primary underline"
+              >
+                Ficha e historial del paciente
+              </Link>
+            )}
+          </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <h1 className="text-3xl font-bold tracking-tight text-slate-900">Consulta</h1>
             <Badge variant="outline" className={badge.className}>

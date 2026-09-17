@@ -1,5 +1,7 @@
 "use client"
 
+import { RegistryList, Identity, type PatientIdentity } from "@/components/patients/registry-list"
+import { patientInputSchema } from "@/lib/patients/schema"
 import { ConsultationProgress } from "./consultation-context"
 import { SavedPatientContext } from "./saved-patient-context"
 import { useRef, useState } from "react"
@@ -42,6 +44,9 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
   const [audioWork, setAudioWork] = useState(false)
   const [conflict, setConflict] = useState(false)
   const [step, setStep] = useState<FlowStep>(existingId ? "record" : "patient")
+  const [patientMode, setPatientMode] = useState<"new" | "existing" | "anonymous">("new")
+  const [selected, setSelected] = useState<PatientIdentity | null>(null)
+  const [matches, setMatches] = useState(false)
   const [patient, setPatient] = useState<NewConsultationPatientInput>({})
   const [consultationId, setConsultationId] = useState<string | null>(existingId ?? null)
   const [consentConfirmed, setConsentConfirmed] = useState(false)
@@ -74,8 +79,17 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
     setManualMode(manual)
   }
 
-  const createDraft = async () => {
+  const createDraft = async (confirmDocumentMatch = false) => {
     if (creating.current || creationUncertain || consultationId) return
+    if (patientMode === "existing" && !selected) {
+      setError("Seleccioná una ficha para continuar")
+      return
+    }
+    if (patientMode === "new" && !patientInputSchema.safeParse(patient).success) {
+      setError("Revisá la fecha, el email y la longitud de los campos")
+      document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+      return
+    }
     creating.current = true
     setIsCreating(true)
     setError(null)
@@ -83,11 +97,19 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
       const response = await fetch("/api/consultations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patient }),
+        body: JSON.stringify({
+          patient:
+            patientMode === "existing"
+              ? { kind: "existing", patientId: selected!.id }
+              : patientMode === "anonymous" || !Object.values(patient).some((v) => Boolean(v?.trim()))
+                ? { kind: "anonymous" }
+                : { kind: "new", data: patient, confirmDocumentMatch },
+        }),
         signal: AbortSignal.timeout(20000),
       })
       const data = await response.json().catch(() => null)
       if (!response.ok) {
+        if (data?.code === "document_match") setMatches(true)
         if (response.status >= 500) setCreationUncertain(true)
         throw new Error(data?.error ?? "No se pudo crear la consulta")
       }
@@ -167,11 +189,82 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
     if (step === "patient") {
       return (
         <div className="space-y-6">
-          <PatientBasicForm
-            value={patient}
-            onChange={setPatient}
-            disabled={isCreating || creationUncertain}
-          />
+          <div role="group" aria-label="Identificación del paciente" className="flex flex-wrap gap-3">
+            {(
+              [
+                ["existing", "Buscar paciente"],
+                ["new", "Paciente nuevo"],
+                ["anonymous", "Sin identificar"],
+              ] as const
+            ).map(([mode, label]) => (
+              <Button
+                key={mode}
+                variant={patientMode === mode ? "default" : "outline"}
+                aria-pressed={patientMode === mode}
+                disabled={isCreating || creationUncertain}
+                onClick={() => {
+                  setPatientMode(mode)
+                  setError("")
+                }}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          {patientMode === "existing" && (
+            <RegistryList
+              kind="patients"
+              scope="consultation-select"
+              disabled={isCreating || creationUncertain}
+              onSelect={setSelected}
+            />
+          )}
+          {patientMode === "existing" && selected && (
+            <div role="status" className="rounded-xl border bg-accent p-4">
+              <p>Ficha seleccionada. Iniciar la consulta no modifica sus datos.</p>
+              <Identity patient={selected} />
+            </div>
+          )}
+          {patientMode === "anonymous" && <p>La consulta se creará sin paciente asociado.</p>}
+          {patientMode === "new" && (
+            <PatientBasicForm
+              value={patient}
+              onChange={setPatient}
+              disabled={isCreating || creationUncertain}
+            />
+          )}
+          {matches && (
+            <section className="space-y-3">
+              <h2 className="text-xl font-semibold">Coincidencias de documento</h2>
+              <Button
+                variant="outline"
+                disabled={isCreating || creationUncertain}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "¿Crear una ficha separada con el mismo DNI e iniciar la consulta? No se fusionarán registros ni historiales.",
+                    )
+                  )
+                    void createDraft(true)
+                }}
+              >
+                Crear ficha separada con este documento
+              </Button>
+              <RegistryList
+                key={patient.dni}
+                disabled={isCreating || creationUncertain}
+                kind="patients"
+                initialQuery={patient.dni}
+                scope="consultation-matches"
+                onSelect={(p) => {
+                  setSelected(p)
+                  setPatientMode("existing")
+                  setMatches(false)
+                  setError("")
+                }}
+              />
+            </section>
+          )}
           {creationUncertain && (
             <Alert>
               <AlertDescription>
@@ -190,14 +283,15 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
             </Alert>
           )}
           <p className="text-sm text-muted-foreground">
-            Si el DNI ya existe en tu registro, se reutiliza esa ficha y se actualiza con los datos que
-            completes.
+            Verificá la identidad. Seleccionar no modifica la ficha; sus cambios se guardan desde Editar
+            ficha.
           </p>
           <div className="flex justify-end">
-            <Button onClick={createDraft} disabled={isCreating || creationUncertain}>
+            <Button onClick={() => createDraft()} disabled={isCreating || creationUncertain}>
               {isCreating
                 ? "Creando consulta..."
-                : Object.values(patient).some((v) => Boolean(v?.trim()))
+                : patientMode === "existing" ||
+                    (patientMode === "new" && Object.values(patient).some((v) => Boolean(v?.trim())))
                   ? "Crear consulta y continuar"
                   : "Continuar sin identificar"}
               <ArrowRight className="ml-2 h-4 w-4" />

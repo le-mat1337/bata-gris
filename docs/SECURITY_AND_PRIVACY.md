@@ -151,3 +151,17 @@ Nunca compartir base, claves ni datos entre entornos.
 
 - A OpenAI se envía: audio (tránsito) y texto clínico. **Minimizar PII**: no enviar nombre/DNI/contacto del paciente en prompts.
 - Usar API (no consumer ChatGPT); revisar términos de retención de datos de la API y documentar la configuración elegida antes del piloto.
+
+## UX-05: búsquedas y ficha administrativa
+
+Ver ADR-021 y evidencia `docs/ux/evidence/ux-05/`. Las búsquedas viajan en cuerpos POST, también
+hacia PostgREST mediante RPC SECURITY INVOKER; no términos identificatorios en URLs, analytics o
+logs. Respuestas de ficha/listado con `Cache-Control: no-store`. Los filtros se conservan únicamente
+en memoria del layout autenticado, sin localStorage/sessionStorage/IndexedDB ni historial de URLs.
+El detalle utiliza ID opaco para navegación autorizada, no DNI/nombre; RLS + verificación server-side
+impiden revelar fichas ajenas. No se agrega telemetría de búsquedas/ediciones ni se envía ficha a IA.
+
+La edición administrativa es explícita y versionada, limitada a campos permitidos. Elegir paciente
+no escribe la ficha. Una coincidencia documental requiere resolverla visiblemente; confirmar una
+ficha separada no fusiona ni verifica identidad. No se modifica RLS, retención ni política clínica.
+Audio/transcripción y revisión parcial siguen solo en memoria. UX-04B continúa diferida y no autorizada.

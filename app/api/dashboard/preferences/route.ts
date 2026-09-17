@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { updateDashboardPreferencesSchema } from "@/lib/dashboard/metrics"
-import {
-  getDoctorDashboardPreferences,
-  upsertDoctorDashboardPreferences,
-} from "@/lib/dashboard/preferences"
+import { getDoctorDashboardPreferences, upsertDoctorDashboardPreferences } from "@/lib/dashboard/preferences"
 
 /**
  * Preferencias visuales del dashboard del médico autenticado (Sesión 16).
@@ -30,7 +27,7 @@ export async function GET() {
       return NextResponse.json({ error: "No autenticado" }, { status: 401 })
     }
 
-    const enabledMetrics = await getDoctorDashboardPreferences(supabase)
+    const enabledMetrics = await getDoctorDashboardPreferences(supabase, { throwOnError: true })
     return NextResponse.json({ enabledMetrics })
   } catch (error) {
     console.error("[api/dashboard/preferences] GET failed", {

@@ -3,8 +3,8 @@
 Especificación preparada el 2026-09-16 a partir del análisis de `main` en
 `934a1335bc32c673b55927fb3e134dc1af6de6c4` y de tres referencias HTML provistas por la CEO.
 
-Este paquete documenta la experiencia objetivo. **UX-01, UX-02, UX-03 y UX-04A tienen implementación y evidencia local**;
-UX-04B sigue pendiente de autorización y ADR de retención, y UX-05/UX-06 siguen pendientes. Consultar el estado antes de atribuir capacidades al producto.
+Este paquete documenta la experiencia objetivo. **UX-01, UX-02, UX-03, UX-04A y UX-05 tienen implementación y evidencia local**;
+UX-04B sigue diferida, sin autorización ni ADR de retención; UX-06 sigue pendiente. Consultar el estado antes de atribuir capacidades al producto.
 La auditoría inicial fue de código y HTML/CSS/JavaScript; no incluyó una prueba navegada,
 mediciones de rendimiento ni pruebas con médicos. Las hipótesis visuales requieren verificación.
 
@@ -35,7 +35,7 @@ sin persistencia nueva. Ver [evidencia UX-03 y límites](evidence/ux-03/README.m
 ## Uso
 
 En una sesión de Codex con esta rama como base, pegar el bloque de `CODEX_PROMPT.md`.
-La siguiente etapa es **UX-04A**, partiendo de UX-03. Al finalizar una etapa, registrar evidencia y actualizar
+La siguiente etapa es **UX-06**, partiendo de UX-05 y registrando UX-04B como diferida, sin prometer recuperación de revisión parcial. Al finalizar una etapa, registrar evidencia y actualizar
 `IMPLEMENTATION_STATUS.md`; la siguiente sesión ejecuta la primera etapa pendiente con
 sus dependencias completas. No implementar todo el plan en una sola ejecución.
 
@@ -46,3 +46,6 @@ cloud o ausencia total de service role. Para el comportamiento vigente, contrast
 posteriores (especialmente ADR-017), seguridad/privacidad actual, migraciones y código.
 No restaurar comportamientos legacy por seguir un comentario desactualizado. Si dos reglas
 vigentes realmente se contradicen, documentar el conflicto y aislar esa parte del trabajo.
+
+UX-05 agrega gestión explícita de pacientes, historial paginado y métricas sin ceros por error.
+Ver [evidencia UX-05 y límites](evidence/ux-05/README.md).

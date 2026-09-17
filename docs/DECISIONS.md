@@ -319,3 +319,51 @@ Una vez que un médico tiene cuenta (invitación, Sesión 3/ADR de signup cerrad
 - La superficie del service role vuelve a crecer (ahora incluye mutaciones de cuenta, no solo lecturas agregadas), siempre acotada a `lib/admin/*` y gateada por verificación de admin server-side; los route handlers clínicos siguen sin service role (regla de ADR-016 intacta).
 - **Residual conocido del chequeo de `deactivated_at` en el layout protegido**: cubre solo navegaciones de página. Un médico desactivado con un access token todavía vigente (no expirado, no refrescado — el ban de Auth impide refrescarlo) puede seguir llamando a los endpoints `/api/*` por fetch directo hasta que el token expire (~1 h por defecto); ni el proxy ni los route handlers chequean `deactivated_at`. Deuda aceptada del MVP: agregar el chequeo a los route handlers si se necesita corte inmediato.
 - Queda pendiente, fuera de alcance de esta sesión: notificación por email al médico cuando se genera un reset o se desactiva su cuenta (requeriría SMTP); un historial de accesos/IPs; políticas de expiración configurables para el reset (hoy es un default fijo, `DEFAULT_PASSWORD_RESET_DAYS`, más corto que el de invitaciones).
+
+---
+
+## ADR-021: Identificación explícita y fichas separadas — UX-05
+
+### Estado
+Implementada en UX-05 (2026-09-16), con evidencia local. No define identidad legal,
+normalización documental, fusión de historias ni retención.
+
+### Decisión
+
+- `POST /api/consultations` exige `patient.kind`: `existing` + `patientId`, `new` + `data`,
+  o `anonymous`. Se rechazan campos extra. El médico se deriva de la sesión; seleccionar
+  solo asocia el ID autorizado, nunca actualiza una ficha por DNI/nombre.
+- Ficha independiente en `/patients/[id]`: edición explícita con `admin_version` esperada.
+  PATCH cambia exclusivamente campos administrativos presentes; vacío explícito borra el campo.
+  Nombre compuesto y edad se recalculan solo al editar sus fuentes. Campos legacy intactos si no se editan.
+- Coincidencia exacta de DNI, luego del trim del contrato, produce 409 visible sin escribir.
+  El médico puede elegir la ficha existente, corregir el dato o confirmar `confirmDocumentMatch: true`
+  para guardar una ficha separada. Esa confirmación **no verifica identidad**, no fusiona historiales
+  y no modifica la otra ficha. Homónimos nunca se emparejan automáticamente.
+- No hay índice/constraint de unicidad ni limpieza de duplicados. Los duplicados existentes
+  permanecen distinguibles por documento, nacimiento e ID de ficha, seleccionables y editables.
+- RPC `ux05_write_patient`, SECURITY INVOKER: serializa escrituras del flujo por médico con lock
+  transaccional, verifica versión dentro de la transacción y vuelve a evaluar coincidencias.
+  El trigger únicamente incrementa versión. La RLS existente no cambia. Escritura directa autorizada
+  fuera de esta RPC no recibe la advertencia de coincidencia: deliberadamente no se impone unicidad.
+- Búsquedas por POST tanto browser→app como app→RPC; términos en cuerpo, nunca query string,
+  logs o analytics. Sin caché de resultados. Filtros, cursores, foco y posición solo en memoria del
+  layout autenticado; se descartan al recargar/cerrar. URLs de detalle usan únicamente ID opaco,
+  como las consultas existentes: necesario para abrir una ficha autorizada, nunca nombre/DNI.
+- Páginas de 20, orden `created_at DESC, id DESC`, cursor compuesto y corte temporal del listado.
+  Fecha desde/hasta en UTC, explicitada en UI. Payload de listas sin texto clínico ni ficha extendida.
+
+### Límites y propuesta pendiente
+
+La coincidencia exacta es una advertencia operativa, no una regla universal de identidad. Antes
+ de normalizar documentos o diseñar una fusión: acordar tipo/país emisor, comparación de puntuación,
+procedimiento humano de verificación, conflictos y trazabilidad. Propuesta: preservar los IDs,
+mostrar candidatos y exigir una decisión revisable; no crear unicidad ni migrar historias mientras
+esa política no esté aprobada. UX-05 no incluye fusión, borrado ni cambio de paciente de una consulta.
+
+Dos selecciones simultáneas pueden crear dos consultas distintas y conservan la misma ficha.
+No se agrega idempotencia global de alta. Si la ficha se guardó y falla la creación posterior de
+consulta puede quedar una ficha sin consultas; se debe revisar Pacientes antes de repetir.
+Una respuesta incierta bloquea reenvío automático en UI. El corte temporal de paginación no es un
+snapshot transaccional: cambios administrativos/estado posteriores pueden cambiar qué filas cumplen
+un filtro. Las métricas se agregan server-side por lotes, sin snapshot único entre agregados.

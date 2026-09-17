@@ -92,8 +92,7 @@ Detalle en [docs/NEXT_SESSIONS_PLAN.md](./docs/NEXT_SESSIONS_PLAN.md) y [docs/RO
 La experiencia objetivo desktop/mobile, el plan por etapas y el prompt para Codex están en
 [docs/ux/README.md](./docs/ux/README.md). **UX-01 implementa** la base visual, navegación adaptativa,
 Inicio operativo, Consultas, Métricas y ficha progresiva con contexto de paciente. Las métricas y sus
-preferencias están en `/metrics`; `/consultations` reutiliza el listado vigente (búsqueda/paginación
-quedan para UX-05). **UX-02 permite continuar un draft con el mismo ID y paciente**, protege
+preferencias están en `/metrics`; `/consultations` tiene búsqueda y paginación desde UX-05. **UX-02 permite continuar un draft con el mismo ID y paciente**, protege
 captura/resumen/revisión parcial al salir y consulta el estado real antes de reintentar transiciones.
 El resumen asistido llega como propuesta separada con confirmación de reemplazo. Confirmar el resumen
 lleva al análisis pendiente, cuya generación sigue siendo manual. Audio, transcripción y trabajo sin
@@ -105,5 +104,18 @@ reconciliación de UX-02. Ver [evidencia UX-03](./docs/ux/evidence/ux-03/README.
 contraer/reabrir sin perder texto, cambio de decisión advertido y vista previa local antes de confirmar.
 El cierre muestra la versión guardada; PDF con carga/error, seguimiento y feedback mantienen sus contratos.
 Ver [evidencia UX-04A](./docs/ux/evidence/ux-04a/README.md).
-UX-04B sigue separada, pendiente de autorización y ADR de retención; UX-05 puede avanzar si se difiere.
+UX-04B sigue separada, diferida y pendiente de autorización y ADR de retención.
 Evidencia local, capturas y límites en [IMPLEMENTATION_STATUS.md](./docs/ux/IMPLEMENTATION_STATUS.md).
+
+**UX-05 implementa Pacientes, ficha e historial** en `/patients`, `/patients/new` y `/patients/[id]`.
+Seleccionar por ID autorizado no cambia datos; editar requiere una acción explícita y versión vigente.
+El alta de consulta exige existente/nuevo/anónimo. Coincidencias de DNI se resuelven visiblemente,
+sin unicidad, fusión ni sobrescritura automática. Búsqueda y filtros usan servidor, páginas estables y
+memoria de navegación sin búsquedas en URLs/storage. Métricas mantienen preferencias y denominadores,
+con errores diferenciados de cero y lecturas completas por lotes en servidor.
+
+Requiere la migración forward-only `202609160001_ux05_patient_admin.sql`, aplicada y probada solo
+localmente. Ver [evidencia UX-05, comandos y límites](docs/ux/evidence/ux-05/README.md) y
+[ADR-021](docs/DECISIONS.md#adr-021-identificación-explícita-y-fichas-separadas--ux-05).
+La siguiente etapa es UX-06: debe registrar que **UX-04B sigue diferida y no autorizada**,
+sin afirmar recuperación de revisión parcial tras recarga/cierre. Sin merge, push ni despliegue.

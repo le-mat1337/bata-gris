@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { z } from "zod"
-import { createClient } from "@/lib/supabase/server"
-import { buildPatientAdminUpdate, buildPatientInsert, hasPatientData } from "@/lib/consultations/mappers"
-import { isValidBirthDate } from "@/lib/consultations/patient"
+import { consultationPayloadSchema } from "@/lib/patients/schema"
+import { getAuthenticatedDoctor, writePatient } from "@/lib/patients/server"
+import { searchConsultations } from "@/lib/patients/search"
+import { buildPatientInsert, hasPatientData } from "@/lib/consultations/mappers"
 import { recordUsageEvent } from "@/lib/metrics/usage-events"
 
 /**
@@ -13,77 +13,12 @@ import { recordUsageEvent } from "@/lib/metrics/usage-events"
  * Reglas de seguridad:
  * - Cliente con sesión (anon key + cookies + RLS). NUNCA service role.
  * - `doctor_id` sale SIEMPRE de la sesión (`auth.getUser()`); cualquier
- *   doctorId/doctorNombre/doctorMatricula del body se ignora.
+ *   campo extra del body se rechaza.
  * - La ficha administrativa del paciente se persiste en `patients` (protegida
  *   por RLS), pero NUNCA viaja a OpenAI, no se loguea ni entra al análisis IA.
  *   Zod (`.strict()`) rechaza cualquier campo inesperado.
  * - Sin PHI/PII en logs ni en mensajes de error: solo operación y código.
  */
-
-const consultationPayloadSchema = z
-  .object({
-    patient: z
-      .object({
-        firstName: z.string().trim().max(150).optional(),
-        lastName: z.string().trim().max(150).optional(),
-        fullName: z.string().trim().max(300).optional(),
-        dni: z.string().trim().max(50).optional(),
-        birthDate: z
-          .string()
-          .trim()
-          .refine((value) => isValidBirthDate(value), { message: "Fecha de nacimiento inválida" })
-          .optional(),
-        gender: z.enum(["female", "male", "non_binary", "other", "unknown"]).optional(),
-        nationality: z.string().trim().max(100).optional(),
-        address: z.string().trim().max(300).optional(),
-        locality: z.string().trim().max(150).optional(),
-        country: z.string().trim().max(100).optional(),
-        postalCode: z.string().trim().max(20).optional(),
-        phone: z.string().trim().max(50).optional(),
-        email: z.string().trim().max(200).email().optional(),
-        coverage: z.string().trim().max(300).optional(),
-        coverageStatus: z.enum(["with_coverage", "without_coverage", "unknown"]).optional(),
-        complementaryStudies: z.string().trim().max(5000).optional(),
-      })
-      .strict()
-      .optional(),
-  })
-  .strict()
-
-const LIST_SELECT =
-  "id, status, created_at, structured_data, follow_up_required, interconsultation_decision, patient:patients(id, full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)"
-
-type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
-
-type AuthResult =
-  | { supabase: SupabaseServerClient; doctorId: string; response: null }
-  | { supabase: SupabaseServerClient; doctorId: null; response: NextResponse }
-
-async function getAuthenticatedDoctor(): Promise<AuthResult> {
-  const supabase = await createClient()
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) {
-    return { supabase, doctorId: null, response: NextResponse.json({ error: "No autenticado" }, { status: 401 }) }
-  }
-
-  const { data: doctor, error } = await supabase.from("doctors").select("id").eq("id", user.id).maybeSingle()
-  if (error) {
-    console.error("[api/consultations] doctor lookup failed", { code: error.code })
-    return { supabase, doctorId: null, response: NextResponse.json({ error: "Error interno" }, { status: 500 }) }
-  }
-  if (!doctor) {
-    return {
-      supabase,
-      doctorId: null,
-      response: NextResponse.json({ error: "Perfil de médico incompleto" }, { status: 403 }),
-    }
-  }
-
-  return { supabase, doctorId: user.id, response: null }
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -104,51 +39,31 @@ export async function POST(request: NextRequest) {
     }
     const payload = parsed.data
 
-    // Crear o reutilizar paciente. Reutiliza por DNI (dentro del médico, vía
-    // RLS); sin datos identificatorios/administrativos la consulta queda sin
-    // paciente asociado (anónima).
+    // Seleccionar solo vincula. Nunca actualiza la ficha por DNI/nombre.
     let patientId: string | null = null
-    const patientInput = payload.patient ?? {}
-    const patientRow = buildPatientInsert(patientInput, doctorId)
-
-    if (patientRow.dni) {
-      const { data: existing, error: lookupError } = await supabase
+    if (payload.patient.kind === "existing") {
+      const { data, error } = await supabase
         .from("patients")
         .select("id")
-        .eq("dni", patientRow.dni)
-        .order("created_at", { ascending: true })
-        .limit(1)
+        .eq("id", payload.patient.patientId)
         .maybeSingle()
-      if (lookupError) {
-        console.error("[api/consultations] patient lookup failed", { code: lookupError.code })
-        return NextResponse.json({ error: "Error interno" }, { status: 500 })
-      }
-      patientId = existing?.id ?? null
-    }
-
-    if (patientId) {
-      // Reuso por DNI: update conservador de la ficha administrativa. Solo pisa
-      // campos que el formulario trae con valor nuevo; nunca borra con null lo
-      // que el médico dejó vacío.
-      const adminUpdate = buildPatientAdminUpdate(patientInput)
-      if (adminUpdate) {
-        const { error: updateError } = await supabase.from("patients").update(adminUpdate).eq("id", patientId)
-        if (updateError) {
-          console.error("[api/consultations] patient update failed", { code: updateError.code })
-          return NextResponse.json({ error: "Error interno" }, { status: 500 })
-        }
-      }
-    } else if (hasPatientData(patientRow)) {
-      const { data: created, error: insertError } = await supabase
-        .from("patients")
-        .insert(patientRow)
-        .select("id")
-        .single()
-      if (insertError) {
-        console.error("[api/consultations] patient insert failed", { code: insertError.code })
-        return NextResponse.json({ error: "Error interno" }, { status: 500 })
-      }
-      patientId = created.id
+      if (error) return NextResponse.json({ error: "No se pudo comprobar el paciente" }, { status: 500 })
+      if (!data) return NextResponse.json({ error: "Paciente no disponible" }, { status: 404 })
+      patientId = data.id
+    } else if (payload.patient.kind === "new") {
+      const row = buildPatientInsert(payload.patient.data, doctorId)
+      if (!hasPatientData(row))
+        return NextResponse.json(
+          { error: "Completá algún dato o elegí continuar sin identificar" },
+          { status: 400 },
+        )
+      const { doctor_id: owner, ...adminData } = row
+      void owner
+      const result = await writePatient(supabase, adminData, {
+        confirmDocumentMatch: payload.patient.confirmDocumentMatch,
+      })
+      if (result.response) return result.response
+      patientId = result.patient.id
     }
 
     // La consulta nace draft y vacía. El resumen clínico se guarda recién
@@ -202,30 +117,14 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, consultationId: consultation.id, patientId })
   } catch (error) {
-    console.error("[api/consultations] POST failed", { name: error instanceof Error ? error.name : "unknown" })
+    console.error("[api/consultations] POST failed", {
+      name: error instanceof Error ? error.name : "unknown",
+    })
     return NextResponse.json({ error: "Error interno" }, { status: 500 })
   }
 }
 
+// Compatibilidad de lectura: primera página acotada. Búsquedas sensibles por POST.
 export async function GET() {
-  try {
-    const auth = await getAuthenticatedDoctor()
-    if (auth.doctorId === null) return auth.response
-    const { supabase } = auth
-
-    // RLS garantiza que solo vuelven consultas propias.
-    const { data, error } = await supabase
-      .from("consultations")
-      .select(LIST_SELECT)
-      .order("created_at", { ascending: false })
-    if (error) {
-      console.error("[api/consultations] list failed", { code: error.code })
-      return NextResponse.json({ error: "Error interno" }, { status: 500 })
-    }
-
-    return NextResponse.json({ consultations: data ?? [] })
-  } catch (error) {
-    console.error("[api/consultations] GET failed", { name: error instanceof Error ? error.name : "unknown" })
-    return NextResponse.json({ error: "Error interno" }, { status: 500 })
-  }
+  return searchConsultations({})
 }

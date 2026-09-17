@@ -1,3 +1,4 @@
+import { readMetricRows } from "@/lib/metrics/read-rows"
 import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
 import type { createClient } from "@/lib/supabase/server"
 import type { DoctorUsageDailyPoint, DoctorUsageSummary } from "@/lib/metrics/types"
@@ -102,13 +103,11 @@ async function getConsultationDistributions(supabase: SupabaseServerClient): Pro
   statusDistribution: StatusDistributionPoint[]
   inputModeDistribution: InputModeDistributionPoint[]
 }> {
-  const { data, error } = await supabase.from("consultations").select("status, input_mode")
-  if (error) {
-    console.error("[dashboard/queries] consultation distributions failed", { code: error.code })
-    throw new Error("No se pudieron cargar las métricas")
-  }
-
-  const rows = (data ?? []) as ConsultationDistributionRow[]
+  const rows = await readMetricRows<ConsultationDistributionRow>(
+    supabase,
+    "consultations",
+    "status, input_mode",
+  )
 
   const statusCounts = new Map<string, number>()
   const inputModeCounts = new Map<string, number>()
@@ -168,13 +167,7 @@ async function getPatientDistributions(supabase: SupabaseServerClient): Promise<
   genderDistribution: GenderDistributionPoint[]
   ageDistribution: AgeDistributionPoint[]
 }> {
-  const { data, error } = await supabase.from("patients").select("gender, birth_date, age")
-  if (error) {
-    console.error("[dashboard/queries] patient distributions failed", { code: error.code })
-    throw new Error("No se pudieron cargar las métricas")
-  }
-
-  const rows = (data ?? []) as PatientDistributionRow[]
+  const rows = await readMetricRows<PatientDistributionRow>(supabase, "patients", "gender, birth_date, age")
 
   const genderCounts = new Map<string, number>()
   const ageCounts = new Map<string, number>()
@@ -210,7 +203,7 @@ async function getPatientDistributions(supabase: SupabaseServerClient): Promise<
  */
 export async function getDoctorDashboardData(supabase: SupabaseServerClient): Promise<DoctorDashboardData> {
   const [usageSummary, dailySeries, consultationDistributions, patientDistributions] = await Promise.all([
-    getDoctorUsageSummary(supabase, { throwOnError: true }),
+    getDoctorUsageSummary(supabase),
     getDoctorUsageDailySeries(supabase, { days: 30, throwOnError: true }),
     getConsultationDistributions(supabase),
     getPatientDistributions(supabase),

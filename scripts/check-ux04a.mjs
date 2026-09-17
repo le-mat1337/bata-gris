@@ -114,7 +114,7 @@ const check = (label) => {
   ]
   const button = (name) => page.getByRole("button", { name, exact: true })
   const fresh = async (analysis = fixture) => {
-    const r = await page.request.post(base + "/api/consultations", { data: {} })
+    const r = await page.request.post(base + "/api/consultations", { data: { patient: { kind: "anonymous" } } })
     assert.equal(r.status(), 200)
     const id = (await r.json()).consultationId
     assert.ifError(

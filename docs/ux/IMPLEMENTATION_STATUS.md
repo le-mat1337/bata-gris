@@ -1,6 +1,6 @@
 # Estado de implementación UX
 
-Actualizado: 2026-09-16. Base de auditoría: `934a1335bc32c673b55927fb3e134dc1af6de6c4`.
+Actualizado: 2026-09-17. Base de auditoría: `934a1335bc32c673b55927fb3e134dc1af6de6c4`.
 Rama de especificación: `docs/ux-redesign-spec`.
 
 ## Situación actual
@@ -17,8 +17,10 @@ Rama `feat/ux-03-registro-audio-resumen`, basada en UX-02 `0240c3f` (árbol inic
 
 **UX-04A implementada y verificada localmente**, con [evidencia y límites](evidence/ux-04a/README.md).
 Rama `feat/ux-04a-revision-finalizacion`, basada en UX-03 `68fbd74` (árbol inicial limpio).
-**Próxima etapa:** resolver por separado autorización/ADR de UX-04B o diferirla y seguir con UX-05,
-que depende de UX-04A. Este pedido no autoriza UX-04B.
+**UX-05 implementada y verificada localmente**, con [evidencia y límites](evidence/ux-05/README.md).
+Rama `feat/ux-05-pacientes-historial-metricas`, basada en UX-04A `76372ed` (árbol inicial limpio).
+**Próxima etapa: UX-06**. Debe registrar **UX-04B diferida y no autorizada**, sin afirmar recuperación
+ de revisión parcial tras recarga/cierre. No se implementó autosave ni se definió retención.
 
 | Etapa | Estado | Evidencia / commit de implementación |
 |---|---|---|
@@ -26,8 +28,8 @@ que depende de UX-04A. Este pedido no autoriza UX-04B.
 | UX-02 | Verificada | Alcance local: [27 comprobaciones, capturas y límites](evidence/ux-02/README.md); commit de esta entrega en la rama de implementación |
 | UX-03 | Verificada | [Audio, contratos, capturas y regresión UX-02](evidence/ux-03/README.md) |
 | UX-04A | Verificada | [Revisión, previa, cierre/PDF y regresiones](evidence/ux-04a/README.md) |
-| UX-04B | Pendiente de diseño y retención | — |
-| UX-05 | Pendiente | — |
+| UX-04B | Diferida, no autorizada | Sin persistencia parcial; autorización/retención pendientes |
+| UX-05 | Verificada localmente | [Pacientes, historial, concurrencia, RLS y regresiones](evidence/ux-05/README.md) |
 | UX-06 | Pendiente | — |
 
 Estados permitidos: Pendiente, En curso, Bloqueada, Implementada pendiente de verificación,
@@ -49,7 +51,7 @@ Verificada, Diferida. Verificada requiere evidencia de los criterios de aceptaci
 |---|---|---|
 | Retención/borrado del borrador de revisión | UX-04B | No activar persistencia nueva; mantener protección de salida |
 | Consentimiento en modalidad escrita | UX-03 | Conservar guards existentes; proponer separación sin bypass |
-| Duplicados/documentos y concurrencia al crear paciente | UX-05 | Inspeccionar datos/esquema con mínimos autorizados; no fusionar ni imponer constraints a ciegas |
+| Regla universal de identidad / normalización / fusión | Fuera de UX-05 | ADR-021: coincidencia exacta visible, selección por ID o ficha separada explícita; sin unicidad ni fusión |
 | Recuperación de legacy incompatible | UX-02/04A | Mensaje fiel a capacidad real; no regenerar original inmutable |
 
 ## Observaciones del paquete de referencias
@@ -150,3 +152,20 @@ fuera de este cambio; sanear una copia no invalida los valores originales.
 - Sin tablas, migraciones, autosave, persistencia parcial/temporal, cambios de prompts/modelos,
   consentimiento, retención, auth/RLS ni contratos clínicos. HTML/CSP intactos.
 - UX-04B no autorizada por esta entrega; requiere decisión y ADR. Sin merge, push ni despliegue.
+
+### 2026-09-16 / 2026-09-17 — UX-05
+
+- Rama nueva desde UX-04A `76372ed`; instrucciones y estado real verificados, sin cambios ajenos.
+- Pacientes, alta breve, ficha administrativa editable e historial paginado; selección por ID
+  autorizado no escribe ficha. Contrato estricto existente/nuevo/anónimo, sin doctorId del cliente.
+- DNI coincidente visible, selección o ficha separada con confirmación explícita. Sin unicidad,
+  fusión/borrado ni normalización heurística. RPC con sesión/RLS, versión y lock por médico.
+- Búsquedas POST hasta la DB, listas mínimas de 20 y cursor fecha/ID; filtros/posición/foco en memoria.
+  Estados legacy preservados; sin inferencias clínicas longitudinales.
+- Métricas/preferencias conservadas; errores explícitos, lecturas por lotes sin truncado a primera
+  página; período/denominador y valores tabulares accesibles sin hover.
+- Migración `202609160001` solo local. Detectada deriva local previa `0012/0013`, ausente del repo:
+  no se revirtió ni se incluyó. Límites y comandos detallados en evidencia.
+- Chromium real, anchos emulados 390/1440 y reflow 320, dos médicos ficticios, concurrencia,
+  errores inyectados y regresiones completas UX-02/03/04A. Sin IA externa ni dispositivos físicos.
+- UX-04B sigue diferida/no autorizada. UX-06 debe explicitarlo; no recuperación de revisión parcial.

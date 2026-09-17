@@ -81,31 +81,3 @@ const PATIENT_PRESENCE_FIELDS = [
 export function hasPatientData(row: ReturnType<typeof buildPatientInsert>): boolean {
   return PATIENT_PRESENCE_FIELDS.some((field) => row[field] != null)
 }
-
-/**
- * Update conservador al reutilizar un paciente por DNI: solo pisa columnas para
- * las que el formulario trae un valor nuevo no vacío. NUNCA borra datos
- * existentes con null cuando el médico dejó un campo vacío. `gender`/
- * `coverage_status` solo se actualizan si traen un valor concreto distinto de
- * "no informado", para no degradar lo ya cargado. Devuelve null si no hay nada
- * que actualizar.
- */
-export function buildPatientAdminUpdate(
-  patient: NewConsultationPatientInput,
-): Record<string, string | number | null> | null {
-  const row = buildPatientInsert(patient, "")
-  const update: Record<string, string | number | null> = {}
-
-  for (const field of PATIENT_PRESENCE_FIELDS) {
-    const value = row[field]
-    if (value != null) update[field] = value
-  }
-
-  const gender = mapGender(patient.gender)
-  if (gender !== "unknown") update.gender = gender
-
-  const coverageStatus = mapCoverageStatus(patient.coverageStatus)
-  if (coverageStatus != null && coverageStatus !== "unknown") update.coverage_status = coverageStatus
-
-  return Object.keys(update).length > 0 ? update : null
-}

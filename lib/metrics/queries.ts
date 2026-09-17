@@ -1,3 +1,4 @@
+import { readMetricRows } from "./read-rows"
 import type { createClient } from "@/lib/supabase/server"
 import type { DoctorUsageDailyPoint, DoctorUsageSummary } from "@/lib/metrics/types"
 
@@ -42,23 +43,14 @@ interface ConsultationMetricsRow {
 
 /**
  * Resumen agregado de uso del médico (RLS-bound). Solo metadata técnica/estados;
- * sin contenido clínico. Si algo falla, loguea el código y devuelve el resumen
- * vacío (no rompe el caller).
+ * sin contenido clínico. Si algo falla, lanza un error; nunca devuelve cero por un fallo de carga.
  */
-export async function getDoctorUsageSummary(
-  supabase: SupabaseServerClient,
-  options: { throwOnError?: boolean } = {},
-): Promise<DoctorUsageSummary> {
-  const { data, error } = await supabase
-    .from("consultations")
-    .select("status, input_mode, recording_duration_seconds, last_activity_at")
-  if (error) {
-    console.error("[metrics/queries] consultations summary failed", { code: error.code })
-    if (options.throwOnError) throw new Error("No se pudieron cargar las métricas")
-    return { ...EMPTY_SUMMARY }
-  }
-
-  const rows = (data ?? []) as ConsultationMetricsRow[]
+export async function getDoctorUsageSummary(supabase: SupabaseServerClient): Promise<DoctorUsageSummary> {
+  const rows = await readMetricRows<ConsultationMetricsRow>(
+    supabase,
+    "consultations",
+    "status, input_mode, recording_duration_seconds, last_activity_at",
+  )
 
   const summary: DoctorUsageSummary = { ...EMPTY_SUMMARY }
   let recordingCount = 0
@@ -111,7 +103,7 @@ export async function getDoctorUsageSummary(
     .eq("event_type", "final_report_downloaded")
   if (eventsError) {
     console.error("[metrics/queries] pdf downloads count failed", { code: eventsError.code })
-    if (options.throwOnError) throw new Error("No se pudieron cargar las métricas")
+    throw new Error("No se pudieron cargar las métricas")
   } else {
     summary.pdfDownloads = count ?? 0
   }
@@ -138,16 +130,7 @@ export async function getDoctorUsageDailySeries(
   const days = options.days && options.days > 0 ? Math.min(options.days, 365) : 30
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
 
-  const { data, error } = await supabase
-    .from("consultations")
-    .select("created_at")
-    .gte("created_at", since)
-    .order("created_at", { ascending: true })
-  if (error) {
-    console.error("[metrics/queries] daily series failed", { code: error.code })
-    if (options.throwOnError) throw new Error("No se pudieron cargar las métricas")
-    return []
-  }
+  const data = await readMetricRows<{ created_at: string }>(supabase, "consultations", "created_at", since)
 
   const counts = new Map<string, number>()
   for (const row of (data ?? []) as { created_at: string }[]) {
@@ -155,5 +138,7 @@ export async function getDoctorUsageDailySeries(
     counts.set(day, (counts.get(day) ?? 0) + 1)
   }
 
-  return [...counts.entries()].map(([date, consultationsCreated]) => ({ date, consultationsCreated }))
+  return [...counts.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, consultationsCreated]) => ({ date, consultationsCreated }))
 }

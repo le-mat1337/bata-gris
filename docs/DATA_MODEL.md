@@ -326,3 +326,37 @@ Reglas:
 - **No PHI en logs** (server ni browser). Loguear IDs, estados y duraciones, nunca contenido.
 - **No PII innecesaria en prompts**: a OpenAI van datos clínicos y edad/género si aportan, no nombre/DNI/contacto.
 - Borrado/anonimización: fuera del MVP, pero el modelo (FKs, soft-delete futuro) no lo bloquea.
+
+## UX-05: pacientes, búsqueda y edición explícita
+
+Migración forward-only `202609160001_ux05_patient_admin.sql`:
+
+- `patients.admin_version integer NOT NULL DEFAULT 1`; trigger incrementa en cada actualización.
+- Índices de orden por médico/fecha/ID y médico/paciente/fecha/ID. Sin unicidad documental.
+- RPC de búsqueda `ux05_search_patients` / `ux05_search_consultations`: SECURITY INVOKER,
+  permisos authenticated, RLS existente, `auth.uid()` explícito, máximo 21 filas (20 + señal de página).
+  Reciben texto por POST; no leen contenido clínico ni devuelven ficha extendida.
+- RPC administrativa `ux05_write_patient`: lista cerrada de columnas, médico de `auth.uid()`,
+  lock transaccional por médico, versión esperada para edición y confirmación explícita ante DNI
+  coincidente. Solo el ID se usa al seleccionar desde una nueva consulta. Ver ADR-021.
+- Sin cambios en `consultations.patient_id`, máquina de estados, IA, feedback, seguimiento o retención.
+
+API de alta de consulta (discriminada, estricta):
+
+```json
+{ "patient": { "kind": "anonymous" } }
+{ "patient": { "kind": "existing", "patientId": "UUID autorizado" } }
+{ "patient": { "kind": "new", "data": { "firstName": "Ficticio" } } }
+```
+
+`POST /api/patients`: `{data: ficha, confirmDocumentMatch?: boolean}`.
+`PATCH /api/patients/[id]`: `{data: camposEditados, version: entero, confirmDocumentMatch?: boolean}`.
+`confirmDocumentMatch` también es opcional en `patient.kind=new`; solo se envía desde UI tras
+confirmación de guardar una ficha separada. No implica identidad clínica ni fusión.
+`GET /api/patients/[id]` devuelve ficha autorizada/versionada; ajeno/inexistente → mismo 404.
+
+`POST /api/patients/search`: `{query?, cursor?, before?}`.
+`POST /api/consultations/search` agrega `patientId?`, `status?`, `from?`, `to?`.
+Respuestas `{patients|consultations, before, next}` sin total ficticio ni descarga de la base completa.
+GET de consultas se conserva como primera página acotada. Ya no devuelve `structured_data` ni
+campos administrativos extendidos. La lectura de detalle y formatos clínicos legacy no cambia.

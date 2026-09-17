@@ -327,7 +327,7 @@ const check = (label) => {
   await page.getByText("Consulta validada", { exact: true }).first().waitFor()
   check("Validación final consultada y ai_output permanece inmutable")
   // Conflicto entre pestañas: conservar el editor y no reemplazar resumen remoto.
-  const draft = await page.request.post(base + "/api/consultations", { data: {} })
+  const draft = await page.request.post(base + "/api/consultations", { data: { patient: { kind: "anonymous" } } })
   const other = (await draft.json()).consultationId
   await page.goto(base + `/consultations/${other}`)
   await page.getByLabel("Confirmo que el paciente dio").check()
@@ -380,7 +380,7 @@ const check = (label) => {
   // Logout confirmado opera aunque el menú original se haya desmontado.
 
   // Timeout real del cliente (20 s): el servidor ya guardó, la respuesta llega tarde.
-  const timed = await page.request.post(base + "/api/consultations", { data: {} })
+  const timed = await page.request.post(base + "/api/consultations", { data: { patient: { kind: "anonymous" } } })
   const timedId = (await timed.json()).consultationId
   await page.goto(base + `/consultations/${timedId}`)
   await page.getByLabel("Confirmo que el paciente dio").check()
@@ -403,7 +403,7 @@ const check = (label) => {
   check("Timeout real de 20 s reconciliado con resumen guardado sin reenviar")
   await page.unroute(base + `/api/consultations/${timedId}/summary`)
   // Concurrencia sobre el mismo resumen: una sola transición y evento.
-  const concurrent = await page.request.post(base + "/api/consultations", { data: {} })
+  const concurrent = await page.request.post(base + "/api/consultations", { data: { patient: { kind: "anonymous" } } })
   const concurrentId = (await concurrent.json()).consultationId
   const responses = await Promise.all(
     Array.from({ length: 6 }, () =>
@@ -421,7 +421,7 @@ const check = (label) => {
   assert.ifError(concurrentAudits.error)
   assert.equal(concurrentAudits.count, 1)
   check("Seis confirmaciones concurrentes: una sola transición y auditoría")
-  const another = await page.request.post(base + "/api/consultations", { data: {} })
+  const another = await page.request.post(base + "/api/consultations", { data: { patient: { kind: "anonymous" } } })
   const last = (await another.json()).consultationId
   await page.goto(base + `/consultations/${last}`)
   await page.getByLabel("Confirmo que el paciente dio").check()
