@@ -22,14 +22,17 @@ Rama `feat/ux-05-pacientes-historial-metricas`, basada en UX-04A `76372ed` (árb
 **UX-06 verificada en el alcance local disponible**, con correcciones de editor y mensajes 503,
 [matriz de aceptación y pendientes explícitos](evidence/ux-06/README.md).
 Rama `feat/ux-06-verificacion-integral`, basada en UX-05 `a0bb644` (árbol inicial limpio).
-**UX-04B en curso: aprobación y preparación.** El responsable del producto aceptó las reglas de
-[ADR-022](../DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b) el
-2026-09-18 y autorizó implementación/pruebas locales con datos ficticios. Rama
-`feat/ux-04b-revision-parcial`, basada en UX-06 `8d33807`.
-D22-04 (respaldos/restauración y operación de limpieza) sigue pendiente y bloquea activación.
-**Todavía no existe recuperación de revisión parcial tras recarga/cierre ni autosave implementado.**
-Audio y transcripción siguen exclusivamente en memoria. Siguiente paso: contrato y desarrollo local
-de UX-04B, resolviendo D22-04 antes de habilitar persistencia. [Preparación y límites](evidence/ux-04b/README.md).
+**UX-04B implementada, con verificación por capas y activación bloqueada.** Rama
+`feat/ux-04b-revision-parcial`, base de esta entrega `d98ed70`. Contrato, migración cerrada
+por defecto, API/RPC, autosave, recuperación visible, comparación, descarte y cierre atómico
+preparados. PostgreSQL probado con rollback; navegador real con parcial simulado en memoria;
+regresiones contra servidor/Supabase local. [Matriz y límites](evidence/ux-04b/implementacion/README.md).
+**No habilitada; no hay recuperación real tras cierre en el entorno actual.** D22-04 sigue
+pendiente: plazo residual de WAL/copias automáticas, restauración, operación/responsable de limpieza.
+El usuario declara que no realiza backups del host ni de la base local. Eso no fija un plazo para
+WAL ni acredita restauración. Migración no aplicada de forma durable, ningún job instalado.
+Audio/transcripción exclusivamente en memoria. Próximo paso: cerrar D22-04 y probar integración
+con persistencia real y carreras independientes antes de habilitarla para uso.
 
 | Etapa | Estado | Evidencia / commit de implementación |
 |---|---|---|
@@ -37,7 +40,7 @@ de UX-04B, resolviendo D22-04 antes de habilitar persistencia. [Preparación y l
 | UX-02 | Verificada | Alcance local: [27 comprobaciones, capturas y límites](evidence/ux-02/README.md); commit de esta entrega en la rama de implementación |
 | UX-03 | Verificada | [Audio, contratos, capturas y regresión UX-02](evidence/ux-03/README.md) |
 | UX-04A | Verificada | [Revisión, previa, cierre/PDF y regresiones](evidence/ux-04a/README.md) |
-| UX-04B | En curso (preparación) | [Reglas aceptadas y ejecución local autorizada](../DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b); D22-04 bloquea activación; sin recuperación implementada |
+| UX-04B | Implementada pendiente de verificación integrada; activación bloqueada | [Pruebas por capas y matriz](evidence/ux-04b/implementacion/README.md); D22-04 pendiente, no habilitada |
 | UX-05 | Verificada localmente | [Pacientes, historial, concurrencia, RLS y regresiones](evidence/ux-05/README.md) |
 | UX-06 | Verificada (alcance local) | [Regresiones, correcciones, matriz y pendientes](evidence/ux-06/README.md); sin certificación multiplataforma/clínica |
 
@@ -209,3 +212,14 @@ autorizada corresponden a esas entregas; la aprobación del 2026-09-18 consta en
 - **UX-04B diferida y no autorizada; revisión parcial solo en memoria, sin recuperación tras recarga/cierre.**
   Sin merge, push ni despliegue. Siguiente paso: revisión del diff y verificaciones pendientes con
   las capacidades apropiadas; evidencia local no implica aprobación clínica ni de despliegue.
+
+### 2026-09-18 — UX-04B
+
+- Base `d98ed70` y árbol limpio comprobados. Implementación en rama existente; evidencia inicial intacta.
+- Entidad separada, marcador técnico, RLS, médico activo, referencia al original, generación/versión/operación.
+- Autosave/guardado manual, recuperación pendiente, conflictos comparables y descarte confirmado; previa
+  contra versión guardada y cierre transaccional con eliminación parcial. Contratos clínicos conservados.
+- SQL real en transacción revertida, API/DB mock y navegador real con parcial simulado. Regresiones
+  UX-02/03/04A y editor/contrato UX-05. Sin declarar recuperación integrada ni SLA de limpieza.
+- Migración preparada sin aplicación durable; ningún job instalado. D22-04 no resuelta; no habilitada.
+- Sin merge, push, despliegue, upgrades, proveedor de IA ni datos reales.

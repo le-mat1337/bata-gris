@@ -395,8 +395,10 @@ autorizada. No autoriza merge, push, despliegue, IA externa ni uso de datos real
 respaldos, la restauración y la operación de limpieza de cada entorno. Se puede avanzar con
 contrato, código y pruebas; no habilitar persistencia mientras ese requisito esté pendiente.
 
-Mientras no se implemente y verifique: revisión parcial, audio y transcripción siguen solo en
-memoria. **No existe recuperación de revisión parcial tras recarga/cierre.**
+Implementación preparada el 2026-09-18; [evidencia por capas](ux/evidence/ux-04b/implementacion/README.md).
+La recuperación **no está habilitada ni comprobada de forma integrada con persistencia real**.
+Mientras D22-04 siga abierto, la app conserva revisión parcial solo en memoria. Audio y transcripción
+siguen exclusivamente en memoria incluso después de una eventual activación de UX-04B.
 
 ### Contexto y objetivo
 
@@ -614,3 +616,30 @@ audio/transcripción ni a firmar automáticamente. La aprobación no acredita im
 recuperación comprobada, purga ejecutada ni validación clínica.
 
 Inventario inicial y límites: [preparación UX-04B](ux/evidence/ux-04b/README.md).
+
+### Implementación preparada y D22-04 (2026-09-18)
+
+Migración `202609180001_ux04b_partial_review.sql` revisada y ensayada en PostgreSQL local
+con rollback; no aplicada de forma durable. `ux04b_activation.enabled=false` por defecto y
+sin grants clínicos/administrativos. La API y la RPC mantienen la compuerta; no hay job instalado.
+Autosave, recuperación y cierre implementados, con pruebas SQL y navegador separadas; falta
+integración habilitada y carreras de transacciones independientes. Ver matriz enlazada arriba.
+
+El responsable declara que **no hace backups del host ni de la base local**. Inventario actualizado:
+slot lógico activo sobre `_supabase`; publicación clínica `supabase_realtime` sin tablas publicadas;
+volumen Docker persistente; archive_mode off. Los límites de WAL observados son tamaños, no un
+plazo residual temporal. No se infiere ausencia de copias automáticas ni se aprueba un plazo cero.
+
+D22-04 permanece pendiente. Opciones operativas concretas, todavía no activadas:
+
+1. Entorno actual: documentar retención residual verificable de WAL/copias automáticas y responsable;
+   programar `ux04b_purge()` con frecuencia menor a 24 h y alerta por incumplimiento, después de
+   aprobar mecanismo. Restaurar con activación cerrada y eliminar todos los parciales restaurados
+   antes de exponer la base, o reconciliar cierres contra un registro externo al punto restaurado.
+2. Entorno local aislado de pruebas: inventariar y definir su propia política antes de activar;
+   no elimina automáticamente las obligaciones sobre volúmenes/WAL. No se creó ese entorno.
+
+Ninguna opción fija por inferencia un plazo ni activa infraestructura. La función de purga fue
+probada manualmente dentro de rollback; no demuestra ejecución periódica, máximo residual ni
+restauración segura. Una restauración debe bloquear la aplicación desde antes de conectarla a la
+base restaurada: restaurar el antiguo valor `enabled=true` y corregirlo después sería insuficiente.

@@ -300,13 +300,6 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
 
         {status === "summarized" && <ClinicalAnalysisPanel consultationId={consultation.id} />}
 
-        {status === "ai_generated" && (
-          <p className="text-sm text-muted-foreground">
-            Las decisiones de revisión están solo en esta pestaña hasta confirmar la validación. No se
-            recuperan al recargar.
-          </p>
-        )}
-
         {status === "ai_generated" &&
           (parsedAnalysis?.success ? (
             <ClinicalValidationPanel consultationId={consultation.id} analysis={parsedAnalysis.data} />

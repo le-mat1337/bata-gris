@@ -174,7 +174,7 @@ Feedback IA opcional al final; no afirmar que entrena el modelo automáticamente
 | Audio/transcripción temporal | Solo memoria; explicar pérdida al cerrar; nunca almacenamiento persistente |
 | Resumen confirmado | Servidor, según contrato actual |
 | Resumen en edición sin confirmar | Memoria en alcance inicial; proteger salida, no prometer recuperación |
-| Revisión parcial de nueve secciones | Extensión separada UX-04B, pendiente de decisión de retención |
+| Revisión parcial de nueve secciones | UX-04B implementada, no habilitada; retención B aprobada, D22-04 pendiente |
 | Resultado validado | Contrato vigente; original IA inmutable |
 
 Reabrir draft ofrece continuar captura o escritura sobre la consulta existente. Si se perdió
@@ -188,7 +188,7 @@ datos; no prometer conservar memoria después de un cierre. 409 requiere reconci
 Estados de guardado exactos: Cambios sin guardar, Guardando, Guardado y No se pudo guardar.
 Solo anunciar Guardado tras confirmación. La validación parcial no es validación final.
 
-UX-04B necesita decisión documentada de retención/borrado, un schema separado, RLS por médico,
+ADR-022 aprueba la retención B y el borrado para UX-04B; D22-04 bloquea activación. Exige schema separado, RLS por médico,
 versionado del borrador y vínculo verificable al análisis. Control optimista de concurrencia:
 si otra pestaña cambió la versión, mostrar conflicto; nunca último escritor gana silenciosamente.
 No guardar transcripciones ni audio bajo nombres nuevos; no introducir autosave de texto literal.
@@ -270,7 +270,7 @@ Fuera: motor predictivo, Manchester/cola de guardia, mapa corporal, enfermería,
 CSV masivo, cambios de proveedor, prescripción, CIE-11, entrenamiento automático, modo offline
 con datos clínicos y rediseño funcional del admin. Mejoras responsive compartidas no deben romperlo.
 
-Pendientes acotados: retención de revisión parcial; política de consentimiento para escritura;
+Pendientes acotados: operación de respaldos/restauración y limpieza D22-04; política de consentimiento para escritura;
 recuperación de legacy incompatible; reglas de duplicados/documentos en gestión de pacientes.
 Las tareas independientes pueden avanzar con contratos actuales. Documentar una propuesta concreta
 antes de solicitar una decisión; no expandir el alcance ni eliminar guards para resolver el conflicto.

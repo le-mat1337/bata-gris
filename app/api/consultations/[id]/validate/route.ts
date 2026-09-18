@@ -1,5 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
+import { reviewTokenSchema } from "@/lib/schemas/partial-review"
+import { partialReviewAvailable } from "@/lib/consultations/partial-review-server"
+import { unpackReview } from "@/lib/consultations/partial-review"
+import { reviewRequest } from "@/lib/consultations/review"
+import { sectionOriginalToText } from "@/lib/consultations/section-text"
+import { REQUIRED_SECTION_KEYS } from "@/lib/schemas/clinical-validation"
 import { createClient } from "@/lib/supabase/server"
 import { recordUsageEvent } from "@/lib/metrics/usage-events"
 import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
@@ -39,7 +45,7 @@ import {
  *   acción; nunca contenido clínico, notas ni transcripción).
  */
 
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function validate(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
     if (!z.string().uuid().safeParse(id).success) {
@@ -54,11 +60,22 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: "No autenticado" }, { status: 401 })
     }
 
+    const { data: doctor, error: doctorError } = await supabase.from("doctors").select("deactivated_at").eq("id", user.id).maybeSingle()
+    if (doctorError) return NextResponse.json({ error: "Servicio no disponible" }, { status: 503 })
+    if (!doctor || doctor.deactivated_at) return NextResponse.json({ error: "La cuenta no está habilitada" }, { status: 403 })
+    const partialEnabled = await partialReviewAvailable(supabase)
+    let token: z.infer<typeof reviewTokenSchema> | null = null
     let body: unknown
     try {
       body = await request.json()
     } catch {
       return NextResponse.json({ error: "Payload inválido" }, { status: 400 })
+    }
+    if (partialEnabled) {
+      const envelope = z.object({ reviewToken: reviewTokenSchema, validation: clinicalValidationRequestSchema }).strict().safeParse(body)
+      if (!envelope.success) return NextResponse.json({ error: "Revisión inválida" }, { status: 400 })
+      token = envelope.data.reviewToken
+      body = envelope.data.validation
     }
     const parsed = clinicalValidationRequestSchema.safeParse(body)
     if (!parsed.success) {
@@ -155,6 +172,38 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: "Error interno" }, { status: 500 })
     }
 
+    if (partialEnabled && token) {
+      const { data: current, error: readError } = await supabase.rpc("ux04b_review", { p_id: id })
+      if (readError || !current) return NextResponse.json({ error: "Servicio no disponible" }, { status: 503 })
+      if (current.status !== 200 || !current.content || current.state !== "active")
+        return NextResponse.json({ error: "La revisión cambió o venció" }, { status: current.status === 200 ? 409 : current.status })
+      const originalTexts = Object.fromEntries(REQUIRED_SECTION_KEYS.map(key => [key, sectionOriginalToText(key, analysis)]))
+      const recovered = unpackReview(current.content, originalTexts)
+      const savedRequest = reviewRequest(analysis, recovered.sections, recovered.notes)
+      // Previa ligada al trabajo efectivamente guardado; el borrador no reemplaza Zod clínico.
+      const normalizedRequest = {
+        sourceAiMetadata: parsed.data.sourceAiMetadata,
+        sections: REQUIRED_SECTION_KEYS.map(key => {
+          const decision = parsed.data.sections.find(s => s.sectionKey === key)!
+          if (decision.action === "accepted") return { sectionKey: key, action: decision.action }
+          return { sectionKey: key, action: decision.action, final: decision.action === "rejected" ? null : decision.final,
+            ...(decision.note ? { note: decision.note } : {}) }
+        }),
+        ...(parsed.data.validationNotes ? { validationNotes: parsed.data.validationNotes } : {}),
+      }
+      if (!savedRequest || JSON.stringify(savedRequest) !== JSON.stringify(normalizedRequest))
+        return NextResponse.json({ error: "Guardá y prepará una nueva vista previa" }, { status: 409 })
+      const { data: closed, error: closeError } = await supabase.rpc("ux04b_validate", {
+        p_id: id, p_token: token, p_output: doctorValidatedOutput.data,
+      })
+      if (closeError || !closed) return NextResponse.json({ error: "No se pudo comprobar la validación" }, { status: 503 })
+      if (closed.status !== 200) return NextResponse.json({ error: "La revisión cambió. Revisá el estado guardado" }, { status: closed.status })
+      const actionCounts: Record<ValidationAction, number> = { accepted: 0, edited: 0, rejected: 0 }
+      for (const section of sections) actionCounts[section.action]++
+      await recordUsageEvent(supabase, { consultationId: id, doctorId: user.id, eventType: "clinical_analysis_validated", metadata: { status: "validated", validationActionCounts: actionCounts } })
+      return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } })
+    }
+
     // Update SOLO de las columnas de validación: ai_output no aparece acá.
     // El filtro extra por status evita una doble validación concurrente.
     const { data: updated, error: updateError } = await supabase
@@ -225,6 +274,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     console.error("[api/consultations/:id/validate] PATCH failed", {
       name: error instanceof Error ? error.name : "unknown",
     })
-    return NextResponse.json({ error: "Error interno" }, { status: 500 })
+    return NextResponse.json({ error: "No se pudo comprobar la validación" }, { status: 503 })
   }
+}
+
+export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const response = await validate(request, context)
+  response.headers.set("Cache-Control", "private, no-store")
+  return response
 }

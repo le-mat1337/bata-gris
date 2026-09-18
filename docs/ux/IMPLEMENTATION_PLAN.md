@@ -125,7 +125,8 @@ D22-04 sigue abierto: inventario de copias, plazo residual y restauración, meca
 de limpieza. **Bloquea activación de persistencia**, no la preparación de contrato, código y pruebas.
 Sin merge, push, despliegue ni datos reales. Ver [preparación y límites](evidence/ux-04b/README.md).
 
-Propuesta técnica a contrastar: entidad separada por consulta con decisiones parciales, versión,
+Implementación preparada y probada por capas; ver [matriz nueva](evidence/ux-04b/implementacion/README.md).
+Entidad separada por consulta con decisiones parciales, versión,
 fecha de actualización y referencia verificable al análisis; RLS por médico. No duplicar contenido
 original si puede reconstruirse. Estado clínico sigue `ai_generated`. Sin service role clínico.
 Actualización con versión esperada; conflicto entre pestañas visible. Limpieza/invalidation al validar

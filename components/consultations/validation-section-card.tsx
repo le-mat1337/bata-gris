@@ -112,7 +112,7 @@ export function ValidationSectionCard({
             <AlertDialogTitle>¿Cambiar la decisión de esta sección?</AlertDialogTitle>
             <AlertDialogDescription>
               La versión final usará la nueva decisión. Tu texto y motivo se conservarán en esta pestaña para
-              volver a editarlos; no se guardan al recargar.
+              volver a editarlos. El estado de guardado se indica junto al editor.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

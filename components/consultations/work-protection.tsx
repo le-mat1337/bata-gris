@@ -135,8 +135,8 @@ export function WorkProtection({ children }: { children: React.ReactNode }) {
           <AlertDialogHeader>
             <AlertDialogTitle>¿Salir y descartar el trabajo temporal?</AlertDialogTitle>
             <AlertDialogDescription>
-              El audio, la transcripción, el resumen sin confirmar y la revisión parcial se perderán. Si hay
-              una grabación activa, se detendrá. Solo se conserva lo confirmado en el servidor. Una operación
+              El audio, la transcripción, el resumen sin confirmar y los cambios de revisión sin guardar se perderán. Si hay
+              una grabación activa, se detendrá. Solo se conserva lo que el servidor confirmó como guardado. Una operación
               enviada puede terminar aunque salgas; al volver se consultará su estado.
             </AlertDialogDescription>
           </AlertDialogHeader>

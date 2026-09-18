@@ -1,6 +1,10 @@
 "use client"
 
-import { useMemo, useState, type ReactNode } from "react"
+import { useCallback, useMemo, useState, type ReactNode } from "react"
+import { usePartialReview } from "@/hooks/use-partial-review"
+import { PartialReviewStatus } from "./partial-review-status"
+import { packReview, unpackReview } from "@/lib/consultations/partial-review"
+import type { PartialReviewResponse, ReviewToken } from "@/lib/schemas/partial-review"
 import { useConsultationTransition } from "@/hooks/use-consultation-transition"
 import { useWorkProtection } from "./work-protection"
 import { useRouter } from "next/navigation"
@@ -76,6 +80,17 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
   const [active, setActive] = useState<SectionKey | null>(null)
   const [validationNotes, setValidationNotes] = useState("")
   const [completedOnServer, setCompletedOnServer] = useState(false)
+  const [previewToken, setPreviewToken] = useState<ReviewToken | null>(null)
+  const [preparing, setPreparing] = useState(false)
+  const partialContent = useMemo(() => packReview(analysis, sections, validationNotes), [analysis, sections, validationNotes])
+  const applyPartial = useCallback((response: PartialReviewResponse) => {
+    if (!response.content) return
+    const recovered = unpackReview(response.content, response.originalTexts)
+    setSections(recovered.sections); setValidationNotes(recovered.notes); setPreview(null); setPreviewToken(null)
+  }, [])
+  const onValidated = useCallback(() => setCompletedOnServer(true), [])
+  const partial = usePartialReview({ id: consultationId, content: partialContent, apply: applyPartial,
+    paused: preview !== null || preparing || completedOnServer, onValidated })
   const {
     run,
     pending: isSubmitting,
@@ -86,14 +101,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
     completed: ["validated"],
     onCompleted: () => setCompletedOnServer(true),
   })
-  useWorkProtection(
-    !completedOnServer &&
-      (isSubmitting ||
-        !!validationNotes ||
-        Object.values(sections).some(
-          (section) => section.action !== null || !!section.editedText || !!section.note,
-        )),
-  )
+  useWorkProtection(!completedOnServer && (isSubmitting || preparing || partial.protected))
 
   const originalTexts = useMemo(
     () =>
@@ -121,15 +129,21 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
     const next = ordered.find((key) => !isResolved(sections[key]))
     if (next) navigate(next)
   }
-  const showPreview = () => {
-    if (!payload) return
+  const showPreview = async () => {
+    if (!payload || preparing || partial.busy) return
+    setPreparing(true)
+    const token = partial.mode === "disabled" ? null : await partial.save()
+    setPreparing(false)
+    if (partial.mode !== "disabled" && !token) return
+    setPreviewToken(token)
     setPreview(payload)
     requestAnimationFrame(() => document.getElementById("preview-title")?.focus())
   }
   const handleConfirm = async () => {
     if (!preview || isSubmitting) return
 
-    await run(`/api/consultations/${consultationId}/validate`, "PATCH", preview)
+    await run(`/api/consultations/${consultationId}/validate`, "PATCH", previewToken ? { reviewToken: previewToken, validation: preview } : preview)
+    if (previewToken) await partial.read()
   }
 
   if (completedOnServer)
@@ -159,6 +173,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
         </AlertDescription>
       </Alert>
 
+      <PartialReviewStatus review={partial} paused={preview !== null || preparing || isSubmitting} />
       <div hidden={preview !== null} className="space-y-6">
         <nav aria-label="Índice de revisión" className="rounded-xl border bg-card p-4">
           <p role="status" className="font-semibold">
@@ -195,7 +210,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
             keepOriginalVisible={["triage", "pautasAlarma", "limitaciones"].includes(sectionKey)}
             expanded={!collapsed[sectionKey]}
             onToggle={() => setCollapsed((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }))}
-            disabled={isSubmitting}
+            disabled={isSubmitting || preparing || partial.destructive}
             onChange={(next) => setSections((prev) => ({ ...prev, [sectionKey]: next }))}
           />
         ))}
@@ -221,7 +236,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
                 onChange={(event) => setValidationNotes(event.target.value)}
                 placeholder="Observaciones generales del médico sobre esta validación"
                 rows={3}
-                disabled={isSubmitting}
+                disabled={isSubmitting || preparing || partial.destructive}
               />
             </div>
 
@@ -240,7 +255,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
               <Button
                 id="preview-button"
                 onClick={showPreview}
-                disabled={!payload || isSubmitting}
+                disabled={!payload || isSubmitting || preparing || partial.busy || !["ready", "disabled"].includes(partial.mode)}
                 className="bg-green-600 hover:bg-green-700"
               >
                 {isSubmitting ? (
@@ -265,8 +280,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
             Vista previa local · sin confirmar
           </h2>
           <p>
-            Estas son las decisiones que se enviarán. Esta vista no guarda ni firma la consulta. La revisión
-            se pierde al recargar.
+            Estas son las decisiones que se enviarán. Esta vista no firma la consulta. {previewToken ? "La revisión pendiente está guardada; confirmar exige que esa versión siga vigente." : "La revisión se pierde al recargar."}
           </p>
           {preview.sections.map((section) => (
             <Card key={section.sectionKey}>
@@ -315,7 +329,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
           <div className="flex flex-wrap gap-3">
             <Button
               variant="outline"
-              disabled={isSubmitting}
+              disabled={isSubmitting || preparing || partial.destructive}
               onClick={() => {
                 setPreview(null)
                 requestAnimationFrame(() => document.getElementById("preview-button")?.focus())
@@ -323,7 +337,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
             >
               Volver a revisar
             </Button>
-            <Button onClick={handleConfirm} disabled={isSubmitting}>
+            <Button onClick={handleConfirm} disabled={isSubmitting || preparing || partial.busy || (previewToken !== null && partial.mode !== "ready")}>
               {isSubmitting ? "Confirmando validación..." : "Confirmar validación médica"}
             </Button>
           </div>

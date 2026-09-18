@@ -164,4 +164,31 @@ impiden revelar fichas ajenas. No se agrega telemetría de búsquedas/ediciones 
 La edición administrativa es explícita y versionada, limitada a campos permitidos. Elegir paciente
 no escribe la ficha. Una coincidencia documental requiere resolverla visiblemente; confirmar una
 ficha separada no fusiona ni verifica identidad. No se modifica RLS, retención ni política clínica.
-Audio/transcripción y revisión parcial siguen solo en memoria. UX-04B continúa diferida y no autorizada.
+Audio/transcripción siguen solo en memoria. El cierre histórico UX-05 no autorizaba UX-04B;
+ADR-022 y la sección siguiente describen su autorización e implementación posterior, todavía sin activación.
+
+## UX-04B y ADR-022: implementación preparada, activación bloqueada
+
+Esta sección actualiza la referencia anterior a UX-04B diferida: desarrollo y pruebas locales
+están autorizados desde el 2026-09-18. [Implementación y evidencia](ux/evidence/ux-04b/implementacion/README.md).
+No hay recuperación real habilitada ni job instalado. D22-04 permanece pendiente.
+
+El parcial es texto clínico sensible, separado del resultado validado. RLS por propietario activo
+con bloqueo exacto al vencer; escritura solo por RPC con auth.uid() y comprobaciones explícitas,
+sin clave service role ni policies especiales de admin. SECURITY DEFINER se acota a operaciones
+cerradas, sin SQL dinámico y con search_path vacío. Las tablas revocan grants de service role;
+esto no pretende impedir el acceso técnico del operador postgres, necesario para operación local.
+
+La API de revisión usa cuerpos POST, IDs opacos y `private, no-store`; no registra contenido,
+cuerpos de errores, decisiones parciales por sección, diferencias ni hashes del texto parcial.
+La referencia del original no va a auditoría. Una respuesta incierta exige consulta antes de otra
+operación; no hay sendBeacon, autosave de cierre ni almacenamiento persistente del navegador.
+Audio/transcripción siguen exclusivamente en memoria; tampoco se usan en la entidad parcial.
+
+Descarte y validación eliminan contenido en la transacción de cierre. Lectura y purga oportunista
+bloquean/eliminan vencidos; `ux04b_purge` permite la futura operación periódica, todavía sin programar.
+La retención B primaria no garantiza ausencia física en WAL, volumen, snapshots o backups.
+El usuario declara no realizar backups del host/base local; falta verificar residuos automáticos,
+aprobar máximo temporal y probar restauración sin reexposición antes de habilitar persistencia.
+La restauración requiere acceso de aplicación bloqueado antes de restaurar y reconciliación de
+cierres o eliminación de todos los parciales restaurados; no basta purgar solo los vencidos.

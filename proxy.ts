@@ -6,7 +6,11 @@ import { updateSession } from "@/lib/supabase/proxy"
  * protege las rutas privadas. Ver lib/supabase/proxy.ts.
  */
 export async function proxy(request: NextRequest) {
-  return await updateSession(request)
+  const response = await updateSession(request)
+  // También cubre el 401 que termina en el proxy, antes de los handlers UX-04B.
+  if (/^\/api\/consultations\/[^/]+\/(review|validate)$/.test(request.nextUrl.pathname))
+    response.headers.set("Cache-Control", "private, no-store")
+  return response
 }
 
 export const config = {

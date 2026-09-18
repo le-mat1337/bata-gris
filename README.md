@@ -106,9 +106,10 @@ El cierre muestra la versión guardada; PDF con carga/error, seguimiento y feedb
 Ver [evidencia UX-04A](./docs/ux/evidence/ux-04a/README.md).
 UX-04B tiene reglas de producto aprobadas y ejecución local autorizada desde el 2026-09-18, según
 [ADR-022](docs/DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b). Se eligió
-retención de 7 días desde edición guardada, con máximo de 30 días por ciclo. Está en preparación:
-no hay recuperación de revisión parcial implementada. Respaldos/restauración y operación de limpieza
-(D22-04) deben resolverse antes de activar persistencia. Ver [preparación UX-04B](docs/ux/evidence/ux-04b/README.md).
+retención de 7 días desde edición guardada, con máximo de 30 días por ciclo. La recuperación y el
+autosave están implementados y probados por capas, **no habilitados**. La migración sigue sin aplicación
+durable y no hay jobs instalados. D22-04 bloquea activación y prueba integrada con persistencia real.
+Ver [implementación, matriz y límites UX-04B](docs/ux/evidence/ux-04b/implementacion/README.md).
 Evidencia local, capturas y límites en [IMPLEMENTATION_STATUS.md](./docs/ux/IMPLEMENTATION_STATUS.md).
 
 **UX-05 implementa Pacientes, ficha e historial** en `/patients`, `/patients/new` y `/patients/[id]`.

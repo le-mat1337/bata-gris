@@ -36,3 +36,13 @@ Riesgos clínicos del producto y mitigaciones a nivel MVP. Complementa [AI_GUARD
 ## Límite de responsabilidad del sistema
 
 BataGris es soporte a la decisión clínica **no autónomo**. La decisión diagnóstica y terapéutica es siempre del médico tratante. El sistema debe hacer imposible (por diseño de schema, prompts y UI) presentar sus salidas como decisión clínica final.
+
+## Continuidad UX-04B (ADR-022)
+
+Autosave y recuperación de revisión pendiente implementados con pruebas por capas, pero no
+habilitados: D22-04 bloquea activación. La app actual sigue sin recuperar revisión tras cierre.
+Cuando se habilite, recuperar no equivale a validar: consulta `ai_generated`, nueve decisiones
+válidas, previa local y confirmación explícita contra generación/versión/original. Un conflicto
+conserva local y exige comparación; si otra pestaña validó se muestra el resultado realmente guardado.
+No hay nueva IA, prescripción, regeneración, aceptación masiva ni almacenamiento de audio/transcripción.
+Ver [alcance comprobado y límites](ux/evidence/ux-04b/implementacion/README.md).

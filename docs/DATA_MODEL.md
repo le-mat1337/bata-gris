@@ -360,3 +360,32 @@ confirmación de guardar una ficha separada. No implica identidad clínica ni fu
 Respuestas `{patients|consultations, before, next}` sin total ficticio ni descarga de la base completa.
 GET de consultas se conserva como primera página acotada. Ya no devuelve `structured_data` ni
 campos administrativos extendidos. La lectura de detalle y formatos clínicos legacy no cambia.
+
+## UX-04B: revisión parcial separada (preparada, no habilitada)
+
+Migración forward-only `202609180001_ux04b_partial_review.sql`, sin aplicación durable local.
+Ver [ADR-022](DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b)
+y [pruebas/pendientes](ux/evidence/ux-04b/implementacion/README.md).
+
+- `partial_reviews`: PK `consultation_id`, propietario, contenido `partial-review.v1`, referencia
+  SHA-256 al original canónico, última operación (ID/tipo/versión esperada), creación, último cambio
+  efectivo y vencimiento. Máximo nueve secciones únicas, textos 20.000, notas 2.000/5.000.
+  Precarga sin modificación representada por referencia, reconstruida en servidor; no copia del original.
+- `partial_review_cycles`: PK consulta, generación UUID, versión creciente, estado técnico
+  active/discarded/expired/validated y cierre. Sin contenido, decisiones ni hash de texto parcial.
+  Ligado al ciclo de vida de la consulta; no cambia retención de la consulta.
+- `ux04b_activation`: compuerta operativa cerrada por defecto, sin grants de usuario/admin.
+  No se incluye un mecanismo de activación en UI ni una variable pública para sortearla.
+- RLS de contenido: solo propietario activo y contenido vigente, con activación habilitada.
+  Sin INSERT/UPDATE/DELETE directos; sin grants de service role. Marcador sin lectura clínica.
+- RPC `ux04b_review`: read/create/save/discard con sesión, médico activo y ownership explícitos.
+  Lock de perfil y consulta; no SQL dinámico. ID ajeno/inexistente indistinguible. `ux04b_validate`
+  comparte lock, valida el token de previa y cierra/elimina parcial junto al resultado final.
+- `ux04b_purge`: función restringida a operador de DB, sin job instalado. No demuestra por sí
+  sola periodicidad ni eliminación dentro de 24 h. La RLS bloquea al vencer incluso sin purga.
+- Consultations continúa `ai_generated` hasta confirmación final. Resumen/paciente/ai_output
+  permanecen; audio y transcripción no entran en la nueva entidad. PDF/métricas/seguimiento/feedback
+  no leen la revisión parcial. Auditoría parcial exclusivamente técnica, sin decisiones por sección.
+
+D22-04 sigue bloqueando activación: plazo residual, restauración y operación de limpieza.
+Pruebas SQL con rollback y navegador con parcial simulado no equivalen a persistencia habilitada.
