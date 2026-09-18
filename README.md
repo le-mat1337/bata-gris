@@ -104,7 +104,11 @@ reconciliación de UX-02. Ver [evidencia UX-03](./docs/ux/evidence/ux-03/README.
 contraer/reabrir sin perder texto, cambio de decisión advertido y vista previa local antes de confirmar.
 El cierre muestra la versión guardada; PDF con carga/error, seguimiento y feedback mantienen sus contratos.
 Ver [evidencia UX-04A](./docs/ux/evidence/ux-04a/README.md).
-UX-04B sigue separada, diferida y pendiente de autorización y ADR de retención.
+UX-04B tiene reglas de producto aprobadas y ejecución local autorizada desde el 2026-09-18, según
+[ADR-022](docs/DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b). Se eligió
+retención de 7 días desde edición guardada, con máximo de 30 días por ciclo. Está en preparación:
+no hay recuperación de revisión parcial implementada. Respaldos/restauración y operación de limpieza
+(D22-04) deben resolverse antes de activar persistencia. Ver [preparación UX-04B](docs/ux/evidence/ux-04b/README.md).
 Evidencia local, capturas y límites en [IMPLEMENTATION_STATUS.md](./docs/ux/IMPLEMENTATION_STATUS.md).
 
 **UX-05 implementa Pacientes, ficha e historial** en `/patients`, `/patients/new` y `/patients/[id]`.
@@ -121,6 +125,6 @@ localmente. Ver [evidencia UX-05, comandos y límites](docs/ux/evidence/ux-05/RE
 ante desconexión en el editor de ficha, salida protegida al iniciar otra consulta y mensajes de servicio no disponible. Regresiones,
 recorrido hasta PDF, cuentas/roles y matriz visual con evidencia y pendientes en
 [evidencia UX-06](docs/ux/evidence/ux-06/README.md). La deriva local `0012/0013` impide certificar
-instalación limpia; no se reseteó ni migró la base. **UX-04B sigue diferida y no autorizada**:
+instalación limpia; no se reseteó ni migró la base. **En el cierre UX-06, UX-04B estaba diferida y no autorizada**:
 no existe recuperación de revisión parcial tras recarga/cierre. Sin merge, push ni despliegue.
 Siguiente paso: revisión del diff y pruebas externas pendientes; no habilita etapas futuras.

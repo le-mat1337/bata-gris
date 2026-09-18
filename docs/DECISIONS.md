@@ -379,3 +379,238 @@ desde una ficha requiere primero guardar o cancelar su edición, evitando descar
 confirmado remite a Pacientes, sin emparejar automáticamente ni repetir el POST.
 Ver [reproducciones y límites de UX-06](ux/evidence/ux-06/README.md). Las pruebas usan el esquema
 local con deriva 0012/0013; no certifican instalación limpia ni introducen borrado/cambio de asociación.
+
+---
+
+## ADR-022: Revisión parcial recuperable y retención acotada — UX-04B
+
+### Estado
+
+**Decisiones de producto aceptadas (2026-09-18); implementación y pruebas locales autorizadas.**
+El responsable del producto aprobó en conversación todas las recomendaciones, incluida la
+opción B de retención. Esta aprobación reemplaza la condición anterior de UX-04B diferida/no
+autorizada. No autoriza merge, push, despliegue, IA externa ni uso de datos reales.
+
+**Activación condicionada a D22-04:** siguen por definir y verificar el plazo residual de
+respaldos, la restauración y la operación de limpieza de cada entorno. Se puede avanzar con
+contrato, código y pruebas; no habilitar persistencia mientras ese requisito esté pendiente.
+
+Mientras no se implemente y verifique: revisión parcial, audio y transcripción siguen solo en
+memoria. **No existe recuperación de revisión parcial tras recarga/cierre.**
+
+### Contexto y objetivo
+
+UX-04A permite revisar nueve secciones, preparar una previa local y confirmar la versión final.
+UX-06 verificó su protección de salida, pero cerrar/recargar pierde decisiones y texto pendientes.
+Se propone recuperar ese trabajo del mismo médico sin confundirlo con una consulta validada.
+
+El borrador contiene texto clínico sensible aunque no esté firmado. Su finalidad es continuidad
+de trabajo, no historia de cada pulsación, evidencia de decisiones abandonadas, entrenamiento de
+IA ni sustitución del informe final. Este ADR propone reglas operativas para el prototipo;
+**sus plazos no representan un requisito legal ni una política aprobada para datos reales**.
+
+Referencias: [ADR-017](#adr-017-minimización-legal-de-transcripciones--se-persiste-resumen-clínico-no-transcripción-literal),
+[plan UX-04B](ux/IMPLEMENTATION_PLAN.md#ux-04b--persistencia-de-revisión-parcial-extensión-separada),
+[evidencia UX-06](ux/evidence/ux-06/README.md).
+
+### Decisión de producto aceptada
+
+#### 1. Qué se conserva y qué significa
+
+- Una sola versión vigente de revisión parcial por consulta; actualizaciones reemplazan esa
+  versión. No historial de textos anteriores, copias por pestaña ni duplicación de `ai_output`.
+- Conservar únicamente las nueve claves de sección, decisión pendiente/aceptar/editar/rechazar,
+  texto editado, motivo/nota de sección y notas generales de validación. Conservar el texto
+  alternativo escrito al cambiar de decisión dentro del mismo borrador, para mantener el
+  comportamiento UX-04A de volver a editar sin perderlo. Todo se elimina con el borrador.
+- Schema propio y estricto: claves únicas y permitidas, máximo nueve secciones; hasta 20.000
+  caracteres por texto editado, 2.000 por motivo/nota de sección y 5.000 por notas generales.
+  Son límites aprobados para el borrador; no cambian el schema del resultado final. Vacíos y
+  decisiones incompletas pueden guardarse como trabajo pendiente, nunca contar como válidas.
+- Mantener la precarga actual al elegir «Editar» en la interfaz. Si el texto sigue siendo esa
+  precarga sin modificaciones, persistir una referencia a la sección en lugar de otra copia del
+  original; guardar texto propio cuando cambie. La recuperación reconstruye la precarga desde
+  `ai_output` en servidor sin exigir una nueva acción clínica ni modificar la decisión elegida.
+- No guardar audio, transcripción, resumen de captura sin confirmar, ficha administrativa,
+  búsquedas ni contenido de seguimiento/feedback en esta entidad. Los campos libres de revisión
+  siguen siendo sensibles; no se presume que una validación técnica detecte todo texto literal
+  que alguien pueda pegar manualmente. No se crea un canal de archivo de transcripciones.
+- La consulta permanece en `ai_generated`. El borrador no se incluye en PDF, informes validados,
+  métricas de consultas completadas, contexto de IA ni antecedentes del paciente.
+
+#### 2. Retención: opción B aprobada y alternativas descartadas
+
+Todos los plazos se calculan con reloj del servidor en UTC; «día» significa 24 horas transcurridas.
+Se aprobó la opción B. A y C se conservan como alternativas evaluadas, no como opciones
+configurables por el médico. La aprobación no equivale a persistencia habilitada en código.
+
+| Opción | Vencimiento del borrador | Ventaja | Costo o límite |
+|---|---|---|---|
+| A — sesión extendida | 24 horas desde el primer guardado; no se renueva | Ventana breve y regla sencilla | Puede perder trabajo antes de una jornada posterior o después de un fin de semana |
+| **B — continuidad acotada, aprobada** | El menor entre 7 días desde la última edición efectivamente guardada y 30 días desde el primer guardado del ciclo | Permite retomar entre jornadas; evita prolongación automática indefinida | Necesita comunicar dos límites y ejecutar limpieza por vencimiento |
+| C — plazo fijo amplio | 30 días desde el primer guardado; no se renueva | Fecha previsible y margen para ausencias | Conserva durante más tiempo revisiones abandonadas |
+
+**Se eligió B el 2026-09-18.** Es una decisión de producto, pendiente de verificación operativa;
+no se basa en sesiones con médicos ni en un plazo legal. Cambiar el plazo requiere otra decisión
+explícita; los permisos, conflictos y condiciones de validación final siguen vigentes.
+
+Reglas comunes:
+
+- Crear el ciclo en el primer guardado efectivo, no al abrir la consulta. Leer, recargar,
+  hacer foco, abrir otra pestaña, fallar un guardado o repetir una petición idéntica no renueva
+  el plazo. Para B, solo un cambio de contenido confirmado renueva el límite de inactividad.
+- Para B: `expires_at = min(created_at + 30 días, last_content_change_at + 7 días)`.
+  Desde `ahora >= expires_at`, el contenido no es recuperable ni modificable por las APIs.
+- Ejemplo B: creado el 1/10 a las 10:00 UTC, vence inicialmente el 8/10 a las 10:00. Un cambio
+  guardado el 6/10 a las 12:00 mueve el vencimiento al 13/10 a las 12:00. Ningún guardado del
+  mismo ciclo puede extenderlo más allá del 31/10 a las 10:00.
+- Mostrar fecha/hora de vencimiento en la zona local del médico, identificando la zona. Mostrar
+  aviso dentro de las últimas 24 horas. No se agregan emails, notificaciones externas ni tareas
+  de contacto. No renovar por abrir el aviso.
+- Tras vencer: explicar «La revisión pendiente venció. El análisis original sigue disponible».
+  Permitir iniciar **explícitamente** un ciclo vacío. No recuperar desde backups, copiar el
+  borrador vencido ni dejar que una pestaña vieja lo recree mediante autosave.
+- Si hay texto aún en memoria al vencer, detener guardados, mantenerlo visible con advertencia
+  mientras esa pestaña siga abierta y exigir decisión explícita antes de descartarlo. Esa
+  memoria no amplía la recuperación del servidor ni se reenvía automáticamente al ciclo nuevo.
+
+#### 3. Vencimiento, eliminación y respaldos
+
+- **Descarte explícito y validación final:** eliminar el contenido parcial en la misma transacción
+  que cierra el ciclo. No ofrecer papelera ni recuperación de versiones descartadas.
+- **Vencimiento:** bloquear acceso exactamente al vencer. Eliminar el contenido
+  de la base primaria dentro de las 24 horas siguientes, incluso si nadie vuelve a abrir la
+  consulta. Limpiar también al acceder a un ciclo vencido; esa limpieza oportunista no reemplaza
+  la ejecución periódica. Así, B puede conservar contenido inaccesible hasta 31 días desde su
+  creación en el caso máximo; no se promete eliminación física a los 30 días exactos.
+- Si el mecanismo periódico falla, las APIs siguen bloqueando contenido vencido. Registrar
+  retraso y alertar al responsable operativo sin incluir contenido. No declarar cumplido el
+  plazo de eliminación hasta comprobarlo. La elección y autorización del mecanismo de ejecución
+  es requisito previo a activar la persistencia; este documento no instala jobs ni infraestructura.
+- Mantener solo un marcador técnico del ciclo cerrado: ID de consulta, generación, versión,
+  motivo técnico del cierre y fecha; sin texto, decisiones ni hash del texto editado. Conservarlo
+  ligado al ciclo de vida de la consulta, para rechazar peticiones viejas. Esto no
+  define ni amplía la retención del contenido de la consulta. No ofrecer acceso clínico al marcador.
+- La eliminación anterior se refiere a la base primaria y al acceso de la aplicación. No garantiza
+  borrado inmediato en WAL, réplicas, snapshots o backups. Antes de activar en cada entorno,
+  inventariar esas copias y aprobar su plazo residual máximo y su procedimiento de restauración.
+  Una restauración no debe reexponer ciclos vencidos, descartados o finalizados; necesita conservar
+  el registro de cierres fuera del punto restaurado o una reconciliación equivalente verificable.
+- **Plazo residual de respaldos: pendiente.** No suponer la configuración de un proveedor ni usar
+  «borrado definitivo» en UI. Sin esta definición no se activa persistencia en ese entorno.
+
+#### 4. Guardado y recuperación visibles
+
+- Autosave exclusivamente de la revisión parcial, luego de 2 segundos sin cambios;
+  mientras se escribe de forma continua, intentar guardar al menos cada 15 segundos. Una sola
+  petición de guardado en vuelo por pestaña; acumular en memoria la versión más reciente.
+- Estados visibles: «Cambios sin guardar», «Guardando revisión pendiente», «Revisión pendiente
+  guardada a las …» y «No se pudo guardar». Solo el acuse del servidor permite afirmar guardado.
+  Si hay cambios posteriores a lo enviado, no presentar todo el editor como guardado.
+- Ofrecer «Guardar revisión pendiente» explícito. No depender del cierre de pestaña, `sendBeacon`
+  ni un guardado durante `beforeunload`. Mantener protección de salida si hay cambios locales,
+  petición pendiente, error o resultado incierto. No persistir en storage del navegador ni cachés.
+- Al reabrir, cargar solo el borrador propio vigente y compatible; indicar que se recuperó una
+  revisión **sin confirmar**, con fecha y vencimiento. Nunca aplicar texto remoto sobre ediciones
+  locales hechas mientras llega la lectura; mostrarlo para resolver explícitamente.
+- Ante respuesta perdida, timeout o desconexión, conservar cambios en memoria y suspender nuevos
+  envíos hasta consultar el estado guardado. Reconciliar por generación, versión y operación;
+  si no hay confirmación inequívoca, no anunciar éxito ni repetir automáticamente la escritura.
+- Un 401 detiene guardados y pide reingreso sin prometer conservar memoria tras navegar/cerrar.
+  Recuperar sesión no implica reenviar: primero leer y reconciliar.
+
+#### 5. Modelo, permisos y conflictos
+
+- Entidad separada propuesta: referencia única a consulta, médico derivado de sesión, generación
+  de ciclo, versión creciente, contenido parcial, fechas de servidor, vencimiento, versión de
+  schema y referencia verificable al análisis original. El servidor calcula esa referencia;
+  `promptVersion`/modelo solos no identifican el contenido. No enviar la referencia a telemetría.
+- Sesión y autorización server-side en cada operación; RLS por propietario, sin service role
+  clínico ni acceso admin al borrador. Comprobar además que el médico esté activo para estas
+  operaciones, sin depender solo del layout. No se da por resuelta la deuda de JWT/API de ADR-020
+  para todos los endpoints existentes mediante esta nueva entidad.
+- Consulta ajena/inexistente: mismo 404, sin revelar existencia. Sin sesión: 401; médico sin perfil
+  habilitado: 403. Para una consulta propia, ciclo vencido/cerrado, referencia incompatible o
+  versión obsoleta: 409 recuperable. Payload inválido/campos extra: 400. Fallos de servicio: error,
+  nunca borrador vacío ni falso guardado. Respuestas privadas `no-store`.
+- Crear/reiniciar un ciclo y guardar son operaciones distintas. La creación exige confirmación
+  explícita si sustituye un ciclo cerrado; nunca se hace por un retry del autosave. Guardar exige
+  generación y versión esperadas; un ciclo descartado no puede recrearse con un guardado tardío.
+- Dos pestañas con igual versión: una escritura gana, la otra recibe conflicto. No aplicar
+  «última escritura gana», fusión automática ni reemplazo silencioso. Preservar el texto local
+  y mostrar, a pedido, la versión guardada para comparar.
+- Resolución aprobada: el médico puede descartar sus cambios y cargar la versión guardada, o
+  elegir explícitamente conservar su trabajo después de comparar. Esta segunda opción vuelve
+  a guardar con la versión recién leída; si hubo otra edición, vuelve a generar conflicto.
+- Guardados con identificador de operación para reconciliar respuestas inciertas. Repetir la
+  misma operación reconocida no incrementa versión ni renueva retención. Un identificador no
+  se reutiliza con otro contenido. Si ya hubo una operación posterior y no se puede comprobar
+  aquella, responder conflicto y mostrar el estado actual; no inferir éxito por parecido del texto.
+- Todas las mutaciones, descarte y validación bloquean la misma consulta dentro de la transacción
+  y verifican estado/ciclo/versión. Así una escritura pendiente no resucita un borrador cerrado.
+
+#### 6. Descartar y confirmar definitivamente
+
+- «Descartar revisión pendiente» requiere confirmación: se pierden decisiones y textos parciales;
+  la consulta, paciente, resumen confirmado y análisis original permanecen. Usa versión esperada;
+  no descarta una edición más reciente de otra pestaña sin advertencia.
+- Antes de abrir la previa, guardar/reconciliar la versión local y exigir las nueve decisiones
+  válidas. La previa sigue siendo local y no firma nada. Mientras esté abierta, detener autosave
+  de esa pestaña. Volver conserva texto y permite continuar editando.
+- Confirmar exige la misma generación/versión y referencia al original que se usaron para esa
+  previa. El servidor mantiene las validaciones clínicas actuales y reconstruye originales desde
+  `ai_output`; nunca trata el borrador como autoridad ni sustituye las nueve decisiones válidas.
+- En una transacción: comprobar condiciones, guardar la versión final y estado `validated`, cerrar
+  el ciclo y eliminar contenido parcial. Si falla, rollback: no anunciar validación ni borrar el
+  trabajo. Los guardados tardíos fallan por estado/generación. No regenerar ni modificar `ai_output`.
+- Si otra pestaña cambió solo el borrador, mostrar conflicto y exigir nueva previa tras resolverlo.
+  Si ya validó la consulta, reconciliar con el resultado efectivamente guardado como UX-04A;
+  nunca presentar la revisión local como firmada ni reemplazar el informe final.
+- Una respuesta perdida al descartar/validar también se reconcilia antes de repetir. PDF,
+  seguimiento y feedback mantienen sus contratos; no se guardan ni disparan automáticamente.
+
+#### 7. Auditoría y condiciones de implementación
+
+- Para el borrador, registrar solo eventos técnicos de creación, guardado, descarte, vencimiento/limpieza y cierre,
+  con IDs opacos, versión y resultado. Sin textos, decisiones por sección, ficha, búsquedas, audio,
+  transcripción, diferencias, cuerpos de errores ni hashes de contenido clínico. No historizar
+  borradores dentro de `audit_logs`. La auditoría final por sección conserva su contrato vigente;
+  la retención de auditoría no se redefine en este ADR.
+- Migración forward-only nueva y pruebas locales con datos ficticios. No utilizar, incorporar ni
+  reparar la deriva local `0012/0013` encontrada en UX-06; no borrar consultas ni cambiar paciente.
+- Antes de activar: verificar creación desde migraciones versionadas en un entorno autorizado,
+  RLS de dos médicos, médico desactivado, errores y payloads estrictos; reloj de servidor en los
+  bordes de expiración; renovación solo por cambios; limpieza periódica y respaldo/restauración.
+- Probar conflictos reales y respuestas perdidas, descarte/validación concurrentes con autosave,
+  reinicio de ciclo frente a pestaña vieja, lectura tardía sin pérdida local y original inmutable.
+  Repetir UX-02/03/04A/05/06 pertinentes. Sin evidencia no anunciar recuperación ni borrado garantizados.
+
+### Alternativas no propuestas
+
+- Retención indefinida o renovada por leer: permite conservar trabajo abandonado sin límite.
+- Solo almacenamiento local: no resuelve recuperación segura entre sesiones y agrega contenido
+  sensible persistente en el navegador, contrario al alcance acordado.
+- Historial de cada versión, borradores compartidos entre médicos o «aceptar todo»: fuera de UX-04B.
+- Reutilizar `doctor_validated_output`, alterar estados clínicos o guardar transcripción bajo otro
+  nombre: confunde revisión pendiente con resultado final y contradice ADR-017.
+
+### Registro de aprobación
+
+Aprobación de producto y ejecución local: responsable del producto, en conversación del
+2026-09-18 («bien, vamos con todas estas decisiones asi como planteaste»), sobre el listado
+simple de recomendaciones. La aprobación de investigar respaldos no fija un plazo residual.
+
+| ID | Decisión | Regla elegida | Estado |
+|---|---|---|---|
+| D22-01 | Contenido y significado del borrador | Una versión parcial propia, separada y sin originales duplicados; reglas 1 y 5 | Aceptada, 2026-09-18 |
+| D22-02 | Plazo de recuperación | B: 7 días desde edición efectivamente guardada, máximo 30 días por ciclo; lecturas y reintentos no renuevan | Aceptada, 2026-09-18 |
+| D22-03 | Eliminación y marcador técnico | En la misma transacción al descartar/validar; acceso bloqueado al vencer y purga primaria en hasta 24 h; marcador sin contenido ligado a consulta | Aceptada, 2026-09-18 |
+| D22-04 | Respaldos y operación de limpieza | Inventariar primero; definir plazo residual, restauración y mecanismo/responsable por entorno antes de activar | Inventario autorizado; definición operativa pendiente, bloquea activación |
+| D22-05 | Autosave, conflictos, descarte y previa/finalización | Autosave + guardado manual; comparar y elegir ante conflictos; descarte confirmado sin papelera; previa y firma explícitas | Aceptada, 2026-09-18 |
+| D22-06 | Ejecución de UX-04B | Implementar/probar localmente con datos ficticios; sin merge, push ni despliegue | Autorizada, 2026-09-18 |
+
+Las secciones anteriores detallan las reglas aceptadas. No se amplía el alcance a persistir
+audio/transcripción ni a firmar automáticamente. La aprobación no acredita implementación,
+recuperación comprobada, purga ejecutada ni validación clínica.
+
+Inventario inicial y límites: [preparación UX-04B](ux/evidence/ux-04b/README.md).

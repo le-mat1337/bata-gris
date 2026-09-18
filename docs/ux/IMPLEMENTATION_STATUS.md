@@ -1,6 +1,6 @@
 # Estado de implementación UX
 
-Actualizado: 2026-09-17. Base de auditoría: `934a1335bc32c673b55927fb3e134dc1af6de6c4`.
+Actualizado: 2026-09-18. Base de auditoría: `934a1335bc32c673b55927fb3e134dc1af6de6c4`.
 Rama de especificación: `docs/ux-redesign-spec`.
 
 ## Situación actual
@@ -22,9 +22,14 @@ Rama `feat/ux-05-pacientes-historial-metricas`, basada en UX-04A `76372ed` (árb
 **UX-06 verificada en el alcance local disponible**, con correcciones de editor y mensajes 503,
 [matriz de aceptación y pendientes explícitos](evidence/ux-06/README.md).
 Rama `feat/ux-06-verificacion-integral`, basada en UX-05 `a0bb644` (árbol inicial limpio).
-**UX-04B sigue diferida y no autorizada**. No existe recuperación de revisión parcial tras
-recarga/cierre; no se implementó autosave ni se definió retención.
-Siguiente paso: revisar el diff y completar las verificaciones externas pendientes, sin habilitar UX-04B.
+**UX-04B en curso: aprobación y preparación.** El responsable del producto aceptó las reglas de
+[ADR-022](../DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b) el
+2026-09-18 y autorizó implementación/pruebas locales con datos ficticios. Rama
+`feat/ux-04b-revision-parcial`, basada en UX-06 `8d33807`.
+D22-04 (respaldos/restauración y operación de limpieza) sigue pendiente y bloquea activación.
+**Todavía no existe recuperación de revisión parcial tras recarga/cierre ni autosave implementado.**
+Audio y transcripción siguen exclusivamente en memoria. Siguiente paso: contrato y desarrollo local
+de UX-04B, resolviendo D22-04 antes de habilitar persistencia. [Preparación y límites](evidence/ux-04b/README.md).
 
 | Etapa | Estado | Evidencia / commit de implementación |
 |---|---|---|
@@ -32,7 +37,7 @@ Siguiente paso: revisar el diff y completar las verificaciones externas pendient
 | UX-02 | Verificada | Alcance local: [27 comprobaciones, capturas y límites](evidence/ux-02/README.md); commit de esta entrega en la rama de implementación |
 | UX-03 | Verificada | [Audio, contratos, capturas y regresión UX-02](evidence/ux-03/README.md) |
 | UX-04A | Verificada | [Revisión, previa, cierre/PDF y regresiones](evidence/ux-04a/README.md) |
-| UX-04B | Diferida, no autorizada | Sin persistencia parcial; autorización/retención pendientes |
+| UX-04B | En curso (preparación) | [Reglas aceptadas y ejecución local autorizada](../DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b); D22-04 bloquea activación; sin recuperación implementada |
 | UX-05 | Verificada localmente | [Pacientes, historial, concurrencia, RLS y regresiones](evidence/ux-05/README.md) |
 | UX-06 | Verificada (alcance local) | [Regresiones, correcciones, matriz y pendientes](evidence/ux-06/README.md); sin certificación multiplataforma/clínica |
 
@@ -47,13 +52,13 @@ Verificada, Diferida. Verificada requiere evidencia de los criterios de aceptaci
 | D-02 | index-2 como dirección visual principal, sin copiar sus contratos | Propuesta de diseño para primer incremento |
 | D-03 | Contratos clínicos actuales, audio/transcripción efímeros y original IA inmutable | Restricción vigente del repo |
 | D-04 | Pacientes como funcionalidad nueva; no simular que ya existe | Alcance del plan |
-| D-05 | Revisión parcial persistida separada del resultado validado | Propuesta técnica UX-04B |
+| D-05 | Revisión parcial persistida separada del resultado validado | [ADR-022](../DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b), aceptada el 2026-09-18; D22-04 pendiente |
 
 ## Decisiones pendientes acotadas
 
 | Tema | Etapa afectada | Conducta mientras se resuelve |
 |---|---|---|
-| Retención/borrado del borrador de revisión | UX-04B | No activar persistencia nueva; mantener protección de salida |
+| Respaldos/restauración y operación de limpieza | UX-04B | D22-02/03 aceptadas; completar D22-04 en [ADR-022](../DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b) antes de activar persistencia |
 | Consentimiento en modalidad escrita | UX-03 | Conservar guards existentes; proponer separación sin bypass |
 | Regla universal de identidad / normalización / fusión | Fuera de UX-05 | ADR-021: coincidencia exacta visible, selección por ID o ficha separada explícita; sin unicidad ni fusión |
 | Recuperación de legacy incompatible | UX-02/04A | Mensaje fiel a capacidad real; no regenerar original inmutable |
@@ -66,6 +71,9 @@ No se ejecutaron ni se probaron credenciales. Si estaban activas, corresponde re
 fuera de este cambio; sanear una copia no invalida los valores originales.
 
 ## Registro por sesión
+
+Los registros siguientes describen cada cierre histórico. Las menciones de UX-04B diferida/no
+autorizada corresponden a esas entregas; la aprobación del 2026-09-18 consta en Situación actual.
 
 ### 2026-09-16 — UX-01
 

@@ -116,9 +116,14 @@ Una regresión de estas áreas encontrada en UX-01 se corrige dentro del cambio,
 
 ## UX-04B — Persistencia de revisión parcial (extensión separada)
 
-Preparar primero decisión en ADR con modelo, retención/borrado, permisos, conflictos y limpieza
-al validar. La definición de retención sigue pendiente: no inventar duración ni almacenar indefinidamente.
-Se pueden preparar contrato, diseño y pruebas mientras se resuelve; documentar bloqueo acotado.
+[ADR-022](../DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b):
+decisiones de producto aceptadas el 2026-09-18 e implementación/pruebas locales autorizadas.
+Retención B: 7 días desde cambio efectivo guardado, máximo 30 días por ciclo. Autosave y guardado
+manual, conflicto visible, descarte confirmado y eliminación atómica al descartar/validar.
+
+D22-04 sigue abierto: inventario de copias, plazo residual y restauración, mecanismo y responsable
+de limpieza. **Bloquea activación de persistencia**, no la preparación de contrato, código y pruebas.
+Sin merge, push, despliegue ni datos reales. Ver [preparación y límites](evidence/ux-04b/README.md).
 
 Propuesta técnica a contrastar: entidad separada por consulta con decisiones parciales, versión,
 fecha de actualización y referencia verificable al análisis; RLS por médico. No duplicar contenido
@@ -128,7 +133,8 @@ según ADR. Ningún autosave de audio, transcripción o resultado final firmado.
 
 **Aceptación:**
 
-- [ ] ADR de retención resuelta y migración forward-only revisada antes de activar persistencia.
+- [x] Reglas de producto y retención primaria aprobadas en ADR-022.
+- [ ] D22-04 resuelta y migración forward-only revisada antes de activar persistencia.
 - [ ] Recarga recupera decisiones parciales propias y distingue revisión pendiente de resultado final.
 - [ ] Otro médico no puede leer/escribir el borrador ni deducir existencia.
 - [ ] Dos pestañas generan conflicto controlado; no sobrescritura silenciosa.
