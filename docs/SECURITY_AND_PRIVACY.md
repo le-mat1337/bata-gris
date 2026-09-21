@@ -171,7 +171,8 @@ ADR-022 y la sección siguiente describen su autorización y activación local p
 
 Esta sección actualiza la referencia anterior a UX-04B diferida: desarrollo y pruebas locales
 están autorizados desde el 2026-09-18. [Implementación y evidencia](ux/evidence/ux-04b/implementacion/README.md).
-Recuperación y job habilitados en local el 2026-09-21; no en remoto.
+Recuperación y job habilitados en local el 2026-09-21. En remoto, migraciones y job instalados
+y comprobados; recuperación desactivada hasta publicar la app compatible.
 Ver [prueba integrada local](ux/evidence/2026-09-21-prueba-local/README.md).
 
 El parcial es texto clínico sensible, separado del resultado validado. RLS por propietario activo
@@ -194,5 +195,6 @@ Por decisión del 2026-09-21 (ADR-022), se acepta que un backup recupere revisio
 posteriormente. Se muestran pendientes, nunca validadas; conservan vencimiento y aislamiento.
 No se exige registro externo de cierres, purga especial tras restaurar ni aprobación de un plazo
 residual de copias/WAL para activar durante esta etapa temprana. No se garantiza borrado de copias.
-La limpieza ordinaria es automática. Su instalación y verificación remotas siguen pendientes.
+La limpieza ordinaria es automática. Su instalación y ejecución programada se comprobaron
+también en remoto; ver [registro](ux/evidence/2026-09-21-migraciones-remotas/README.md).
 El aviso administrativo no equivale a notificación externa.

@@ -392,7 +392,8 @@ opción B de retención. Esta aprobación reemplaza la condición anterior de UX
 autorizada. No autoriza merge, push, despliegue, IA externa ni uso de datos reales.
 
 **Activación por entorno (D22-04, revisada el 2026-09-21):** limpieza automática instalada y
-comprobada en local; falta aplicarla y verificarla en los destinos remotos. La restauración sin reexposición y la aprobación de un
+comprobada en local y en el proyecto remoto batagris; ver [registro](ux/evidence/2026-09-21-migraciones-remotas/README.md).
+La restauración sin reexposición y la aprobación de un
 plazo residual de copias/WAL dejan de ser requisitos de activación en esta etapa temprana.
 Se acepta que un backup recupere revisiones descartadas después de su creación. Esto no
 las convierte en informes validados ni modifica los plazos de vencimiento de la base primaria.
@@ -400,7 +401,8 @@ las convierte en informes validados ni modifica los plazos de vencimiento de la 
 Implementación preparada el 2026-09-18; [evidencia por capas](ux/evidence/ux-04b/implementacion/README.md).
 La recuperación está habilitada en local y fue comprobada con Playwright MCP contra PostgreSQL
 real; ver [evidencia del 2026-09-21](ux/evidence/2026-09-21-prueba-local/README.md). En remoto
-continúa sin instalar/activar. Audio y transcripción siguen exclusivamente en memoria.
+está instalada, con limpieza comprobada, y espera activación junto con la app compatible.
+Audio y transcripción siguen exclusivamente en memoria.
 
 ### Contexto y objetivo
 
@@ -613,7 +615,7 @@ simple de recomendaciones. La aprobación de investigar respaldos no fija un pla
 | D22-01 | Contenido y significado del borrador | Una versión parcial propia, separada y sin originales duplicados; reglas 1 y 5 | Aceptada, 2026-09-18 |
 | D22-02 | Plazo de recuperación | B: 7 días desde edición efectivamente guardada, máximo 30 días por ciclo; lecturas y reintentos no renuevan | Aceptada, 2026-09-18 |
 | D22-03 | Eliminación y marcador técnico | En la misma transacción al descartar/validar; acceso bloqueado al vencer y purga primaria en hasta 24 h; marcador sin contenido ligado a consulta | Aceptada, 2026-09-18 |
-| D22-04 | Limpieza automática y excepción de restauración | Mantener purga primaria en hasta 24 h; aceptar reaparición de parciales tras restaurar, sin reconciliación ni purga especial | Aceptada, 2026-09-21; limpieza verificada localmente, pendiente en remoto |
+| D22-04 | Limpieza automática y excepción de restauración | Mantener purga primaria en hasta 24 h; aceptar reaparición de parciales tras restaurar, sin reconciliación ni purga especial | Aceptada, 2026-09-21; limpieza verificada en local y remoto |
 | D22-05 | Autosave, conflictos, descarte y previa/finalización | Autosave + guardado manual; comparar y elegir ante conflictos; descarte confirmado sin papelera; previa y firma explícitas | Aceptada, 2026-09-18 |
 | D22-06 | Ejecución de UX-04B | Implementar/probar localmente con datos ficticios; sin merge, push ni despliegue | Autorizada, 2026-09-18 |
 
@@ -666,7 +668,9 @@ En local se instalaron las migraciones y el job `ux04b-purge-expired` cada cinco
 Se comprobó una eliminación sin visitas a la consulta, reintento tras fallo y permisos.
 El panel administrativo informa fallo, job ausente o más de quince minutos sin éxito; no envía
 notificaciones externas. El responsable del producto atiende fallos persistentes; la limpieza
-ordinaria no requiere intervención ni borrado manual. Pendiente aplicar/verificar en remoto.
+ordinaria no requiere intervención ni borrado manual. Posteriormente se autorizaron y aplicaron
+las cuatro migraciones remotas y se verificó la purga programada con un fixture técnico.
+La recuperación remota queda desactivada hasta publicar la app compatible.
 Se autoriza continuar pruebas locales con datos ficticios e IA real según la guía manual.
 El destino acordado es BataGris/bata-gris y Vercel batagris; no se autoriza merge, push a main
 ni despliegue en esta etapa de preparación.

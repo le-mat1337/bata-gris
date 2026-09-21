@@ -30,7 +30,9 @@ La decisión de producto acepta reaparición de parciales tras restaurar un back
 purga especial ni reconciliación externa. Audio/transcripción continúan solo en memoria.
 Ver [resultados y límites](evidence/2026-09-21-prueba-local/README.md) y
 [preparación del despliegue](evidence/2026-09-21-prueba-local/preparacion-deploy.md).
-No se aplicaron migraciones remotas, ni se realizó merge, push o despliegue.
+Las cuatro migraciones remotas se aplicaron y la limpieza se comprobó el 2026-09-21;
+la recuperación remota queda desactivada hasta publicar la app compatible.
+[Registro](evidence/2026-09-21-migraciones-remotas/README.md). No hubo push ni despliegue.
 
 | Etapa | Estado | Evidencia / commit de implementación |
 |---|---|---|
