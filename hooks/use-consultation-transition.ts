@@ -53,9 +53,12 @@ export function useConsultationTransition({
           body: JSON.stringify(payload),
           signal: AbortSignal.timeout(generation ? 90000 : 20000),
         })
-        // Una respuesta de rechazo explícito permite otra acción manual; 5xx es incierto.
-        if (response.status < 500) uncertain.current = false
         const data = await response.json().catch(() => null)
+        // Solo el fallo explícito anterior a persistir permite reintentar una
+        // generación. Un 5xx genérico o una respuesta perdida siguen inciertos.
+        if (response.status < 500 || (
+          generation && response.status === 502 && data?.code === "ANALYSIS_GENERATION_FAILED"
+        )) uncertain.current = false
         if (!response.ok) throw new Error(data?.error ?? "No se pudo completar la operación")
         if (!(await check())) throw new Error("El servidor todavía no confirmó el cambio. Volvé a comprobar.")
       } catch (cause) {

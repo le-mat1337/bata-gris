@@ -121,8 +121,9 @@ decisiones de producto aceptadas el 2026-09-18 e implementación/pruebas locales
 Retención B: 7 días desde cambio efectivo guardado, máximo 30 días por ciclo. Autosave y guardado
 manual, conflicto visible, descarte confirmado y eliminación atómica al descartar/validar.
 
-D22-04 sigue abierto: inventario de copias, plazo residual y restauración, mecanismo y responsable
-de limpieza. **Bloquea activación de persistencia**, no la preparación de contrato, código y pruebas.
+D22-04 está comprobada en local; falta instalar y verificar la limpieza en cada destino remoto.
+La decisión del 2026-09-21 acepta reaparición de revisiones tras restaurar y retira la protección
+especial de restauración y aprobación de plazo residual como condiciones de activación. **La activación remota requiere sus propias comprobaciones**; la activación local ya se realizó.
 Sin merge, push, despliegue ni datos reales. Ver [preparación y límites](evidence/ux-04b/README.md).
 
 Implementación preparada y probada por capas; ver [matriz nueva](evidence/ux-04b/implementacion/README.md).
@@ -135,13 +136,13 @@ según ADR. Ningún autosave de audio, transcripción o resultado final firmado.
 **Aceptación:**
 
 - [x] Reglas de producto y retención primaria aprobadas en ADR-022.
-- [ ] D22-04 resuelta y migración forward-only revisada antes de activar persistencia.
-- [ ] Recarga recupera decisiones parciales propias y distingue revisión pendiente de resultado final.
-- [ ] Otro médico no puede leer/escribir el borrador ni deducir existencia.
-- [ ] Dos pestañas generan conflicto controlado; no sobrescritura silenciosa.
-- [ ] Datos obsoletos o asociados a otro análisis no se aplican.
-- [ ] Error de autosave visible, sin marcar Guardado; finalización no permite autosave posterior inválido.
-- [ ] Auditoría sin contenido y política de limpieza comprobada.
+- [x] D22-04 y migraciones verificadas para activación local; repetir en destino remoto.
+- [x] Recarga recupera decisiones parciales propias y distingue revisión pendiente de resultado final.
+- [x] Otro médico no puede leer/escribir el borrador ni deducir existencia.
+- [x] Dos pestañas generan conflicto controlado; no sobrescritura silenciosa.
+- [x] Datos obsoletos o asociados a otro análisis no se aplican.
+- [x] Error de autosave visible, sin marcar Guardado; finalización no permite autosave posterior inválido.
+- [x] Auditoría sin contenido y política de limpieza comprobada.
 
 ## UX-05 — Pacientes, historial y métricas
 

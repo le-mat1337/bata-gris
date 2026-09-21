@@ -22,17 +22,15 @@ Rama `feat/ux-05-pacientes-historial-metricas`, basada en UX-04A `76372ed` (árb
 **UX-06 verificada en el alcance local disponible**, con correcciones de editor y mensajes 503,
 [matriz de aceptación y pendientes explícitos](evidence/ux-06/README.md).
 Rama `feat/ux-06-verificacion-integral`, basada en UX-05 `a0bb644` (árbol inicial limpio).
-**UX-04B implementada, con verificación por capas y activación bloqueada.** Rama
-`feat/ux-04b-revision-parcial`, base de esta entrega `d98ed70`. Contrato, migración cerrada
-por defecto, API/RPC, autosave, recuperación visible, comparación, descarte y cierre atómico
-preparados. PostgreSQL probado con rollback; navegador real con parcial simulado en memoria;
-regresiones contra servidor/Supabase local. [Matriz y límites](evidence/ux-04b/implementacion/README.md).
-**No habilitada; no hay recuperación real tras cierre en el entorno actual.** D22-04 sigue
-pendiente: plazo residual de WAL/copias automáticas, restauración, operación/responsable de limpieza.
-El usuario declara que no realiza backups del host ni de la base local. Eso no fija un plazo para
-WAL ni acredita restauración. Migración no aplicada de forma durable, ningún job instalado.
-Audio/transcripción exclusivamente en memoria. Próximo paso: cerrar D22-04 y probar integración
-con persistencia real y carreras independientes antes de habilitarla para uso.
+**UX-04B habilitada y probada con persistencia real en local (2026-09-21).**
+Playwright MCP contra la app y PostgreSQL: recuperación, conflictos, respuestas perdidas,
+descarte, guardado antes de previa y cierre transaccional. pg_cron elimina vencidos cada
+cinco minutos; se comprobó una purga sin visitas. /admin muestra el estado operativo.
+La decisión de producto acepta reaparición de parciales tras restaurar un backup, sin
+purga especial ni reconciliación externa. Audio/transcripción continúan solo en memoria.
+Ver [resultados y límites](evidence/2026-09-21-prueba-local/README.md) y
+[preparación del despliegue](evidence/2026-09-21-prueba-local/preparacion-deploy.md).
+No se aplicaron migraciones remotas, ni se realizó merge, push o despliegue.
 
 | Etapa | Estado | Evidencia / commit de implementación |
 |---|---|---|
@@ -40,7 +38,7 @@ con persistencia real y carreras independientes antes de habilitarla para uso.
 | UX-02 | Verificada | Alcance local: [27 comprobaciones, capturas y límites](evidence/ux-02/README.md); commit de esta entrega en la rama de implementación |
 | UX-03 | Verificada | [Audio, contratos, capturas y regresión UX-02](evidence/ux-03/README.md) |
 | UX-04A | Verificada | [Revisión, previa, cierre/PDF y regresiones](evidence/ux-04a/README.md) |
-| UX-04B | Implementada pendiente de verificación integrada; activación bloqueada | [Pruebas por capas y matriz](evidence/ux-04b/implementacion/README.md); D22-04 pendiente, no habilitada |
+| UX-04B | Verificada localmente; despliegue pendiente | [Prueba integrada](evidence/2026-09-21-prueba-local/README.md); limpieza y recuperación activas solo en local |
 | UX-05 | Verificada localmente | [Pacientes, historial, concurrencia, RLS y regresiones](evidence/ux-05/README.md) |
 | UX-06 | Verificada (alcance local) | [Regresiones, correcciones, matriz y pendientes](evidence/ux-06/README.md); sin certificación multiplataforma/clínica |
 
@@ -55,13 +53,13 @@ Verificada, Diferida. Verificada requiere evidencia de los criterios de aceptaci
 | D-02 | index-2 como dirección visual principal, sin copiar sus contratos | Propuesta de diseño para primer incremento |
 | D-03 | Contratos clínicos actuales, audio/transcripción efímeros y original IA inmutable | Restricción vigente del repo |
 | D-04 | Pacientes como funcionalidad nueva; no simular que ya existe | Alcance del plan |
-| D-05 | Revisión parcial persistida separada del resultado validado | [ADR-022](../DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b), aceptada el 2026-09-18; D22-04 pendiente |
+| D-05 | Revisión parcial persistida separada del resultado validado | [ADR-022](../DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b), aceptada el 2026-09-18 y simplificada el 2026-09-21; D22-04 comprobada solo en local |
 
 ## Decisiones pendientes acotadas
 
 | Tema | Etapa afectada | Conducta mientras se resuelve |
 |---|---|---|
-| Respaldos/restauración y operación de limpieza | UX-04B | D22-02/03 aceptadas; completar D22-04 en [ADR-022](../DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b) antes de activar persistencia |
+| Limpieza automática y excepción de restauración | UX-04B | D22-02/03 aceptadas; repetir comprobación D22-04 en destino remoto en [ADR-022](../DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b) antes de activar persistencia |
 | Consentimiento en modalidad escrita | UX-03 | Conservar guards existentes; proponer separación sin bypass |
 | Regla universal de identidad / normalización / fusión | Fuera de UX-05 | ADR-021: coincidencia exacta visible, selección por ID o ficha separada explícita; sin unicidad ni fusión |
 | Recuperación de legacy incompatible | UX-02/04A | Mensaje fiel a capacidad real; no regenerar original inmutable |
@@ -223,3 +221,12 @@ autorizada corresponden a esas entregas; la aprobación del 2026-09-18 consta en
   UX-02/03/04A y editor/contrato UX-05. Sin declarar recuperación integrada ni SLA de limpieza.
 - Migración preparada sin aplicación durable; ningún job instalado. D22-04 no resuelta; no habilitada.
 - Sin merge, push, despliegue, upgrades, proveedor de IA ni datos reales.
+
+## Cierre de prueba integrada del 2026-09-21
+
+El estado histórico del 2026-09-18 sin migración/job queda reemplazado, para local, por
+la [prueba integrada con MCP](evidence/2026-09-21-prueba-local/README.md). Audio real,
+IA real y recuperación real comprobados. Correcciones de reproductor, transporte de IA,
+hidratación de métricas y fecha ISO de validación. Limpieza automática cada cinco minutos.
+Pendiente únicamente el trabajo de destino y publicación detallado en la preparación de deploy,
+con límites de prueba explícitos; no se ejecutó merge, push ni despliegue.

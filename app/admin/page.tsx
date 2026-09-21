@@ -10,6 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { requireAdmin } from "@/lib/admin/auth"
+import { getPartialReviewCleanupHealth } from "@/lib/admin/partial-review-cleanup"
 import { listDoctors, listInvitations, listPasswordResets } from "@/lib/admin/queries"
 import { getAdminDoctorUsageRows, summarizeUsageOverview } from "@/lib/admin/usage-analytics"
 import { normalizeUsageRange, rangeToFilters, usageRangeLabel } from "@/lib/admin/usage-range"
@@ -100,6 +101,7 @@ export default async function AdminPage({
     listPasswordResets(),
   ])
   const usageOverview = summarizeUsageOverview(usageRows)
+  const cleanup = await getPartialReviewCleanupHealth()
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
@@ -113,6 +115,14 @@ export default async function AdminPage({
           </p>
         </header>
 
+      <Card>
+        <CardHeader><CardTitle>Limpieza de revisiones pendientes</CardTitle></CardHeader>
+        <CardContent>
+          <p role={cleanup.healthy ? "status" : "alert"} className={cleanup.healthy ? "text-emerald-700" : "text-amber-800"}>
+            {cleanup.message}
+          </p>
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>Invitar doctor</CardTitle>

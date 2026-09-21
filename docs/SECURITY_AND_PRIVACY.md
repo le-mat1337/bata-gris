@@ -165,13 +165,14 @@ La edición administrativa es explícita y versionada, limitada a campos permiti
 no escribe la ficha. Una coincidencia documental requiere resolverla visiblemente; confirmar una
 ficha separada no fusiona ni verifica identidad. No se modifica RLS, retención ni política clínica.
 Audio/transcripción siguen solo en memoria. El cierre histórico UX-05 no autorizaba UX-04B;
-ADR-022 y la sección siguiente describen su autorización e implementación posterior, todavía sin activación.
+ADR-022 y la sección siguiente describen su autorización y activación local posterior.
 
-## UX-04B y ADR-022: implementación preparada, activación bloqueada
+## UX-04B y ADR-022: activación verificada por entorno
 
 Esta sección actualiza la referencia anterior a UX-04B diferida: desarrollo y pruebas locales
 están autorizados desde el 2026-09-18. [Implementación y evidencia](ux/evidence/ux-04b/implementacion/README.md).
-No hay recuperación real habilitada ni job instalado. D22-04 permanece pendiente.
+Recuperación y job habilitados en local el 2026-09-21; no en remoto.
+Ver [prueba integrada local](ux/evidence/2026-09-21-prueba-local/README.md).
 
 El parcial es texto clínico sensible, separado del resultado validado. RLS por propietario activo
 con bloqueo exacto al vencer; escritura solo por RPC con auth.uid() y comprobaciones explícitas,
@@ -186,9 +187,12 @@ operación; no hay sendBeacon, autosave de cierre ni almacenamiento persistente 
 Audio/transcripción siguen exclusivamente en memoria; tampoco se usan en la entidad parcial.
 
 Descarte y validación eliminan contenido en la transacción de cierre. Lectura y purga oportunista
-bloquean/eliminan vencidos; `ux04b_purge` permite la futura operación periódica, todavía sin programar.
+bloquean/eliminan vencidos; pg_cron ejecuta `ux04b_cleanup_tick` cada cinco minutos,
+con reintento automático en el siguiente ciclo y aviso operativo en /admin.
 La retención B primaria no garantiza ausencia física en WAL, volumen, snapshots o backups.
-El usuario declara no realizar backups del host/base local; falta verificar residuos automáticos,
-aprobar máximo temporal y probar restauración sin reexposición antes de habilitar persistencia.
-La restauración requiere acceso de aplicación bloqueado antes de restaurar y reconciliación de
-cierres o eliminación de todos los parciales restaurados; no basta purgar solo los vencidos.
+Por decisión del 2026-09-21 (ADR-022), se acepta que un backup recupere revisiones descartadas
+posteriormente. Se muestran pendientes, nunca validadas; conservan vencimiento y aislamiento.
+No se exige registro externo de cierres, purga especial tras restaurar ni aprobación de un plazo
+residual de copias/WAL para activar durante esta etapa temprana. No se garantiza borrado de copias.
+La limpieza ordinaria es automática. Su instalación y verificación remotas siguen pendientes.
+El aviso administrativo no equivale a notificación externa.

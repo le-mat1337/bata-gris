@@ -36,6 +36,7 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
   const [seconds, setSeconds] = useState(0)
   const duration = useRef(0)
   const [audio, setAudio] = useState<Blob | null>(null)
+  const playback = useRef<HTMLAudioElement | null>(null)
   const [error, setError] = useState<string | null>(null)
   const alive = useRef(true)
   const generation = useRef(0)
@@ -57,6 +58,19 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
     stream.current?.getTracks().forEach((t) => t.stop())
     stream.current = null
   }
+
+  useEffect(() => {
+    const element = playback.current
+    if (!audio || !element) return
+    const url = URL.createObjectURL(audio)
+    element.src = url
+    return () => {
+      element.pause()
+      element.removeAttribute("src")
+      element.load()
+      URL.revokeObjectURL(url)
+    }
+  }, [audio])
 
   useEffect(() => {
     onWorkChange?.(
@@ -306,6 +320,20 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
             </Button>
           )}
         </div>
+        {audio && !active && (
+          <div className="space-y-2">
+            <p id="recording-playback-label" className="text-sm font-medium">
+              Escuchá la grabación antes de transcribir
+            </p>
+            <audio
+              controls
+              preload="metadata"
+              ref={playback}
+              aria-labelledby="recording-playback-label"
+              className="w-full min-w-0"
+            />
+          </div>
+        )}
         <p className="text-sm text-muted-foreground">
           Máximo 4 MB por audio; la duración disponible depende del formato. La captura se detiene al alcanzar
           ese tamaño o 8 horas, lo que ocurra primero. Un último fragmento puede superar el límite y no podrá

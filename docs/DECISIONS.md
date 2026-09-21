@@ -391,14 +391,16 @@ El responsable del producto aprobó en conversación todas las recomendaciones, 
 opción B de retención. Esta aprobación reemplaza la condición anterior de UX-04B diferida/no
 autorizada. No autoriza merge, push, despliegue, IA externa ni uso de datos reales.
 
-**Activación condicionada a D22-04:** siguen por definir y verificar el plazo residual de
-respaldos, la restauración y la operación de limpieza de cada entorno. Se puede avanzar con
-contrato, código y pruebas; no habilitar persistencia mientras ese requisito esté pendiente.
+**Activación por entorno (D22-04, revisada el 2026-09-21):** limpieza automática instalada y
+comprobada en local; falta aplicarla y verificarla en los destinos remotos. La restauración sin reexposición y la aprobación de un
+plazo residual de copias/WAL dejan de ser requisitos de activación en esta etapa temprana.
+Se acepta que un backup recupere revisiones descartadas después de su creación. Esto no
+las convierte en informes validados ni modifica los plazos de vencimiento de la base primaria.
 
 Implementación preparada el 2026-09-18; [evidencia por capas](ux/evidence/ux-04b/implementacion/README.md).
-La recuperación **no está habilitada ni comprobada de forma integrada con persistencia real**.
-Mientras D22-04 siga abierto, la app conserva revisión parcial solo en memoria. Audio y transcripción
-siguen exclusivamente en memoria incluso después de una eventual activación de UX-04B.
+La recuperación está habilitada en local y fue comprobada con Playwright MCP contra PostgreSQL
+real; ver [evidencia del 2026-09-21](ux/evidence/2026-09-21-prueba-local/README.md). En remoto
+continúa sin instalar/activar. Audio y transcripción siguen exclusivamente en memoria.
 
 ### Contexto y objetivo
 
@@ -494,12 +496,15 @@ Reglas comunes:
   ligado al ciclo de vida de la consulta, para rechazar peticiones viejas. Esto no
   define ni amplía la retención del contenido de la consulta. No ofrecer acceso clínico al marcador.
 - La eliminación anterior se refiere a la base primaria y al acceso de la aplicación. No garantiza
-  borrado inmediato en WAL, réplicas, snapshots o backups. Antes de activar en cada entorno,
-  inventariar esas copias y aprobar su plazo residual máximo y su procedimiento de restauración.
-  Una restauración no debe reexponer ciclos vencidos, descartados o finalizados; necesita conservar
-  el registro de cierres fuera del punto restaurado o una reconciliación equivalente verificable.
-- **Plazo residual de respaldos: pendiente.** No suponer la configuración de un proveedor ni usar
-  «borrado definitivo» en UI. Sin esta definición no se activa persistencia en ese entorno.
+  borrado inmediato en WAL, réplicas, snapshots o backups. No prometer «borrado definitivo».
+- **Excepción aceptada el 2026-09-21 para la etapa temprana:** una restauración puede recuperar
+  revisiones descartadas o eliminadas después de la copia. Se muestran como revisiones pendientes,
+  nunca como informes validados. Continúan sujetos al vencimiento original y al aislamiento por médico.
+- No se exige reconciliación con un registro externo de cierres, purga especial de todos los
+  parciales restaurados ni una barrera adicional de reapertura para UX-04B. Tampoco se exige aprobar
+  un máximo residual de copias/WAL antes de activar; su retención no se presume nula ni se garantiza.
+- La limpieza ordinaria sigue siendo automática, sin borrado manual rutinario. El responsable del
+  producto asume la atención de incidentes; falta implementar/verificar programación y alerta.
 
 #### 4. Guardado y recuperación visibles
 
@@ -582,7 +587,8 @@ Reglas comunes:
   reparar la deriva local `0012/0013` encontrada en UX-06; no borrar consultas ni cambiar paciente.
 - Antes de activar: verificar creación desde migraciones versionadas en un entorno autorizado,
   RLS de dos médicos, médico desactivado, errores y payloads estrictos; reloj de servidor en los
-  bordes de expiración; renovación solo por cambios; limpieza periódica y respaldo/restauración.
+  bordes de expiración; renovación solo por cambios y limpieza periódica. La protección especial
+  frente a restauraciones queda fuera de alcance por la excepción del 2026-09-21.
 - Probar conflictos reales y respuestas perdidas, descarte/validación concurrentes con autosave,
   reinicio de ciclo frente a pestaña vieja, lectura tardía sin pérdida local y original inmutable.
   Repetir UX-02/03/04A/05/06 pertinentes. Sin evidencia no anunciar recuperación ni borrado garantizados.
@@ -607,7 +613,7 @@ simple de recomendaciones. La aprobación de investigar respaldos no fija un pla
 | D22-01 | Contenido y significado del borrador | Una versión parcial propia, separada y sin originales duplicados; reglas 1 y 5 | Aceptada, 2026-09-18 |
 | D22-02 | Plazo de recuperación | B: 7 días desde edición efectivamente guardada, máximo 30 días por ciclo; lecturas y reintentos no renuevan | Aceptada, 2026-09-18 |
 | D22-03 | Eliminación y marcador técnico | En la misma transacción al descartar/validar; acceso bloqueado al vencer y purga primaria en hasta 24 h; marcador sin contenido ligado a consulta | Aceptada, 2026-09-18 |
-| D22-04 | Respaldos y operación de limpieza | Inventariar primero; definir plazo residual, restauración y mecanismo/responsable por entorno antes de activar | Inventario autorizado; definición operativa pendiente, bloquea activación |
+| D22-04 | Limpieza automática y excepción de restauración | Mantener purga primaria en hasta 24 h; aceptar reaparición de parciales tras restaurar, sin reconciliación ni purga especial | Aceptada, 2026-09-21; limpieza verificada localmente, pendiente en remoto |
 | D22-05 | Autosave, conflictos, descarte y previa/finalización | Autosave + guardado manual; comparar y elegir ante conflictos; descarte confirmado sin papelera; previa y firma explícitas | Aceptada, 2026-09-18 |
 | D22-06 | Ejecución de UX-04B | Implementar/probar localmente con datos ficticios; sin merge, push ni despliegue | Autorizada, 2026-09-18 |
 
@@ -618,6 +624,9 @@ recuperación comprobada, purga ejecutada ni validación clínica.
 Inventario inicial y límites: [preparación UX-04B](ux/evidence/ux-04b/README.md).
 
 ### Implementación preparada y D22-04 (2026-09-18)
+
+Registro histórico: sus requisitos de restauración se reemplazan por la decisión del
+2026-09-21 y su estado local por la prueba integrada enlazada al inicio de este ADR.
 
 Migración `202609180001_ux04b_partial_review.sql` revisada y ensayada en PostgreSQL local
 con rollback; no aplicada de forma durable. `ux04b_activation.enabled=false` por defecto y
@@ -643,3 +652,21 @@ Ninguna opción fija por inferencia un plazo ni activa infraestructura. La funci
 probada manualmente dentro de rollback; no demuestra ejecución periódica, máximo residual ni
 restauración segura. Una restauración debe bloquear la aplicación desde antes de conectarla a la
 base restaurada: restaurar el antiguo valor `enabled=true` y corregirlo después sería insuficiente.
+
+### Simplificación aprobada para etapa temprana (2026-09-21)
+
+El responsable del producto acepta que restaurar un backup pueda recuperar una revisión parcial
+que el médico había descartado y solicita que el sistema opere sin eliminación manual rutinaria.
+Esta decisión reemplaza los requisitos de restauración sin reexposición y aprobación del plazo
+residual descritos en el inventario histórico del 2026-09-18. No se requiere registro externo de
+cierres ni purga especial posterior a restaurar. Se mantienen retención B, eliminación transaccional
+al descartar/validar, aislamiento, concurrencia y purga automática primaria en hasta 24 horas.
+La persistencia requiere migración, limpieza programada y pruebas integradas por entorno.
+En local se instalaron las migraciones y el job `ux04b-purge-expired` cada cinco minutos.
+Se comprobó una eliminación sin visitas a la consulta, reintento tras fallo y permisos.
+El panel administrativo informa fallo, job ausente o más de quince minutos sin éxito; no envía
+notificaciones externas. El responsable del producto atiende fallos persistentes; la limpieza
+ordinaria no requiere intervención ni borrado manual. Pendiente aplicar/verificar en remoto.
+Se autoriza continuar pruebas locales con datos ficticios e IA real según la guía manual.
+El destino acordado es BataGris/bata-gris y Vercel batagris; no se autoriza merge, push a main
+ni despliegue en esta etapa de preparación.

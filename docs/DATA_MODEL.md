@@ -361,7 +361,7 @@ Respuestas `{patients|consultations, before, next}` sin total ficticio ni descar
 GET de consultas se conserva como primera página acotada. Ya no devuelve `structured_data` ni
 campos administrativos extendidos. La lectura de detalle y formatos clínicos legacy no cambia.
 
-## UX-04B: revisión parcial separada (preparada, no habilitada)
+## UX-04B: revisión parcial separada (activa en local)
 
 Migración forward-only `202609180001_ux04b_partial_review.sql`, sin aplicación durable local.
 Ver [ADR-022](DECISIONS.md#adr-022-revisión-parcial-recuperable-y-retención-acotada--ux-04b)
@@ -381,11 +381,16 @@ y [pruebas/pendientes](ux/evidence/ux-04b/implementacion/README.md).
 - RPC `ux04b_review`: read/create/save/discard con sesión, médico activo y ownership explícitos.
   Lock de perfil y consulta; no SQL dinámico. ID ajeno/inexistente indistinguible. `ux04b_validate`
   comparte lock, valida el token de previa y cierra/elimina parcial junto al resultado final.
-- `ux04b_purge`: función restringida a operador de DB, sin job instalado. No demuestra por sí
-  sola periodicidad ni eliminación dentro de 24 h. La RLS bloquea al vencer incluso sin purga.
+- `ux04b_purge`: restringida a operador; `ux04b_cleanup_tick` la ejecuta con pg_cron cada
+  cinco minutos (migración 202609210001). `ux04b_cleanup_status` guarda solo fechas/código
+  técnico; `ux04b_cleanup_health` permite lectura operativa a service_role para /admin.
+  La RLS bloquea al vencer incluso si el job falla. Instalado y probado solo en local.
 - Consultations continúa `ai_generated` hasta confirmación final. Resumen/paciente/ai_output
   permanecen; audio y transcripción no entran en la nueva entidad. PDF/métricas/seguimiento/feedback
   no leen la revisión parcial. Auditoría parcial exclusivamente técnica, sin decisiones por sección.
 
-D22-04 sigue bloqueando activación: plazo residual, restauración y operación de limpieza.
-Pruebas SQL con rollback y navegador con parcial simulado no equivalen a persistencia habilitada.
+D22-04 está comprobada localmente; su aplicación/verificación remota sigue pendiente. Desde el 2026-09-21
+se acepta reaparición de revisiones tras restaurar; no se exige reconciliación/purga especial
+ni aprobación de plazo residual de copias/WAL como condición de activación.
+Las pruebas del 2026-09-21 usan persistencia real local y peticiones concurrentes;
+ver `docs/ux/evidence/2026-09-21-prueba-local/README.md`.

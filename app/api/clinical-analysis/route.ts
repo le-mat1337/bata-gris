@@ -3,7 +3,8 @@ import { generateObject } from "ai"
 import { openai } from "@ai-sdk/openai"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
-import { clinicalAnalysisGenerationSchema, clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
+import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
+import { clinicalAnalysisProviderSchema, normalizeClinicalAnalysisGeneration } from "@/lib/schemas/clinical-analysis-provider"
 import { computeInterconsultationSuggestion } from "@/lib/consultations/follow-up"
 import { recordUsageEvent } from "@/lib/metrics/usage-events"
 import {
@@ -107,18 +108,21 @@ export async function POST(request: NextRequest) {
     let generated: unknown
     try {
       const result = await generateObject({
-        model: openai(CLINICAL_ANALYSIS_MODEL),
-        schema: clinicalAnalysisGenerationSchema,
+        model: openai(CLINICAL_ANALYSIS_MODEL, { structuredOutputs: true }),
+        schema: clinicalAnalysisProviderSchema,
         system,
         prompt,
         temperature: 0.2,
       })
-      generated = result.object
+      generated = normalizeClinicalAnalysisGeneration(result.object)
     } catch (error) {
       console.error("[api/clinical-analysis] generation failed", {
         name: error instanceof Error ? error.name : "unknown",
       })
-      return NextResponse.json({ error: "No se pudo generar el análisis clínico" }, { status: 502 })
+      return NextResponse.json(
+        { error: "No se pudo generar el análisis clínico. Podés volver a intentarlo.", code: "ANALYSIS_GENERATION_FAILED" },
+        { status: 502 },
+      )
     }
 
     // Doble validación deliberada: generateObject ya validó la generación,

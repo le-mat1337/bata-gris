@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { SlidersHorizontal } from "lucide-react"
@@ -21,6 +21,9 @@ import type { DoctorDashboardData } from "@/lib/dashboard/queries"
  */
 
 const EMPTY_STATE = "Todavía no hay actividad suficiente para mostrar esta métrica."
+const subscribeToHydration = () => () => {}
+const clientSnapshot = () => true
+const serverSnapshot = () => false
 
 /** Formatea segundos a "M min S s" / "S s" (duración técnica, no clínica). */
 function formatDuration(seconds: number): string {
@@ -76,6 +79,9 @@ export function DashboardMetrics({
 }) {
   const [enabled, setEnabled] = useState<Set<DashboardMetricKey>>(new Set(initialEnabledMetrics))
   const [configOpen, setConfigOpen] = useState(false)
+  // La zona horaria y los espacios de Intl pueden diferir entre Node y Chromium.
+  // La fecha local se presenta después de hidratar, con un primer render idéntico.
+  const hydrated = useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot)
 
   const {
     usageSummary,
@@ -100,7 +106,10 @@ export function DashboardMetrics({
       value: formatDuration(usageSummary.averageRecordingDurationSeconds),
     },
     pdf_downloads: { label: "PDFs descargados", value: `${usageSummary.pdfDownloads}` },
-    last_activity: { label: "Última actividad", value: formatDate(usageSummary.lastActivityAt) },
+    last_activity: {
+      label: "Última actividad",
+      value: hydrated || !usageSummary.lastActivityAt ? formatDate(usageSummary.lastActivityAt) : "Cargando fecha…",
+    },
   }
 
   const enabledCards = DASHBOARD_METRIC_CATALOG.filter((m) => m.kind === "card" && enabled.has(m.key))

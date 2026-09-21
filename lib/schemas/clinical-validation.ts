@@ -187,7 +187,9 @@ export const clinicalValidationSchema = z
     sections: z.array(sectionValidationSchema).min(1),
     finalSummary: z.string().optional(),
     validationNotes: z.string().max(5000).optional(),
-    validatedByDoctorAt: z.string().datetime(),
+    // Next escribe UTC con Z; el cierre transaccional de PostgreSQL serializa
+    // timestamptz con offset (+00:00). Ambos identifican un instante ISO válido.
+    validatedByDoctorAt: z.string().datetime({ offset: true }),
     validationVersion: z.literal(CLINICAL_VALIDATION_VERSION),
   })
   .strict()
