@@ -3,7 +3,7 @@ export const MAX_AUDIO_BYTES = 4_000_000
 export const MAX_MULTIPART_BYTES = 4_100_000
 // El tamaño suele alcanzarse antes. No se garantiza una duración por formato.
 export const MAX_CAPTURE_SECONDS = 28_800
-export const RECORDING_MIMES = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"] as const
+export const RECORDING_MIMES = ["audio/webm;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm"] as const
 
 export function audioExtension(mime: string): string | null {
   switch (mime.split(";")[0].trim().toLowerCase()) {

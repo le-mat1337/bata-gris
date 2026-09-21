@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import type { ConsultationPatient } from "@/lib/consultations/types"
 import { buildFullName } from "@/lib/consultations/patient"
 
-/** Lee la asociación confirmada: el POST vigente puede reutilizar una ficha por DNI. */
+/** Lee la asociación confirmada: el POST vincula una ficha por ID elegido explícitamente. */
 export function SavedPatientContext({ consultationId }: { consultationId: string }) {
   const [patient, setPatient] = useState<ConsultationPatient | null>(null)
   const [state, setState] = useState<"loading" | "ready" | "error">("loading")

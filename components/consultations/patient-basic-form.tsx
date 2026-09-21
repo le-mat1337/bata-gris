@@ -271,7 +271,7 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
             <Label htmlFor="patient-coverage-status">Situación de cobertura</Label>
             <Select
               value={coverageStatus}
-              onValueChange={(v) => onChange({ ...value, coverageStatus: v as PatientCoverageStatus })}
+              onValueChange={(v) => onChange({ ...value, coverageStatus: v as PatientCoverageStatus, coverage: v === "without_coverage" ? undefined : value.coverage })}
               disabled={disabled}
             >
               <SelectTrigger id="patient-coverage-status">

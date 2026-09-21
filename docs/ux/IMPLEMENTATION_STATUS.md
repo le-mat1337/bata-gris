@@ -230,3 +230,10 @@ IA real y recuperación real comprobados. Correcciones de reproductor, transport
 hidratación de métricas y fecha ISO de validación. Limpieza automática cada cinco minutos.
 Pendiente únicamente el trabajo de destino y publicación detallado en la preparación de deploy,
 con límites de prueba explícitos; no se ejecutó merge, push ni despliegue.
+
+### Integración posterior con main — 2026-09-21
+
+Los nueve conflictos con origin/main 559a60a se resolvieron en la rama UX tras el checkpoint
+33d098b. Build, lint, contratos, SQL de main y recorridos MCP aprobados;
+[detalle](evidence/2026-09-21-integracion-main/README.md). Main y los entornos remotos no
+se modificaron. Las migraciones 0012/0013 ya están versionadas al incorporar main.

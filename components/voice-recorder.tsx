@@ -159,9 +159,13 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
     transition("permission")
     setError(null)
     try {
-      const mime =
-        typeof MediaRecorder !== "undefined" && RECORDING_MIMES.find((m) => MediaRecorder.isTypeSupported(m))
-      if (!mime || !navigator.mediaDevices?.getUserMedia) throw new DOMException("", "NotSupportedError")
+      if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia)
+        throw new DOMException("", "NotSupportedError")
+      const mime = typeof MediaRecorder.isTypeSupported === "function"
+        ? RECORDING_MIMES.find((m) => MediaRecorder.isTypeSupported(m))
+        : undefined
+      if (typeof MediaRecorder.isTypeSupported === "function" && !mime)
+        throw new DOMException("", "NotSupportedError")
       const acquired = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },
       })
@@ -170,8 +174,8 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
         return
       }
       stream.current = acquired
-      const current = new MediaRecorder(acquired, { mimeType: mime })
-      if (!audioExtension(current.mimeType)) throw new DOMException("", "NotSupportedError")
+      const current = new MediaRecorder(acquired, mime ? { mimeType: mime } : undefined)
+      if (current.mimeType && !audioExtension(current.mimeType)) throw new DOMException("", "NotSupportedError")
       recorder.current = current
       chunks.current = []
       bytes.current = 0
@@ -188,7 +192,7 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
         clearTimer()
         releaseTracks()
         if (!alive.current || token !== generation.current) return
-        const blob = new Blob(chunks.current, { type: current.mimeType })
+        const blob = new Blob(chunks.current, { type: current.mimeType || chunks.current[0]?.type || mime })
         chunks.current = []
         if (!blob.size) {
           transition("error")

@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     const buffer = await file.arrayBuffer()
 
     const transcription = await openai.audio.transcriptions.create({
-      file: new File([buffer], `audio.${extension}`, { type: file.type }),
+      file: new File([buffer], `audio.${extension}`, { type: file.type.split(";", 1)[0].trim().toLowerCase() }),
       model: "gpt-4o-transcribe",
       language: "es",
       prompt:

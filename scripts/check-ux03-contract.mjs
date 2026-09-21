@@ -51,7 +51,7 @@ async function run() {
     if (file) body.append("audio", file)
     return route.POST(new Request("http://localhost/api/transcriptions", { method: "POST", body, ...extra }))
   }
-  for (const mime of ["audio/webm;codecs=opus", "audio/mp4", "audio/wav", "audio/mpeg"]) {
+  for (const mime of ["audio/webm;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/wav", "audio/mpeg"]) {
     const extension = audio.audioExtension(mime)
     global.fetch = async (_url, options) => {
       const file = options.body.get("audio")
@@ -61,12 +61,12 @@ async function run() {
       return invoke(file)
     }
     assert.equal(await client.transcribeAudio(new Blob(["sintético"], { type: mime })), "Texto ficticio")
-    assert.equal(sent.file.type, mime)
+    assert.equal(sent.file.type, mime.split(";", 1)[0])
     assert.equal(sent.file.name, `audio.${extension}`)
     assert.equal(await sent.file.text(), "sintético")
   }
   results.push(
-    "MIME/Blob/multipart/extensión/proveedor coherentes: WebM Opus, MP4, WAV y MP3 (proveedor simulado)",
+    "MIME/Blob/multipart/extensión/proveedor coherentes: WebM Opus, MP4/AAC, MP4, WAV y MP3 (proveedor simulado)",
   )
   const before = calls
   for (const [file, status] of [

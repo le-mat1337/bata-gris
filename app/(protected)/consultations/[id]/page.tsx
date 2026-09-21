@@ -1,3 +1,4 @@
+import { DraftConsultationActions } from "@/components/consultations/draft-consultation-actions"
 import { NewConsultationFlow } from "@/components/consultations/new-consultation-flow"
 import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
 import { ConsultationContext, ConsultationProgress } from "@/components/consultations/consultation-context"
@@ -270,7 +271,12 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
           </Card>
         </details>
 
-        {status === "draft" && <NewConsultationFlow key={id} existingId={id} />}
+        {status === "draft" && (
+          <>
+            <DraftConsultationActions consultationId={id} patientId={patient?.id} />
+            <NewConsultationFlow key={id} existingId={id} />
+          </>
+        )}
 
         {status === "transcribed" && (
           <Card className="border-amber-200 bg-amber-50/60">
