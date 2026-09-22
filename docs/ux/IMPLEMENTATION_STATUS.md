@@ -31,8 +31,9 @@ purga especial ni reconciliación externa. Audio/transcripción continúan solo 
 Ver [resultados y límites](evidence/2026-09-21-prueba-local/README.md) y
 [preparación del despliegue](evidence/2026-09-21-prueba-local/preparacion-deploy.md).
 Las cuatro migraciones remotas se aplicaron y la limpieza se comprobó el 2026-09-21;
-la recuperación remota queda desactivada hasta publicar la app compatible.
-[Registro](evidence/2026-09-21-migraciones-remotas/README.md). No hubo push ni despliegue.
+la recuperación remota se activó después de publicar y comprobar la app compatible.
+[Migraciones](evidence/2026-09-21-migraciones-remotas/README.md) y
+[publicación comprobada](evidence/2026-09-21-despliegue/README.md). Main publicado en Vercel.
 
 | Etapa | Estado | Evidencia / commit de implementación |
 |---|---|---|

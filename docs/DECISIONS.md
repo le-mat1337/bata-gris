@@ -401,7 +401,7 @@ las convierte en informes validados ni modifica los plazos de vencimiento de la 
 Implementación preparada el 2026-09-18; [evidencia por capas](ux/evidence/ux-04b/implementacion/README.md).
 La recuperación está habilitada en local y fue comprobada con Playwright MCP contra PostgreSQL
 real; ver [evidencia del 2026-09-21](ux/evidence/2026-09-21-prueba-local/README.md). En remoto
-está instalada, con limpieza comprobada, y espera activación junto con la app compatible.
+está instalada y activada, con limpieza comprobada y app compatible publicada.
 Audio y transcripción siguen exclusivamente en memoria.
 
 ### Contexto y objetivo
@@ -670,7 +670,7 @@ El panel administrativo informa fallo, job ausente o más de quince minutos sin 
 notificaciones externas. El responsable del producto atiende fallos persistentes; la limpieza
 ordinaria no requiere intervención ni borrado manual. Posteriormente se autorizaron y aplicaron
 las cuatro migraciones remotas y se verificó la purga programada con un fixture técnico.
-La recuperación remota queda desactivada hasta publicar la app compatible.
+La recuperación remota se activó después de publicar y comprobar la app compatible.
 Se autoriza continuar pruebas locales con datos ficticios e IA real según la guía manual.
 El destino acordado es BataGris/bata-gris y Vercel batagris; no se autoriza merge, push a main
 ni despliegue en esta etapa de preparación.

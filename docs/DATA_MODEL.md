@@ -390,7 +390,7 @@ y [pruebas/pendientes](ux/evidence/ux-04b/implementacion/README.md).
   no leen la revisión parcial. Auditoría parcial exclusivamente técnica, sin decisiones por sección.
 
 D22-04 está comprobada en local y remoto; ver [migraciones y purga programada](ux/evidence/2026-09-21-migraciones-remotas/README.md).
-La recuperación remota queda desactivada hasta publicar la app compatible. Desde el 2026-09-21
+La recuperación remota se activó después de publicar y comprobar la app compatible. Desde el 2026-09-21
 se acepta reaparición de revisiones tras restaurar; no se exige reconciliación/purga especial
 ni aprobación de plazo residual de copias/WAL como condición de activación.
 Las pruebas del 2026-09-21 usan persistencia real local y peticiones concurrentes;

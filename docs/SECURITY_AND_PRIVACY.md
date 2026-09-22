@@ -172,7 +172,7 @@ ADR-022 y la sección siguiente describen su autorización y activación local p
 Esta sección actualiza la referencia anterior a UX-04B diferida: desarrollo y pruebas locales
 están autorizados desde el 2026-09-18. [Implementación y evidencia](ux/evidence/ux-04b/implementacion/README.md).
 Recuperación y job habilitados en local el 2026-09-21. En remoto, migraciones y job instalados
-y comprobados; recuperación desactivada hasta publicar la app compatible.
+y comprobados; recuperación activada después de publicar y comprobar la app compatible.
 Ver [prueba integrada local](ux/evidence/2026-09-21-prueba-local/README.md).
 
 El parcial es texto clínico sensible, separado del resultado validado. RLS por propietario activo
