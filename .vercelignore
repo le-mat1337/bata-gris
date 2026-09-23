@@ -1,12 +1,12 @@
 # Solo código y recursos necesarios para construir/servir la aplicación.
-.env*
-.claude/
-.codex/
-.agents/
-.playwright-mcp/
-.superpowers/
-graphify-out/
-docs/
-scripts/
-supabase/
-*.tsbuildinfo
+/.env*
+/.claude/
+/.codex/
+/.agents/
+/.playwright-mcp/
+/.superpowers/
+/graphify-out/
+/docs/
+/scripts/
+/supabase/
+/*.tsbuildinfo
