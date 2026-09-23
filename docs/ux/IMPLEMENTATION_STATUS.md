@@ -1,5 +1,7 @@
 # Estado de implementación UX
 
+> Actualización 2026-09-23: consultar la [matriz de continuidad clínica](CONTINUIDAD_CLINICA.md) para el alcance nuevo y su verificación. La recuperación UX-04B fue activada en producción según evidencia del 21/09; las notas anteriores sobre ausencia de recuperación son históricas. Cada entorno y las escrituras v2 requieren comprobación propia.
+
 Actualizado: 2026-09-18. Base de auditoría: `934a1335bc32c673b55927fb3e134dc1af6de6c4`.
 Rama de especificación: `docs/ux-redesign-spec`.
 
@@ -240,3 +242,7 @@ Los nueve conflictos con origin/main 559a60a se resolvieron en la rama UX tras e
 33d098b. Build, lint, contratos, SQL de main y recorridos MCP aprobados;
 [detalle](evidence/2026-09-21-integracion-main/README.md). Main y los entornos remotos no
 se modificaron. Las migraciones 0012/0013 ya están versionadas al incorporar main.
+
+## Continuidad clínica — 2026-09-23
+
+I1–I5 implementados en la rama `feat/continuidad-clinica`; alcance y evidencia por capacidad en [CONTINUIDAD_CLINICA.md](CONTINUIDAD_CLINICA.md). Contratos v1/v2/v3, PostgreSQL descartable y Chromium con datos ficticios. La instalación y activación en entornos compartidos y los proveedores reales no forman parte de esta entrega.

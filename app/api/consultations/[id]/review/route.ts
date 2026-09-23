@@ -36,6 +36,10 @@ async function handle(request: NextRequest, params: Promise<{ id: string }>, wri
       if (!parsed.success) return failure(400)
       operation = parsed.data
       if ("content" in parsed.data) {
+        if (parsed.data.content.schemaVersion === "partial-review.v2") {
+          const capability = await supabase.rpc("clinical_result_available")
+          if (capability.error || capability.data !== true) return failure(503)
+        }
         const analysis = clinicalAnalysisSchema.safeParse(consultation.ai_output)
         if (!analysis.success) return failure(409)
         // Normalizar incluso si un cliente envía la precarga como texto.

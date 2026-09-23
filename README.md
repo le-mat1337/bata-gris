@@ -1,5 +1,7 @@
 # BataGris
 
+> Actualización 2026-09-23: consultar la [matriz de continuidad clínica](docs/ux/CONTINUIDAD_CLINICA.md) para el alcance nuevo y su verificación. La recuperación UX-04B fue activada en producción según evidencia del 21/09; las notas anteriores sobre ausencia de recuperación son históricas. Cada entorno y las escrituras v2 requieren comprobación propia.
+
 Sistema de **consulta médica asistida por IA** para consultorios: graba la consulta, la transcribe, estructura los datos clínicos y genera salidas orientativas (triage, pautas de alarma, diagnósticos diferenciales sugeridos, preguntas faltantes) que el médico **valida, edita o rechaza** antes de guardar la historia final.
 
 > ⚠️ **Advertencia clínica**
@@ -129,3 +131,12 @@ recorrido hasta PDF, cuentas/roles y matriz visual con evidencia y pendientes en
 instalación limpia; no se reseteó ni migró la base. **En el cierre UX-06, UX-04B estaba diferida y no autorizada**:
 no existe recuperación de revisión parcial tras recarga/cierre. Sin merge, push ni despliegue.
 Siguiente paso: revisión del diff y pruebas externas pendientes; no habilita etapas futuras.
+
+### Continuidad clínica y cierre (2026-09-23)
+
+La rama `feat/continuidad-clinica` incorpora resultado médico v2 compatible con v1, contexto seleccionado y análisis v3, timeline/comparación, episodios, cierre versionado y documentos para paciente, citas registradas, cuidadores/tareas y métricas poblacionales con preferencias propias. Correo normal sin configurar; catálogo OMS con adaptador y fixtures, pendiente de configuración/prueba real. [Alcance y migraciones](docs/ux/CONTINUIDAD_CLINICA.md) · [Evidencia local](docs/ux/evidence/continuidad-clinica/README.md).
+# Verificación integral del 23/09/2026
+
+La [campaña QA local y preview](docs/ux/evidence/qa-integral-2026-09-23/README.md)
+registra pruebas locales y la corrección de edición del perfil. Preview y
+proveedores reales siguen pendientes de acceso; no hay publicación nueva.

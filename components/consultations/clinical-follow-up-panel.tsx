@@ -105,9 +105,9 @@ export function ClinicalFollowUpPanel({
         notes: followUpNotes.trim() || null,
       },
       interconsultation: {
-        decision: analysisAvailable ? decision : "not_applicable",
-        specialty: analysisAvailable ? specialty.trim() || null : null,
-        notes: analysisAvailable ? notes.trim() || null : null,
+        decision: decision,
+        specialty: specialty.trim() || null,
+        notes: notes.trim() || null,
       },
     }
 
@@ -228,7 +228,7 @@ export function ClinicalFollowUpPanel({
             </Alert>
           )}
 
-          {analysisAvailable && (
+          {(
             <>
               <div className="space-y-2">
                 <Label>Decisión médica</Label>

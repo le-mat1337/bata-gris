@@ -1,16 +1,8 @@
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import Module from 'node:module'
-import ts from 'typescript'
+import { load } from './lib/load-ts.mjs'
 import { fixture } from './fixtures/ux04b.mjs'
 
-const filename = 'lib/schemas/clinical-validation.ts'
-const mod = new Module(filename)
-mod.paths = Module._nodeModulePaths(process.cwd())
-mod._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS },
-}).outputText, filename)
-const { clinicalValidationSchema, buildSectionOriginals, SECTION_LABELS } = mod.exports
+const { clinicalValidationSchema, buildSectionOriginals, SECTION_LABELS } = load('lib/schemas/clinical-validation.ts')
 const originals = buildSectionOriginals(fixture)
 const output = {
   validationVersion: 'clinical-validation.v1', sourceAiMetadata: fixture.metadata,

@@ -102,7 +102,7 @@ for (const endpoint of ["review","validate"]) {
   assert.equal(r.status,401); assert.equal(r.headers.get("cache-control"),"private, no-store")
 }
 results.push("Proxy con sesión simulada: 401 de revisión/validación también privado y no-store antes del handler")
-const out = "docs/ux/evidence/ux-04b/implementacion"
+const out = process.env.UX04B_OUTPUT || "docs/ux/evidence/ux-04b/implementacion"
 fs.mkdirSync(out, { recursive: true })
 fs.writeFileSync(`${out}/contrato.json`, JSON.stringify(results, null, 2) + "\n")
 // Artefacto SQL temporal para probar paridad, sin ejecutar ni aplicar migraciones.

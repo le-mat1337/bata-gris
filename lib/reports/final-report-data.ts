@@ -1,3 +1,4 @@
+import { medicalResultText } from "@/lib/schemas/medical-result"
 import type { ClinicalAnalysis } from "@/lib/schemas/clinical-analysis"
 import {
   REQUIRED_SECTION_KEYS,
@@ -105,6 +106,7 @@ export interface FinalReportFollowUp {
 }
 
 export interface FinalReportData {
+  medicalResultText?: string
   reportTitle: string
   consultationId: string
   createdAt: string
@@ -258,6 +260,7 @@ export function buildFinalReportData(input: BuildFinalReportInput): FinalReportD
 
   return {
     reportTitle: FINAL_REPORT_TITLE,
+    ...("medicalResult" in input.validation ? { medicalResultText: medicalResultText(input.validation.medicalResult) } : {}),
     consultationId: input.consultationId,
     createdAt: input.createdAt,
     validatedAt: input.validatedAt,

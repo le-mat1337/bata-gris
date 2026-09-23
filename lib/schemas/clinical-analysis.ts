@@ -113,7 +113,7 @@ export const clinicalAnalysisGenerationSchema = z
   .strict()
 
 /** Objeto completo que se persiste en consultations.ai_output. */
-export const clinicalAnalysisSchema = z
+const legacyClinicalAnalysisSchema = z
   .object({
     structuredData: structuredClinicalDataSchema,
     analysis: clinicalAnalysisOutputSchema,
@@ -127,6 +127,12 @@ export const clinicalAnalysisSchema = z
       .strict(),
   })
   .strict()
+
+const longitudinalSourceSchema = z.object({ consulta: z.string().uuid(), fecha: z.string().min(1), texto: z.string().min(1) }).strict()
+export const clinicalAnalysisSchema = z.union([legacyClinicalAnalysisSchema, legacyClinicalAnalysisSchema.extend({
+  metadata: z.object({ promptVersion: z.literal("clinical-analysis.v3"), modelUsed: z.string().min(1) }).strict(),
+  longitudinalContext: z.object({ snapshotId: z.string().uuid(), antecedentesConfirmados: z.array(longitudinalSourceSchema).max(10), historicosInciertos: z.array(longitudinalSourceSchema).max(10) }).strict(),
+}).strict()])
 
 export type StructuredClinicalData = z.infer<typeof structuredClinicalDataSchema>
 export type ClinicalAnalysisOutput = z.infer<typeof clinicalAnalysisOutputSchema>

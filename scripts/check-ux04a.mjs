@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url"
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
 import { createClient } from "@supabase/supabase-js"
 
-const s = JSON.parse(fs.readFileSync("/tmp/batagris-supabase-status.json"))
-assert.equal(s.API_URL, "http://127.0.0.1:55321")
+import { localTestSettings } from "./lib/local-test-settings.mjs"
+const s = localTestSettings()
 const base = process.env.UX04A_BASE_URL || "http://127.0.0.1:3104"
 assert.equal(new URL(base).hostname, "127.0.0.1")
 const output =
@@ -412,7 +412,8 @@ const check = (label) => {
   await button("Confirmar validación médica").click()
   await page.getByText("Validación guardada en el servidor", { exact: true }).waitFor()
   await button("Ver versión guardada").click()
-  await page.getByText("Versión ficticia de otra pestaña.", { exact: true }).waitFor()
+  // La síntesis visible y el detalle colapsado contienen la misma versión.
+  await page.getByText("Versión ficticia de otra pestaña.", { exact: true }).filter({ visible: true }).waitFor()
   check(
     "409 concurrente muestra versión efectivamente guardada por otra pestaña, nunca la decisión local como firmada",
   )

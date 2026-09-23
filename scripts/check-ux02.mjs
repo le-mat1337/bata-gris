@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url"
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
 import { createClient } from "@supabase/supabase-js"
 
-const s = JSON.parse(fs.readFileSync("/tmp/batagris-supabase-status.json"))
-assert.equal(s.API_URL, "http://127.0.0.1:55321")
+import { localTestSettings } from "./lib/local-test-settings.mjs"
+const s = localTestSettings()
 const base = process.env.UX02_BASE_URL || "http://127.0.0.1:3103"
 assert.equal(new URL(base).hostname, "127.0.0.1")
 const output = process.env.UX02_OUTPUT || fileURLToPath(new URL("../docs/ux/evidence/ux-02", import.meta.url))

@@ -12,7 +12,7 @@ Estos guardrails aplican a **todo** prompt, schema y UI que toque salidas de IA.
 6. **La IA debe sugerir red flags** relevantes al cuadro, incluso si el triage es bajo.
 7. **La IA se limita a diagnóstico diferencial**, nunca a diagnóstico confirmado.
 8. **La IA debe indicar que la validación médica es obligatoria** en todo output.
-9. **La IA no debe inventar datos del paciente.** Solo puede usar lo presente en la transcripción/datos confirmados. Si no está, va a `preguntasFaltantes`.
+9. **La IA no debe inventar datos del paciente.** Solo puede usar el resumen clínico actual y las fuentes históricas seleccionadas para ese análisis, distinguiendo su procedencia. Si no está, va a `preguntasFaltantes`.
 10. **La IA no debe generar certezas clínicas sin evidencia** en el material provisto.
 11. **La IA no debe ocultar limitaciones.** `limitaciones` nunca puede ser una lista vacía.
 12. **Sin recomendaciones farmacológicas detalladas si falta cualquiera de:** alergias, medicación actual, edad, estado de embarazo, comorbilidades o peso. (En el MVP esto es redundante con la regla 2, pero queda como red de seguridad para el futuro.)
@@ -62,3 +62,11 @@ Problemas: diagnóstico afirmado como certeza; "no informa" tratado como ausenci
 - **UI** (✅ Sesión 6, render; ✅ Sesión 7, validación): cada sección IA se muestra con badge "Generado por IA — requiere validación médica"; los campos `no_informado` se muestran como advertencia de información faltante, no como dato; CIE-10 siempre "a verificar"; triage siempre "orientativo".
 - **Validación médica obligatoria por sección** (✅ Sesión 7): una consulta `ai_generated` solo avanza a `validated` si el médico resuelve TODAS las secciones (aceptar/editar/rechazar con motivo) y confirma. `PATCH /api/consultations/[id]/validate` reconstruye los originales desde el `ai_output` guardado (el cliente nunca es fuente de verdad del análisis), exige que la metadata coincida con la versión guardada, y persiste `doctor_validated_output` (`clinical-validation.v1`) SIN tocar `ai_output` (inmutable: el update no incluye esa columna). La UI de `validated` muestra "Versión validada por el médico" — nunca la IA como final sin aclaración — y los rechazos quedan explícitos con su motivo. Audit log general + por sección, sin PHI.
 - **Revisión humana del prompt**: cualquier cambio de prompt pasa por revisión contra esta lista antes de versionarse (nueva versión, nunca editar una publicada).
+
+## Decisión médica estructurada (2026-09-23)
+
+Las restricciones anteriores siguen aplicando a la IA. El resultado médico v2 puede registrar diagnósticos confirmados/provisionales/descartados e indicaciones en texto libre escritas por el profesional. No se copian diferenciales IA a diagnósticos médicos ni se generan indicaciones automáticamente. Los contratos v1 siguen siendo legibles y firmables. Ver [matriz](ux/CONTINUIDAD_CLINICA.md).
+
+## Contexto seleccionado v3 (2026-09-23)
+
+`clinical-analysis.v3` mantiene `gpt-5.4-mini`. El servidor agrega exclusivamente fuentes autorizadas y seleccionadas; presenta por separado antecedentes confirmados e históricos inciertos. `structuredData` corresponde al resumen actual, sin rellenarlo con antecedentes. La preparación permite ocultar identificadores de texto libre y conserva la fuente original. No se infiere persistencia, resolución ni diagnóstico histórico por omisión. El médico revisa el texto preparado y dispara el análisis explícitamente. La verificación del prompt con fixtures no constituye validación clínica del proveedor real.

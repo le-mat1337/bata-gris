@@ -1,3 +1,4 @@
+import { ClinicalTimeline } from "@/components/consultations/clinical-timeline"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { z } from "zod"
@@ -33,7 +34,8 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
           Cada consulta conserva su estado. Este historial no infiere antecedentes ni diagnósticos
           longitudinales.
         </p>
-        <RegistryList kind="consultations" patientId={id} />
+        <ClinicalTimeline patientId={id} />
+      <RegistryList kind="consultations" patientId={id} />
       </section>
     </div>
   )

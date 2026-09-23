@@ -1,3 +1,4 @@
+import { medicalResultText } from "@/lib/schemas/medical-result"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { FinalReportDownload } from "./final-report-download"
@@ -71,6 +72,22 @@ export function ValidatedOutputView({
 
       <FinalReportDownload consultationId={consultationId} />
 
+      {"medicalResult" in validation && <Card><CardHeader><CardTitle>Resultado médico</CardTitle></CardHeader><CardContent className="whitespace-pre-wrap break-words">{medicalResultText(validation.medicalResult)}</CardContent></Card>}
+      {validation.sections.filter(section => ["resumenClinico", "triage", "pautasAlarma", "limitaciones"].includes(section.sectionKey)).map(section => (
+        <Card key={section.sectionKey}>
+          <CardHeader><CardTitle className="text-base">{section.label}</CardTitle></CardHeader>
+          <CardContent className="whitespace-pre-wrap break-words">
+            <p className="mb-2 text-sm text-muted-foreground">{ACTION_BADGES[section.action].label}</p>
+            {section.action === "rejected" ? <p>Sin contenido final: sección rechazada.</p>
+              : typeof section.final === "string" ? <p>{section.final}</p>
+              : analysis ? <AnalysisSectionContent sectionKey={section.sectionKey} analysis={analysis} />
+              : <p>Consultá el detalle firmado; no hay síntesis interpretable disponible.</p>}
+          </CardContent>
+        </Card>
+      ))}
+      <details className="rounded-xl border bg-card">
+      <summary className="min-h-12 cursor-pointer p-4 font-medium">Detalle validado por sección</summary>
+      <div className="space-y-4 p-4">
       {validation.sections.map((section) => {
         const badge = ACTION_BADGES[section.action]
         return (
@@ -118,6 +135,17 @@ export function ValidatedOutputView({
         )
       })}
 
+      </div></details>
+      {analysis && <details className="rounded-xl border bg-card">
+        <summary className="min-h-12 cursor-pointer p-4 font-medium">Original IA · fuente sin validar</summary>
+        <div className="space-y-4 p-4">
+          <p>Este original conserva también propuestas rechazadas. No representa el resultado médico final.</p>
+          {validation.sections.map(section => <section key={section.sectionKey}>
+            <h3 className="mb-2 font-semibold">{section.label}</h3>
+            <AnalysisSectionContent sectionKey={section.sectionKey} analysis={analysis} />
+          </section>)}
+        </div>
+      </details>}
       <Card className="border-slate-200 bg-slate-50/60 shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">

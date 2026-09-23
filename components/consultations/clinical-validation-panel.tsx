@@ -1,5 +1,7 @@
 "use client"
 
+import { MedicalResultEditor } from "./medical-result-editor"
+import { emptyMedicalResult, medicalResultText, type MedicalResult } from "@/lib/schemas/medical-result"
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { usePartialReview } from "@/hooks/use-partial-review"
 import { PartialReviewStatus } from "./partial-review-status"
@@ -64,9 +66,10 @@ const SECTION_ICONS: Record<SectionKey, ReactNode> = {
 interface ClinicalValidationPanelProps {
   consultationId: string
   analysis: ClinicalAnalysis
+  resultAvailable?: boolean
 }
 
-export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalValidationPanelProps) {
+export function ClinicalValidationPanel({ consultationId, analysis, resultAvailable = false }: ClinicalValidationPanelProps) {
   const router = useRouter()
   const [sections, setSections] = useState<Record<SectionKey, SectionReviewState>>(
     () =>
@@ -75,6 +78,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
         SectionReviewState
       >,
   )
+  const [medicalResult, setMedicalResult] = useState<MedicalResult | undefined>(undefined)
   const [preview, setPreview] = useState<ClinicalValidationRequest | null>(null)
   const [collapsed, setCollapsed] = useState<Partial<Record<SectionKey, boolean>>>({})
   const [active, setActive] = useState<SectionKey | null>(null)
@@ -82,12 +86,12 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
   const [completedOnServer, setCompletedOnServer] = useState(false)
   const [previewToken, setPreviewToken] = useState<ReviewToken | null>(null)
   const [preparing, setPreparing] = useState(false)
-  const partialContent = useMemo(() => packReview(analysis, sections, validationNotes), [analysis, sections, validationNotes])
+  const partialContent = useMemo(() => packReview(analysis, sections, validationNotes, medicalResult), [analysis, sections, validationNotes, medicalResult])
   const applyPartial = useCallback((response: PartialReviewResponse) => {
-    if (!response.content) return
+    if (!response.content) { if (resultAvailable && response.state === "empty") setMedicalResult(emptyMedicalResult()); return }
     const recovered = unpackReview(response.content, response.originalTexts)
-    setSections(recovered.sections); setValidationNotes(recovered.notes); setPreview(null); setPreviewToken(null)
-  }, [])
+    setMedicalResult(recovered.medicalResult ?? undefined); setSections(recovered.sections); setValidationNotes(recovered.notes); setPreview(null); setPreviewToken(null)
+  }, [resultAvailable])
   const onValidated = useCallback(() => setCompletedOnServer(true), [])
   const partial = usePartialReview({ id: consultationId, content: partialContent, apply: applyPartial,
     paused: preview !== null || preparing || completedOnServer, onValidated })
@@ -114,7 +118,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
   const resolvedCount = REQUIRED_SECTION_KEYS.filter((key) => isResolved(sections[key])).length
   const allResolved = resolvedCount === REQUIRED_SECTION_KEYS.length
 
-  const payload = reviewRequest(analysis, sections, validationNotes)
+  const payload = reviewRequest(analysis, sections, validationNotes, medicalResult)
   const navigate = (key: SectionKey) => {
     setCollapsed((previous) => ({ ...previous, [key]: false }))
     setActive(key)
@@ -175,6 +179,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
 
       <PartialReviewStatus review={partial} paused={preview !== null || preparing || isSubmitting} />
       <div hidden={preview !== null} className="space-y-6">
+        {medicalResult ? <MedicalResultEditor consultationId={consultationId} value={medicalResult} onChange={setMedicalResult} analysis={analysis} acceptedTriage={sections.triage.action === "accepted"} disabled={isSubmitting || preparing || partial.destructive} /> : resultAvailable && <Button variant="outline" disabled={partial.mode !== "ready" || partial.busy} onClick={() => setMedicalResult(emptyMedicalResult())}>Convertir a resultado médico v2</Button>}
         <nav aria-label="Índice de revisión" className="rounded-xl border bg-card p-4">
           <p role="status" className="font-semibold">
             {resolvedCount}/9 secciones revisadas
@@ -250,6 +255,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-gray-600">
                 {resolvedCount}/{REQUIRED_SECTION_KEYS.length} secciones revisadas
+                {medicalResult && allResolved && !payload && " — completá los campos informados, cada diagnóstico y el fundamento del triage; si conservás triage IA, su sección debe estar aceptada"}
                 {!allResolved && " — resolvé todas las secciones para poder confirmar"}
               </p>
               <Button
@@ -282,6 +288,7 @@ export function ClinicalValidationPanel({ consultationId, analysis }: ClinicalVa
           <p>
             Estas son las decisiones que se enviarán. Esta vista no firma la consulta. {previewToken ? "La revisión pendiente está guardada; confirmar exige que esa versión siga vigente." : "La revisión se pierde al recargar."}
           </p>
+          {"medicalResult" in preview && <p className="whitespace-pre-wrap break-words rounded border p-4">{medicalResultText(preview.medicalResult)}</p>}
           {preview.sections.map((section) => (
             <Card key={section.sectionKey}>
               <CardHeader>

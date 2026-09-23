@@ -160,9 +160,10 @@ export function FinalReportDocument({ data }: { data: FinalReportData }) {
         <Field label="Fecha de validación" value={formatDate(data.validatedAt)} />
         <Field label="ID interno" value={data.consultationId} />
 
+        {data.medicalResultText && <View><Text style={styles.sectionTitle}>Resultado médico</Text><Text style={styles.body}>{data.medicalResultText}</Text></View>}
         {data.clinicalSummary && (
           <>
-            <Text style={styles.sectionTitle}>Resumen clínico</Text>
+            <Text style={styles.sectionTitle}>Resumen clínico fuente</Text>
             <Text style={styles.body}>{data.clinicalSummary}</Text>
           </>
         )}
@@ -234,4 +235,8 @@ export function FinalReportDocument({ data }: { data: FinalReportData }) {
       </Page>
     </Document>
   )
+}
+
+export function PatientInstructionsDocument({version,createdAt,sections}:{version:number,createdAt:string,sections:{title:string,text:string}[]}) {
+ return <Document title="Indicaciones médicas"><Page size="A4" style={styles.page}><Text style={styles.brand}>BataGris</Text><Text style={styles.title}>Indicaciones médicas · versión {version}</Text><Text>{createdAt}</Text>{sections.map(s=><View key={s.title}><Text style={styles.sectionTitle}>{s.title}</Text><Text>{s.text}</Text></View>)}</Page></Document>
 }

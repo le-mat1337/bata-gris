@@ -8,9 +8,10 @@ import vm from "node:vm"
 import { createClient } from "@supabase/supabase-js"
 import { fixture } from "./fixtures/ux04b.mjs"
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
-const s = JSON.parse(fs.readFileSync("/tmp/batagris-supabase-status.json"))
-assert.equal(s.API_URL, "http://127.0.0.1:55321")
-const base = "http://127.0.0.1:3107", out = "docs/ux/evidence/ux-04b/implementacion/navegador"
+import { localTestSettings } from "./lib/local-test-settings.mjs"
+const s = localTestSettings()
+const base = process.env.UX04B_BASE_URL || "http://127.0.0.1:3107", out = process.env.UX04B_OUTPUT || "docs/ux/evidence/ux-04b/implementacion/navegador"
+assert.equal(new URL(base).hostname, "127.0.0.1")
 fs.mkdirSync(out, { recursive: true })
 const compiled = ts.transpileModule(fs.readFileSync("lib/consultations/section-text.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
 const exports = {}; vm.runInNewContext(compiled, { exports })
