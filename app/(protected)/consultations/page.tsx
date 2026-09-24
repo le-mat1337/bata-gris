@@ -3,7 +3,8 @@ import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ConsultationList } from "@/components/consultations/consultation-list"
 
-export default function ConsultationsPage() {
+export default async function ConsultationsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  const { status } = await searchParams
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -15,7 +16,7 @@ export default function ConsultationsPage() {
           </Link>
         </Button>
       </div>
-      <ConsultationList />
+      <ConsultationList pending={status === "pending"} />
     </div>
   )
 }

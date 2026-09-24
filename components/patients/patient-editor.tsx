@@ -292,24 +292,27 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
     </div>
   )
 }
-function StartPatientConsultation({
+export function StartPatientConsultation({
   patientId,
   disabled = false,
   onPendingChange,
+  compact = false,
 }: {
   patientId: string
   disabled?: boolean
-  onPendingChange: (pending: boolean) => void
+  compact?: boolean
+  onPendingChange?: (pending: boolean) => void
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  useWorkProtection(busy && !error)
   const lock = useRef(false)
   async function start() {
     if (lock.current || disabled) return
     lock.current = true
     setBusy(true)
-    onPendingChange(true)
+    onPendingChange?.(true)
     try {
       const r = await fetch("/api/consultations", {
         method: "POST",
@@ -318,18 +321,18 @@ function StartPatientConsultation({
         signal: AbortSignal.timeout(20000),
       })
       const data = await r.json()
-      if (!r.ok) throw new Error()
+      if (!r.ok || typeof data?.consultationId !== "string" || !data.consultationId) throw new Error()
       router.push(`/consultations/${data.consultationId}`)
     } catch {
-      onPendingChange(false)
+      onPendingChange?.(false)
       setError("No se pudo confirmar el alta. Revisá Consultas antes de repetir para evitar duplicados.")
     }
     // Ante respuesta incierta no reenvía; salida a Consultas disponible.
   }
   return (
     <div>
-      <Button disabled={busy || disabled} onClick={start}>
-        Nueva consulta con este paciente
+      <Button variant={compact ? "outline" : "default"} disabled={busy || disabled} onClick={start}>
+        {compact ? "Iniciar consulta" : "Nueva consulta con este paciente"}
       </Button>
       {error && <p role="alert">{error}</p>}
     </div>

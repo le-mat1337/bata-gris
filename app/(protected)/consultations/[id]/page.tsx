@@ -304,6 +304,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
           </Card>
         )}
 
+        <div id="resultado" className="scroll-mt-4" />
         {status === "summarized" && <ClinicalAnalysisPanel consultationId={consultation.id} />}
 
         {status === "ai_generated" &&

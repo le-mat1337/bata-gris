@@ -1,0 +1,17 @@
+# Solo fuentes de la aplicación; credenciales y artefactos locales no se publican.
+.env*
+.git/
+.next/
+.vercel/
+node_modules/
+.agents/
+.codex/
+.claude/
+.superpowers/
+.playwright-mcp/
+graphify-out/
+docs/ux/evidence/
+supabase/.temp/
+supabase/.branches/
+*.tsbuildinfo
+*.log

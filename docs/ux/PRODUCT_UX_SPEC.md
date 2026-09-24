@@ -62,26 +62,43 @@ Rutas propuestas (adaptar a convenciones vigentes): `/`, `/patients`, `/patients
 Pacientes todavía requiere implementación: no publicar enlaces rotos ni pantallas simuladas
 como capacidades disponibles durante etapas intermedias. No cambiar URLs existentes innecesariamente.
 
-Desktop: navegación lateral compacta con etiquetas. Mobile: navegación inferior fuera de la
+Desktop: navegación superior compacta con marca, etiquetas y cuenta (dirección de producto aprobada el 2026-09-24; sustituye la navegación lateral). Mobile: navegación inferior fuera de la
 consulta y cabecera compacta. Durante la consulta, priorizar una barra de acción contextual;
 evitar dos barras inferiores que compitan. Salida explícita con protección si hay cambios.
 
 ## 5. Inicio operativo — UX-HOME
 
-Orden: acción Nueva consulta; pendientes con siguiente acción; consultas recientes; resumen
-breve de actividad con acceso a Métricas. No colocar una grilla extensa de métricas antes del trabajo.
+Dirección aprobada e implementada el 2026-09-24: cabecera “Tu día”, fecha argentina y Nueva
+consulta; búsqueda de pacientes; columnas Por terminar (60%) y Seguimientos previstos (40%);
+consultas validadas recientes debajo. Sin gráficos ni métricas grandes. Apilado en tablet/móvil.
 
-| Estado | Etiqueta orientada a tarea | Acción |
-|---|---|---|
-| draft | Consulta sin completar | Continuar consulta |
-| summarized | Resumen confirmado | Generar análisis |
-| ai_generated | Revisión médica pendiente | Revisar análisis |
-| validated | Consulta validada | Ver informe |
-| transcribed | Formato anterior | Ver detalle y recuperación disponible |
+- Por terminar: hasta cinco consultas, total exacto del médico, estados draft/summarized/
+  ai_generated/transcribed, orden created_at descendente con desempate por ID. Fecha visible
+  de creación, nunca presentada como última actividad. Acceso a todas vía filtro real pending.
+- Acciones por ID: Continuar consulta, Generar análisis, Revisar análisis y detalle legacy.
+  Los enlaces de análisis/revisión/informe apuntan al resultado existente; navegar no genera IA.
+- Seguimientos: follow_up_required=true y fecha hoy/futura, sin filtrar por validación. Dos
+  por grupo, paginación por fecha/ID, panel de lectura con nota e identidad y consulta de origen.
+  No se fusionan registros ni se infieren reemplazos, incumplimientos o estados de realización.
+  Pie: “Estas fechas no son turnos confirmados.” Edición en el flujo existente.
+- Recientes: hasta tres validated, orden validated_at descendente (nulos al final), desempate
+  por ID. Ver informe abre el resultado; la descarga sigue en el detalle.
+- Fecha de Inicio: reloj y zona horaria del dispositivo (decisión de producto actualizada).
+  El navegador obtiene la zona mediante Intl, sin geolocalización. Envía día/zona como filtros
+  de lectura validados al servidor, manteniendo sesión y RLS. Cabecera, hoy/ayer y grupos
+  comparten ese día. DATE se conserva como día calendario, sin conversión de zona.
+  Se detectan cambios de día/zona cada 15 segundos y al volver a la pestaña; sin recargar
+  bloques si el día y la zona no cambiaron. El servidor muestra carga hasta conocer el
+  calendario del dispositivo, evitando una fecha inicial argentina o UTC incorrecta.
+  La validación UTC del editor de seguimiento sigue siendo un contrato separado.
+- Búsqueda paginada POST autorizada, sin texto identificatorio en URL/storage. Selección por ID
+  mediante acción Iniciar consulta reutiliza el alta existente; escribir/abrir ficha no crea nada.
+- Carga, vacío, error y reintento independientes por bloque. Sin datos ficticios de fallback.
+  Posición, foco y páginas de seguimiento se conservan en memoria del layout, sin datos clínicos
+  persistidos en el navegador. Recargar descarta esa memoria.
 
-Los enlaces deben llegar al contexto adecuado; navegar no dispara generación. Sin datos: una
-invitación breve a crear consulta. Error de carga: mensaje y reintento; no presentar error como cero.
-Centralizar etiquetas para que lista, detalle, progreso y métricas no contradigan estados.
+Mantiene sesión/RLS y avisos del prototipo. Sin migraciones, agenda, mensajería, nuevos estados,
+autosave ni activación de capacidades diferidas. Evidencia y límites: [Inicio](evidence/inicio/README.md).
 
 ## 6. Pacientes e identificación — UX-PAT
 

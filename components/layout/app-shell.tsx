@@ -42,8 +42,8 @@ export function AppShell({
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-lg px-1 md:px-3 py-2 text-xs sm:text-sm font-medium flex-col md:flex-row md:justify-start",
-          active ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted",
+          "flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-lg md:rounded-none md:border-b-2 md:border-transparent px-1 md:px-3 py-2 text-xs sm:text-sm font-medium flex-col md:flex-row md:justify-start",
+          active ? "bg-accent text-primary md:bg-transparent md:!border-primary" : "text-muted-foreground hover:bg-muted",
         )}
       >
         <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -61,11 +61,12 @@ export function AppShell({
           Saltar al contenido
         </a>
         <header className="border-b bg-card px-4 pt-[env(safe-area-inset-top)]">
-          <div className="flex min-h-16 items-center justify-between gap-3">
-            <BrandMark size="sm" />
+          <div className="mx-auto flex max-w-[1440px] min-h-16 items-center justify-between gap-3">
+            <BrandMark size="md" className="md:[&>span:last-child]:text-2xl" />
+            <nav aria-label="Principal" className="hidden md:flex md:mr-auto md:ml-6">{navigation}</nav>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline">
+                <Button variant="ghost">
                   <UserRound aria-hidden="true" />
                   Mi cuenta
                 </Button>
@@ -104,12 +105,7 @@ export function AppShell({
             </DropdownMenu>
           </div>
         </header>
-        <div className="md:grid md:grid-cols-[12rem_minmax(0,1fr)]">
-          <aside className="hidden border-r bg-card p-4 md:block">
-            <nav aria-label="Principal" className="sticky top-4 space-y-2">
-              {navigation}
-            </nav>
-          </aside>
+        <div>
           <main
             id="contenido"
             tabIndex={-1}

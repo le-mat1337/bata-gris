@@ -58,6 +58,10 @@ Nunca commitear claves reales (`.env*` está en `.gitignore`).
 | `npm run start` | Servir build |
 | `npm run lint` | ESLint CLI (`eslint .`, flat config en `eslint.config.mjs`) |
 
+Desarrollo local usa Webpack (`next dev --webpack`): en este entorno Turbopack
+entraba en un ciclo de recargas HMR con `Next.js package not found`, aunque la
+dependencia estaba instalada. El build de producción conserva su configuración.
+
 ## Documentación
 
 Toda la documentación vive en [`/docs`](./docs/README.md): estrategia del MVP, arquitectura, modelo de datos, diseño y guardrails de IA, seguridad clínica, seguridad/privacidad, plan de migración a Supabase, roadmap, auditoría del repo, ADRs y plan de sesiones.
@@ -129,3 +133,9 @@ recorrido hasta PDF, cuentas/roles y matriz visual con evidencia y pendientes en
 instalación limpia; no se reseteó ni migró la base. **En el cierre UX-06, UX-04B estaba diferida y no autorizada**:
 no existe recuperación de revisión parcial tras recarga/cierre. Sin merge, push ni despliegue.
 Siguiente paso: revisión del diff y pruebas externas pendientes; no habilita etapas futuras.
+
+### Inicio operativo (2026-09-24)
+
+Navegación superior, búsqueda de pacientes, consultas por terminar con total real, seguimientos
+por fecha guardada y últimas consultas validadas. Sin agenda ni cambios clínicos.
+Ver [alcance y verificación](docs/ux/evidence/inicio/README.md).
