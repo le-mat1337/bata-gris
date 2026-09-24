@@ -419,11 +419,11 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
           {consultationId && (
-            <Button asChild variant="outline">
-              <a href={`/consultations/${consultationId}`}>Continuar al análisis orientativo</a>
+            <Button asChild>
+              <a href={`/consultations/${consultationId}#clinical-analysis`}>Continuar al análisis orientativo</a>
             </Button>
           )}
-          <Button asChild>
+          <Button asChild variant="outline">
             <Link href="/">Volver al inicio</Link>
           </Button>
         </CardContent>

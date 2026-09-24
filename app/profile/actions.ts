@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
-import { isCurrentUserAdmin } from "@/lib/admin/auth"
+import { requireAdmin } from "@/lib/admin/auth"
+import { createAdminClient } from "@/lib/supabase/admin"
 
 const profileSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -42,22 +43,30 @@ export async function saveProfile(formData: FormData) {
   }
 
   // ¿Ya existe el perfil? Solo se permite crear uno nuevo si el usuario es admin.
-  const { data: existing } = await supabase
+  const { data: existing, error: lookupError } = await supabase
     .from("doctors")
     .select("id")
     .eq("id", user.id)
     .maybeSingle()
 
-  if (!existing && !(await isCurrentUserAdmin())) {
-    redirect(`/profile?error=${encodeURIComponent(NO_PROFILE_ERROR)}`)
+  if (lookupError) {
+    redirect(`/profile?error=${encodeURIComponent(GENERIC_ERROR)}`)
   }
 
-  const { error } = await supabase.from("doctors").upsert({
-    id: user.id, // ownership: siempre el usuario autenticado
-    email: user.email,
+  const changes = {
     name: parsed.data.name,
     license_number: parsed.data.license_number,
-  })
+  }
+  // Los permisos del médico solo habilitan UPDATE de estas dos columnas.
+  // Un upsert también exige INSERT y permisos sobre id/email, que no corresponden.
+  const { error } = existing
+    ? await supabase.from("doctors").update(changes).eq("id", user.id).select("id").single()
+    : await (async () => {
+        // Bootstrap administrativo: nunca concede INSERT a médicos sin perfil.
+        await requireAdmin()
+        if (!user.email) redirect(`/profile?error=${encodeURIComponent(NO_PROFILE_ERROR)}`)
+        return createAdminClient().from("doctors").insert({ id: user.id, email: user.email, ...changes })
+      })()
 
   if (error) {
     // Sin detalles internos al cliente; sin PHI ni datos del perfil en logs.

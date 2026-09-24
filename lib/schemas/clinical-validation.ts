@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { medicalResultSchema } from "./medical-result"
 import type { ClinicalAnalysis } from "@/lib/schemas/clinical-analysis"
 
 /**
@@ -181,7 +182,7 @@ function refineRequiredSections(sections: Array<{ sectionKey: SectionKey }>, ctx
  * aceptó/editó/rechazó el médico (action/final/note por sección) y cuándo
  * (validatedByDoctorAt, espejo de validated_at).
  */
-export const clinicalValidationSchema = z
+const clinicalValidationV1Schema = z
   .object({
     sourceAiMetadata: sourceAiMetadataSchema,
     sections: z.array(sectionValidationSchema).min(1),
@@ -202,7 +203,7 @@ export const clinicalValidationSchema = z
  * usa SECTION_LABELS). `final` solo se usa en `edited`; en `accepted` el server
  * copia el original; en `rejected` debe venir null/ausente.
  */
-export const clinicalValidationRequestSchema = z
+const clinicalValidationV1RequestSchema = z
   .object({
     sourceAiMetadata: sourceAiMetadataSchema,
     sections: z
@@ -223,6 +224,31 @@ export const clinicalValidationRequestSchema = z
   })
   .strict()
   .superRefine((value, ctx) => refineRequiredSections(value.sections, ctx))
+
+function refineMedicalReferences(result: z.infer<typeof medicalResultSchema>, ctx: z.RefinementCtx) {
+  if (new Set(result.diagnosticos.map(d=>d.id)).size !== result.diagnosticos.length || new Set(result.observaciones.map(o=>o.id)).size !== result.observaciones.length)
+    ctx.addIssue({code:z.ZodIssueCode.custom,message:"Identificadores clínicos duplicados"})
+  for (const observation of result.observaciones) {
+    if (observation.evolucion === "nuevo" ? observation.referenciaConsulta !== null || observation.referenciaObservacion !== null : !observation.referenciaConsulta || !observation.referenciaObservacion)
+      ctx.addIssue({code:z.ZodIssueCode.custom,message:"La evolución requiere una referencia coherente"})
+  }
+}
+
+export const clinicalValidationV2Schema = clinicalValidationV1Schema.innerType().extend({
+  validationVersion: z.literal("clinical-validation.v2"), medicalResult: medicalResultSchema,
+}).strict().superRefine((value, ctx) => {
+  refineRequiredSections(value.sections, ctx)
+  refineMedicalReferences(value.medicalResult, ctx)
+  const triage = value.sections.find(s => s.sectionKey === "triage")
+  if (value.medicalResult.triage.origen === "ia_aceptada" &&
+    (triage?.action !== "accepted" || JSON.stringify(triage.final && (triage.final as { nivel?: unknown }).nivel) !== JSON.stringify(value.medicalResult.triage.nivel) || (triage.final as { fundamento?: unknown })?.fundamento !== value.medicalResult.triage.fundamento))
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El triage IA debe coincidir con la sección aceptada" })
+})
+export const clinicalValidationSchema = z.union([clinicalValidationV1Schema, clinicalValidationV2Schema])
+export const clinicalValidationV2RequestSchema = clinicalValidationV1RequestSchema.innerType().extend({
+  validationVersion: z.literal("clinical-validation.v2"), medicalResult: medicalResultSchema,
+}).strict().superRefine((value, ctx) => { refineRequiredSections(value.sections, ctx); refineMedicalReferences(value.medicalResult, ctx) })
+export const clinicalValidationRequestSchema = z.union([clinicalValidationV1RequestSchema, clinicalValidationV2RequestSchema])
 
 export type SectionValidation = z.infer<typeof sectionValidationSchema>
 export type ClinicalValidation = z.infer<typeof clinicalValidationSchema>

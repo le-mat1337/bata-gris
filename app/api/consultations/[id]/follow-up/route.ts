@@ -88,24 +88,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const score = extractTriageScore(consultation.ai_output)
     const suggestion = computeInterconsultationSuggestion(score)
     const hasAnalysisScore = score !== null
-
-    // Sin score no puede decidirse interconsulta: el cliente no puede inventarla.
-    if (!hasAnalysisScore && interconsultation.decision !== "not_applicable") {
-      return NextResponse.json(
-        { error: "La interconsulta requiere un análisis clínico generado con score de triage" },
-        { status: 409 },
-      )
-    }
-
     const now = new Date().toISOString()
     const followUpNotes = normalizeEmptyString(followUp.notes)
     const followUpDate = followUp.required ? (followUp.date ?? "").trim() : null
 
+
     // Interconsulta: la metadata de sugerencia (suggested_by_score/score/threshold)
     // SIEMPRE se recalcula server-side; el cliente solo aporta la decisión médica.
-    const interconsultationSpecialty = hasAnalysisScore ? normalizeEmptyString(interconsultation.specialty) : null
-    const interconsultationNotes = hasAnalysisScore ? normalizeEmptyString(interconsultation.notes) : null
-    const interconsultationDecision = hasAnalysisScore ? interconsultation.decision : "not_applicable"
+    const interconsultationSpecialty = normalizeEmptyString(interconsultation.specialty)
+    const interconsultationNotes = normalizeEmptyString(interconsultation.notes)
+    const interconsultationDecision = interconsultation.decision
     const interconsultationDecidedAt = interconsultationDecision === "pending" ? null : now
 
     const { data: updated, error: updateError } = await supabase

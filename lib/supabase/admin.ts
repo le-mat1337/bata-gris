@@ -20,7 +20,8 @@ import { createClient as createSupabaseClient, type SupabaseClient } from "@supa
  *   - route handlers clínicos: /api/clinical-analysis, /api/transcriptions,
  *     /api/consultations y subrutas. Esos van con anon key + sesión + RLS.
  *
- * Importadores legítimos: lib/admin/* (server-only) y app/invite/[token]/actions.ts.
+ * Importadores legítimos: lib/admin/* (server-only), app/invite/[token]/actions.ts
+ * y bootstrap de perfil en app/profile/actions.ts, exclusivamente tras requireAdmin().
  */
 export function createAdminClient(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL

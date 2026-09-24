@@ -1,3 +1,5 @@
+import { contextSnapshotSchema } from "@/lib/clinical/contracts"
+import { buildContextPrompt, analysisContext } from "@/lib/prompts/clinical-analysis.v3"
 import { NextResponse, type NextRequest } from "next/server"
 import { generateObject } from "ai"
 import { openai } from "@ai-sdk/openai"
@@ -38,10 +40,11 @@ import {
 const bodySchema = z
   .object({
     consultationId: z.string().uuid(),
+    contextId: z.string().uuid().optional(),
   })
   .strict()
 
-export async function POST(request: NextRequest) {
+async function generate(request: NextRequest) {
   try {
     const supabase = await createClient()
     const {
@@ -65,7 +68,7 @@ export async function POST(request: NextRequest) {
 
     const { data: consultation, error: lookupError } = await supabase
       .from("consultations")
-      .select("id, status, clinical_summary, summary_confirmed_at")
+      .select("id, status, clinical_summary, summary_confirmed_at, analysis_context_id")
       .eq("id", consultationId)
       .maybeSingle()
     if (lookupError) {
@@ -103,7 +106,17 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { system, prompt } = buildClinicalAnalysisPrompt(clinicalSummary)
+    const { data: enabled } = await supabase.rpc("clinical_result_available")
+    let snapshot = null
+    if (enabled) {
+      if (!parsedBody.data.contextId || parsedBody.data.contextId !== consultation.analysis_context_id) return NextResponse.json({error:"Confirmá el contexto antes del análisis"},{status:409})
+      const { data } = await supabase.from("clinical_contexts").select("*").eq("id", parsedBody.data.contextId).maybeSingle()
+      const parsed = contextSnapshotSchema.safeParse(data)
+      if (!parsed.success || parsed.data.original_summary !== consultation.clinical_summary) return NextResponse.json({error:"Contexto no disponible o resumen modificado; confirmá nuevamente el contexto"},{status:409})
+      snapshot = parsed.data
+    }
+    const version = snapshot ? "clinical-analysis.v3" : CLINICAL_ANALYSIS_PROMPT_VERSION
+    const { system, prompt } = snapshot ? buildContextPrompt(snapshot) : buildClinicalAnalysisPrompt(clinicalSummary)
 
     let generated: unknown
     try {
@@ -130,8 +143,9 @@ export async function POST(request: NextRequest) {
     // Si no valida, se descarta todo: nunca se guarda un análisis parcial.
     const fullAnalysis = clinicalAnalysisSchema.safeParse({
       ...(generated as Record<string, unknown>),
+      ...(snapshot ? { longitudinalContext: analysisContext(snapshot) } : {}),
       metadata: {
-        promptVersion: CLINICAL_ANALYSIS_PROMPT_VERSION,
+        promptVersion: version,
         modelUsed: CLINICAL_ANALYSIS_MODEL,
       },
     })
@@ -152,7 +166,7 @@ export async function POST(request: NextRequest) {
       .update({
         structured_data: fullAnalysis.data.structuredData,
         ai_output: fullAnalysis.data,
-        prompt_version: CLINICAL_ANALYSIS_PROMPT_VERSION,
+        prompt_version: version,
         model_used: CLINICAL_ANALYSIS_MODEL,
         status: "ai_generated",
         ai_generated_at: now,
@@ -169,6 +183,7 @@ export async function POST(request: NextRequest) {
       consultation.summary_confirmed_at === null
         ? update.is("summary_confirmed_at", null)
         : update.eq("summary_confirmed_at", consultation.summary_confirmed_at)
+    if (snapshot) update = update.eq("analysis_context_id", snapshot.id)
     const { data: updated, error: updateError } = await update.select("id").maybeSingle()
     if (updateError) {
       console.error("[api/clinical-analysis] update failed", { code: updateError.code })
@@ -189,7 +204,7 @@ export async function POST(request: NextRequest) {
       before: { status: "summarized" },
       after: {
         status: "ai_generated",
-        promptVersion: CLINICAL_ANALYSIS_PROMPT_VERSION,
+        promptVersion: version,
         modelUsed: CLINICAL_ANALYSIS_MODEL,
         interconsultationSuggestedByScore: suggestion.interconsultation_suggested_by_score,
         interconsultationScore: suggestion.interconsultation_score,
@@ -208,7 +223,7 @@ export async function POST(request: NextRequest) {
       eventType: "clinical_analysis_generated",
       metadata: {
         status: "ai_generated",
-        promptVersion: CLINICAL_ANALYSIS_PROMPT_VERSION,
+        promptVersion: version,
         modelUsed: CLINICAL_ANALYSIS_MODEL,
         interconsultationSuggestedByScore: suggestion.interconsultation_suggested_by_score,
         interconsultationScore: suggestion.interconsultation_score,
@@ -222,4 +237,10 @@ export async function POST(request: NextRequest) {
     })
     return NextResponse.json({ error: "Error interno" }, { status: 500 })
   }
+}
+
+export async function POST(request: NextRequest) {
+ const response = await generate(request)
+ response.headers.set("Cache-Control", "private, no-store")
+ return response
 }

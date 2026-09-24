@@ -1,5 +1,7 @@
 # Especificación UX/UI de BataGris
 
+> Actualización 2026-09-23: consultar la [matriz de continuidad clínica](CONTINUIDAD_CLINICA.md) para el alcance nuevo y su verificación. La recuperación UX-04B fue activada en producción según evidencia del 21/09; las notas anteriores sobre ausencia de recuperación son históricas. Cada entorno y las escrituras v2 requieren comprobación propia.
+
 Fecha: 2026-09-16. Base auditada: `934a1335bc32c673b55927fb3e134dc1af6de6c4`.
 Estado: dirección propuesta para implementación incremental; sin validación de usabilidad todavía.
 

@@ -4,8 +4,8 @@ import assert from "node:assert/strict"
 import { randomBytes, randomUUID } from "node:crypto"
 import { createClient } from "@supabase/supabase-js"
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
-const s = JSON.parse(fs.readFileSync("/tmp/batagris-supabase-status.json"))
-assert.equal(s.API_URL, "http://127.0.0.1:55321")
+import { localTestSettings } from "./lib/local-test-settings.mjs"
+const s = localTestSettings()
 const base = process.env.UX05_BASE_URL || "http://127.0.0.1:3106"
 assert.equal(new URL(base).hostname, "127.0.0.1")
 const output = process.env.UX05_OUTPUT || "docs/ux/evidence/ux-05"

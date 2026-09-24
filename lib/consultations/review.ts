@@ -1,3 +1,4 @@
+import type { MedicalResult } from "@/lib/schemas/medical-result"
 import {
   clinicalValidationRequestSchema,
   editedTextSchema,
@@ -40,9 +41,11 @@ export function reviewRequest(
   analysis: ClinicalAnalysis,
   sections: Record<SectionKey, SectionReviewState>,
   notes: string,
+  medicalResult?: MedicalResult | null,
 ) {
   if (!REQUIRED_SECTION_KEYS.every((key) => isResolved(sections[key]))) return null
   const payload: ClinicalValidationRequest = {
+    ...(medicalResult ? { validationVersion: "clinical-validation.v2" as const, medicalResult } : {}),
     sourceAiMetadata: analysis.metadata,
     sections: REQUIRED_SECTION_KEYS.map((sectionKey) => {
       const state = sections[sectionKey]
@@ -59,6 +62,7 @@ export function reviewRequest(
     }),
     ...(notes.trim() ? { validationNotes: notes.trim() } : {}),
   }
+  if (medicalResult?.triage.origen === "ia_aceptada" && (sections.triage.action !== "accepted" || medicalResult.triage.nivel !== analysis.analysis.triage.nivel || medicalResult.triage.fundamento !== analysis.analysis.triage.fundamento)) return null
   const parsed = clinicalValidationRequestSchema.safeParse(payload)
   return parsed.success ? parsed.data : null
 }

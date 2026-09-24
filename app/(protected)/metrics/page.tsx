@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { DashboardMetrics } from "@/components/dashboard/dashboard-metrics"
 import { createClient } from "@/lib/supabase/server"
 import { getDoctorDashboardData } from "@/lib/dashboard/queries"
@@ -29,6 +30,7 @@ export default async function MetricsPage() {
           uso de audio y de escritura; la distribución las muestra en un grupo separado.
         </p>
       </div>
+      <Link className="inline-flex min-h-11 items-center underline" href="/metrics/population">Consultar población atendida por período</Link>
       <DashboardMetrics data={data} initialEnabledMetrics={preferences} />
     </div>
   )
