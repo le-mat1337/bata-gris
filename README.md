@@ -139,3 +139,9 @@ Siguiente paso: revisión del diff y pruebas externas pendientes; no habilita et
 Navegación superior, búsqueda de pacientes, consultas por terminar con total real, seguimientos
 por fecha guardada y últimas consultas validadas. Sin agenda ni cambios clínicos.
 Ver [alcance y verificación](docs/ux/evidence/inicio/README.md).
+
+### Directorio de pacientes
+
+En `refactor/new-ui-ux`, `/patients` incorpora búsqueda automática, filtros/órdenes en servidor y ficha
+rápida responsive. Requiere la migración `202609240001_patient_directory.sql` (probada solo en local).
+[Capturas, verificación y límites](docs/ux/evidence/patients/README.md).

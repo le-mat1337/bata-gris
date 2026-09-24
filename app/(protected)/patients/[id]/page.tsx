@@ -26,8 +26,8 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         DNI: {patient.dni || "No informado"} · Nacimiento: {patient.birth_date || "No informado"}
       </p>
       <p className="break-all text-sm text-muted-foreground">Ficha: {patient.id}</p>
-      <PatientEditor patient={patient} />
-      <section className="space-y-4">
+      <section id="datos"><PatientEditor patient={patient} /></section>
+      <section id="historial" className="space-y-4">
         <h2 className="text-2xl font-semibold">Historial de este paciente</h2>
         <p className="text-sm text-muted-foreground">
           Cada consulta conserva su estado. Este historial no infiere antecedentes ni diagnósticos

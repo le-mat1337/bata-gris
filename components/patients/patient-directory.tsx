@@ -1,0 +1,621 @@
+"use client"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import Link from "next/link"
+import * as Dialog from "@radix-ui/react-dialog"
+import {
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Plus,
+  Search,
+  X,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { useDeviceCalendar } from "@/components/home/use-device-calendar"
+import { useDirectoryMemory, type DirectoryMemory } from "./list-memory"
+import { StartPatientConsultation } from "./patient-editor"
+import {
+  QuickPatient,
+  PatientAvatar,
+  ConsultationStatusBadge,
+} from "./quick-patient"
+import {
+  patientAge,
+  patientCoverage,
+  type DirectoryCursor,
+  type DirectoryPatient,
+} from "@/lib/patients/directory"
+import { consultationDate } from "@/lib/home/dates"
+
+function subscribeWidth(notify: () => void) {
+  const media = window.matchMedia("(min-width: 1024px)")
+  media.addEventListener("change", notify)
+  return () => media.removeEventListener("change", notify)
+}
+const desktopSnapshot = () => window.matchMedia("(min-width: 1024px)").matches
+const serverSnapshot = () => false
+const chips = [
+  ["all", "Todos"],
+  ["pending", "Con consultas pendientes"],
+  ["followup", "Con seguimiento previsto"],
+] as const
+type Result = {
+  patients: DirectoryPatient[]
+  total: number
+  filtered: number
+  before: string
+  next: DirectoryCursor | null
+}
+export function PatientDirectory() {
+  const calendar = useDeviceCalendar()
+  const wide = useSyncExternalStore(
+    subscribeWidth,
+    desktopSnapshot,
+    serverSnapshot,
+  )
+  const memory = useDirectoryMemory()
+  const [saved] = useState(() => memory?.get("directory"))
+  const [query, setQuery] = useState(saved?.query ?? "")
+  const [filters, setFilters] = useState({
+    query: saved?.query ?? "",
+    filter: saved?.filter ?? "all",
+    sort: saved?.sort ?? "latest",
+  })
+  const [pages, setPages] = useState<(DirectoryCursor | null)[]>(
+    saved?.pages ?? [null],
+  )
+  const [result, setResult] = useState<Result | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [starting, setStarting] = useState(false)
+  const [creationUncertain, setCreationUncertain] = useState(false)
+  function handleStarting(pending: boolean) {
+    setStarting(pending)
+    if (!pending) setCreationUncertain(true)
+  }
+  const before = useRef(saved?.before)
+  const previousDay = useRef<string | undefined>(saved?.day)
+  const restoring = useRef(true)
+  const opener = useRef<HTMLButtonElement | null>(null)
+  const closeButton = useRef<HTMLButtonElement | null>(null)
+  const day = calendar?.day
+  const timeZone = calendar?.timeZone
+  function change(next: typeof filters) {
+    if (starting) return
+    before.current = undefined
+    setPages([null])
+    setFilters(next)
+    setLoading(true)
+    setError(false)
+  }
+  useEffect(() => {
+    if (starting || query === filters.query) return
+    const timer = setTimeout(() => {
+      before.current = undefined
+      setPages([null])
+      setFilters((f) => ({ ...f, query }))
+      setLoading(true)
+      setError(false)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [query, filters.query, starting])
+  useEffect(() => {
+    if (!day || !timeZone) return
+    if (previousDay.current && previousDay.current !== day) {
+      before.current = undefined
+      previousDay.current = day
+      Promise.resolve().then(() => setPages([null]))
+      return
+    }
+    previousDay.current = day
+    const controller = new AbortController()
+    Promise.resolve().then(() => {
+      if (!controller.signal.aborted) setLoading(true)
+    })
+    fetch("/api/patients/directory", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...filters,
+        day,
+        timeZone,
+        before: before.current,
+        cursor: pages.at(-1),
+      }),
+      cache: "no-store",
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+    })
+      .then(async (r) => {
+        if (!r.ok) throw new Error()
+        return r.json()
+      })
+      .then((data: Result) => {
+        if (controller.signal.aborted) return
+        setResult(data)
+        before.current = data.before
+        setError(false)
+        if (restoring.current) {
+          restoring.current = false
+          requestAnimationFrame(() => {
+            if (saved?.focus)
+              document
+                .getElementById(saved.focus)
+                ?.focus({ preventScroll: true })
+            if (saved) window.scrollTo(0, saved.scroll)
+          })
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [filters, pages, day, timeZone, revision, saved])
+  const remember = (focus?: string) => {
+    memory?.set("directory", {
+      ...filters,
+      day,
+      before: before.current,
+      pages,
+      scroll: window.scrollY,
+      focus: focus ?? opener.current?.id,
+    })
+  }
+  useEffect(() => {
+    const onScroll = () => {
+      memory?.set("directory", {
+        ...filters,
+        day,
+        before: before.current,
+        pages,
+        scroll: window.scrollY,
+        focus: document.activeElement?.id,
+      })
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [memory, filters, pages, day])
+  function close() {
+    if (starting) return
+    setSelected(null)
+    requestAnimationFrame(() =>
+      (opener.current?.isConnected
+        ? opener.current
+        : document.getElementById("directory-query")
+      )?.focus({ preventScroll: true }),
+    )
+  }
+  const panel =
+    selected && day && timeZone ? (
+      <QuickPatient
+        key={`${selected}:${day}`}
+        id={selected}
+        day={day}
+        timeZone={timeZone}
+        remember={() => remember()}
+        starting={starting || creationUncertain}
+        setStarting={handleStarting}
+      />
+    ) : null
+  const closeControl = (
+    <Button
+      ref={closeButton}
+      variant="ghost"
+      size="icon"
+      aria-label="Cerrar ficha rápida"
+      disabled={starting}
+      onClick={close}
+    >
+      <X className="size-5" />
+    </Button>
+  )
+  return (
+    <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-8 sm:py-8">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            Pacientes
+          </h1>
+          {result && !error && (
+            <span
+              className="rounded-lg bg-muted px-3 py-1 text-lg font-semibold text-muted-foreground"
+              aria-label={`${result.total} pacientes en total`}
+            >
+              {result.total}
+            </span>
+          )}
+        </div>
+        <Button asChild>
+          <Link
+            href="/patients/new"
+            onClick={() => remember("new-patient")}
+            id="new-patient"
+          >
+            <Plus className="mr-2 size-5" />
+            Nuevo paciente
+          </Link>
+        </Button>
+      </header>
+      {creationUncertain && (
+        <p role="alert" className="rounded-lg border bg-white p-3 text-sm">
+          No se pudo confirmar la creación.{" "}
+          <Link className="text-primary underline" href="/consultations">
+            Revisá Consultas
+          </Link>{" "}
+          antes de iniciar otra para evitar duplicados.
+        </p>
+      )}
+      <div
+        className={
+          wide
+            ? "grid grid-cols-[minmax(0,1.8fr)_minmax(320px,1fr)] items-start gap-4 min-[1360px]:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)] min-[1360px]:gap-6"
+            : ""
+        }
+      >
+        <div className="min-w-0 space-y-3">
+          <form
+            className="flex flex-col gap-3 min-[1360px]:flex-row min-[1360px]:items-center"
+            onSubmit={(e) => {
+              e.preventDefault()
+              change({ ...filters, query })
+            }}
+          >
+            <div className="relative min-w-0 flex-1">
+              <label className="sr-only" htmlFor="directory-query">
+                Buscar por nombre, apellido o DNI
+              </label>
+              <Search
+                aria-hidden="true"
+                className="absolute left-3 top-3 size-5 text-muted-foreground"
+              />
+              <Input
+                id="directory-query"
+                disabled={starting}
+                className="h-11 bg-white pl-10 pr-12 text-base"
+                placeholder="Buscar por nombre, apellido o DNI"
+                autoComplete="off"
+                maxLength={150}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              {query && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0"
+                  aria-label="Limpiar búsqueda"
+                  onClick={() => {
+                    setQuery("")
+                    change({ ...filters, query: "" })
+                    document.getElementById("directory-query")?.focus()
+                  }}
+                >
+                  <X className="size-4" />
+                </Button>
+              )}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <label
+                htmlFor="directory-sort"
+                className="text-sm text-muted-foreground"
+              >
+                Ordenar por:
+              </label>
+              <select
+                id="directory-sort"
+                disabled={starting}
+                className="min-h-11 min-w-0 flex-1 rounded-lg border bg-white px-3 text-sm min-[1360px]:w-48"
+                value={filters.sort}
+                onChange={(e) =>
+                  change({
+                    ...filters,
+                    query,
+                    sort: e.target.value as DirectoryMemory["sort"],
+                  })
+                }
+              >
+                <option value="latest">Última consulta</option>
+                <option value="name">Nombre A–Z</option>
+                <option value="recent">Incorporados recientemente</option>
+              </select>
+            </div>
+          </form>
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label="Filtrar pacientes"
+          >
+            {chips.map(([value, label]) => (
+              <Button
+                key={value}
+                variant="outline"
+                disabled={starting}
+                aria-pressed={filters.filter === value}
+                className={`h-auto min-h-11 whitespace-normal px-4 ${filters.filter === value ? "border-transparent bg-primary/15 text-primary hover:bg-primary/20" : "bg-white text-slate-600"}`}
+                onClick={() => change({ ...filters, query, filter: value })}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <p
+            className="min-h-5 text-sm text-muted-foreground"
+            role="status"
+            aria-live="polite"
+          >
+            {loading
+              ? "Buscando pacientes…"
+              : error
+                ? "No se pudo cargar el listado."
+                : result
+                  ? `Mostrando ${result.filtered ? (pages.length - 1) * 10 + 1 : 0}–${(pages.length - 1) * 10 + result.patients.length} de ${result.filtered} pacientes`
+                  : ""}
+          </p>
+          <div className="overflow-hidden rounded-xl border bg-white">
+            {error ? (
+              <div className="space-y-3 p-6">
+                <p role="alert">
+                  No se pudieron cargar los pacientes. Tus filtros se conservan.
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={() => setRevision((n) => n + 1)}
+                >
+                  Reintentar
+                </Button>
+              </div>
+            ) : loading ? (
+              <div className="min-h-48 p-6" role="status">
+                Cargando listado…
+              </div>
+            ) : !result?.patients.length ? (
+              <p className="p-6">
+                {result?.total === 0
+                  ? "Todavía no hay pacientes. Creá una ficha para comenzar."
+                  : "No hay coincidencias para estos filtros."}
+              </p>
+            ) : (
+              <table className="block w-full table-fixed text-sm md:table">
+                <caption className="sr-only">
+                  Pacientes propios y última consulta
+                </caption>
+                <thead className="hidden border-b text-left text-xs text-muted-foreground md:table-header-group">
+                  <tr>
+                    <th className="w-[26%] px-4 py-4 lg:w-[40%] min-[1360px]:w-[26%]">
+                      Paciente
+                    </th>
+                    <th className="w-[11%] px-2 py-4 lg:hidden min-[1360px]:table-cell">
+                      Edad
+                    </th>
+                    <th className="w-[13%] px-2 py-4 lg:hidden min-[1360px]:table-cell">
+                      Cobertura
+                    </th>
+                    <th className="w-[19%] px-2 py-4 lg:w-[31%] min-[1360px]:w-[19%]">
+                      Última consulta
+                    </th>
+                    <th className="w-[31%] px-3 py-4 lg:w-[29%] min-[1360px]:w-[31%]">
+                      Acciones
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="block md:table-row-group">
+                  {result.patients.map((p) => (
+                    <tr
+                      key={p.id}
+                      className={`relative grid grid-cols-2 gap-x-3 gap-y-2 border-b p-4 last:border-b-0 md:table-row md:p-0 ${selected === p.id ? "bg-primary/[0.055]" : ""}`}
+                    >
+                      <td
+                        className={`col-span-2 min-w-0 md:px-3 md:py-3 ${selected === p.id ? "border-l-4 border-primary" : "md:border-l-4 md:border-transparent"}`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <PatientAvatar name={p.full_name} />
+                          <div className="min-w-0 break-words">
+                            <p className="text-base font-semibold leading-snug">
+                              {p.full_name || "Nombre no informado"}
+                            </p>
+                            <p className="mt-0.5 text-sm text-muted-foreground">
+                              {p.dni ? `DNI ${p.dni}` : "DNI no informado"}
+                            </p>
+                            <p className="hidden text-sm text-muted-foreground lg:block min-[1360px]:hidden">
+                              {day ? patientAge(p, day) : "—"}
+                            </p>
+                            {p.pending_count > 0 && (
+                              <span className="mt-1 inline-block rounded-md bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
+                                {p.pending_count}{" "}
+                                {p.pending_count === 1
+                                  ? "consulta pendiente"
+                                  : "consultas pendientes"}
+                              </span>
+                            )}
+                            {selected === p.id && (
+                              <span className="sr-only">
+                                Ficha rápida abierta
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="break-words md:px-2 md:py-3 lg:hidden min-[1360px]:table-cell">
+                        <span className="text-muted-foreground md:hidden">
+                          Edad:{" "}
+                        </span>
+                        {day ? patientAge(p, day) : "—"}
+                      </td>
+                      <td className="hidden break-words px-2 py-3 md:table-cell lg:hidden min-[1360px]:table-cell">
+                        {patientCoverage(p)}
+                      </td>
+                      <td className="space-y-1 md:px-2 md:py-3">
+                        {p.latest && day && timeZone ? (
+                          <>
+                            <p>
+                              {consultationDate(
+                                p.latest.created_at,
+                                day,
+                                timeZone,
+                              )}
+                            </p>
+                            <ConsultationStatusBadge status={p.latest.status} />
+                          </>
+                        ) : (
+                          <p className="text-muted-foreground">Sin consultas</p>
+                        )}
+                      </td>
+                      <td className="col-span-2 md:px-3 md:py-3">
+                        <div className="flex flex-wrap gap-2 [&>*]:flex-auto [&>div_button]:w-full [&_button]:px-2 [&_button]:text-sm [&_button]:text-primary [&_button]:border-primary/70">
+                          <Button
+                            id={`quick-${p.id}`}
+                            variant="outline"
+                            aria-expanded={selected === p.id}
+                            aria-controls={
+                              selected === p.id ? "quick-patient" : undefined
+                            }
+                            disabled={starting}
+                            onClick={(e) => {
+                              opener.current = e.currentTarget
+                              remember(e.currentTarget.id)
+                              setSelected(p.id)
+                              if (wide)
+                                requestAnimationFrame(() =>
+                                  closeButton.current?.focus({
+                                    preventScroll: true,
+                                  }),
+                                )
+                            }}
+                          >
+                            <FileText className="mr-1 size-4" />
+                            Ver ficha
+                          </Button>
+                          <div onClickCapture={() => remember(`quick-${p.id}`)}>
+                            <StartPatientConsultation
+                              patientId={p.id}
+                              compact
+                              label="＋ Nueva consulta"
+                              disabled={starting || creationUncertain}
+                              onPendingChange={handleStarting}
+                            />
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
+              <span className="text-sm text-muted-foreground">
+                Página {pages.length}
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  disabled={starting || loading || pages.length === 1}
+                  onClick={() => {
+                    setLoading(true)
+                    setPages(pages.slice(0, -1))
+                  }}
+                >
+                  <ChevronLeft className="size-4" />
+                  <span>Anterior</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  className="text-primary"
+                  disabled={starting || loading || error || !result?.next}
+                  onClick={() => {
+                    if (result?.next) {
+                      setLoading(true)
+                      setPages([...pages, result.next])
+                    }
+                  }}
+                >
+                  Siguiente
+                  <ChevronRight className="size-4" />
+                </Button>
+              </div>
+            </footer>
+          </div>
+        </div>
+        {wide && (
+          <aside
+            id="quick-patient"
+            aria-labelledby="quick-title"
+            className="sticky top-24 min-w-0 rounded-2xl border bg-white p-5 shadow-sm"
+            onKeyDown={(e) => {
+              if (
+                e.key === "Escape" &&
+                !e.defaultPrevented &&
+                !(e.target as HTMLElement).closest('[role="dialog"]')
+              ) {
+                e.stopPropagation()
+                close()
+              }
+            }}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h2 id="quick-title" className="text-base text-muted-foreground">
+                Ficha rápida
+              </h2>
+              {selected && closeControl}
+            </div>
+            {panel ?? (
+              <div className="flex min-h-[420px] flex-col items-center justify-center px-4 py-10 text-center">
+                <div
+                  aria-hidden="true"
+                  className="mb-5 flex size-16 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                >
+                  <FileText className="size-7" />
+                </div>
+                <h3 className="text-lg font-semibold">
+                  Ningún paciente seleccionado
+                </h3>
+                <p className="mt-2 max-w-64 text-sm leading-relaxed text-muted-foreground">
+                  Seleccioná «Ver ficha» en el listado para consultar los datos
+                  y las últimas consultas de un paciente.
+                </p>
+              </div>
+            )}
+          </aside>
+        )}
+      </div>
+      <Dialog.Root
+        open={!!selected && !wide}
+        onOpenChange={(open) => {
+          if (!open) close()
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30" />
+          <Dialog.Content
+            id="quick-patient"
+            aria-describedby={undefined}
+            onEscapeKeyDown={(e) => {
+              if (starting) e.preventDefault()
+            }}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault()
+              const target = opener.current?.isConnected
+                ? opener.current
+                : document.getElementById("directory-query")
+              target?.focus({ preventScroll: true })
+            }}
+            className="fixed inset-0 z-50 overflow-y-auto bg-white p-4 pb-10 sm:inset-6 sm:mx-auto sm:max-w-xl sm:rounded-2xl sm:p-6"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <Dialog.Title className="text-base text-muted-foreground">
+                Ficha rápida
+              </Dialog.Title>
+              {closeControl}
+            </div>
+            {panel}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </div>
+  )
+}

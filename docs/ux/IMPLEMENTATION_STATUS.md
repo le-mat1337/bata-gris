@@ -240,3 +240,11 @@ Los nueve conflictos con origin/main 559a60a se resolvieron en la rama UX tras e
 33d098b. Build, lint, contratos, SQL de main y recorridos MCP aprobados;
 [detalle](evidence/2026-09-21-integracion-main/README.md). Main y los entornos remotos no
 se modificaron. Las migraciones 0012/0013 ya están versionadas al incorporar main.
+
+## Directorio de pacientes y ficha rápida (2026-09-24)
+
+Continuidad de Inicio en `refactor/new-ui-ux`: `/patients` usa un directorio específico con búsqueda
+POST automática, filtros y órdenes globales, conteos reales, tabla compacta y ficha rápida responsive.
+Conserva RegistryList compartido, editor versionado, creación explícita y shell. Migración mínima
+`202609240001_patient_directory.sql` aplicada solo en local; requiere aplicación posterior en otros
+entornos. [Decisiones, pruebas, capturas y límites](evidence/patients/README.md).

@@ -297,10 +297,12 @@ export function StartPatientConsultation({
   disabled = false,
   onPendingChange,
   compact = false,
+  label,
 }: {
   patientId: string
   disabled?: boolean
   compact?: boolean
+  label?: string
   onPendingChange?: (pending: boolean) => void
 }) {
   const router = useRouter()
@@ -332,7 +334,7 @@ export function StartPatientConsultation({
   return (
     <div>
       <Button variant={compact ? "outline" : "default"} disabled={busy || disabled} onClick={start}>
-        {compact ? "Iniciar consulta" : "Nueva consulta con este paciente"}
+        {label ?? (compact ? "Iniciar consulta" : "Nueva consulta con este paciente")}
       </Button>
       {error && <p role="alert">{error}</p>}
     </div>

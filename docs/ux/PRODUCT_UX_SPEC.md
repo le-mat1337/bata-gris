@@ -302,3 +302,26 @@ antes de solicitar una decisión; no expandir el alcance ni eliminar guards para
 
 44–48 px es el objetivo de comodidad de este producto; el mínimo WCAG 2.2 AA para target size
 es 24×24 CSS px con excepciones. No confundir estos criterios.
+
+### Directorio y ficha rápida aprobados — 2026-09-24
+
+`/patients`: título con total propio; alta existente; buscador con debounce/Enter y filtros exclusivos
+Todos / Con consultas pendientes / Con seguimiento previsto. Orden global Última consulta, Nombre A–Z
+o Incorporados recientemente; diez filas por página con cursor y corte temporal. El total filtrado
+es independiente del total propio. Última consulta siempre refiere a creación, y su estado es del mismo
+registro. Pendientes incluye legacy y excluye validated; el badge cuenta todas las pendientes.
+
+Tabla compacta con identidad, edad actual desde nacimiento (meses/días en menores), cobertura registrada,
+última consulta y acciones. Edad legacy explícita; cobertura desconocida no se convierte en Sin cobertura.
+Sin selección por defecto; desktop amplio conserva las dos columnas y muestra un placeholder en la ficha.
+Abrir/cerrar conserva el ancho de la tabla; en anchos menores la ficha sigue siendo un diálogo accesible.
+Datos mínimos bajo demanda, dos consultas y seguimientos requeridos hoy/futuros de ese paciente, expansión
+acotada y enlace a origen. Ninguna lectura crea consulta o genera IA. Editar datos e historial completo
+navegan al detalle vigente; Nueva consulta usa la creación explícita existente por ID autorizado.
+
+Errores independientes, reintento y descarte de respuestas atrasadas; filtros/cursor/foco/scroll solo en
+memoria de navegación. [Evidencia y límites de concurrencia](evidence/patients/README.md).
+
+La ficha lateral y su placeholder se mantienen desde 1024 px. Entre 1024 y 1359 px, el listado
+compacta columnas: edad junto a la identidad y cobertura en la ficha rápida; las acciones conservan
+su tamaño legible. Desde 1360 px se muestran las cinco columnas. Debajo de 1024 px se mantiene el diálogo.

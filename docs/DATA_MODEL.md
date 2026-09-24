@@ -395,3 +395,13 @@ se acepta reaparición de revisiones tras restaurar; no se exige reconciliación
 ni aprobación de plazo residual de copias/WAL como condición de activación.
 Las pruebas del 2026-09-21 usan persistencia real local y peticiones concurrentes;
 ver `docs/ux/evidence/2026-09-21-prueba-local/README.md`.
+
+### Directorio de pacientes (2026-09-24)
+
+`patient_directory` (migración `202609240001`) es una lectura SECURITY INVOKER/RLS, sin doctorId de cliente.
+Agrega por paciente propio los pendientes del dominio de Inicio, última consulta por creación y existencia
+de seguimiento requerido hoy/futuro. Aplica búsqueda/filtro/orden global antes del límite 11 (10 visibles),
+con cursores por clave de orden e ID y corte de creación. Devuelve total propio y filtrado por separado.
+`POST /api/patients/directory` valida filtros; `POST /api/patients/[id]/quick` autoriza la ficha y lee contacto,
+dos consultas recientes y seguimientos en lotes de cinco. No se leen outputs clínicos ni notas para el directorio.
+No modifica tablas de negocio, estados, editor versionado ni el buscador compartido UX-05.
