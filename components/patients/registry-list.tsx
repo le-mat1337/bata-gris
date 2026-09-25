@@ -1,4 +1,5 @@
 "use client"
+import { documentLabel, type ExtendedPatient } from "@/lib/patients/presentation"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -9,7 +10,7 @@ import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
 import type { ConsultationStatus } from "@/lib/consultations/types"
 import { useListMemory, type Filters, type Cursor } from "./list-memory"
 
-export type PatientIdentity = {
+export type PatientIdentity = ExtendedPatient & {
   id: string
   full_name: string | null
   dni: string | null
@@ -27,7 +28,7 @@ export function Identity({ patient }: { patient: PatientIdentity }) {
     <div className="min-w-0 break-words">
       <p className="font-semibold">{patient.full_name || "Paciente sin nombre informado"}</p>
       <p className="text-sm text-muted-foreground">
-        DNI: {patient.dni || "No informado"} · Nacimiento: {patient.birth_date || "No informado"}
+        {documentLabel(patient)} · Nacimiento: {patient.birth_date || "No informado"}
       </p>
       <p className="text-xs text-muted-foreground break-all">Ficha: {patient.id}</p>
     </div>
@@ -144,7 +145,7 @@ export function RegistryList({
         >
           {!patientId && (
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor={`${key}-search`}>Buscar por nombre, apellido o DNI</Label>
+              <Label htmlFor={`${key}-search`}>Buscar por nombre, apellido o documento</Label>
               <Input
                 id={`${key}-search`}
                 value={form.query}
@@ -211,8 +212,8 @@ export function RegistryList({
       )}
       {!compact && (
         <p className="text-sm text-muted-foreground">
-          Más recientes primero · Página {pages.length}. Filtros y posición se conservan al volver durante
-          esta sesión de navegación; se descartan al recargar.
+          Más recientes primero · Página {pages.length}. Filtros y posición se conservan al volver
+          durante esta sesión de navegación; se descartan al recargar.
         </p>
       )}
       {loading ? (
@@ -232,13 +233,19 @@ export function RegistryList({
             const p = kind === "patients" ? row : row.patient
             return (
               <article key={row.id} className="space-y-3 rounded-xl border bg-card p-4">
-                {p ? <Identity patient={p} /> : <p className="font-semibold">Paciente sin identificar</p>}
+                {p ? (
+                  <Identity patient={p} />
+                ) : (
+                  <p className="font-semibold">Paciente sin identificar</p>
+                )}
                 {row.status && (
                   <div className="flex flex-wrap gap-2">
                     <Badge variant="outline">
                       {CONSULTATION_PRESENTATION[row.status]?.label || row.status}
                     </Badge>
-                    <span className="text-sm">{new Date(row.created_at).toLocaleString("es-AR")}</span>
+                    <span className="text-sm">
+                      {new Date(row.created_at).toLocaleString("es-AR")}
+                    </span>
                     {row.follow_up_required && <Badge variant="outline">Seguimiento</Badge>}
                     {row.interconsultation_decision === "pending" && (
                       <Badge variant="outline">Interconsulta pendiente</Badge>
@@ -293,7 +300,10 @@ export function RegistryList({
       )}
       {compact && (
         <div className="flex flex-wrap gap-3">
-          <Link className="inline-flex min-h-11 items-center text-primary underline" href="/consultations">
+          <Link
+            className="inline-flex min-h-11 items-center text-primary underline"
+            href="/consultations"
+          >
             Ver todas las consultas
           </Link>
           {error && (

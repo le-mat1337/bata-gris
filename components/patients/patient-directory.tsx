@@ -1,6 +1,8 @@
 "use client"
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
+import { documentLabel } from "@/lib/patients/presentation"
+import { NewPatientModal } from "./new-patient-modal"
 import * as Dialog from "@radix-ui/react-dialog"
 import { ChevronLeft, ChevronRight, FileText, Plus, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -37,7 +39,9 @@ type Result = {
   before: string
   next: DirectoryCursor | null
 }
-export function PatientDirectory() {
+export function PatientDirectory({ initiallyCreating = false }: { initiallyCreating?: boolean }) {
+  const [creatingPatient, setCreatingPatient] = useState(initiallyCreating)
+  const [createdId, setCreatedId] = useState<string | null>(null)
   const calendar = useDeviceCalendar()
   const wide = useSyncExternalStore(subscribeWidth, desktopSnapshot, serverSnapshot)
   const memory = useDirectoryMemory()
@@ -242,13 +246,51 @@ export function PatientDirectory() {
             </span>
           )}
         </div>
-        <Button asChild>
-          <Link href="/patients/new" onClick={() => remember("new-patient")} id="new-patient">
-            <Plus className="mr-2 size-5" />
-            Nuevo paciente
-          </Link>
+        <Button
+          id="new-patient"
+          disabled={starting}
+          onClick={() => {
+            remember("new-patient")
+            setCreatingPatient(true)
+          }}
+        >
+          <Plus className="mr-2 size-5" />
+          Nuevo paciente
         </Button>
       </header>
+      {creatingPatient && (
+        <NewPatientModal
+          onClose={() => {
+            setCreatingPatient(false)
+            if (location.pathname === "/patients/new")
+              history.replaceState(history.state, "", "/patients")
+          }}
+          returnFocus={() => document.getElementById("new-patient")?.focus()}
+          onComplete={({ id }) => {
+            setCreatingPatient(false)
+            setCreatedId(id)
+            setSelected(id)
+            opener.current = document.getElementById("new-patient") as HTMLButtonElement
+            for (const key of cache.keys())
+              if (key.includes("patients-directory")) cache.delete(key)
+            setRevision((n) => n + 1)
+            if (location.pathname === "/patients/new")
+              history.replaceState(history.state, "", "/patients")
+          }}
+        />
+      )}
+      {createdId && (
+        <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
+          Paciente disponible. Tus filtros se conservaron.{" "}
+          <button className="text-primary underline" onClick={() => setSelected(createdId)}>
+            Abrir ficha rápida
+          </button>{" "}
+          ·{" "}
+          <Link className="text-primary underline" href={`/patients/${createdId}`}>
+            Ver paciente
+          </Link>
+        </p>
+      )}
       {creationUncertain && (
         <p role="alert" className="rounded-lg border bg-white p-3 text-sm">
           No se pudo confirmar la creación.{" "}
@@ -275,7 +317,7 @@ export function PatientDirectory() {
           >
             <div className="relative min-w-0 flex-1">
               <label className="sr-only" htmlFor="directory-query">
-                Buscar por nombre, apellido o DNI
+                Buscar por nombre, apellido o documento
               </label>
               <Search
                 aria-hidden="true"
@@ -285,7 +327,7 @@ export function PatientDirectory() {
                 id="directory-query"
                 disabled={starting}
                 className="h-11 bg-white pl-10 pr-12 text-base"
-                placeholder="Buscar por nombre, apellido o DNI"
+                placeholder="Buscar por nombre, apellido o documento"
                 autoComplete="off"
                 maxLength={150}
                 value={query}
@@ -411,7 +453,7 @@ export function PatientDirectory() {
                               {p.full_name || "Nombre no informado"}
                             </p>
                             <p className="mt-0.5 text-sm text-muted-foreground">
-                              {p.dni ? `DNI ${p.dni}` : "DNI no informado"}
+                              {documentLabel(p)}
                             </p>
                             <p className="hidden text-sm text-muted-foreground lg:block min-[1360px]:hidden">
                               {day ? patientAge(p, day) : "—"}

@@ -1,7 +1,6 @@
 "use client"
 
 import { RegistryList, Identity, type PatientIdentity } from "@/components/patients/registry-list"
-import { patientInputSchema } from "@/lib/patients/schema"
 import { ConsultationProgress } from "./consultation-context"
 import { SavedPatientContext } from "./saved-patient-context"
 import { useRef, useState } from "react"
@@ -18,9 +17,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { CheckCircle, ShieldAlert, AlertTriangle, ArrowRight, Keyboard } from "lucide-react"
 import { VoiceRecorder } from "@/components/voice-recorder"
-import { PatientBasicForm } from "@/components/consultations/patient-basic-form"
+import { NewPatientModal } from "@/components/patients/new-patient-modal"
 import { ClinicalSummaryReview } from "@/components/consultations/clinical-summary-review"
-import type { NewConsultationPatientInput } from "@/lib/consultations/types"
 import { MAX_RECORDING_SECONDS, type InputMode } from "@/lib/metrics/types"
 
 /**
@@ -46,8 +44,7 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
   const [step, setStep] = useState<FlowStep>(existingId ? "record" : "patient")
   const [patientMode, setPatientMode] = useState<"new" | "existing" | "anonymous">("new")
   const [selected, setSelected] = useState<PatientIdentity | null>(null)
-  const [matches, setMatches] = useState(false)
-  const [patient, setPatient] = useState<NewConsultationPatientInput>({})
+  const [newPatientOpen, setNewPatientOpen] = useState(false)
   const [consultationId, setConsultationId] = useState<string | null>(existingId ?? null)
   const [consentConfirmed, setConsentConfirmed] = useState(false)
   // Transcripción EFÍMERA: vive solo acá, nunca se persiste (minimización legal).
@@ -61,10 +58,7 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
   const [isCreating, setIsCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useWorkProtection(
-    step !== "done" &&
-      (audioWork || isCreating || !!manualText || !!transcript || Object.values(patient).some(Boolean)),
-  )
+  useWorkProtection(step !== "done" && (audioWork || isCreating || !!manualText || !!transcript))
 
   const changeMode = (manual: boolean) => {
     if (!consentConfirmed || manual === manualMode) return
@@ -79,15 +73,14 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
     setManualMode(manual)
   }
 
-  const createDraft = async (confirmDocumentMatch = false) => {
+  const createDraft = async () => {
     if (creating.current || creationUncertain || consultationId) return
     if (patientMode === "existing" && !selected) {
       setError("Seleccioná una ficha para continuar")
       return
     }
-    if (patientMode === "new" && !patientInputSchema.safeParse(patient).success) {
-      setError("Revisá la fecha, el email y la longitud de los campos")
-      document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    if (patientMode === "new") {
+      setError("Guardá o seleccioná un paciente para continuar")
       return
     }
     creating.current = true
@@ -101,15 +94,12 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
           patient:
             patientMode === "existing"
               ? { kind: "existing", patientId: selected!.id }
-              : patientMode === "anonymous" || !Object.values(patient).some((v) => Boolean(v?.trim()))
-                ? { kind: "anonymous" }
-                : { kind: "new", data: patient, confirmDocumentMatch },
+              : { kind: "anonymous" },
         }),
         signal: AbortSignal.timeout(20000),
       })
       const data = await response.json().catch(() => null)
       if (!response.ok) {
-        if (data?.code === "document_match") setMatches(true)
         if (response.status >= 500) setCreationUncertain(true)
         throw new Error(data?.error ?? "No se pudo crear la consulta")
       }
@@ -135,7 +125,9 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
     if (
       !meta &&
       audioWork &&
-      !window.confirm("¿Continuar con el texto y descartar el audio temporal? La grabación se detendrá.")
+      !window.confirm(
+        "¿Continuar con el texto y descartar el audio temporal? La grabación se detendrá.",
+      )
     )
       return
     setTranscript(text)
@@ -171,7 +163,9 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
           signal: AbortSignal.timeout(20000),
         })
         if (!response.ok)
-          throw new Error("No se pudo confirmar el resumen clínico. Comprobá el estado antes de reintentar.")
+          throw new Error(
+            "No se pudo confirmar el resumen clínico. Comprobá el estado antes de reintentar.",
+          )
       } catch (error) {
         if (!(await verify())) throw error
       }
@@ -189,7 +183,11 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
     if (step === "patient") {
       return (
         <div className="space-y-6">
-          <div role="group" aria-label="Identificación del paciente" className="flex flex-wrap gap-3">
+          <div
+            role="group"
+            aria-label="Identificación del paciente"
+            className="flex flex-wrap gap-3"
+          >
             {(
               [
                 ["existing", "Buscar paciente"],
@@ -227,43 +225,34 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
           )}
           {patientMode === "anonymous" && <p>La consulta se creará sin paciente asociado.</p>}
           {patientMode === "new" && (
-            <PatientBasicForm
-              value={patient}
-              onChange={setPatient}
-              disabled={isCreating || creationUncertain}
-            />
-          )}
-          {matches && (
-            <section className="space-y-3">
-              <h2 className="text-xl font-semibold">Coincidencias de documento</h2>
-              <Button
-                variant="outline"
-                disabled={isCreating || creationUncertain}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      "¿Crear una ficha separada con el mismo DNI e iniciar la consulta? No se fusionarán registros ni historiales.",
-                    )
-                  )
-                    void createDraft(true)
-                }}
-              >
-                Crear ficha separada con este documento
+            <div>
+              <Button id="consultation-new-patient" onClick={() => setNewPatientOpen(true)}>
+                Nuevo paciente
               </Button>
-              <RegistryList
-                key={patient.dni}
-                disabled={isCreating || creationUncertain}
-                kind="patients"
-                initialQuery={patient.dni}
-                scope="consultation-matches"
-                onSelect={(p) => {
-                  setSelected(p)
-                  setPatientMode("existing")
-                  setMatches(false)
-                  setError("")
-                }}
-              />
-            </section>
+              {newPatientOpen && (
+                <NewPatientModal
+                  onClose={() => setNewPatientOpen(false)}
+                  returnFocus={() => document.getElementById("consultation-new-patient")?.focus()}
+                  onComplete={async ({ id }) => {
+                    setNewPatientOpen(false)
+                    setPatientMode("existing")
+                    setSelected({
+                      id,
+                      full_name: "Paciente seleccionado",
+                      dni: null,
+                      birth_date: null,
+                      created_at: new Date().toISOString(),
+                    })
+                    try {
+                      const r = await fetch(`/api/patients/${id}`, { cache: "no-store" })
+                      if (r.ok) setSelected((await r.json()).patient)
+                    } catch {
+                      /* El ID guardado basta para continuar. */
+                    }
+                  }}
+                />
+              )}
+            </div>
           )}
           {creationUncertain && (
             <Alert>
@@ -283,15 +272,17 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
             </Alert>
           )}
           <p className="text-sm text-muted-foreground">
-            Verificá la identidad. Seleccionar no modifica la ficha; sus cambios se guardan desde Editar
-            ficha.
+            Verificá la identidad. Seleccionar no modifica la ficha; sus cambios se guardan desde
+            Editar ficha.
           </p>
           <div className="flex justify-end">
-            <Button onClick={() => createDraft()} disabled={isCreating || creationUncertain}>
+            <Button
+              onClick={() => createDraft()}
+              disabled={isCreating || creationUncertain || patientMode === "new"}
+            >
               {isCreating
                 ? "Creando consulta..."
-                : patientMode === "existing" ||
-                    (patientMode === "new" && Object.values(patient).some((v) => Boolean(v?.trim())))
+                : patientMode === "existing"
                   ? "Crear consulta y continuar"
                   : "Continuar sin identificar"}
               <ArrowRight className="ml-2 h-4 w-4" />
@@ -308,8 +299,9 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
             <ShieldAlert className="h-4 w-4 text-amber-600" />
             <AlertTitle className="text-amber-900">Consentimiento del paciente</AlertTitle>
             <AlertDescription className="text-amber-800">
-              Antes de grabar, confirmá que el paciente dio consentimiento verbal para registrar y transcribir
-              la consulta. El audio no se almacena: se usa únicamente para generar la transcripción.
+              Antes de grabar, confirmá que el paciente dio consentimiento verbal para registrar y
+              transcribir la consulta. El audio no se almacena: se usa únicamente para generar la
+              transcripción.
             </AlertDescription>
           </Alert>
 
@@ -320,12 +312,16 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
               onCheckedChange={(checked) => setConsentConfirmed(checked === true)}
             />
             <Label htmlFor="consent" className="cursor-pointer leading-snug">
-              Confirmo que el paciente dio <strong>consentimiento verbal</strong> para registrar y transcribir
-              esta consulta.
+              Confirmo que el paciente dio <strong>consentimiento verbal</strong> para registrar y
+              transcribir esta consulta.
             </Label>
           </div>
 
-          <div role="group" aria-label="Modalidad de registro" className="grid gap-3 sm:grid-cols-2">
+          <div
+            role="group"
+            aria-label="Modalidad de registro"
+            className="grid gap-3 sm:grid-cols-2"
+          >
             <Button
               variant={!manualMode ? "default" : "outline"}
               aria-pressed={!manualMode}
@@ -345,8 +341,8 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Registrá la conversación con el micrófono o escribí material de referencia para redactar el
-            resumen clínico.
+            Registrá la conversación con el micrófono o escribí material de referencia para redactar
+            el resumen clínico.
           </p>
           {!manualMode ? (
             <VoiceRecorder
@@ -359,8 +355,8 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
               <CardHeader>
                 <CardTitle className="text-base">Escribir la consulta</CardTitle>
                 <CardDescription>
-                  Escribí o pegá el texto de la consulta. Se tratará como transcripción temporal para
-                  construir el resumen clínico; no se guarda.
+                  Escribí o pegá el texto de la consulta. Se tratará como transcripción temporal
+                  para construir el resumen clínico; no se guarda.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -412,15 +408,17 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
             Resumen clínico confirmado
           </CardTitle>
           <CardDescription>
-            La consulta quedó en estado <Badge variant="outline">Resumen confirmado</Badge> y está lista para
-            el análisis clínico orientativo en la siguiente etapa. La transcripción literal no se guardó. No
-            se ejecutó ningún análisis de IA.
+            La consulta quedó en estado <Badge variant="outline">Resumen confirmado</Badge> y está
+            lista para el análisis clínico orientativo en la siguiente etapa. La transcripción
+            literal no se guardó. No se ejecutó ningún análisis de IA.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
           {consultationId && (
             <Button asChild>
-              <a href={`/consultations/${consultationId}#clinical-analysis`}>Continuar al análisis orientativo</a>
+              <a href={`/consultations/${consultationId}#clinical-analysis`}>
+                Continuar al análisis orientativo
+              </a>
             </Button>
           )}
           <Button asChild variant="outline">
@@ -438,8 +436,8 @@ export function NewConsultationFlow({ existingId }: { existingId?: string }) {
         <Alert>
           <AlertTitle>Continuar esta consulta</AlertTitle>
           <AlertDescription>
-            El borrador y su paciente están guardados. El material temporal de una sesión anterior no se
-            recupera: podés volver a grabar o escribir aquí, sin crear otra consulta.
+            El borrador y su paciente están guardados. El material temporal de una sesión anterior
+            no se recupera: podés volver a grabar o escribir aquí, sin crear otra consulta.
           </AlertDescription>
         </Alert>
       )}

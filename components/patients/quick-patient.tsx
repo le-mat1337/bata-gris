@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { documentLabel, contactOwnerLabel } from "@/lib/patients/presentation"
 import { useViewCache } from "./list-memory"
 import { peekView, readView, storeView } from "@/lib/view-cache"
 import { CalendarDays, Pencil } from "lucide-react"
@@ -166,7 +167,7 @@ export function QuickPatient({
             {p.full_name || "Nombre no informado"}
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {patientAge(p, day)} · {p.dni ? `DNI ${p.dni}` : "DNI no informado"}
+            {patientAge(p, day)} · {documentLabel(p)}
           </p>
         </div>
       </div>
@@ -179,6 +180,8 @@ export function QuickPatient({
           </Link>
         </div>
         <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-sm">
+          <dt className="text-muted-foreground">Titular del contacto</dt>
+          <dd>{contactOwnerLabel(p)}</dd>
           <dt className="text-muted-foreground">Nacimiento</dt>
           <dd>{p.birth_date ? calendarLabel(p.birth_date) : "No informado"}</dd>
           <dt className="text-muted-foreground">Cobertura</dt>

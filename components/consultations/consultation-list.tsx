@@ -285,8 +285,8 @@ export function ConsultationList({
               className="absolute left-3 top-3 h-5 w-5 text-muted-foreground"
             />
             <Input
-              aria-label="Buscar por nombre, apellido o DNI"
-              placeholder="Buscar por nombre, apellido o DNI"
+              aria-label="Buscar por nombre, apellido o Documento"
+              placeholder="Buscar por nombre, apellido o Documento"
               value={query}
               maxLength={150}
               className="h-11 border-border bg-card pl-10 pr-11"
@@ -420,7 +420,7 @@ export function ConsultationList({
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {row.patient
-                          ? `DNI ${row.patient.dni || "no informado"}`
+                          ? `Documento ${row.patient.dni || "no informado"}`
                           : `Sin paciente asociado · ${row.id.slice(0, 8)}`}
                       </span>
                     </td>

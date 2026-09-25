@@ -10,10 +10,7 @@ const schema = z
       .optional(),
   })
   .strict()
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = await getAuthenticatedDoctor()
     if (auth.doctorId === null) return auth.response
@@ -26,7 +23,7 @@ export async function POST(
     const { data: patient, error } = await auth.supabase
       .from("patients")
       .select(
-        "id,full_name,dni,birth_date,age,coverage,coverage_status,phone,email",
+        "id,full_name,dni,birth_date,age,coverage,coverage_status,phone,email,document_type,document_country,document_unknown,nationalities,apartment,no_last_name,birth_date_unknown,no_contact,contact_owner,responsible_name,responsible_relationship,phone_country,coverage_name_unknown",
       )
       .eq("doctor_id", auth.doctorId)
       .eq("id", id)

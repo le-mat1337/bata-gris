@@ -11,7 +11,8 @@ export type BriefConsultation = {
   created_at: string
   follow_up_date?: string
 }
-export type DirectoryPatient = {
+import type { ExtendedPatient } from "./presentation"
+export type DirectoryPatient = ExtendedPatient & {
   id: string
   full_name: string | null
   dni: string | null
@@ -25,10 +26,7 @@ export type DirectoryPatient = {
   email?: string | null
 }
 /** El día del dispositivo se convierte a calendario UTC para reutilizar la política 0–130 años. */
-export function patientAge(
-  p: Pick<DirectoryPatient, "birth_date" | "age">,
-  day: string,
-) {
+export function patientAge(p: Pick<DirectoryPatient, "birth_date" | "age">, day: string) {
   if (p.birth_date) {
     const today = new Date(day + "T00:00:00Z")
     const years = calculateAgeFromBirthDate(p.birth_date, today)
@@ -48,15 +46,11 @@ export function patientAge(
     ? `${p.age} años (registrada)`
     : "No informada"
 }
-export function patientCoverage(
-  p: Pick<DirectoryPatient, "coverage" | "coverage_status">,
-) {
+export function patientCoverage(p: Pick<DirectoryPatient, "coverage" | "coverage_status">) {
   if (p.coverage_status === "without_coverage") return "Sin cobertura"
   return (
     p.coverage?.trim() ||
-    (p.coverage_status === "with_coverage"
-      ? "Con cobertura · sin nombre"
-      : "No informada")
+    (p.coverage_status === "with_coverage" ? "Con cobertura · sin nombre" : "No informada")
   )
 }
 export function initials(name: string | null) {

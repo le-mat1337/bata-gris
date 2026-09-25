@@ -1,3 +1,4 @@
+import { patientAge } from "@/lib/patients/directory"
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer"
 import type { PatientGender } from "@/lib/consultations/types"
 import type { InterconsultationDecision } from "@/lib/consultations/follow-up"
@@ -96,14 +97,20 @@ function formatBirthDate(birthDate: string | null): string {
   if (!birthDate) return "No informada"
   const parsed = new Date(`${birthDate}T00:00:00Z`)
   if (Number.isNaN(parsed.getTime())) return "No informada"
-  return parsed.toLocaleDateString("es-AR", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
+  return parsed.toLocaleDateString("es-AR", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  })
 }
 
 /** Texto de cobertura sin inventar cobertura (null/unknown → "No informada"). */
 function formatCoverage(patient: FinalReportPatient): string {
   const name = patient.coverage?.trim() || null
   if (patient.coverageStatus === "without_coverage") return "Sin cobertura"
-  if (patient.coverageStatus === "with_coverage") return name ? `Con cobertura — ${name}` : "Con cobertura"
+  if (patient.coverageStatus === "with_coverage")
+    return name ? `Con cobertura — ${name}` : "Con cobertura"
   return name ?? "No informada"
 }
 
@@ -117,7 +124,9 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 export function FinalReportDocument({ data }: { data: FinalReportData }) {
-  const patientGender = data.patient.gender ? GENDER_LABELS[data.patient.gender] : GENDER_LABELS.unknown
+  const patientGender = data.patient.gender
+    ? GENDER_LABELS[data.patient.gender]
+    : GENDER_LABELS.unknown
 
   return (
     <Document
@@ -134,15 +143,26 @@ export function FinalReportDocument({ data }: { data: FinalReportData }) {
 
         <Text style={styles.sectionTitle}>Datos del paciente</Text>
         <Field label="Nombre" value={data.patient.fullName || "Sin identificar"} />
-        <Field label="DNI" value={data.patient.dni || "No informado"} />
+        <Field
+          label="Documento"
+          value={data.patient.documentLabel || data.patient.dni || "No informado"}
+        />
         <Field label="Fecha nac." value={formatBirthDate(data.patient.birthDate)} />
-        <Field label="Edad" value={data.patient.age != null ? `${data.patient.age} años` : "No informada"} />
+        <Field
+          label="Edad"
+          value={patientAge(
+            { birth_date: data.patient.birthDate, age: data.patient.age },
+            new Date().toLocaleDateString("sv-SE"),
+          )}
+        />
         <Field label="Género" value={patientGender} />
         <Field label="Nacionalidad" value={data.patient.nationality || "No informada"} />
         <Field label="Dirección" value={data.patient.address || "No informada"} />
         <Field label="Localidad" value={data.patient.locality || "No informada"} />
         <Field label="País" value={data.patient.country || "No informado"} />
         <Field label="Cód. postal" value={data.patient.postalCode || "No informado"} />
+        <Field label="Titular contacto" value={data.patient.contactOwner || "No informado"} />
+        <Field label="Piso / depto." value={data.patient.apartment || "No informado"} />
         <Field label="Teléfono" value={data.patient.phone || "No informado"} />
         <Field label="Mail" value={data.patient.email || "No informado"} />
         <Field label="Cobertura" value={formatCoverage(data.patient)} />
@@ -160,7 +180,12 @@ export function FinalReportDocument({ data }: { data: FinalReportData }) {
         <Field label="Fecha de validación" value={formatDate(data.validatedAt)} />
         <Field label="ID interno" value={data.consultationId} />
 
-        {data.medicalResultText && <View><Text style={styles.sectionTitle}>Resultado médico</Text><Text style={styles.body}>{data.medicalResultText}</Text></View>}
+        {data.medicalResultText && (
+          <View>
+            <Text style={styles.sectionTitle}>Resultado médico</Text>
+            <Text style={styles.body}>{data.medicalResultText}</Text>
+          </View>
+        )}
         {data.clinicalSummary && (
           <>
             <Text style={styles.sectionTitle}>Resumen clínico fuente</Text>
@@ -194,14 +219,13 @@ export function FinalReportDocument({ data }: { data: FinalReportData }) {
         {data.followUp && (
           <View wrap={false}>
             <Text style={styles.sectionTitle}>Seguimiento clínico</Text>
-            <Field
-              label="Próxima consulta"
-              value={data.followUp.followUpRequired ? "Sí" : "No"}
-            />
+            <Field label="Próxima consulta" value={data.followUp.followUpRequired ? "Sí" : "No"} />
             {data.followUp.followUpRequired && (
               <Field label="Fecha" value={formatBirthDate(data.followUp.followUpDate)} />
             )}
-            {data.followUp.followUpNotes && <Field label="Nota" value={data.followUp.followUpNotes} />}
+            {data.followUp.followUpNotes && (
+              <Field label="Nota" value={data.followUp.followUpNotes} />
+            )}
             {data.followUp.interconsultationDecision && (
               <>
                 <Field
@@ -221,15 +245,16 @@ export function FinalReportDocument({ data }: { data: FinalReportData }) {
 
         <View style={styles.notice}>
           <Text>
-            Este informe fue generado a partir de un sistema de soporte a la decisión clínica (Clinical Decision
-            Support) NO autónomo. La salida de IA original fue únicamente orientativa y fue revisada, editada o
-            rechazada por el profesional, cuya validación es la fuente de verdad de este documento. No incluye la
-            transcripción literal de la consulta. No constituye una prescripción automática ni un diagnóstico cerrado,
-            y no reemplaza la historia clínica completa ni el criterio profesional.
+            Este informe fue generado a partir de un sistema de soporte a la decisión clínica
+            (Clinical Decision Support) NO autónomo. La salida de IA original fue únicamente
+            orientativa y fue revisada, editada o rechazada por el profesional, cuya validación es
+            la fuente de verdad de este documento. No incluye la transcripción literal de la
+            consulta. No constituye una prescripción automática ni un diagnóstico cerrado, y no
+            reemplaza la historia clínica completa ni el criterio profesional.
           </Text>
           <Text style={styles.metaFooter}>
-            Validación: {data.metadata.validationVersion} · análisis IA de origen: {data.metadata.promptVersion} ·
-            modelo: {data.metadata.modelUsed}
+            Validación: {data.metadata.validationVersion} · análisis IA de origen:{" "}
+            {data.metadata.promptVersion} · modelo: {data.metadata.modelUsed}
           </Text>
         </View>
       </Page>
@@ -237,6 +262,28 @@ export function FinalReportDocument({ data }: { data: FinalReportData }) {
   )
 }
 
-export function PatientInstructionsDocument({version,createdAt,sections}:{version:number,createdAt:string,sections:{title:string,text:string}[]}) {
- return <Document title="Indicaciones médicas"><Page size="A4" style={styles.page}><Text style={styles.brand}>BataGris</Text><Text style={styles.title}>Indicaciones médicas · versión {version}</Text><Text>{createdAt}</Text>{sections.map(s=><View key={s.title}><Text style={styles.sectionTitle}>{s.title}</Text><Text>{s.text}</Text></View>)}</Page></Document>
+export function PatientInstructionsDocument({
+  version,
+  createdAt,
+  sections,
+}: {
+  version: number
+  createdAt: string
+  sections: { title: string; text: string }[]
+}) {
+  return (
+    <Document title="Indicaciones médicas">
+      <Page size="A4" style={styles.page}>
+        <Text style={styles.brand}>BataGris</Text>
+        <Text style={styles.title}>Indicaciones médicas · versión {version}</Text>
+        <Text>{createdAt}</Text>
+        {sections.map((s) => (
+          <View key={s.title}>
+            <Text style={styles.sectionTitle}>{s.title}</Text>
+            <Text>{s.text}</Text>
+          </View>
+        ))}
+      </Page>
+    </Document>
+  )
 }
