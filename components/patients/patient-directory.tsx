@@ -2,13 +2,21 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { documentLabel } from "@/lib/patients/presentation"
+import { PatientDataModal } from "./patient-data-modal"
+import { PatientHistoryModal } from "./patient-history-modal"
+import type { PatientDetails } from "@/lib/patients/details"
 import { NewPatientModal } from "./new-patient-modal"
 import * as Dialog from "@radix-ui/react-dialog"
 import { ChevronLeft, ChevronRight, FileText, Plus, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useDeviceCalendar } from "@/components/home/use-device-calendar"
-import { useDirectoryMemory, useViewCache, type DirectoryMemory } from "./list-memory"
+import {
+  useDirectoryMemory,
+  usePatientWorkspace,
+  useViewCache,
+  type DirectoryMemory,
+} from "./list-memory"
 import { StartPatientConsultation } from "./patient-editor"
 import { QuickPatient, PatientAvatar, ConsultationStatusBadge } from "./quick-patient"
 import {
@@ -44,8 +52,44 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
   const [createdId, setCreatedId] = useState<string | null>(null)
   const calendar = useDeviceCalendar()
   const wide = useSyncExternalStore(subscribeWidth, desktopSnapshot, serverSnapshot)
+  const quickColumn = useRef<HTMLDivElement>(null)
+  const quickPanel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!wide || !quickColumn.current || !quickPanel.current) return
+    const column = quickColumn.current
+    const panel = quickPanel.current
+    // Only align horizontally with the grid. The viewport owns the fixed panel's
+    // vertical bounds; neither document scroll nor content height can enlarge it.
+    const align = () => {
+      const { left, width } = column.getBoundingClientRect()
+      panel.style.left = `${left}px`
+      panel.style.width = `${width}px`
+    }
+    const containWheel = (event: WheelEvent) => {
+      const body = panel.querySelector<HTMLElement>('[data-testid="quick-scroll"]')
+      if (
+        !body ||
+        !body.contains(event.target as Node) ||
+        body.scrollHeight <= body.clientHeight ||
+        (event.deltaY < 0 && body.scrollTop <= 0) ||
+        (event.deltaY > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 1)
+      )
+        event.preventDefault()
+    }
+    const observer = new ResizeObserver(align)
+    observer.observe(column)
+    window.addEventListener("resize", align)
+    panel.addEventListener("wheel", containWheel, { passive: false })
+    align()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("resize", align)
+      panel.removeEventListener("wheel", containWheel)
+    }
+  }, [wide])
   const memory = useDirectoryMemory()
   const cache = useViewCache()
+  const workspace = usePatientWorkspace()
   const [saved] = useState(() => memory?.get("directory"))
   const [query, setQuery] = useState(saved?.query ?? "")
   const [filters, setFilters] = useState({
@@ -71,7 +115,12 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [revision, setRevision] = useState(0)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(saved?.selected || null)
+  const [modal, setModal] = useState<"read" | "edit" | "history" | null>(
+    saved?.modal === "history" ? "history" : null,
+  )
+  const modalOpener = useRef<HTMLElement | null>(null)
+  const [quickRevision, setQuickRevision] = useState(0)
   const [starting, setStarting] = useState(false)
   const [creationUncertain, setCreationUncertain] = useState(false)
   function handleStarting(pending: boolean) {
@@ -169,6 +218,8 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
   const remember = (focus?: string) => {
     memory?.set("directory", {
       ...filters,
+      selected,
+      modal,
       day,
       before: before.current,
       pages,
@@ -180,6 +231,8 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
     const onScroll = () => {
       memory?.set("directory", {
         ...filters,
+        selected,
+        modal,
         day,
         before: before.current,
         pages,
@@ -189,6 +242,8 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
     }
     memory?.set("directory", {
       ...filters,
+      selected,
+      modal,
       day,
       before: before.current,
       pages,
@@ -197,7 +252,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
     })
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => window.removeEventListener("scroll", onScroll)
-  }, [memory, filters, pages, day, saved])
+  }, [memory, filters, pages, day, saved, selected, modal])
   function close() {
     if (starting) return
     setSelected(null)
@@ -218,8 +273,42 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
         remember={() => remember()}
         starting={starting || creationUncertain}
         setStarting={handleStarting}
+        revision={quickRevision}
+        onOpen={(mode, element) => {
+          modalOpener.current = element
+          setModal(mode)
+        }}
       />
     ) : null
+  function patientSaved(p: PatientDetails) {
+    for (const key of cache.keys())
+      if (key.includes("patients-directory") || key.includes("quick-patient")) cache.delete(key)
+    setResult(
+      (current) =>
+        current && {
+          ...current,
+          patients: current.patients.map((row) => (row.id === p.id ? { ...row, ...p } : row)),
+        },
+    )
+    setQuickRevision((n) => n + 1)
+    setRevision((n) => n + 1)
+  }
+  function returnModalFocus() {
+    const fallback =
+      modal === "history"
+        ? "quick-history"
+        : modal === "edit"
+          ? "quick-edit-data"
+          : "quick-read-data"
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        ;(modalOpener.current?.isConnected
+          ? modalOpener.current
+          : document.getElementById(fallback) || closeButton.current
+        )?.focus({ preventScroll: true })
+      }),
+    )
+  }
   const closeControl = (
     <Button
       ref={closeButton}
@@ -233,31 +322,30 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
     </Button>
   )
   return (
-    <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-8 sm:py-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Pacientes</h1>
-          {result && !error && (
-            <span
-              className="rounded-lg bg-muted px-3 py-1 text-lg font-semibold text-muted-foreground"
-              aria-label={`${result.total} pacientes en total`}
-            >
-              {result.total}
-            </span>
-          )}
-        </div>
-        <Button
-          id="new-patient"
-          disabled={starting}
-          onClick={() => {
-            remember("new-patient")
-            setCreatingPatient(true)
-          }}
-        >
-          <Plus className="mr-2 size-5" />
-          Nuevo paciente
-        </Button>
-      </header>
+    <div className="w-full space-y-5 px-3 py-5 sm:px-5 lg:px-6">
+      {selected &&
+        modal &&
+        day &&
+        (modal === "history" ? (
+          <PatientHistoryModal
+            key={selected}
+            id={selected}
+            onClose={() => setModal(null)}
+            returnFocus={returnModalFocus}
+            remember={() => remember()}
+          />
+        ) : (
+          <PatientDataModal
+            key={selected}
+            id={selected}
+            day={day}
+            mode={modal}
+            onClose={() => setModal(null)}
+            returnFocus={returnModalFocus}
+            onSaved={patientSaved}
+          />
+        ))}
+
       {creatingPatient && (
         <NewPatientModal
           onClose={() => {
@@ -303,11 +391,35 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
       <div
         className={
           wide
-            ? "grid grid-cols-[minmax(0,1.8fr)_minmax(320px,1fr)] items-start gap-4 min-[1360px]:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)] min-[1360px]:gap-6"
+            ? "grid grid-cols-[minmax(0,1fr)_minmax(360px,0.52fr)] items-start gap-4 min-[1360px]:grid-cols-[minmax(0,1fr)_minmax(420px,0.5fr)]"
             : ""
         }
       >
         <div className="min-w-0 space-y-3">
+          <header className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Pacientes</h1>
+              {result && !error && (
+                <span
+                  className="rounded-lg bg-muted px-3 py-1 text-lg font-semibold text-muted-foreground"
+                  aria-label={`${result.total} pacientes en total`}
+                >
+                  {result.total}
+                </span>
+              )}
+            </div>
+            <Button
+              id="new-patient"
+              disabled={starting}
+              onClick={() => {
+                remember("new-patient")
+                setCreatingPatient(true)
+              }}
+            >
+              <Plus className="mr-2 size-5" />
+              Nuevo paciente
+            </Button>
+          </header>
           <form
             className="flex flex-col gap-3 min-[1360px]:flex-row min-[1360px]:items-center"
             onSubmit={(e) => {
@@ -500,6 +612,8 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                             onClick={(e) => {
                               opener.current = e.currentTarget
                               remember(e.currentTarget.id)
+                              if (selected !== p.id)
+                                workspace?.set(p.id, { ...workspace.get(p.id), quickScroll: 0 })
                               setSelected(p.id)
                               if (wide)
                                 requestAnimationFrame(() =>
@@ -561,47 +675,50 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
           </div>
         </div>
         {wide && (
-          <aside
-            id="quick-patient"
-            aria-labelledby="quick-title"
-            className="sticky top-24 min-w-0 rounded-2xl border bg-white p-5 shadow-sm"
-            onKeyDown={(e) => {
-              if (
-                e.key === "Escape" &&
-                !e.defaultPrevented &&
-                !(e.target as HTMLElement).closest('[role="dialog"]')
-              ) {
-                e.stopPropagation()
-                close()
-              }
-            }}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <h2 id="quick-title" className="text-base text-muted-foreground">
-                Ficha rápida
-              </h2>
-              {selected && closeControl}
-            </div>
-            {panel ?? (
-              <div className="flex min-h-[420px] flex-col items-center justify-center px-4 py-10 text-center">
-                <div
-                  aria-hidden="true"
-                  className="mb-5 flex size-16 items-center justify-center rounded-full bg-muted text-muted-foreground"
-                >
-                  <FileText className="size-7" />
-                </div>
-                <h3 className="text-lg font-semibold">Ningún paciente seleccionado</h3>
-                <p className="mt-2 max-w-64 text-sm leading-relaxed text-muted-foreground">
-                  Seleccioná «Ver ficha» en el listado para consultar los datos y las últimas
-                  consultas de un paciente.
-                </p>
+          <div ref={quickColumn} className="min-w-0">
+            <aside
+              ref={quickPanel}
+              id="quick-patient"
+              aria-labelledby="quick-title"
+              className="fixed bottom-4 top-[5.25rem] z-20 flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-white shadow-sm"
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Escape" &&
+                  !e.defaultPrevented &&
+                  !(e.target as HTMLElement).closest('[role="dialog"]')
+                ) {
+                  e.stopPropagation()
+                  close()
+                }
+              }}
+            >
+              <div className="flex shrink-0 items-center justify-between px-4 pt-2">
+                <h2 id="quick-title" className="text-base text-muted-foreground">
+                  Ficha rápida
+                </h2>
+                {selected && closeControl}
               </div>
-            )}
-          </aside>
+              {panel ?? (
+                <div className="flex min-h-[420px] flex-col items-center justify-center px-4 py-10 text-center">
+                  <div
+                    aria-hidden="true"
+                    className="mb-5 flex size-16 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                  >
+                    <FileText className="size-7" />
+                  </div>
+                  <h3 className="text-lg font-semibold">Ningún paciente seleccionado</h3>
+                  <p className="mt-2 max-w-64 text-sm leading-relaxed text-muted-foreground">
+                    Seleccioná «Ver ficha» en el listado para consultar los datos y las últimas
+                    consultas de un paciente.
+                  </p>
+                </div>
+              )}
+            </aside>
+          </div>
         )}
       </div>
       <Dialog.Root
-        open={!!selected && !wide}
+        open={!!selected && !wide && !modal && !creatingPatient}
         onOpenChange={(open) => {
           if (!open) close()
         }}
@@ -619,11 +736,11 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
               const target = opener.current?.isConnected
                 ? opener.current
                 : document.getElementById("directory-query")
-              target?.focus({ preventScroll: true })
+              if (!modal && !creatingPatient) target?.focus({ preventScroll: true })
             }}
-            className="fixed inset-0 z-50 overflow-y-auto bg-white p-4 pb-10 sm:inset-6 sm:mx-auto sm:max-w-xl sm:rounded-2xl sm:p-6"
+            className="fixed inset-0 z-50 flex max-h-[100dvh] flex-col overflow-hidden bg-white sm:inset-4 sm:mx-auto sm:max-w-xl sm:rounded-2xl"
           >
-            <div className="mb-3 flex items-center justify-between">
+            <div className="flex shrink-0 items-center justify-between px-4 pt-2">
               <Dialog.Title className="text-base text-muted-foreground">Ficha rápida</Dialog.Title>
               {closeControl}
             </div>

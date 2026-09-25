@@ -23,6 +23,7 @@ export type DirectoryPatient = ExtendedPatient & {
   pending_count: number
   latest: BriefConsultation | null
   phone?: string | null
+  locality?: string | null
   email?: string | null
 }
 /** El día del dispositivo se convierte a calendario UTC para reutilizar la política 0–130 años. */

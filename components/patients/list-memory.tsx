@@ -24,6 +24,9 @@ export type ListMemory = {
   focus?: string
 }
 export type DirectoryMemory = {
+  selected?: string | null
+  modal?: "read" | "edit" | "history" | null
+
   day?: string
   query: string
   filter: "all" | "pending" | "followup"
@@ -46,6 +49,14 @@ const ConsultationDirectoryContext = createContext<Map<
 > | null>(null)
 export function useConsultationDirectoryMemory() {
   return useContext(ConsultationDirectoryContext)
+}
+export type PatientWorkspace = {
+  quickScroll: number
+  history?: import("@/lib/patients/history").HistoryMemory
+}
+const PatientWorkspaceContext = createContext<Map<string, PatientWorkspace> | null>(null)
+export function usePatientWorkspace() {
+  return useContext(PatientWorkspaceContext)
 }
 const DirectoryContext = createContext<Map<string, DirectoryMemory> | null>(null)
 export function useDirectoryMemory() {
@@ -70,13 +81,16 @@ export function ListMemoryProvider({ children }: { children: React.ReactNode }) 
   const [consultations] = useState(
     () => new Map<string, import("@/lib/consultations/directory").ConsultationDirectoryMemory>(),
   )
+  const [patientWorkspace] = useState(() => new Map<string, PatientWorkspace>())
   const [directory] = useState(() => new Map<string, DirectoryMemory>())
   return (
     <ViewCacheContext.Provider value={viewCache}>
       <ConsultationCacheContext.Provider value={consultationCache}>
         <ConsultationDirectoryContext.Provider value={consultations}>
           <DirectoryContext.Provider value={directory}>
-            <Context.Provider value={memory}>{children}</Context.Provider>
+            <PatientWorkspaceContext.Provider value={patientWorkspace}>
+              <Context.Provider value={memory}>{children}</Context.Provider>
+            </PatientWorkspaceContext.Provider>
           </DirectoryContext.Provider>
         </ConsultationDirectoryContext.Provider>
       </ConsultationCacheContext.Provider>

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { documentLabel, contactOwnerLabel } from "@/lib/patients/presentation"
-import { useViewCache } from "./list-memory"
+import { usePatientWorkspace, useViewCache } from "./list-memory"
 import { peekView, readView, storeView } from "@/lib/view-cache"
 import { CalendarDays, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -50,7 +50,11 @@ export function QuickPatient({
   remember,
   starting,
   setStarting,
+  onOpen,
+  revision = 0,
 }: {
+  onOpen: (mode: "read" | "edit" | "history", opener: HTMLElement) => void
+  revision?: number
   id: string
   day: string
   timeZone: string
@@ -59,6 +63,9 @@ export function QuickPatient({
   setStarting: (value: boolean) => void
 }) {
   const cache = useViewCache()
+  const workspace = usePatientWorkspace()
+  const scrollBody = useRef<HTMLDivElement>(null)
+  const scrollRestored = useRef(false)
   const cacheKey = JSON.stringify(["quick-patient", id, day])
   const [data, setData] = useState<QuickData | null>(
     () => peekView<QuickData>(cache, cacheKey) || null,
@@ -102,7 +109,13 @@ export function QuickPatient({
       alive.current = false
       controller.abort()
     }
-  }, [id, day, retry, cache, cacheKey])
+  }, [id, day, retry, cache, cacheKey, revision])
+  useEffect(() => {
+    if (data && !scrollRestored.current && scrollBody.current) {
+      scrollBody.current.scrollTop = workspace?.get(id)?.quickScroll || 0
+      scrollRestored.current = true
+    }
+  }, [data, id, workspace])
   async function more() {
     if (!data?.next || moreLock.current) return
     moreLock.current = true
@@ -149,21 +162,26 @@ export function QuickPatient({
   )
   if (error)
     return (
-      <div className="space-y-3">
+      <div className="space-y-3 p-4">
         <p role="alert">No se pudo cargar la ficha.</p>
         {retryButton}
       </div>
     )
-  if (!data) return <p role="status">Cargando ficha…</p>
+  if (!data)
+    return (
+      <p role="status" className="p-4">
+        Cargando ficha…
+      </p>
+    )
   const p = data.patient
   const linkClass =
     "inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
   return (
-    <div className="space-y-5" onClickCapture={remember}>
-      <div className="flex items-center gap-4">
+    <div className="flex min-h-0 flex-1 flex-col" onClickCapture={remember}>
+      <div className="flex shrink-0 items-center gap-3 border-b px-4 pb-4 pt-1">
         <PatientAvatar name={p.full_name} />
         <div className="min-w-0">
-          <h3 className="break-words text-2xl font-bold leading-tight">
+          <h3 className="break-words text-xl font-bold leading-tight">
             {p.full_name || "Nombre no informado"}
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -171,116 +189,162 @@ export function QuickPatient({
           </p>
         </div>
       </div>
-      <section className="border-t pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">Datos del paciente</h3>
-          <Link className={linkClass} href={`/patients/${id}#datos`}>
-            <Pencil className="size-4" />
-            Editar datos
-          </Link>
-        </div>
-        <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-sm">
-          <dt className="text-muted-foreground">Titular del contacto</dt>
-          <dd>{contactOwnerLabel(p)}</dd>
-          <dt className="text-muted-foreground">Nacimiento</dt>
-          <dd>{p.birth_date ? calendarLabel(p.birth_date) : "No informado"}</dd>
-          <dt className="text-muted-foreground">Cobertura</dt>
-          <dd className="break-words">{patientCoverage(p)}</dd>
-          {p.phone && (
-            <>
-              <dt className="text-muted-foreground">Teléfono</dt>
-              <dd className="break-words">{p.phone}</dd>
-            </>
-          )}
-          {p.email && (
-            <>
-              <dt className="text-muted-foreground">Email</dt>
-              <dd className="break-all">{p.email}</dd>
-            </>
-          )}
-        </dl>
-        {!p.phone && !p.email && (
-          <p className="mt-2 text-sm text-muted-foreground">Sin datos de contacto registrados.</p>
-        )}
-      </section>
-      <section className="border-t pt-4">
-        <h3 className="mb-2 font-semibold">Últimas consultas</h3>
-        {data.history === null ? (
-          <div>
-            <p role="alert">No se pudo cargar el historial.</p>
-            {retryButton}
-          </div>
-        ) : data.history.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Sin consultas</p>
-        ) : (
-          data.history.map((c) => (
-            <div
-              key={c.id}
-              className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-sm"
+      <div
+        ref={scrollBody}
+        data-testid="quick-scroll"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 [scrollbar-width:thin] [scrollbar-color:var(--quick-scroll-thumb)_transparent] [--quick-scroll-thumb:#a8b8bb]"
+        onScroll={(e) =>
+          workspace?.set(id, { ...workspace.get(id), quickScroll: e.currentTarget.scrollTop })
+        }
+      >
+        <section className="border-b py-3 last:border-b-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold">Datos del paciente</h3>
+            <button
+              id="quick-edit-data"
+              className={linkClass}
+              onClick={(e) => onOpen("edit", e.currentTarget)}
             >
-              <div className="space-y-1">
-                <p>{consultationDate(c.created_at, day, timeZone)}</p>
-                <ConsultationStatusBadge status={c.status} />
-              </div>
-              <Link className={linkClass} href={consultationHref(c.id, c.status)}>
-                {CONSULTATION_PRESENTATION[c.status].action} →
-              </Link>
-            </div>
-          ))
-        )}
-        <Link className={`${linkClass} mt-2`} href={`/patients/${id}#historial`}>
-          Ver historial completo →
-        </Link>
-      </section>
-      <section className="border-t pt-4">
-        <h3 className="mb-3 font-semibold">Seguimiento previsto</h3>
-        {data.followup === null ? (
-          <div>
-            <p role="alert">No se pudieron cargar los seguimientos.</p>
-            {retryButton}
+              <Pencil className="size-4" />
+              Editar datos
+            </button>
           </div>
-        ) : data.followup.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Sin seguimientos previstos</p>
-        ) : (
-          <>
-            {(expanded ? data.followup : data.followup.slice(0, 1)).map((c) => (
-              <div key={c.id} className="mb-3 flex gap-3">
-                <CalendarDays className="mt-2 size-5 shrink-0 text-muted-foreground" />
-                <div>
-                  <Link className={linkClass} href={consultationHref(c.id, c.status)}>
-                    {calendarLabel(c.follow_up_date!)} · Ver consulta
-                  </Link>
-                  <p className="text-xs text-muted-foreground">
-                    Fecha prevista, no es un turno confirmado.
-                  </p>
-                </div>
+          <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+            <div className="min-w-0">
+              <dt className="text-xs text-muted-foreground">Nacimiento</dt>
+              <dd className="mt-1 font-medium">
+                {p.birth_date ? calendarLabel(p.birth_date) : "No informado"}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs text-muted-foreground">Cobertura</dt>
+              <dd className="mt-1 break-words font-medium">{patientCoverage(p)}</dd>
+            </div>
+            {p.phone && (
+              <div className="min-w-0">
+                <dt className="text-xs text-muted-foreground">Teléfono</dt>
+                <dd className="mt-1 break-words font-medium">{p.phone}</dd>
               </div>
-            ))}
-            {(data.followupTotal ?? 0) > 1 && (
-              <Button
-                variant="ghost"
-                className="h-auto min-h-11 whitespace-normal px-0 text-primary"
-                onClick={() => setExpanded(!expanded)}
+            )}
+            {p.email && (
+              <div className="col-span-2 min-w-0">
+                <dt className="text-xs text-muted-foreground">Email</dt>
+                <dd className="mt-1 break-all font-medium">{p.email}</dd>
+              </div>
+            )}
+            {p.locality && (
+              <div className="col-span-2 min-w-0">
+                <dt className="text-xs text-muted-foreground">Localidad</dt>
+                <dd className="mt-1 break-words font-medium">{p.locality}</dd>
+              </div>
+            )}
+            {p.contact_owner === "responsible" && (
+              <div className="col-span-2 min-w-0">
+                <dt className="text-xs text-muted-foreground">Contacto del responsable</dt>
+                <dd className="mt-1 break-words font-medium">{contactOwnerLabel(p)}</dd>
+              </div>
+            )}
+          </dl>
+          {!p.phone && !p.email && (
+            <p className="mt-3 text-xs text-muted-foreground">Sin contacto registrado.</p>
+          )}
+          <button
+            id="quick-read-data"
+            className={`${linkClass} mt-1`}
+            onClick={(e) => onOpen("read", e.currentTarget)}
+          >
+            Ver todos los datos →
+          </button>
+        </section>
+        <section className="border-b py-3 last:border-b-0">
+          <h3 className="mb-2 font-semibold">Últimas consultas</h3>
+          {data.history === null ? (
+            <div>
+              <p role="alert">No se pudo cargar el historial.</p>
+              {retryButton}
+            </div>
+          ) : data.history.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Sin consultas</p>
+          ) : (
+            data.history.map((c) => (
+              <div
+                key={c.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg bg-muted/40 px-3 py-2 text-sm [&+div]:mt-2"
               >
-                {expanded
-                  ? "Ocultar otros seguimientos"
-                  : `Ver otros seguimientos (${data.followupTotal! - 1})`}
-              </Button>
-            )}
-            {expanded && data.next && (
-              <Button variant="outline" disabled={moreBusy} onClick={more}>
-                {moreBusy
-                  ? "Cargando…"
-                  : moreError
-                    ? "Reintentar seguimientos"
-                    : "Cargar más seguimientos"}
-              </Button>
-            )}
-            {moreError && <p role="alert">No se pudieron cargar más seguimientos.</p>}
-          </>
-        )}
-      </section>
-      <div className="[&_button]:w-full [&_button]:text-primary [&_button]:border-primary">
+                <div className="space-y-1">
+                  <p>{consultationDate(c.created_at, day, timeZone)}</p>
+                  <ConsultationStatusBadge status={c.status} />
+                </div>
+                <Link
+                  className={`${linkClass} max-w-40 justify-end text-right`}
+                  href={consultationHref(c.id, c.status)}
+                >
+                  {CONSULTATION_PRESENTATION[c.status].action} →
+                </Link>
+              </div>
+            ))
+          )}
+          <button
+            id="quick-history"
+            className={`${linkClass} mt-2`}
+            onClick={(e) => onOpen("history", e.currentTarget)}
+          >
+            Ver historial completo →
+          </button>
+        </section>
+        <section className="border-b py-3 last:border-b-0">
+          <h3 className="mb-1 font-semibold">Seguimiento previsto</h3>
+          {data.followup === null ? (
+            <div>
+              <p role="alert">No se pudieron cargar los seguimientos.</p>
+              {retryButton}
+            </div>
+          ) : data.followup.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Sin seguimientos previstos</p>
+          ) : (
+            <>
+              {(expanded ? data.followup : data.followup.slice(0, 1)).map((c) => (
+                <div key={c.id} className="flex gap-3">
+                  <CalendarDays className="mt-3 size-5 shrink-0 text-primary" />
+                  <div>
+                    <Link
+                      className={`${linkClass} max-w-40 justify-end text-right`}
+                      href={consultationHref(c.id, c.status)}
+                    >
+                      {calendarLabel(c.follow_up_date!)} · Ver consulta
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      Fecha prevista, no es un turno confirmado.
+                    </p>
+                  </div>
+                </div>
+              ))}
+              {(data.followupTotal ?? 0) > 1 && (
+                <Button
+                  variant="ghost"
+                  className="h-auto min-h-11 whitespace-normal px-0 text-primary"
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  {expanded
+                    ? "Ocultar otros seguimientos"
+                    : `Ver otros seguimientos (${data.followupTotal! - 1})`}
+                </Button>
+              )}
+              {expanded && data.next && (
+                <Button variant="outline" disabled={moreBusy} onClick={more}>
+                  {moreBusy
+                    ? "Cargando…"
+                    : moreError
+                      ? "Reintentar seguimientos"
+                      : "Cargar más seguimientos"}
+                </Button>
+              )}
+              {moreError && <p role="alert">No se pudieron cargar más seguimientos.</p>}
+            </>
+          )}
+        </section>
+      </div>
+      <div className="shrink-0 border-t bg-white px-4 py-3 [&_button]:w-full [&_button]:bg-primary [&_button]:text-primary-foreground">
         <StartPatientConsultation
           patientId={id}
           compact
