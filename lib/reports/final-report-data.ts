@@ -1,3 +1,4 @@
+import { specialtyLabel } from "@/lib/consultations/specialties"
 import { medicalResultText } from "@/lib/schemas/medical-result"
 import type { ClinicalAnalysis } from "@/lib/schemas/clinical-analysis"
 import {
@@ -171,7 +172,7 @@ export function buildFollowUpReport(
     interconsultationDecision: hasInterconsultation ? input.interconsultationDecision : null,
     interconsultationSpecialty:
       hasInterconsultation && input.interconsultationSpecialty && input.interconsultationSpecialty.trim().length > 0
-        ? input.interconsultationSpecialty.trim()
+        ? specialtyLabel(input.interconsultationSpecialty)
         : null,
     interconsultationNotes:
       hasInterconsultation && input.interconsultationNotes && input.interconsultationNotes.trim().length > 0

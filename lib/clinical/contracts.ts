@@ -152,12 +152,12 @@ export const processMessageSchema = z
     outcome: z.enum(["aceptado_por_proveedor", "entregado", "fallido", "incierto", "pendiente"]),
   })
   .strict()
-export const POPULATION_KEYS = ["cohorte", "visitas", "triage", "diagnosticos", "genero", "edad"] as const
+export const POPULATION_KEYS = ["cohorte", "visitas", "triage", "diagnosticos", "genero", "edad", "cobertura", "seguimientos", "derivaciones"] as const
 export const populationPreferencesSchema = z
   .object({
     enabled: z
       .array(z.enum(POPULATION_KEYS))
-      .max(6)
+      .max(9)
       .refine((v) => new Set(v).size === v.length),
   })
   .strict()

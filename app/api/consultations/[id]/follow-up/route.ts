@@ -1,3 +1,4 @@
+import { canonicalSpecialty, SPECIALTIES } from "@/lib/consultations/specialties"
 import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
@@ -62,7 +63,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     // consultas ajenas → maybeSingle null → 404.
     const { data: consultation, error: lookupError } = await supabase
       .from("consultations")
-      .select("id, status, ai_output")
+      .select("id, status, ai_output, interconsultation_specialty")
       .eq("id", id)
       .maybeSingle()
     if (lookupError) {
@@ -95,7 +96,15 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     // Interconsulta: la metadata de sugerencia (suggested_by_score/score/threshold)
     // SIEMPRE se recalcula server-side; el cliente solo aporta la decisión médica.
-    const interconsultationSpecialty = normalizeEmptyString(interconsultation.specialty)
+    const requestedSpecialty = interconsultation.specialty ?? null
+    const previousSpecialty = consultation.interconsultation_specialty ?? null
+    if (requestedSpecialty !== null && requestedSpecialty !== previousSpecialty &&
+        !SPECIALTIES.some(s => s === requestedSpecialty)) {
+      return NextResponse.json({ error: "Elegí una especialidad del catálogo" }, { status: 400 })
+    }
+    // Preserve historical bytes; only an explicit catalog selection replaces them.
+    const interconsultationSpecialty = requestedSpecialty === previousSpecialty
+      ? previousSpecialty : canonicalSpecialty(requestedSpecialty)
     const interconsultationNotes = normalizeEmptyString(interconsultation.notes)
     const interconsultationDecision = interconsultation.decision
     const interconsultationDecidedAt = interconsultationDecision === "pending" ? null : now

@@ -58,16 +58,16 @@ do $$ declare p jsonb; begin
  perform pg_temp.check((p->>'consultations')::int=503,'más de 500 sin truncar');
  perform pg_temp.check(p->>'patients'='1' and p->>'first'='0' and p->>'returning'='1','historia previa y fin exclusivo');
  perform pg_temp.check((p->>'anonymous')::int=502,'anónimos separados');
- perform pg_temp.check(jsonb_array_length(p->'diagnoses')=5,'descartados excluidos, duplicados normalizados y sistemas manuales separados');
- perform pg_temp.check(not exists(select 1 from jsonb_array_elements(p->'diagnoses') x where (x->>'count')::int<>1),'cada diagnóstico una vez por consulta');
- perform pg_temp.check((select count(*) from jsonb_array_elements(p->'diagnoses') d where d->>'label' like '[no_verificado / %')=2,'no fusionar sistemas no verificados');
+ perform pg_temp.check(jsonb_array_length(p->'diagnoses')=0,'diagnósticos de consulta anónima excluidos del ranking por paciente');
+ perform pg_temp.check(p->>'compatible'='1','resultado firmado disponible aunque anónimo');
+ perform pg_temp.check(p->>'unavailable'='502','históricos sin resultado identificados');
  perform pg_temp.check(p->'gender' @> '[{"label":"female","count":1}]'::jsonb,'una observación demográfica');
- perform pg_temp.check(p->'triage' @> '[{"label":"sin_clasificacion","count":502}]'::jsonb,'históricos sin triage final');
+ perform pg_temp.check(p->'triage' @> '[{"label":"bajo","count":1}]'::jsonb and p->>'unclassified'='0','triage firmado sin mezclar históricos');
  end $$;
 do $$ declare p jsonb; begin
  p:=public.clinical_population('2026-09-10','2026-09-11');
  perform pg_temp.check((p->>'consultations')::int=1,'denominador de una consulta');
- perform pg_temp.check((select sum((d->>'count')::int) from jsonb_array_elements(p->'diagnoses') d where d->>'state'='confirmado')=4,'múltiples diagnósticos superan cien por ciento');
+ perform pg_temp.check(jsonb_array_length(p->'diagnoses')=0 and p->>'anonymous'='1','anónimos no aportan pacientes al ranking');
 end $$;
 reset role;
 insert into public.patients(id,doctor_id,age,gender) values('23000000-0000-4000-8000-000000000005','23000000-0000-4000-8000-000000000001',35,'unknown');
@@ -78,8 +78,8 @@ set local role authenticated;
 do $$ declare p jsonb; begin
  p:=public.clinical_population('2026-10-02','2026-10-04');
  perform pg_temp.check(p->>'consultations'='2' and p->>'patients'='1' and p->>'first'='1' and p->>'returning'='1','primera/reconsulta y paciente único');
- perform pg_temp.check(p->'age'='[{"label":"Desconocida","count":1}]'::jsonb,'edad legacy sin referencia desconocida');
- perform pg_temp.check(p->'gender'='[{"label":"unknown","count":1}]'::jsonb,'género faltante');
+ perform pg_temp.check(p->'age' @> '[{"label":"No informada","count":1}]'::jsonb,'edad legacy sin referencia desconocida');
+ perform pg_temp.check(p->'gender' @> '[{"label":"unknown","count":1}]'::jsonb,'género faltante');
 end $$;
 reset role;
 rollback;

@@ -98,7 +98,9 @@ function formatBirthDate(birthDate: string | null): string {
   })
 }
 
-export default async function ConsultationDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ConsultationDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ returnTo?: string }> }) {
+  const { returnTo } = await searchParams
+  const metricsReturn = returnTo?.startsWith("/metrics/records?") ? returnTo : null
   const { id } = await params
   if (!z.string().uuid().safeParse(id).success) {
     notFound()
@@ -180,10 +182,10 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
           </Link>
           <div className="flex flex-wrap gap-4">
             <Link
-              href="/consultations"
+              href={metricsReturn ?? "/consultations"}
               className="inline-flex min-h-11 items-center text-sm text-primary underline"
             >
-              Volver a consultas
+              {metricsReturn ? "Volver a registros de Métricas" : "Volver a consultas"}
             </Link>
             {patient && (
               <Link

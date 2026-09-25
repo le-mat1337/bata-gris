@@ -1,4 +1,6 @@
 "use client"
+import { BLOCK_LABELS, type MetricBlock } from "@/lib/metrics/clinical"
+import { SlidersHorizontal } from "lucide-react"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { POPULATION_KEYS } from "@/lib/clinical/contracts"
@@ -27,11 +29,14 @@ export function PopulationPreferences({ initial }: { initial: string[] }) {
     }
   }
   return (
-    <details>
-      <summary className="min-h-11 cursor-pointer">Elegir métricas visibles</summary>
-      <fieldset disabled={busy} className="space-y-2">
+    <details className="relative rounded-lg border bg-white p-3">
+      <summary className="flex cursor-pointer items-center gap-2 text-sm">
+        <SlidersHorizontal className="h-4 w-4" />
+        Personalizar
+      </summary>
+      <fieldset disabled={busy} className="mt-4 space-y-3">
         {POPULATION_KEYS.map((k) => (
-          <label key={k} className="block">
+          <label key={BLOCK_LABELS[k as MetricBlock]} className="block">
             <input
               type="checkbox"
               checked={enabled.includes(k)}
@@ -39,11 +44,14 @@ export function PopulationPreferences({ initial }: { initial: string[] }) {
                 setEnabled(e.target.checked ? [...enabled, k] : enabled.filter((x) => x !== k))
               }
             />{" "}
-            {k}
+            {BLOCK_LABELS[k as MetricBlock]}
           </label>
         ))}
         <Button onClick={() => save(enabled)}>Guardar selección</Button>
-        <Button variant="outline" onClick={() => save([...POPULATION_KEYS])}>
+        <Button
+          variant="outline"
+          onClick={() => save(POPULATION_KEYS.filter((k) => !["genero", "visitas"].includes(k)))}
+        >
           Adoptar selección recomendada
         </Button>
       </fieldset>
