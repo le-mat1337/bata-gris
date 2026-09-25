@@ -396,7 +396,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
         }
       >
         <div className="min-w-0 space-y-3">
-          <header className="flex flex-wrap items-center justify-between gap-4">
+          <header className="page-banner flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Pacientes</h1>
               {result && !error && (
@@ -536,7 +536,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
             ) : (
               <table className="block w-full table-fixed text-sm md:table">
                 <caption className="sr-only">Pacientes propios y última consulta</caption>
-                <thead className="hidden border-b text-left text-xs text-muted-foreground md:table-header-group">
+                <thead className="table-heading hidden border-b text-left text-xs text-muted-foreground md:table-header-group">
                   <tr>
                     <th className="w-[26%] px-4 py-4 lg:w-[40%] min-[1360px]:w-[26%]">Paciente</th>
                     <th className="w-[11%] px-2 py-4 lg:hidden min-[1360px]:table-cell">Edad</th>
@@ -553,7 +553,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                   {result.patients.map((p) => (
                     <tr
                       key={p.id}
-                      className={`relative grid grid-cols-2 gap-x-3 gap-y-2 border-b p-4 last:border-b-0 md:table-row md:p-0 ${selected === p.id ? "bg-primary/[0.055]" : ""}`}
+                      className={`relative grid grid-cols-2 gap-x-3 gap-y-2 border-b p-4 last:border-b-0 md:table-row md:p-0 ${selected === p.id ? "bg-accent" : "hover:bg-muted/40"}`}
                     >
                       <td
                         className={`col-span-2 min-w-0 md:px-3 md:py-3 ${selected === p.id ? "border-l-4 border-primary" : "md:border-l-4 md:border-transparent"}`}
@@ -571,7 +571,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                               {day ? patientAge(p, day) : "—"}
                             </p>
                             {p.pending_count > 0 && (
-                              <span className="mt-1 inline-block rounded-md bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
+                              <span className="mt-1 inline-block rounded-md status-warning px-2 py-0.5 text-xs">
                                 {p.pending_count}{" "}
                                 {p.pending_count === 1
                                   ? "consulta pendiente"
@@ -589,7 +589,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                         {day ? patientAge(p, day) : "—"}
                       </td>
                       <td className="hidden break-words px-2 py-3 md:table-cell lg:hidden min-[1360px]:table-cell">
-                        {patientCoverage(p)}
+                        <span className={p.coverage_status === "with_coverage" ? "coverage-badge" : "text-muted-foreground"}>{patientCoverage(p)}</span>
                       </td>
                       <td className="space-y-1 md:px-2 md:py-3">
                         {p.latest && day && timeZone ? (
@@ -602,10 +602,10 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                         )}
                       </td>
                       <td className="col-span-2 md:px-3 md:py-3">
-                        <div className="flex flex-wrap gap-2 [&>*]:flex-auto [&>div_button]:w-full [&_button]:px-2 [&_button]:text-sm [&_button]:text-primary [&_button]:border-primary/70">
+                        <div className="flex flex-wrap gap-2 [&>*]:flex-auto [&>div_button]:w-full [&_button]:px-2 [&_button]:text-sm">
                           <Button
                             id={`quick-${p.id}`}
-                            variant="outline"
+                            variant={selected === p.id ? "default" : "secondary"}
                             aria-expanded={selected === p.id}
                             aria-controls={selected === p.id ? "quick-patient" : undefined}
                             disabled={starting}
@@ -692,7 +692,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                 }
               }}
             >
-              <div className="flex shrink-0 items-center justify-between px-4 pt-2">
+              <div className="panel-heading flex shrink-0 items-center justify-between px-4 pt-2">
                 <h2 id="quick-title" className="text-base text-muted-foreground">
                   Ficha rápida
                 </h2>
@@ -740,7 +740,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
             }}
             className="fixed inset-0 z-50 flex max-h-[100dvh] flex-col overflow-hidden bg-white sm:inset-4 sm:mx-auto sm:max-w-xl sm:rounded-2xl"
           >
-            <div className="flex shrink-0 items-center justify-between px-4 pt-2">
+            <div className="panel-heading flex shrink-0 items-center justify-between px-4 pt-2">
               <Dialog.Title className="text-base text-muted-foreground">Ficha rápida</Dialog.Title>
               {closeControl}
             </div>

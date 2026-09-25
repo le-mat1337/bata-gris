@@ -160,7 +160,7 @@ export function ConsultationList({
   }
   const ready = !error && !invalidDates && !!calendar && data
   const cards = [
-    { status: undefined, title: "Consultas registradas", count: "all", icon: null },
+    { status: undefined, title: "Consultas registradas", count: "all", icon: FileText },
     { status: "validated", title: "Validadas", count: "validated", icon: Check },
     { status: "pending", title: "Por terminar", count: "pending", icon: Clock3 },
   ] as const
@@ -172,7 +172,7 @@ export function ConsultationList({
         : "Elegí las fechas"
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-8 lg:px-10">
-      <header className="flex flex-wrap items-start justify-between gap-5">
+      <header className="page-banner flex flex-wrap items-start justify-between gap-5">
         <div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Consultas</h1>
           <p className="mt-1 text-lg text-muted-foreground">
@@ -241,7 +241,8 @@ export function ConsultationList({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => change({ status: card.status })}
-                className={`flex min-h-28 items-center justify-between gap-1 rounded-lg border p-3 text-left shadow-sm transition-colors sm:gap-3 sm:p-5 ${selected ? "border-primary bg-accent/60 ring-1 ring-primary" : "border-border bg-card hover:bg-accent/20"}`}
+                data-tone={card.count === "validated" ? "success" : card.count === "pending" ? "warning" : "info"}
+                className={`tone-card flex min-h-28 items-center justify-between gap-1 rounded-lg border p-3 text-left shadow-sm transition-colors sm:gap-3 sm:p-5 ${selected ? "tone-selected" : ""}`}
               >
                 <span>
                   <span className="block text-xs font-semibold sm:text-sm">{card.title}</span>
@@ -257,7 +258,7 @@ export function ConsultationList({
                 <span className="hidden items-center gap-6 sm:flex">
                   {Icon && (
                     <span
-                      className={`rounded-full p-2.5 ${card.count === "validated" ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}
+                      className="tone-icon rounded-full p-2.5"
                     >
                       <Icon aria-hidden="true" className="h-5 w-5" />
                     </span>
@@ -368,7 +369,7 @@ export function ConsultationList({
           </div>
         ) : ready ? (
           <table className="block w-full table-fixed md:table">
-            <thead className="hidden bg-muted/70 text-left text-sm text-muted-foreground md:table-header-group">
+            <thead className="table-heading hidden text-left text-sm text-muted-foreground md:table-header-group">
               <tr>
                 <th className="w-[15%] rounded-l-lg px-3 py-3">Fecha y hora</th>
                 <th className="w-[25%] px-3 py-3">Paciente</th>
@@ -426,7 +427,7 @@ export function ConsultationList({
                     </td>
                     <td className="order-3 px-1 align-middle md:px-3 md:py-2.5">
                       <span
-                        className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${row.status === "summarized" ? "bg-blue-100 text-blue-700" : presentation.className}`}
+                        className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${presentation.className}`}
                       >
                         <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
                         {DIRECTORY_LABELS[row.status]}
@@ -438,7 +439,7 @@ export function ConsultationList({
                       </span>
                       {row.follow_up_required ? (
                         row.follow_up_date ? (
-                          <span className="inline-flex items-center gap-2">
+                          <span className="inline-flex items-center gap-2 text-blue-700">
                             <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0" />
                             {calendarLabel(row.follow_up_date)}
                           </span>
@@ -454,7 +455,7 @@ export function ConsultationList({
                         <Button
                           asChild
                           variant="outline"
-                          className="min-h-9 h-auto whitespace-normal rounded-md border-primary bg-card px-3 py-2 text-sm text-primary"
+                          className="min-h-9 h-auto whitespace-normal rounded-md border-transparent bg-secondary px-3 py-2 text-sm text-secondary-foreground"
                         >
                           <Link
                             id={id}

@@ -38,7 +38,7 @@ type Row = {
 }
 type Cursor = { date: string; id: string }
 type Data = { rows: Row[]; total: number; today: string; next: Cursor | null }
-const outline = "text-base min-h-11 border-primary text-primary hover:bg-accent"
+const outline = "text-base min-h-11"
 function Identity({
   patient,
   disambiguate = false,
@@ -365,15 +365,15 @@ function Block({
       aria-label={heading}
       className={following ? "min-w-0" : "min-w-0 rounded-xl border bg-card p-5 shadow-sm"}
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div data-tone={kind === "pending" ? "warning" : "info"} className={`${following ? "" : "block-heading"} mb-3 flex flex-wrap items-center justify-between gap-2`}>
         <div>
           <h2
             className={`flex items-center gap-3 font-semibold ${following ? "text-lg" : "text-xl"}`}
           >
-            {!following && <Icon aria-hidden="true" className="h-6 w-6" />}
+            {!following && <Icon aria-hidden="true" className="tone-icon h-9 w-9 rounded-lg p-1.5" />}
             {heading}
             {kind === "pending" && data && !error && (
-              <span className="rounded-full bg-muted px-3 py-0.5 text-base">{data.total}</span>
+              <span className="tone-icon rounded-full px-3 py-0.5 text-base">{data.total}</span>
             )}
           </h2>
           {!following && (
@@ -415,7 +415,7 @@ function Block({
         </div>
       )}
       {!loading && !error && data?.rows.length === 0 && (
-        <p className="py-6 text-muted-foreground">
+        <p className="empty-state py-6 text-muted-foreground">
           {kind === "pending"
             ? "No tenés consultas por terminar"
             : kind === "recent"
@@ -437,7 +437,7 @@ function Block({
             {!following && (
               <div className="sm:col-start-1 xl:col-auto">
                 <span
-                  className={`inline-block rounded-lg px-2.5 py-1 text-sm font-medium ${row.status === "summarized" ? "bg-blue-50 text-blue-800" : row.status === "ai_generated" ? "bg-amber-50 text-amber-800" : row.status === "validated" ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-700"}`}
+                  className={`inline-block rounded-lg px-2.5 py-1 text-sm font-medium ${presentation.className}`}
                 >
                   {row.status === "summarized"
                     ? "Análisis pendiente"
@@ -463,14 +463,14 @@ function Block({
             )}
             {following ? (
               <>
-                <p className="text-sm text-muted-foreground sm:col-start-1">
-                  {kind === "today" ? "Hoy" : "Previsto"} · {calendarLabel(row.follow_up_date)}
+                <p className="flex items-center gap-2 text-sm text-blue-700 sm:col-start-1">
+                  <CalendarDays aria-hidden="true" className="size-4 shrink-0" />{kind === "today" ? "Hoy" : "Previsto"} · {calendarLabel(row.follow_up_date)}
                 </p>
                 <Sheet>
                   <SheetTrigger asChild>
                     <Button
                       id={id}
-                      variant="outline"
+                      variant="secondary"
                       className={`${outline} sm:col-start-2 sm:row-start-1 sm:row-span-2`}
                     >
                       Ver seguimiento
@@ -516,7 +516,7 @@ function Block({
             ) : (
               <Button
                 asChild
-                variant="outline"
+                variant="secondary"
                 className={`${outline} sm:col-start-2 sm:row-start-1 sm:row-span-2 xl:col-auto xl:row-auto`}
               >
                 <Link
@@ -586,7 +586,7 @@ function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
   }, [memory])
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-8 sm:py-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+      <header className="page-banner flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Tu día</h1>
           <p className="mt-2 text-lg text-muted-foreground first-letter:uppercase">
@@ -610,9 +610,9 @@ function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
           remember={remember}
         />
         <section className="min-w-0 space-y-4 rounded-xl border bg-card p-5 shadow-sm">
-          <div>
+          <div className="block-heading" data-tone="info">
             <h2 className="flex items-center gap-3 text-xl font-semibold">
-              <CalendarDays aria-hidden="true" className="h-6 w-6 shrink-0" />
+              <CalendarDays aria-hidden="true" className="tone-icon h-9 w-9 shrink-0 rounded-lg p-1.5" />
               Seguimientos previstos
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">

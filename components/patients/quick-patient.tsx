@@ -175,7 +175,7 @@ export function QuickPatient({
     )
   const p = data.patient
   const linkClass =
-    "inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
+    "inline-flex min-h-11 items-center gap-2 rounded-md bg-secondary px-2 text-sm font-medium text-secondary-foreground hover:bg-accent"
   return (
     <div className="flex min-h-0 flex-1 flex-col" onClickCapture={remember}>
       <div className="flex shrink-0 items-center gap-3 border-b px-4 pb-4 pt-1">
@@ -218,7 +218,7 @@ export function QuickPatient({
             </div>
             <div className="min-w-0">
               <dt className="text-xs text-muted-foreground">Cobertura</dt>
-              <dd className="mt-1 break-words font-medium">{patientCoverage(p)}</dd>
+              <dd className="mt-1 break-words font-medium"><span className={p.coverage_status === "with_coverage" ? "coverage-badge" : "text-muted-foreground"}>{patientCoverage(p)}</span></dd>
             </div>
             {p.phone && (
               <div className="min-w-0">
@@ -305,7 +305,7 @@ export function QuickPatient({
             <>
               {(expanded ? data.followup : data.followup.slice(0, 1)).map((c) => (
                 <div key={c.id} className="flex gap-3">
-                  <CalendarDays className="mt-3 size-5 shrink-0 text-primary" />
+                  <CalendarDays className="mt-3 size-5 shrink-0 text-blue-700" />
                   <div>
                     <Link
                       className={`${linkClass} max-w-40 justify-end text-right`}

@@ -358,7 +358,7 @@ export function NewPatientModal({
           }}
           className="flex h-[var(--patient-viewport-height,100dvh)] max-h-[var(--patient-viewport-height,100dvh)] max-w-none flex-col gap-0 overflow-hidden rounded-none p-0 top-[var(--patient-viewport-top,0px)] translate-y-0 sm:top-[50%] sm:h-auto sm:max-h-[min(900px,calc(var(--patient-viewport-height,100dvh)-40px))] sm:max-w-[840px] sm:translate-y-[-50%] sm:rounded-xl [&>button]:hidden"
         >
-          <header className="shrink-0 px-5 pb-3 pt-5 sm:px-7">
+          <header className="panel-heading shrink-0 px-5 pb-3 pt-5 sm:px-7">
             <div className="flex items-center justify-between">
               <DialogTitle className="text-2xl font-bold">Nuevo paciente</DialogTitle>
               <Button

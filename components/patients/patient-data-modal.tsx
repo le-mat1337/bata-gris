@@ -406,7 +406,7 @@ export function PatientDataModal({
         }}
         className="flex h-[100dvh] max-h-[100dvh] max-w-none flex-col gap-0 overflow-hidden bg-white p-0 sm:h-auto sm:max-h-[90dvh] sm:max-w-3xl [&>button]:hidden"
       >
-        <header className="shrink-0 px-5 pb-3 pt-6 sm:px-7">
+        <header className="panel-heading shrink-0 px-5 pb-3 pt-6 sm:px-7">
           <Button
             variant="ghost"
             size="icon"
@@ -450,7 +450,7 @@ export function PatientDataModal({
                 <Tabs.Trigger
                   key={label}
                   value={String(i)}
-                  className="min-h-12 border-b-2 border-transparent px-1 text-sm data-[state=active]:border-primary data-[state=active]:text-primary"
+                  className="min-h-12 border-b-2 border-transparent px-1 text-sm data-[state=active]:bg-accent data-[state=active]:font-semibold data-[state=active]:border-primary data-[state=active]:text-primary"
                 >
                   {label}
                   {(STEP_FIELDS[i].some((k) => errors[k]) ||

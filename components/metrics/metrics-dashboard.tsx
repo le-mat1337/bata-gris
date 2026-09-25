@@ -26,6 +26,14 @@ const labels: Record<string, string> = {
   male: "Masculino",
   non_binary: "No binario",
   other: "Otro",
+  unknown: "No informado",
+}
+function barCategory(block: MetricBlock, key: string) {
+  if (["unknown", "Anónima", "Sin informar", "No informada", "No informado", "Sin especificar"].includes(key)) return "neutral"
+  if (block === "triage") return key
+  if (block === "visitas" && key === "Reconsulta") return "violet"
+  if (block === "genero") return ({ female: "violet", male: "info", non_binary: "teal", other: "teal" } as Record<string, string>)[key] ?? "neutral"
+  return block === "diagnosticos" ? "teal" : "info"
 }
 const percent = (n: number, base: number) =>
   base
@@ -157,9 +165,10 @@ function Bars({
                 (labels[r.label] ?? r.label)
               )}
             </span>
-            <div aria-hidden="true" className="h-3.5 overflow-hidden rounded-sm bg-slate-100">
+            <div aria-hidden="true" className="h-3.5 overflow-hidden rounded-full bg-slate-100">
               <div
-                className={`h-full rounded-sm ${r.key === "emergencia" ? "bg-red-600" : r.key === "alto" ? "bg-orange-500" : r.key === "moderado" ? "bg-amber-500" : ["Sin informar", "No informada", "Sin especificar"].includes(r.key) ? "bg-slate-400" : "bg-teal-600"}`}
+                className="chart-fill h-full rounded-full"
+                data-category={barCategory(block, r.key)}
                 style={{
                   width: `${data.base ? (100 * r.count) / data.base : 0}%`,
                 }}
@@ -238,46 +247,51 @@ function Metric({
         value: data.patients,
         note: "Fichas únicas con consultas validadas",
         Icon: UserRound,
+        tone: "info",
       },
       {
         title: "Consultas validadas",
         value: data.total,
         note: "Registradas en el período",
         Icon: ClipboardCheck,
+        tone: "success",
       },
       {
         title: "Con seguimiento indicado",
         value: data.followUp,
         note: `${percent(data.followUp, data.total)} de ${data.total} consultas validadas`,
         Icon: CalendarDays,
+        tone: "teal",
       },
       {
         title: "Con derivación aceptada",
         value: data.referrals,
         note: `${percent(data.referrals, data.total)} de ${data.total} consultas validadas`,
         Icon: LogOut,
+        tone: "violet",
       },
     ]
     return (
       <div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {cards.map(({ title, value, note, Icon }) => (
+          {cards.map(({ title, value, note, Icon, tone }) => (
             <section
               key={title}
-              className="flex items-start gap-4 rounded-lg border border-slate-200 bg-white p-4"
+              data-tone={tone}
+              className="tone-card flex items-start gap-4 rounded-xl border p-4 shadow-sm"
             >
-              <div className="rounded-full bg-teal-50 p-3 text-teal-700">
+              <div className="tone-icon rounded-full p-3">
                 <Icon className="h-7 w-7" strokeWidth={1.6} />
               </div>
               <div>
                 <p className="text-4xl font-bold tracking-tight">{value}</p>
                 <h2 className="mt-1 text-sm font-medium">{title}</h2>
-                <p className="mt-1 text-xs leading-5 text-slate-500">{note}</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">{note}</p>
               </div>
             </section>
           ))}
         </div>
-        <p className="mt-2 text-xs text-slate-600">
+        <p className="method-note mt-2">
           {data.anonymous} consultas anónimas excluidas de los indicadores por paciente.{" "}
           {data.pendingReferrals} consultas con decisión de derivación pendiente o sin informar.
         </p>
@@ -287,7 +301,7 @@ function Metric({
   const patients = ["diagnosticos", "edad", "cobertura", "genero"].includes(block)
   return (
     <section
-      className={`flex min-w-0 flex-col ${["edad", "cobertura", "genero"].includes(block) ? "px-2 py-1" : "rounded-lg border border-slate-200 bg-white p-5"}`}
+      className={`flex min-w-0 flex-col ${["edad", "cobertura", "genero"].includes(block) ? "px-2 py-1" : "metric-surface p-5"}`}
     >
       <div className="mb-1 flex flex-wrap items-start justify-between gap-3">
         <h2 className="text-xl font-semibold tracking-tight">{BLOCK_LABELS[block]}</h2>
@@ -307,7 +321,7 @@ function Metric({
           </div>
         )}
       </div>
-      <p className="mb-5 text-sm text-slate-500">
+      <p className="mb-5 text-sm text-muted-foreground">
         {block === "diagnosticos"
           ? "Diagnósticos del período; no indica enfermedades activas actuales"
           : block === "triage"
@@ -323,7 +337,7 @@ function Metric({
                     : "Información de pacientes identificados"}
       </p>
       <Bars data={data} block={block} query={query} state={state} />
-      <div className="mt-auto pt-4 text-xs leading-5 text-slate-500">
+      <div className="method-note mt-4">
         <p>
           Base: {data.base} {patients ? "pacientes únicos" : "consultas"}
           {block === "diagnosticos"
@@ -431,9 +445,9 @@ export function MetricsDashboard({
     )
   }
   return (
-    <div className="min-h-screen bg-stone-50">
+    <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-6 sm:px-8 lg:px-12">
-        <header className="flex flex-wrap items-start justify-between gap-4">
+        <header className="page-banner flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-4xl font-bold tracking-tight">Métricas</h1>
             <p className="mt-1 text-lg text-slate-600">Una mirada a tus pacientes y su atención</p>
@@ -543,7 +557,7 @@ export function MetricsDashboard({
               {metric("derivaciones")}
             </div>
             {enabled.some((k) => ["edad", "cobertura", "genero"].includes(k)) && (
-              <section className="rounded-lg border border-slate-200 bg-white p-4">
+              <section className="metric-surface p-4">
                 <h2 className="mb-3 text-xl font-semibold">Perfil de pacientes</h2>
                 <div className="grid gap-4 lg:grid-cols-2 lg:divide-x">
                   {metric("edad")}

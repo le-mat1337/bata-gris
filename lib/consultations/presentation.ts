@@ -8,26 +8,26 @@ export const CONSULTATION_PRESENTATION: Record<
   draft: {
     label: "Consulta sin completar",
     action: "Continuar consulta",
-    className: "bg-slate-100 text-slate-700 border-slate-300",
+    className: "status-neutral",
   },
   summarized: {
     label: "Resumen confirmado",
     action: "Ir a generar análisis",
-    className: "bg-teal-50 text-teal-800 border-teal-300",
+    className: "status-info",
   },
   transcribed: {
     label: "Formato anterior",
     action: "Ver detalle",
-    className: "bg-slate-100 text-slate-700 border-slate-300",
+    className: "status-neutral",
   },
   ai_generated: {
     label: "Revisión médica pendiente",
     action: "Revisar análisis",
-    className: "bg-amber-50 text-amber-800 border-amber-300",
+    className: "status-warning",
   },
   validated: {
     label: "Consulta validada",
     action: "Ver informe",
-    className: "bg-emerald-50 text-emerald-800 border-emerald-300",
+    className: "status-success",
   },
 }

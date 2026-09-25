@@ -367,7 +367,7 @@ export function StartPatientConsultation({
   }
   return (
     <div>
-      <Button variant={compact ? "outline" : "default"} disabled={busy || disabled} onClick={start}>
+      <Button variant={compact ? "secondary" : "default"} disabled={busy || disabled} onClick={start}>
         {label ?? (compact ? "Iniciar consulta" : "Nueva consulta con este paciente")}
       </Button>
       {error && <p role="alert">{error}</p>}

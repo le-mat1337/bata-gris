@@ -42,8 +42,8 @@ export function AppShell({
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-lg md:rounded-none md:border-b-2 md:border-transparent px-1 md:px-3 py-2 text-xs sm:text-sm font-medium flex-col md:flex-row md:justify-start",
-          active ? "bg-accent text-primary md:bg-transparent md:!border-primary" : "text-muted-foreground hover:bg-muted",
+          "flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-lg md:rounded-lg md:border-b-2 md:border-transparent px-1 md:px-3 py-2 text-xs sm:text-sm font-medium flex-col md:flex-row md:justify-start",
+          active ? "bg-accent text-primary md:bg-accent md:!border-primary" : "text-muted-foreground hover:bg-muted",
         )}
       >
         <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />

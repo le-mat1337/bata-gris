@@ -130,7 +130,7 @@ export function PatientHistoryModal({
           returnFocus()
         }}
       >
-        <header className="shrink-0 px-5 pb-3 pt-6 sm:px-7">
+        <header className="panel-heading shrink-0 px-5 pb-3 pt-6 sm:px-7">
           <Button
             variant="ghost"
             size="icon"
