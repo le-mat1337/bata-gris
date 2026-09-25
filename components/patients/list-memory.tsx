@@ -1,5 +1,13 @@
 "use client"
-import { createContext, useContext, useState } from "react"
+import { createContext, useContext, useEffect, useState } from "react"
+import { usePathname } from "next/navigation"
+import type { ViewCache } from "@/lib/view-cache"
+const ViewCacheContext = createContext<ViewCache | null>(null)
+export function useViewCache() {
+  const shared = useContext(ViewCacheContext)
+  const [fallback] = useState(() => new Map() as ViewCache)
+  return shared || fallback
+}
 export type Cursor = { date: string; id: string }
 export type Filters = {
   query: string
@@ -25,25 +33,54 @@ export type DirectoryMemory = {
   scroll: number
   focus?: string
 }
-const DirectoryContext = createContext<Map<string, DirectoryMemory> | null>(
-  null,
-)
+const ConsultationCacheContext = createContext<Map<
+  string,
+  import("@/lib/consultations/directory").DirectoryCacheEntry
+> | null>(null)
+export function useConsultationCache() {
+  return useContext(ConsultationCacheContext)
+}
+const ConsultationDirectoryContext = createContext<Map<
+  string,
+  import("@/lib/consultations/directory").ConsultationDirectoryMemory
+> | null>(null)
+export function useConsultationDirectoryMemory() {
+  return useContext(ConsultationDirectoryContext)
+}
+const DirectoryContext = createContext<Map<string, DirectoryMemory> | null>(null)
 export function useDirectoryMemory() {
   return useContext(DirectoryContext)
 }
 const Context = createContext<Map<string, ListMemory> | null>(null)
-/** Solo filtros/posición en memoria del layout autenticado; nunca storage, URLs ni resultados. */
-export function ListMemoryProvider({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+/** Memoria del layout autenticado; nunca storage. Caché de consultas acotada a esta sesión. */
+export function ListMemoryProvider({ children }: { children: React.ReactNode }) {
+  const [consultationCache] = useState(
+    () => new Map<string, import("@/lib/consultations/directory").DirectoryCacheEntry>(),
+  )
+  const [viewCache] = useState(() => new Map() as ViewCache)
+  const pathname = usePathname()
+  useEffect(() => {
+    // Any entry into creation/detail may change clinical data, even from Patients or Home.
+    if (pathname.startsWith("/consultations/") || pathname.startsWith("/patients/")) {
+      for (const entry of viewCache.values()) entry.updatedAt = 0
+      for (const entry of consultationCache.values()) entry.updatedAt = 0
+    }
+  }, [pathname, consultationCache, viewCache])
   const [memory] = useState(() => new Map<string, ListMemory>())
+  const [consultations] = useState(
+    () => new Map<string, import("@/lib/consultations/directory").ConsultationDirectoryMemory>(),
+  )
   const [directory] = useState(() => new Map<string, DirectoryMemory>())
   return (
-    <DirectoryContext.Provider value={directory}>
-      <Context.Provider value={memory}>{children}</Context.Provider>
-    </DirectoryContext.Provider>
+    <ViewCacheContext.Provider value={viewCache}>
+      <ConsultationCacheContext.Provider value={consultationCache}>
+        <ConsultationDirectoryContext.Provider value={consultations}>
+          <DirectoryContext.Provider value={directory}>
+            <Context.Provider value={memory}>{children}</Context.Provider>
+          </DirectoryContext.Provider>
+        </ConsultationDirectoryContext.Provider>
+      </ConsultationCacheContext.Provider>
+    </ViewCacheContext.Provider>
   )
 }
 export function useListMemory() {

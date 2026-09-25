@@ -2,30 +2,20 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import * as Dialog from "@radix-ui/react-dialog"
-import {
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  Plus,
-  Search,
-  X,
-} from "lucide-react"
+import { ChevronLeft, ChevronRight, FileText, Plus, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useDeviceCalendar } from "@/components/home/use-device-calendar"
-import { useDirectoryMemory, type DirectoryMemory } from "./list-memory"
+import { useDirectoryMemory, useViewCache, type DirectoryMemory } from "./list-memory"
 import { StartPatientConsultation } from "./patient-editor"
-import {
-  QuickPatient,
-  PatientAvatar,
-  ConsultationStatusBadge,
-} from "./quick-patient"
+import { QuickPatient, PatientAvatar, ConsultationStatusBadge } from "./quick-patient"
 import {
   patientAge,
   patientCoverage,
   type DirectoryCursor,
   type DirectoryPatient,
 } from "@/lib/patients/directory"
+import { peekView, readView } from "@/lib/view-cache"
 import { consultationDate } from "@/lib/home/dates"
 
 function subscribeWidth(notify: () => void) {
@@ -49,12 +39,9 @@ type Result = {
 }
 export function PatientDirectory() {
   const calendar = useDeviceCalendar()
-  const wide = useSyncExternalStore(
-    subscribeWidth,
-    desktopSnapshot,
-    serverSnapshot,
-  )
+  const wide = useSyncExternalStore(subscribeWidth, desktopSnapshot, serverSnapshot)
   const memory = useDirectoryMemory()
+  const cache = useViewCache()
   const [saved] = useState(() => memory?.get("directory"))
   const [query, setQuery] = useState(saved?.query ?? "")
   const [filters, setFilters] = useState({
@@ -62,10 +49,21 @@ export function PatientDirectory() {
     filter: saved?.filter ?? "all",
     sort: saved?.sort ?? "latest",
   })
-  const [pages, setPages] = useState<(DirectoryCursor | null)[]>(
-    saved?.pages ?? [null],
+  const [pages, setPages] = useState<(DirectoryCursor | null)[]>(saved?.pages ?? [null])
+  const before = useRef(saved?.before)
+  const [snapshot, setSnapshot] = useState(saved?.before)
+  const cacheKey = JSON.stringify([
+    "patients-directory",
+    filters,
+    calendar?.day,
+    calendar?.timeZone,
+    pages.at(-1),
+    pages.length > 1 ? snapshot : undefined,
+  ])
+  const [lastResult, setResult] = useState<Result | null>(
+    () => peekView<Result>(cache, cacheKey) || null,
   )
-  const [result, setResult] = useState<Result | null>(null)
+  const result = peekView<Result>(cache, cacheKey) || lastResult
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [revision, setRevision] = useState(0)
@@ -76,7 +74,6 @@ export function PatientDirectory() {
     setStarting(pending)
     if (!pending) setCreationUncertain(true)
   }
-  const before = useRef(saved?.before)
   const previousDay = useRef<string | undefined>(saved?.day)
   const restoring = useRef(true)
   const opener = useRef<HTMLButtonElement | null>(null)
@@ -85,7 +82,9 @@ export function PatientDirectory() {
   const timeZone = calendar?.timeZone
   function change(next: typeof filters) {
     if (starting) return
+    setResult(result)
     before.current = undefined
+    setSnapshot(undefined)
     setPages([null])
     setFilters(next)
     setLoading(true)
@@ -95,6 +94,7 @@ export function PatientDirectory() {
     if (starting || query === filters.query) return
     const timer = setTimeout(() => {
       before.current = undefined
+      setSnapshot(undefined)
       setPages([null])
       setFilters((f) => ({ ...f, query }))
       setLoading(true)
@@ -107,7 +107,10 @@ export function PatientDirectory() {
     if (previousDay.current && previousDay.current !== day) {
       before.current = undefined
       previousDay.current = day
-      Promise.resolve().then(() => setPages([null]))
+      Promise.resolve().then(() => {
+        setSnapshot(undefined)
+        setPages([null])
+      })
       return
     }
     previousDay.current = day
@@ -115,35 +118,38 @@ export function PatientDirectory() {
     Promise.resolve().then(() => {
       if (!controller.signal.aborted) setLoading(true)
     })
-    fetch("/api/patients/directory", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...filters,
-        day,
-        timeZone,
-        before: before.current,
-        cursor: pages.at(-1),
-      }),
-      cache: "no-store",
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
-    })
-      .then(async (r) => {
-        if (!r.ok) throw new Error()
-        return r.json()
-      })
+    readView<Result>(
+      cache,
+      cacheKey,
+      () =>
+        fetch("/api/patients/directory", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...filters,
+            day,
+            timeZone,
+            before: pages.length > 1 ? before.current : undefined,
+            cursor: pages.at(-1),
+          }),
+          cache: "no-store",
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+        }).then(async (r) => {
+          if (!r.ok) throw new Error()
+          return r.json()
+        }),
+      controller.signal,
+    )
       .then((data: Result) => {
         if (controller.signal.aborted) return
         setResult(data)
         before.current = data.before
+        setSnapshot(data.before)
         setError(false)
         if (restoring.current) {
           restoring.current = false
           requestAnimationFrame(() => {
-            if (saved?.focus)
-              document
-                .getElementById(saved.focus)
-                ?.focus({ preventScroll: true })
+            if (saved?.focus) document.getElementById(saved.focus)?.focus({ preventScroll: true })
             if (saved) window.scrollTo(0, saved.scroll)
           })
         }
@@ -155,7 +161,7 @@ export function PatientDirectory() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [filters, pages, day, timeZone, revision, saved])
+  }, [filters, pages, day, timeZone, revision, saved, cache, cacheKey])
   const remember = (focus?: string) => {
     memory?.set("directory", {
       ...filters,
@@ -177,9 +183,17 @@ export function PatientDirectory() {
         focus: document.activeElement?.id,
       })
     }
+    memory?.set("directory", {
+      ...filters,
+      day,
+      before: before.current,
+      pages,
+      scroll: saved?.scroll || 0,
+      focus: saved?.focus,
+    })
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => window.removeEventListener("scroll", onScroll)
-  }, [memory, filters, pages, day])
+  }, [memory, filters, pages, day, saved])
   function close() {
     if (starting) return
     setSelected(null)
@@ -218,9 +232,7 @@ export function PatientDirectory() {
     <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-8 sm:py-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Pacientes
-          </h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Pacientes</h1>
           {result && !error && (
             <span
               className="rounded-lg bg-muted px-3 py-1 text-lg font-semibold text-muted-foreground"
@@ -231,11 +243,7 @@ export function PatientDirectory() {
           )}
         </div>
         <Button asChild>
-          <Link
-            href="/patients/new"
-            onClick={() => remember("new-patient")}
-            id="new-patient"
-          >
+          <Link href="/patients/new" onClick={() => remember("new-patient")} id="new-patient">
             <Plus className="mr-2 size-5" />
             Nuevo paciente
           </Link>
@@ -301,10 +309,7 @@ export function PatientDirectory() {
               )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <label
-                htmlFor="directory-sort"
-                className="text-sm text-muted-foreground"
-              >
+              <label htmlFor="directory-sort" className="text-sm text-muted-foreground">
                 Ordenar por:
               </label>
               <select
@@ -326,11 +331,7 @@ export function PatientDirectory() {
               </select>
             </div>
           </form>
-          <div
-            className="flex flex-wrap gap-2"
-            role="group"
-            aria-label="Filtrar pacientes"
-          >
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar pacientes">
             {chips.map(([value, label]) => (
               <Button
                 key={value}
@@ -344,33 +345,31 @@ export function PatientDirectory() {
               </Button>
             ))}
           </div>
-          <p
-            className="min-h-5 text-sm text-muted-foreground"
-            role="status"
-            aria-live="polite"
-          >
-            {loading
+          <p className="min-h-5 text-sm text-muted-foreground" role="status" aria-live="polite">
+            {loading && !result
               ? "Buscando pacientes…"
               : error
                 ? "No se pudo cargar el listado."
                 : result
                   ? `Mostrando ${result.filtered ? (pages.length - 1) * 10 + 1 : 0}–${(pages.length - 1) * 10 + result.patients.length} de ${result.filtered} pacientes`
                   : ""}
+            {loading && result && <span className="ml-2">Actualizando…</span>}
           </p>
           <div className="overflow-hidden rounded-xl border bg-white">
             {error ? (
               <div className="space-y-3 p-6">
-                <p role="alert">
-                  No se pudieron cargar los pacientes. Tus filtros se conservan.
-                </p>
+                <p role="alert">No se pudieron cargar los pacientes. Tus filtros se conservan.</p>
                 <Button
                   variant="outline"
-                  onClick={() => setRevision((n) => n + 1)}
+                  onClick={() => {
+                    cache.delete(cacheKey)
+                    setRevision((n) => n + 1)
+                  }}
                 >
                   Reintentar
                 </Button>
               </div>
-            ) : loading ? (
+            ) : loading && !result ? (
               <div className="min-h-48 p-6" role="status">
                 Cargando listado…
               </div>
@@ -382,26 +381,18 @@ export function PatientDirectory() {
               </p>
             ) : (
               <table className="block w-full table-fixed text-sm md:table">
-                <caption className="sr-only">
-                  Pacientes propios y última consulta
-                </caption>
+                <caption className="sr-only">Pacientes propios y última consulta</caption>
                 <thead className="hidden border-b text-left text-xs text-muted-foreground md:table-header-group">
                   <tr>
-                    <th className="w-[26%] px-4 py-4 lg:w-[40%] min-[1360px]:w-[26%]">
-                      Paciente
-                    </th>
-                    <th className="w-[11%] px-2 py-4 lg:hidden min-[1360px]:table-cell">
-                      Edad
-                    </th>
+                    <th className="w-[26%] px-4 py-4 lg:w-[40%] min-[1360px]:w-[26%]">Paciente</th>
+                    <th className="w-[11%] px-2 py-4 lg:hidden min-[1360px]:table-cell">Edad</th>
                     <th className="w-[13%] px-2 py-4 lg:hidden min-[1360px]:table-cell">
                       Cobertura
                     </th>
                     <th className="w-[19%] px-2 py-4 lg:w-[31%] min-[1360px]:w-[19%]">
                       Última consulta
                     </th>
-                    <th className="w-[31%] px-3 py-4 lg:w-[29%] min-[1360px]:w-[31%]">
-                      Acciones
-                    </th>
+                    <th className="w-[31%] px-3 py-4 lg:w-[29%] min-[1360px]:w-[31%]">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="block md:table-row-group">
@@ -434,17 +425,13 @@ export function PatientDirectory() {
                               </span>
                             )}
                             {selected === p.id && (
-                              <span className="sr-only">
-                                Ficha rápida abierta
-                              </span>
+                              <span className="sr-only">Ficha rápida abierta</span>
                             )}
                           </div>
                         </div>
                       </td>
                       <td className="break-words md:px-2 md:py-3 lg:hidden min-[1360px]:table-cell">
-                        <span className="text-muted-foreground md:hidden">
-                          Edad:{" "}
-                        </span>
+                        <span className="text-muted-foreground md:hidden">Edad: </span>
                         {day ? patientAge(p, day) : "—"}
                       </td>
                       <td className="hidden break-words px-2 py-3 md:table-cell lg:hidden min-[1360px]:table-cell">
@@ -453,13 +440,7 @@ export function PatientDirectory() {
                       <td className="space-y-1 md:px-2 md:py-3">
                         {p.latest && day && timeZone ? (
                           <>
-                            <p>
-                              {consultationDate(
-                                p.latest.created_at,
-                                day,
-                                timeZone,
-                              )}
-                            </p>
+                            <p>{consultationDate(p.latest.created_at, day, timeZone)}</p>
                             <ConsultationStatusBadge status={p.latest.status} />
                           </>
                         ) : (
@@ -472,9 +453,7 @@ export function PatientDirectory() {
                             id={`quick-${p.id}`}
                             variant="outline"
                             aria-expanded={selected === p.id}
-                            aria-controls={
-                              selected === p.id ? "quick-patient" : undefined
-                            }
+                            aria-controls={selected === p.id ? "quick-patient" : undefined}
                             disabled={starting}
                             onClick={(e) => {
                               opener.current = e.currentTarget
@@ -508,9 +487,7 @@ export function PatientDirectory() {
               </table>
             )}
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
-              <span className="text-sm text-muted-foreground">
-                Página {pages.length}
-              </span>
+              <span className="text-sm text-muted-foreground">Página {pages.length}</span>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
@@ -571,12 +548,10 @@ export function PatientDirectory() {
                 >
                   <FileText className="size-7" />
                 </div>
-                <h3 className="text-lg font-semibold">
-                  Ningún paciente seleccionado
-                </h3>
+                <h3 className="text-lg font-semibold">Ningún paciente seleccionado</h3>
                 <p className="mt-2 max-w-64 text-sm leading-relaxed text-muted-foreground">
-                  Seleccioná «Ver ficha» en el listado para consultar los datos
-                  y las últimas consultas de un paciente.
+                  Seleccioná «Ver ficha» en el listado para consultar los datos y las últimas
+                  consultas de un paciente.
                 </p>
               </div>
             )}
@@ -607,9 +582,7 @@ export function PatientDirectory() {
             className="fixed inset-0 z-50 overflow-y-auto bg-white p-4 pb-10 sm:inset-6 sm:mx-auto sm:max-w-xl sm:rounded-2xl sm:p-6"
           >
             <div className="mb-3 flex items-center justify-between">
-              <Dialog.Title className="text-base text-muted-foreground">
-                Ficha rápida
-              </Dialog.Title>
+              <Dialog.Title className="text-base text-muted-foreground">Ficha rápida</Dialog.Title>
               {closeControl}
             </div>
             {panel}

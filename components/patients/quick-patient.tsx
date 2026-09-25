@@ -1,14 +1,12 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useViewCache } from "./list-memory"
+import { peekView, readView, storeView } from "@/lib/view-cache"
 import { CalendarDays, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { StartPatientConsultation } from "./patient-editor"
-import {
-  calendarLabel,
-  consultationDate,
-  consultationHref,
-} from "@/lib/home/dates"
+import { calendarLabel, consultationDate, consultationHref } from "@/lib/home/dates"
 import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
 import {
   initials,
@@ -36,16 +34,10 @@ export function PatientAvatar({ name }: { name: string | null }) {
     </span>
   )
 }
-export function ConsultationStatusBadge({
-  status,
-}: {
-  status: BriefConsultation["status"]
-}) {
+export function ConsultationStatusBadge({ status }: { status: BriefConsultation["status"] }) {
   const p = CONSULTATION_PRESENTATION[status]
   return (
-    <span
-      className={`inline-block rounded-md px-2 py-1 text-xs font-medium ${p.className}`}
-    >
+    <span className={`inline-block rounded-md px-2 py-1 text-xs font-medium ${p.className}`}>
       {p.label}
     </span>
   )
@@ -65,7 +57,11 @@ export function QuickPatient({
   starting: boolean
   setStarting: (value: boolean) => void
 }) {
-  const [data, setData] = useState<QuickData | null>(null)
+  const cache = useViewCache()
+  const cacheKey = JSON.stringify(["quick-patient", id, day])
+  const [data, setData] = useState<QuickData | null>(
+    () => peekView<QuickData>(cache, cacheKey) || null,
+  )
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
   const [expanded, setExpanded] = useState(false)
@@ -76,17 +72,22 @@ export function QuickPatient({
   useEffect(() => {
     alive.current = true
     const controller = new AbortController()
-    fetch(`/api/patients/${id}/quick`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ day }),
-      cache: "no-store",
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
-    })
-      .then(async (r) => {
-        if (!r.ok) throw new Error()
-        return r.json()
-      })
+    readView<QuickData>(
+      cache,
+      cacheKey,
+      () =>
+        fetch(`/api/patients/${id}/quick`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ day }),
+          cache: "no-store",
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+        }).then(async (r) => {
+          if (!r.ok) throw new Error()
+          return r.json()
+        }),
+      controller.signal,
+    )
       .then((d) => {
         if (!controller.signal.aborted && d.patient.id === id) {
           setData(d)
@@ -100,7 +101,7 @@ export function QuickPatient({
       alive.current = false
       controller.abort()
     }
-  }, [id, day, retry])
+  }, [id, day, retry, cache, cacheKey])
   async function more() {
     if (!data?.next || moreLock.current) return
     moreLock.current = true
@@ -117,12 +118,15 @@ export function QuickPatient({
       if (!r.ok) throw new Error()
       const d: QuickData = await r.json()
       if (!d.followup) throw new Error()
-      if (alive.current && d.patient.id === id)
-        setData({
+      if (alive.current && d.patient.id === id) {
+        const merged = {
           ...data,
           followup: [...(data.followup ?? []), ...d.followup],
           next: d.next,
-        })
+        }
+        storeView(cache, cacheKey, merged)
+        setData(merged)
+      }
     } catch {
       if (alive.current) setMoreError(true)
     } finally {
@@ -134,6 +138,7 @@ export function QuickPatient({
     <Button
       variant="outline"
       onClick={() => {
+        cache.delete(cacheKey)
         setError(false)
         setRetry((n) => n + 1)
       }}
@@ -192,9 +197,7 @@ export function QuickPatient({
           )}
         </dl>
         {!p.phone && !p.email && (
-          <p className="mt-2 text-sm text-muted-foreground">
-            Sin datos de contacto registrados.
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">Sin datos de contacto registrados.</p>
         )}
       </section>
       <section className="border-t pt-4">
@@ -216,19 +219,13 @@ export function QuickPatient({
                 <p>{consultationDate(c.created_at, day, timeZone)}</p>
                 <ConsultationStatusBadge status={c.status} />
               </div>
-              <Link
-                className={linkClass}
-                href={consultationHref(c.id, c.status)}
-              >
+              <Link className={linkClass} href={consultationHref(c.id, c.status)}>
                 {CONSULTATION_PRESENTATION[c.status].action} →
               </Link>
             </div>
           ))
         )}
-        <Link
-          className={`${linkClass} mt-2`}
-          href={`/patients/${id}#historial`}
-        >
+        <Link className={`${linkClass} mt-2`} href={`/patients/${id}#historial`}>
           Ver historial completo →
         </Link>
       </section>
@@ -240,19 +237,14 @@ export function QuickPatient({
             {retryButton}
           </div>
         ) : data.followup.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Sin seguimientos previstos
-          </p>
+          <p className="text-sm text-muted-foreground">Sin seguimientos previstos</p>
         ) : (
           <>
             {(expanded ? data.followup : data.followup.slice(0, 1)).map((c) => (
               <div key={c.id} className="mb-3 flex gap-3">
                 <CalendarDays className="mt-2 size-5 shrink-0 text-muted-foreground" />
                 <div>
-                  <Link
-                    className={linkClass}
-                    href={consultationHref(c.id, c.status)}
-                  >
+                  <Link className={linkClass} href={consultationHref(c.id, c.status)}>
                     {calendarLabel(c.follow_up_date!)} · Ver consulta
                   </Link>
                   <p className="text-xs text-muted-foreground">
@@ -281,9 +273,7 @@ export function QuickPatient({
                     : "Cargar más seguimientos"}
               </Button>
             )}
-            {moreError && (
-              <p role="alert">No se pudieron cargar más seguimientos.</p>
-            )}
+            {moreError && <p role="alert">No se pudieron cargar más seguimientos.</p>}
           </>
         )}
       </section>

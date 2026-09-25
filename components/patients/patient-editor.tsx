@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { patientInputSchema } from "@/lib/patients/schema"
 import type { ConsultationPatient, NewConsultationPatientInput } from "@/lib/consultations/types"
 import { RegistryList } from "./registry-list"
+import { useViewCache, useConsultationCache } from "./list-memory"
 
 export type PatientRecord = ConsultationPatient & { admin_version: number }
 const fields = {
@@ -306,6 +307,8 @@ export function StartPatientConsultation({
   onPendingChange?: (pending: boolean) => void
 }) {
   const router = useRouter()
+  const viewCache = useViewCache()
+  const consultationCache = useConsultationCache()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   useWorkProtection(busy && !error)
@@ -314,6 +317,9 @@ export function StartPatientConsultation({
     if (lock.current || disabled) return
     lock.current = true
     setBusy(true)
+    // A lost response can still mean the consultation was created.
+    for (const entry of viewCache.values()) entry.updatedAt = 0
+    for (const entry of consultationCache?.values() || []) entry.updatedAt = 0
     onPendingChange?.(true)
     try {
       const r = await fetch("/api/consultations", {

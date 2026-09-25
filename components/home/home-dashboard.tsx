@@ -3,14 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useDeviceCalendar } from "@/components/home/use-device-calendar"
-import {
-  CalendarDays,
-  ClipboardList,
-  Clock3,
-  Info,
-  Plus,
-  Search,
-} from "lucide-react"
+import { CalendarDays, ClipboardList, Clock3, Info, Plus, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -22,15 +15,11 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { StartPatientConsultation } from "@/components/patients/patient-editor"
-import { useListMemory } from "@/components/patients/list-memory"
+import { peekView, readView, storeView } from "@/lib/view-cache"
+import { useListMemory, useViewCache } from "@/components/patients/list-memory"
 import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
 import type { ConsultationStatus } from "@/lib/consultations/types"
-import {
-  calendarLabel,
-  consultationDate,
-  consultationHref,
-  homeDay,
-} from "@/lib/home/dates"
+import { calendarLabel, consultationDate, consultationHref, homeDay } from "@/lib/home/dates"
 
 type Patient = {
   id?: string
@@ -90,14 +79,19 @@ function Identity({
 }
 function PatientSearch({ remember }: { remember: (id: string) => void }) {
   const memory = useListMemory()
-  const [query, setQuery] = useState(
-    () => memory?.get("home-search")?.filters.query || "",
-  )
+  const cache = useViewCache()
+  const [query, setQuery] = useState(() => memory?.get("home-search")?.filters.query || "")
   const [starting, setStarting] = useState(false)
   const [cursor, setCursor] = useState<Cursor | null>(null)
   const [before, setBefore] = useState<string>()
-  const [rows, setRows] = useState<Patient[]>([])
-  const [next, setNext] = useState<Cursor | null>(null)
+  type SearchData = { patients: Patient[]; next: Cursor | null; before: string }
+  const cacheKey = JSON.stringify(["home-search", query, cursor, cursor ? before : undefined])
+  const [rows, setRows] = useState<Patient[]>(
+    () => peekView<SearchData>(cache, cacheKey)?.patients || [],
+  )
+  const [next, setNext] = useState<Cursor | null>(
+    () => peekView<SearchData>(cache, cacheKey)?.next || null,
+  )
   const [loading, setLoading] = useState(!!query.trim())
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
@@ -105,20 +99,22 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
     if (!query.trim()) return
     const controller = new AbortController()
     const timer = setTimeout(() => {
-      fetch("/api/patients/search", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, cursor, before }),
-        cache: "no-store",
-        signal: AbortSignal.any([
-          controller.signal,
-          AbortSignal.timeout(20000),
-        ]),
-      })
-        .then(async (r) => {
-          if (!r.ok) throw new Error()
-          return r.json()
-        })
+      readView<SearchData>(
+        cache,
+        cacheKey,
+        () =>
+          fetch("/api/patients/search", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query, cursor, before }),
+            cache: "no-store",
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+          }).then(async (r) => {
+            if (!r.ok) throw new Error()
+            return r.json()
+          }),
+        controller.signal,
+      )
         .then((data) => {
           if (!controller.signal.aborted) {
             setRows(data.patients)
@@ -140,7 +136,7 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
     }
     // before es el snapshot de la respuesta; solo cursor/query/reintento inician lecturas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, cursor, retry])
+  }, [query, cursor, retry, cache, cacheKey])
   return (
     <section aria-label="Buscar pacientes" className="space-y-3">
       <div className="relative">
@@ -168,7 +164,6 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
             setQuery(e.target.value)
             setCursor(null)
             setBefore(undefined)
-            setRows([])
             setError(false)
             setLoading(!!e.target.value.trim())
           }}
@@ -183,7 +178,7 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
       </div>
       {query.trim() && (
         <div className="rounded-xl border bg-card p-4" aria-live="polite">
-          {loading ? (
+          {loading && !rows.length ? (
             <p role="status">Buscando pacientes…</p>
           ) : error ? (
             <div role="alert">
@@ -191,6 +186,7 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
               <Button
                 variant="outline"
                 onClick={() => {
+                  cache.delete(cacheKey)
                   setError(false)
                   setLoading(true)
                   setRetry((r) => r + 1)
@@ -201,9 +197,12 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
             </div>
           ) : (
             <>
-              {!rows.length && (
-                <p>No hay pacientes que coincidan con la búsqueda.</p>
+              {loading && rows.length > 0 && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Actualizando…
+                </p>
               )}
+              {!rows.length && <p>No hay pacientes que coincidan con la búsqueda.</p>}
               {rows.map((p) => (
                 <article
                   key={p.id}
@@ -237,6 +236,7 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
               {next && (
                 <Button
                   className="mt-3"
+                  disabled={loading}
                   variant="outline"
                   onClick={() => {
                     setLoading(true)
@@ -265,10 +265,12 @@ function Block({
   remember: (id: string) => void
 }) {
   const memory = useListMemory()
+  const cache = useViewCache()
   const memoryKey = `home-pages-${kind}-${timeZone}-${today}`
   const [savedPages] = useState(() => memory?.get(memoryKey)?.pages || [null])
   const pages = useRef(savedPages)
-  const [data, setData] = useState<Data | null>(null)
+  const [data, setData] = useState<Data | null>(() => peekView<Data>(cache, memoryKey) || null)
+  const dataRef = useRef(data)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [request, setRequest] = useState<{ cursor?: Cursor; retry: number }>({
@@ -278,55 +280,53 @@ function Block({
   useEffect(() => {
     const controller = new AbortController()
     const cursors = request.cursor ? [request.cursor] : savedPages
-    Promise.all(
-      cursors.map((cursor) =>
-        fetch("/api/home", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            block: kind,
-            day: today,
-            timeZone,
-            ...(cursor ? { cursor } : {}),
-          }),
-          cache: "no-store",
-          signal: AbortSignal.any([
-            controller.signal,
-            AbortSignal.timeout(20000),
-          ]),
-        }).then(async (r) => {
-          if (!r.ok) throw new Error()
-          return r.json() as Promise<Data>
-        }),
-      ),
-    )
-      .then((results) => {
-        if (controller.signal.aborted) return
-        const result = results.at(-1)!
-        const rows = results.flatMap((r) => r.rows)
-        setData((old) => ({
-          ...result,
-          rows:
-            request.cursor && old?.today === result.today
-              ? [
-                  ...old.rows,
-                  ...rows.filter(
-                    (row) =>
-                      !old.rows.some((previous) => previous.id === row.id),
-                  ),
-                ]
-              : rows,
-        }))
-        if (
-          request.cursor &&
-          !pages.current.some((c) => c?.id === request.cursor?.id)
+    const requestKey = request.cursor ? `${memoryKey}:${JSON.stringify(request.cursor)}` : memoryKey
+    readView<Data>(
+      cache,
+      requestKey,
+      async () => {
+        const results = await Promise.all(
+          cursors.map((cursor) =>
+            fetch("/api/home", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                block: kind,
+                day: today,
+                timeZone,
+                ...(cursor ? { cursor } : {}),
+              }),
+              cache: "no-store",
+              signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+            }).then(async (response) => {
+              if (!response.ok) throw new Error()
+              return response.json() as Promise<Data>
+            }),
+          ),
         )
+        return { ...results.at(-1)!, rows: results.flatMap((result) => result.rows) }
+      },
+      controller.signal,
+    )
+      .then((result) => {
+        if (controller.signal.aborted) return
+        const previous = dataRef.current
+        const merged =
+          request.cursor && previous?.today === result.today
+            ? {
+                ...result,
+                rows: [
+                  ...previous.rows,
+                  ...result.rows.filter((row) => !previous.rows.some((old) => old.id === row.id)),
+                ],
+              }
+            : result
+        dataRef.current = merged
+        setData(merged)
+        if (request.cursor) storeView(cache, memoryKey, merged)
+        if (request.cursor && !pages.current.some((cursor) => cursor?.id === request.cursor?.id))
           pages.current = [...pages.current, request.cursor]
-        memory?.set(memoryKey, {
-          filters: { query: "" },
-          pages: pages.current,
-          scroll: 0,
-        })
+        memory?.set(memoryKey, { filters: { query: "" }, pages: pages.current, scroll: 0 })
         setError(false)
       })
       .catch(() => {
@@ -336,7 +336,7 @@ function Block({
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [kind, request, today, timeZone, savedPages, memory, memoryKey])
+  }, [kind, request, today, timeZone, savedPages, memory, memoryKey, cache])
   const more =
     following && data?.next && !error ? (
       <Button
@@ -363,11 +363,7 @@ function Block({
   return (
     <section
       aria-label={heading}
-      className={
-        following
-          ? "min-w-0"
-          : "min-w-0 rounded-xl border bg-card p-5 shadow-sm"
-      }
+      className={following ? "min-w-0" : "min-w-0 rounded-xl border bg-card p-5 shadow-sm"}
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -377,9 +373,7 @@ function Block({
             {!following && <Icon aria-hidden="true" className="h-6 w-6" />}
             {heading}
             {kind === "pending" && data && !error && (
-              <span className="rounded-full bg-muted px-3 py-0.5 text-base">
-                {data.total}
-              </span>
+              <span className="rounded-full bg-muted px-3 py-0.5 text-base">{data.total}</span>
             )}
           </h2>
           {!following && (
@@ -392,15 +386,12 @@ function Block({
         </div>
         {more}
         {kind === "recent" && (
-          <Link
-            className="inline-flex min-h-11 items-center text-primary"
-            href="/consultations"
-          >
+          <Link className="inline-flex min-h-11 items-center text-primary" href="/consultations">
             Ver historial →
           </Link>
         )}
       </div>
-      {loading && (
+      {loading && !data && (
         <p role="status" className="py-3">
           Cargando…
         </p>
@@ -413,6 +404,9 @@ function Block({
             onClick={() => {
               setLoading(true)
               setError(false)
+              cache.delete(
+                request.cursor ? `${memoryKey}:${JSON.stringify(request.cursor)}` : memoryKey,
+              )
               setRequest((r) => ({ ...r, retry: r.retry + 1 }))
             }}
           >
@@ -456,9 +450,7 @@ function Block({
                 <p
                   className="mt-1 text-sm text-muted-foreground"
                   title={
-                    kind === "recent"
-                      ? "Fecha de validación"
-                      : "Fecha de creación de la consulta"
+                    kind === "recent" ? "Fecha de validación" : "Fecha de creación de la consulta"
                   }
                 >
                   {consultationDate(
@@ -472,8 +464,7 @@ function Block({
             {following ? (
               <>
                 <p className="text-sm text-muted-foreground sm:col-start-1">
-                  {kind === "today" ? "Hoy" : "Previsto"} ·{" "}
-                  {calendarLabel(row.follow_up_date)}
+                  {kind === "today" ? "Hoy" : "Previsto"} · {calendarLabel(row.follow_up_date)}
                 </p>
                 <Sheet>
                   <SheetTrigger asChild>
@@ -489,8 +480,7 @@ function Block({
                     <SheetHeader>
                       <SheetTitle>Seguimiento previsto</SheetTitle>
                       <SheetDescription>
-                        Fecha guardada en la consulta de origen. No es un turno
-                        confirmado.
+                        Fecha guardada en la consulta de origen. No es un turno confirmado.
                       </SheetDescription>
                     </SheetHeader>
                     <div className="mt-8 space-y-6">
@@ -507,10 +497,8 @@ function Block({
                       </div>
                       <p>
                         Consulta de origen:{" "}
-                        {calendarLabel(
-                          homeDay(new Date(row.created_at), timeZone),
-                        )}{" "}
-                        · {presentation.label}
+                        {calendarLabel(homeDay(new Date(row.created_at), timeZone))} ·{" "}
+                        {presentation.label}
                       </p>
                       <Button asChild variant="outline">
                         <Link
@@ -537,9 +525,7 @@ function Block({
                   onClick={() => remember(id)}
                   href={consultationHref(row.id, row.status)}
                 >
-                  {row.status === "summarized"
-                    ? "Generar análisis"
-                    : presentation.action}
+                  {row.status === "summarized" ? "Generar análisis" : presentation.action}
                 </Link>
               </Button>
             )}
@@ -581,17 +567,15 @@ function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
     })
   useEffect(() => {
     const saved = memory?.get("home")
-    const observer = new MutationObserver(() => {
-      if (
-        !restored.current &&
-        saved?.focus &&
-        document.getElementById(saved.focus)
-      ) {
+    const restore = () => {
+      if (!restored.current && saved?.focus && document.getElementById(saved.focus)) {
         restored.current = true
         document.getElementById(saved.focus)?.focus({ preventScroll: true })
         window.scrollTo(0, saved.scroll)
       }
-    })
+    }
+    restore()
+    const observer = new MutationObserver(restore)
     observer.observe(document.getElementById("contenido")!, {
       childList: true,
       subtree: true,
@@ -604,9 +588,7 @@ function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
     <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-8 sm:py-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-            Tu día
-          </h1>
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Tu día</h1>
           <p className="mt-2 text-lg text-muted-foreground first-letter:uppercase">
             {calendarLabel(today, true)}
           </p>

@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input"
 import { PopulationPreferences } from "@/components/metrics/population-preferences"
 import { POPULATION_KEYS, populationPreferencesSchema } from "@/lib/clinical/contracts"
 import Link from "next/link"
@@ -38,7 +39,7 @@ export default async function PopulationPage({ searchParams }: { searchParams: P
   return <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
     <Link href="/metrics" className="underline">Métricas de actividad</Link><h1 className="text-3xl font-semibold">Población atendida</h1>
     <p>America/Argentina/Tucuman. Consultas actualmente validadas por fecha de creación, la fecha de consulta disponible. Inicio inclusivo; fin exclusivo.</p>
-    <form className="flex flex-wrap gap-4"><label>Inicio<input name="start" type="date" defaultValue={start} className="block rounded border p-2" /></label><label>Fin exclusivo<input name="end" type="date" defaultValue={end} className="block rounded border p-2" /></label><button className="rounded border px-4" type="submit">Aplicar período</button></form>
+    <form className="flex flex-wrap gap-4"><label>Inicio<Input name="start" type="date" defaultValue={start} className="block rounded border p-2" /></label><label>Fin exclusivo<Input name="end" type="date" defaultValue={end} className="block rounded border p-2" /></label><button className="rounded border px-4" type="submit">Aplicar período</button></form>
     {preferenceError?<p role="alert">No se pudieron leer las preferencias.</p>:<PopulationPreferences initial={enabled} />}
     {!valid ? <p role="alert">Revisá las fechas y el orden del período.</p> : !data ? <p role="alert">No se pudieron consultar los agregados clínicos. No equivale a cero pacientes.</p> : <>
       {enabled.includes("cohorte") && <p>Consultas: {data.consultations} · Pacientes únicos por ficha: {data.patients} · Consultas anónimas: {data.anonymous}</p>}
