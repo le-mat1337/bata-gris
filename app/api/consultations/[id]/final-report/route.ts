@@ -1,3 +1,5 @@
+import { documentLabel, contactOwnerLabel } from "@/lib/patients/presentation"
+import { countryName } from "@/lib/patients/countries"
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
@@ -7,7 +9,10 @@ import { buildFinalReportData } from "@/lib/reports/final-report-data"
 import { renderFinalReportPdf } from "@/lib/reports/final-report-renderer"
 import { recordUsageEvent } from "@/lib/metrics/usage-events"
 import { buildFullName, resolvePatientAge } from "@/lib/consultations/patient"
-import { INTERCONSULTATION_DECISIONS, type InterconsultationDecision } from "@/lib/consultations/follow-up"
+import {
+  INTERCONSULTATION_DECISIONS,
+  type InterconsultationDecision,
+} from "@/lib/consultations/follow-up"
 import type { PatientCoverageStatus, PatientGender } from "@/lib/consultations/types"
 
 /**
@@ -32,12 +37,19 @@ export const dynamic = "force-dynamic"
 
 // No se seleccionan original_transcript / corrected_transcript (deprecadas).
 const REPORT_SELECT =
-  "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, prompt_version, model_used, follow_up_required, follow_up_date, follow_up_notes, interconsultation_decision, interconsultation_specialty, interconsultation_notes, patient:patients(full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)"
+  "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, prompt_version, model_used, follow_up_required, follow_up_date, follow_up_notes, interconsultation_decision, interconsultation_specialty, interconsultation_notes, patient:patients(full_name, first_name, last_name, dni, document_type, document_country, contact_owner, responsible_name, responsible_relationship, no_contact, apartment, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)"
 
 interface PatientRow {
   full_name: string | null
   first_name: string | null
   last_name: string | null
+  document_type?: string | null
+  document_country?: string | null
+  contact_owner?: string | null
+  responsible_name?: string | null
+  responsible_relationship?: string | null
+  no_contact?: boolean
+  apartment?: string | null
   dni: string | null
   age: number | null
   birth_date: string | null
@@ -75,7 +87,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       .eq("id", id)
       .maybeSingle()
     if (lookupError) {
-      console.error("[api/consultations/:id/final-report] lookup failed", { code: lookupError.code })
+      console.error("[api/consultations/:id/final-report] lookup failed", {
+        code: lookupError.code,
+      })
       return NextResponse.json({ error: "Error interno" }, { status: 500 })
     }
     if (!consultation) {
@@ -89,11 +103,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       )
     }
 
-    const parsedValidation = clinicalValidationSchema.safeParse(consultation.doctor_validated_output)
+    const parsedValidation = clinicalValidationSchema.safeParse(
+      consultation.doctor_validated_output,
+    )
     if (!parsedValidation.success) {
-      console.error("[api/consultations/:id/final-report] doctor_validated_output failed schema validation")
+      console.error(
+        "[api/consultations/:id/final-report] doctor_validated_output failed schema validation",
+      )
       return NextResponse.json(
-        { error: "La versión validada guardada no es interpretable; no puede generarse el informe" },
+        {
+          error: "La versión validada guardada no es interpretable; no puede generarse el informe",
+        },
         { status: 409 },
       )
     }
@@ -111,7 +131,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       .eq("id", user.id)
       .maybeSingle()
     if (doctorError) {
-      console.error("[api/consultations/:id/final-report] doctor lookup failed", { code: doctorError.code })
+      console.error("[api/consultations/:id/final-report] doctor lookup failed", {
+        code: doctorError.code,
+      })
       return NextResponse.json({ error: "Error interno" }, { status: 500 })
     }
     if (!doctor) {
@@ -122,24 +144,29 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     // PostgREST devuelve la relación como objeto (o null); por falta de tipos
     // generados puede inferirse como array. Se normalizan ambos casos.
     const rawPatient: unknown = consultation.patient
-    const patient = (Array.isArray(rawPatient) ? (rawPatient[0] ?? null) : rawPatient) as PatientRow | null
+    const patient = (
+      Array.isArray(rawPatient) ? (rawPatient[0] ?? null) : rawPatient
+    ) as PatientRow | null
 
-    const interconsultationDecision: InterconsultationDecision = INTERCONSULTATION_DECISIONS.includes(
-      consultation.interconsultation_decision as InterconsultationDecision,
-    )
-      ? (consultation.interconsultation_decision as InterconsultationDecision)
-      : "not_applicable"
+    const interconsultationDecision: InterconsultationDecision =
+      INTERCONSULTATION_DECISIONS.includes(
+        consultation.interconsultation_decision as InterconsultationDecision,
+      )
+        ? (consultation.interconsultation_decision as InterconsultationDecision)
+        : "not_applicable"
 
     const reportData = buildFinalReportData({
       consultationId: consultation.id,
       createdAt: consultation.created_at,
       validatedAt: consultation.validated_at,
       clinicalSummary:
-        typeof consultation.clinical_summary === "string" && consultation.clinical_summary.trim().length > 0
+        typeof consultation.clinical_summary === "string" &&
+        consultation.clinical_summary.trim().length > 0
           ? consultation.clinical_summary
           : null,
       validationNotes:
-        typeof consultation.validation_notes === "string" && consultation.validation_notes.trim().length > 0
+        typeof consultation.validation_notes === "string" &&
+        consultation.validation_notes.trim().length > 0
           ? consultation.validation_notes
           : null,
       validation: parsedValidation.data,
@@ -149,13 +176,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         ? {
             fullName: buildFullName(patient.first_name, patient.last_name, patient.full_name),
             dni: patient.dni,
+            documentLabel: documentLabel(patient),
+            contactOwner: contactOwnerLabel(patient),
+            apartment: patient.apartment,
             age: resolvePatientAge(patient.birth_date, patient.age),
             birthDate: patient.birth_date,
             gender: patient.gender,
             nationality: patient.nationality,
             address: patient.address,
             locality: patient.locality,
-            country: patient.country,
+            country: countryName(patient.country),
             postalCode: patient.postal_code,
             phone: patient.phone,
             email: patient.email,
@@ -165,7 +195,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
           }
         : null,
       followUp: {
-        required: typeof consultation.follow_up_required === "boolean" ? consultation.follow_up_required : null,
+        required:
+          typeof consultation.follow_up_required === "boolean"
+            ? consultation.follow_up_required
+            : null,
         date: consultation.follow_up_date ?? null,
         notes: consultation.follow_up_notes ?? null,
         interconsultationDecision,
@@ -186,7 +219,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       after: { status: "validated", format: "pdf" },
     })
     if (auditError) {
-      console.error("[api/consultations/:id/final-report] audit insert failed", { code: auditError.code })
+      console.error("[api/consultations/:id/final-report] audit insert failed", {
+        code: auditError.code,
+      })
     }
 
     // Métrica de uso (Sesión 14): descarga del informe. La descarga es actividad
@@ -197,7 +232,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       .update({ last_activity_at: downloadedAt })
       .eq("id", id)
     if (activityError) {
-      console.error("[api/consultations/:id/final-report] last_activity update failed", { code: activityError.code })
+      console.error("[api/consultations/:id/final-report] last_activity update failed", {
+        code: activityError.code,
+      })
     }
     await recordUsageEvent(supabase, {
       doctorId: user.id,

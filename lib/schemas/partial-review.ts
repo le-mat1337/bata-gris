@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { medicalFieldSchema, medicalResultSchema } from "./medical-result"
 import { REQUIRED_SECTION_KEYS, validationActionSchema } from "./clinical-validation"
 
 // No contiene originales: una precarga intacta se representa por referencia.
@@ -6,7 +7,7 @@ export const partialTextSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("original") }).strict(),
   z.object({ kind: z.literal("text"), value: z.string().max(20000) }).strict(),
 ])
-export const partialReviewSchema = z.object({
+const partialReviewV1Schema = z.object({
   schemaVersion: z.literal("partial-review.v1"),
   sections: z.array(z.object({
     sectionKey: z.enum(REQUIRED_SECTION_KEYS),
@@ -19,6 +20,20 @@ export const partialReviewSchema = z.object({
   }),
   validationNotes: z.string().max(5000),
 }).strict()
+// Un resultado pendiente puede estar incompleto; la firma exige el contrato completo.
+const pendingField = z.union([medicalFieldSchema, z.object({ estado: z.literal("informado"), valor: z.literal("") }).strict()])
+export const partialMedicalResultSchema = medicalResultSchema.extend({
+  observaciones: z.array(medicalResultSchema.shape.observaciones.element.extend({texto:z.string().max(2000)})).max(100),
+  motivo: pendingField, antecedentes: pendingField, hallazgos: pendingField,
+  indicaciones: pendingField, pautasAlarma: pendingField, seguimiento: pendingField,
+  diagnosticos: z.array(medicalResultSchema.shape.diagnosticos.element.extend({ descripcion: z.string().max(2000) })).max(100),
+  triage: z.union([medicalResultSchema.shape.triage,
+    z.object({ origen: z.literal("sin_clasificacion"), fundamento: z.literal("") }).strict(),
+    z.object({ origen: z.enum(["medico", "ia_aceptada"]), nivel: z.enum(["bajo", "moderado", "alto", "emergencia"]), fundamento: z.literal("") }).strict()]),
+})
+export const partialReviewSchema = z.union([partialReviewV1Schema, partialReviewV1Schema.extend({
+  schemaVersion: z.literal("partial-review.v2"), medicalResult: partialMedicalResultSchema.nullable(),
+}).strict()])
 export const reviewTokenSchema = z.object({
   generation: z.string().uuid(),
   version: z.number().int().positive(),

@@ -10,8 +10,8 @@ process.on("unhandledRejection", () => {
   process.exitCode = 1
 })
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
-const s = JSON.parse(fs.readFileSync("/tmp/batagris-supabase-status.json"))
-assert.equal(s.API_URL, "http://127.0.0.1:55321")
+import { localTestSettings } from "./lib/local-test-settings.mjs"
+const s = localTestSettings()
 const base = process.env.UX06_BASE_URL || "http://127.0.0.1:3106"
 assert.equal(new URL(base).hostname, "127.0.0.1")
 const output = process.env.UX06_OUTPUT || "docs/ux/evidence/ux-06/integral"
@@ -502,12 +502,14 @@ try {
   if (scenario === "cuentas") {
     assert.equal((await other.page.goto(base + "/admin")).status(), 404)
     assert.ifError((await admin.from("admin_users").insert({ user_id: a.id, email: a.email })).error)
+    console.log("Paso cuentas: admin")
     await page.goto(base + "/admin")
     await page.getByText("Administración de BataGris", { exact: true }).waitFor()
     const inviteEmail = `ux06-invitado-${randomUUID()}@example.test`
     await page.getByLabel("Email", { exact: true }).fill(inviteEmail)
     await page.getByLabel("Nombre y apellido", { exact: true }).fill("Invitado ficticio UX Seis")
     await page.locator("#licenseNumber").fill("UX06-INVITADO")
+    console.log("Paso cuentas: crear invitacion")
     await button("Crear invitación").click()
     const linkField = page.getByLabel("Enlace de invitación (copialo ahora)")
     await linkField.waitFor()
@@ -516,15 +518,19 @@ try {
       guest = await guestContext.newPage()
     guest.setDefaultTimeout(15000)
     const password = randomBytes(24).toString("base64url")
+    console.log("Paso cuentas: abrir invitacion")
     await guest.goto(base + invitePath)
     await guest.getByLabel("Contraseña (mínimo 12 caracteres)", { exact: true }).fill(password)
     await guest.getByLabel("Repetir contraseña").fill(password)
     await guest.getByRole("button", { name: "Aceptar invitación y crear cuenta" }).click()
+    console.log("Paso cuentas: esperar login")
     await guest.waitForURL(/\/login/)
+    console.log("Paso cuentas: abrir invitacion")
     await guest.goto(base + invitePath)
     await guest.getByText("Invitación no disponible", { exact: true }).waitFor()
     const invited = (await admin.from("doctors").select("id").eq("email", inviteEmail).single()).data
     assert(invited)
+    console.log("Paso cuentas: login invitado")
     const invitedSession = await login({ email: inviteEmail, password })
     await invitedSession.page.goto(base + "/profile")
     await invitedSession.page
@@ -539,24 +545,30 @@ try {
     check(
       "Administración 404 sin rol; admin crea invitación local sin envío; aceptación única, login y edición de perfil reales",
     )
+    console.log("Paso cuentas: recargar admin")
     await page.reload()
     const row = page.locator("tr").filter({
       has: page.locator(`input[name='doctorId'][value='${invited.id}']`),
     })
     await row.locator("summary").click()
+    console.log("Paso cuentas: reset")
     await row.getByRole("button", { name: "Resetear contraseña" }).click()
     await row.locator("code").waitFor()
     const resetPath = new URL(await row.locator("code").innerText()).pathname
     const nextPassword = randomBytes(24).toString("base64url")
+    console.log("Paso cuentas: abrir reset")
     await guest.goto(base + resetPath)
     await guest.getByLabel("Nueva contraseña (mínimo 12 caracteres)").fill(nextPassword)
     await guest.getByLabel("Repetir contraseña").fill(nextPassword)
     await guest.getByRole("button", { name: "Actualizar contraseña" }).click()
+    console.log("Paso cuentas: esperar login")
     await guest.waitForURL(/\/login/)
+    console.log("Paso cuentas: abrir reset")
     await guest.goto(base + resetPath)
     await guest.getByText("Enlace no disponible", { exact: true }).waitFor()
     const renewed = await login({ email: inviteEmail, password: nextPassword })
     assert.equal(new URL(renewed.page.url()).pathname, "/")
+    console.log("Paso cuentas: recargar admin")
     await page.reload()
     await row.locator("summary").click()
     await row.getByRole("button", { name: "Desactivar cuenta" }).click()
@@ -570,6 +582,7 @@ try {
     check(
       "Reset de uso único y nueva contraseña; desactivación bloquea sesión, reactivación permite login sin borrar datos",
     )
+    console.log("Paso cuentas: sin perfil")
     const noProfile = await doctor(false)
     const session = createClient(s.API_URL, s.ANON_KEY, {
       auth: { persistSession: false },

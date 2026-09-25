@@ -1,3 +1,4 @@
+import { canonicalSpecialty, SPECIALTIES } from "@/lib/consultations/specialties"
 import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
@@ -62,7 +63,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     // consultas ajenas → maybeSingle null → 404.
     const { data: consultation, error: lookupError } = await supabase
       .from("consultations")
-      .select("id, status, ai_output")
+      .select("id, status, ai_output, interconsultation_specialty")
       .eq("id", id)
       .maybeSingle()
     if (lookupError) {
@@ -88,24 +89,24 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const score = extractTriageScore(consultation.ai_output)
     const suggestion = computeInterconsultationSuggestion(score)
     const hasAnalysisScore = score !== null
-
-    // Sin score no puede decidirse interconsulta: el cliente no puede inventarla.
-    if (!hasAnalysisScore && interconsultation.decision !== "not_applicable") {
-      return NextResponse.json(
-        { error: "La interconsulta requiere un análisis clínico generado con score de triage" },
-        { status: 409 },
-      )
-    }
-
     const now = new Date().toISOString()
     const followUpNotes = normalizeEmptyString(followUp.notes)
     const followUpDate = followUp.required ? (followUp.date ?? "").trim() : null
 
+
     // Interconsulta: la metadata de sugerencia (suggested_by_score/score/threshold)
     // SIEMPRE se recalcula server-side; el cliente solo aporta la decisión médica.
-    const interconsultationSpecialty = hasAnalysisScore ? normalizeEmptyString(interconsultation.specialty) : null
-    const interconsultationNotes = hasAnalysisScore ? normalizeEmptyString(interconsultation.notes) : null
-    const interconsultationDecision = hasAnalysisScore ? interconsultation.decision : "not_applicable"
+    const requestedSpecialty = interconsultation.specialty ?? null
+    const previousSpecialty = consultation.interconsultation_specialty ?? null
+    if (requestedSpecialty !== null && requestedSpecialty !== previousSpecialty &&
+        !SPECIALTIES.some(s => s === requestedSpecialty)) {
+      return NextResponse.json({ error: "Elegí una especialidad del catálogo" }, { status: 400 })
+    }
+    // Preserve historical bytes; only an explicit catalog selection replaces them.
+    const interconsultationSpecialty = requestedSpecialty === previousSpecialty
+      ? previousSpecialty : canonicalSpecialty(requestedSpecialty)
+    const interconsultationNotes = normalizeEmptyString(interconsultation.notes)
+    const interconsultationDecision = interconsultation.decision
     const interconsultationDecidedAt = interconsultationDecision === "pending" ? null : now
 
     const { data: updated, error: updateError } = await supabase

@@ -1,6 +1,20 @@
+import {
+  detailsInput,
+  detailsRequestSchema,
+  validateDetails,
+  detailsUpdate,
+  type PatientDetails,
+} from "@/lib/patients/details"
+import { registrationBase } from "@/lib/patients/registration"
+import { calculateAgeFromBirthDate } from "@/lib/consultations/patient"
 import { z } from "zod"
 import { patientEditSchema } from "@/lib/patients/schema"
-import { getAuthenticatedDoctor, PATIENT_SELECT, privateJson, writePatient } from "@/lib/patients/server"
+import {
+  getAuthenticatedDoctor,
+  PATIENT_SELECT,
+  privateJson,
+  writePatient,
+} from "@/lib/patients/server"
 import { buildPatientInsert } from "@/lib/consultations/mappers"
 
 type Context = { params: Promise<{ id: string }> }
@@ -8,7 +22,8 @@ export async function GET(_request: Request, { params }: Context) {
   const auth = await getAuthenticatedDoctor()
   if (auth.doctorId === null) return auth.response
   const { id } = await params
-  if (!z.string().uuid().safeParse(id).success) return privateJson({ error: "Paciente no disponible" }, 404)
+  if (!z.string().uuid().safeParse(id).success)
+    return privateJson({ error: "Paciente no disponible" }, 404)
   const { data, error } = await auth.supabase
     .from("patients")
     .select(PATIENT_SELECT)
@@ -22,7 +37,8 @@ export async function PATCH(request: Request, { params }: Context) {
   const auth = await getAuthenticatedDoctor()
   if (auth.doctorId === null) return auth.response
   const { id } = await params
-  if (!z.string().uuid().safeParse(id).success) return privateJson({ error: "Paciente no disponible" }, 404)
+  if (!z.string().uuid().safeParse(id).success)
+    return privateJson({ error: "Paciente no disponible" }, 404)
   const { data: current, error: readError } = await auth.supabase
     .from("patients")
     .select(PATIENT_SELECT)
@@ -30,7 +46,49 @@ export async function PATCH(request: Request, { params }: Context) {
     .maybeSingle()
   if (readError) return privateJson({ error: "No se pudo comprobar la ficha" }, 500)
   if (!current) return privateJson({ error: "Paciente no disponible" }, 404)
-  const parsed = patientEditSchema.safeParse(await request.json().catch(() => null))
+  const body = await request.json().catch(() => null)
+  if (body && typeof body === "object" && "registration" in body) {
+    const requestData = detailsRequestSchema.safeParse(body)
+    if (!requestData.success)
+      return privateJson(
+        { error: "Revisá los campos", errors: requestData.error.flatten().fieldErrors },
+        400,
+      )
+    const base = registrationBase.safeParse(requestData.data.registration)
+    if (!base.success)
+      return privateJson(
+        {
+          error: "Revisá los campos",
+          errors: Object.fromEntries(base.error.issues.map((i) => [i.path[0], i.message])),
+        },
+        400,
+      )
+    const original = detailsInput(current as PatientDetails)
+    const errors = validateDetails(base.data, original)
+    if (Object.keys(errors).length)
+      return privateJson({ error: "Revisá los campos señalados", errors }, 400)
+    const update = detailsUpdate(base.data, original)
+    if ("birth_date" in update)
+      update.age = base.data.birthDate ? calculateAgeFromBirthDate(base.data.birthDate) : null
+    if (requestData.data.complementaryStudies !== (current.complementary_studies || ""))
+      update.complementary_studies = requestData.data.complementaryStudies.trim() || null
+    // Reconcile a lost response, including normalized telephone/name values, without another write.
+    if (
+      Object.entries(update).every(
+        ([key, value]) =>
+          JSON.stringify((current as Record<string, unknown>)[key]) === JSON.stringify(value),
+      )
+    )
+      return privateJson({ patient: current })
+    const result = await writePatient(auth.supabase, update, {
+      id,
+      version: requestData.data.version,
+      confirmDocumentMatch: requestData.data.confirmDocumentMatch,
+    })
+    if (result.response) return result.response
+    return privateJson({ patient: result.patient })
+  }
+  const parsed = patientEditSchema.safeParse(body)
   if (!parsed.success) return privateJson({ error: "Revisá los campos de la ficha" }, 400)
   // PATCH solo cambia claves presentes. Los vacíos explícitos permiten borrar.
   const mapped = buildPatientInsert(parsed.data.data, auth.doctorId)

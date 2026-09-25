@@ -1,5 +1,7 @@
 # BataGris
 
+> Actualización 2026-09-23: consultar la [matriz de continuidad clínica](docs/ux/CONTINUIDAD_CLINICA.md) para el alcance nuevo y su verificación. La recuperación UX-04B fue activada en producción según evidencia del 21/09; las notas anteriores sobre ausencia de recuperación son históricas. Cada entorno y las escrituras v2 requieren comprobación propia.
+
 Sistema de **consulta médica asistida por IA** para consultorios: graba la consulta, la transcribe, estructura los datos clínicos y genera salidas orientativas (triage, pautas de alarma, diagnósticos diferenciales sugeridos, preguntas faltantes) que el médico **valida, edita o rechaza** antes de guardar la historia final.
 
 > ⚠️ **Advertencia clínica**
@@ -57,6 +59,10 @@ Nunca commitear claves reales (`.env*` está en `.gitignore`).
 | `npm run build` | Build de producción (verifica TypeScript; ya no ignora errores) |
 | `npm run start` | Servir build |
 | `npm run lint` | ESLint CLI (`eslint .`, flat config en `eslint.config.mjs`) |
+
+Desarrollo local usa Webpack (`next dev --webpack`): en este entorno Turbopack
+entraba en un ciclo de recargas HMR con `Next.js package not found`, aunque la
+dependencia estaba instalada. El build de producción conserva su configuración.
 
 ## Documentación
 
@@ -129,3 +135,28 @@ recorrido hasta PDF, cuentas/roles y matriz visual con evidencia y pendientes en
 instalación limpia; no se reseteó ni migró la base. **En el cierre UX-06, UX-04B estaba diferida y no autorizada**:
 no existe recuperación de revisión parcial tras recarga/cierre. Sin merge, push ni despliegue.
 Siguiente paso: revisión del diff y pruebas externas pendientes; no habilita etapas futuras.
+
+### Inicio operativo (2026-09-24)
+
+Navegación superior, búsqueda de pacientes, consultas por terminar con total real, seguimientos
+por fecha guardada y últimas consultas validadas. Sin agenda ni cambios clínicos.
+Ver [alcance y verificación](docs/ux/evidence/inicio/README.md).
+
+### Directorio de pacientes
+
+En `refactor/new-ui-ux`, `/patients` incorpora búsqueda automática, filtros/órdenes en servidor y ficha
+rápida responsive. Requiere la migración `202609240001_patient_directory.sql` (aplicada en local y cloud).
+[Capturas, verificación y límites](docs/ux/evidence/patients/README.md).
+
+### Continuidad clínica y cierre (2026-09-23)
+
+La rama `feat/continuidad-clinica` incorpora resultado médico v2 compatible con v1, contexto seleccionado y análisis v3, timeline/comparación, episodios, cierre versionado y documentos para paciente, citas registradas, cuidadores/tareas y métricas poblacionales con preferencias propias. Correo normal sin configurar; catálogo OMS con adaptador y fixtures, pendiente de configuración/prueba real. [Alcance y migraciones](docs/ux/CONTINUIDAD_CLINICA.md) · [Evidencia local](docs/ux/evidence/continuidad-clinica/README.md).
+# Verificación integral del 23/09/2026
+
+La [campaña QA local y preview](docs/ux/evidence/qa-integral-2026-09-23/README.md)
+registra pruebas locales y la corrección de edición del perfil. Preview y
+proveedores reales siguen pendientes de acceso; no hay publicación nueva.
+
+### Integración de ramas (2026-09-24)
+
+Continuidad clínica integrada en `refactor/new-ui-ux`, conservando Inicio y Pacientes. Local y cloud tienen las 27 migraciones; sin eliminación de datos ni cambios de activación. [Verificación y límites](docs/ux/evidence/integracion-refactor-continuidad/README.md).

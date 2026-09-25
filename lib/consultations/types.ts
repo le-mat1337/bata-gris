@@ -1,3 +1,4 @@
+import type { ExtendedPatient as importType } from "@/lib/patients/presentation"
 /**
  * Tipos de la capa de consultas.
  *
@@ -30,7 +31,12 @@ export type PatientCoverageStatus = "with_coverage" | "without_coverage" | "unkn
  * `transcribed` es LEGACY (formato anterior a la Sesión 8, minimización de
  * transcripciones): ya no se escribe, pero puede aparecer en filas viejas.
  */
-export type ConsultationStatus = "draft" | "summarized" | "transcribed" | "ai_generated" | "validated"
+export type ConsultationStatus =
+  | "draft"
+  | "summarized"
+  | "transcribed"
+  | "ai_generated"
+  | "validated"
 
 /**
  * Datos opcionales del paciente que acepta `POST /api/consultations`.
@@ -74,7 +80,7 @@ export interface ConsultationStructuredData {
 }
 
 /** Paciente asociado tal como lo devuelve la API de listado/detalle. */
-export interface ConsultationPatient {
+export interface ConsultationPatient extends importType {
   id: string
   full_name: string | null
   first_name: string | null

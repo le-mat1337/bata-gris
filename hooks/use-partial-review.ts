@@ -84,7 +84,7 @@ export function usePartialReview({ id, content, apply, paused, onValidated }: {
         remember(result, result.content ?? before)
         if (result.state === "active" && result.content) {
           current.current.apply(result); setStatus("ready"); setMessage("Se recuperó una revisión pendiente, sin confirmar.")
-        } else if (result.state === "empty") { setStatus("ready"); setMessage("Los cambios se guardarán como revisión pendiente.") }
+        } else if (result.state === "empty") { current.current.apply(result); setStatus("ready"); setMessage("Los cambios se guardarán como revisión pendiente.") }
         else { setStatus("blocked"); setCandidate(result); setMessage("La revisión pendiente venció o fue descartada. El análisis original sigue disponible.") }
       } else {
         setCandidate(result); setStatus("blocked")

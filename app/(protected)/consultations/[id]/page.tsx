@@ -1,3 +1,5 @@
+import { contextSnapshotSchema } from "@/lib/clinical/contracts"
+import { ClinicalOperations } from "@/components/consultations/clinical-operations"
 import { DraftConsultationActions } from "@/components/consultations/draft-consultation-actions"
 import { NewConsultationFlow } from "@/components/consultations/new-consultation-flow"
 import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
@@ -96,7 +98,9 @@ function formatBirthDate(birthDate: string | null): string {
   })
 }
 
-export default async function ConsultationDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ConsultationDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ returnTo?: string }> }) {
+  const { returnTo } = await searchParams
+  const metricsReturn = returnTo?.startsWith("/metrics/records?") ? returnTo : null
   const { id } = await params
   if (!z.string().uuid().safeParse(id).success) {
     notFound()
@@ -106,7 +110,7 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   const { data: consultation } = await supabase
     .from("consultations")
     .select(
-      "id, status, created_at, validated_at, clinical_summary, ai_output, doctor_validated_output, validation_notes, follow_up_required, follow_up_date, follow_up_notes, interconsultation_decision, interconsultation_specialty, interconsultation_notes, ai_feedback_rating, ai_feedback_comment, ai_feedback_at, patient:patients(id, full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)",
+      "id, status, created_at, validated_at, clinical_summary, summary_confirmed_at, analysis_context_id, ai_output, doctor_validated_output, validation_notes, follow_up_required, follow_up_date, follow_up_notes, interconsultation_decision, interconsultation_specialty, interconsultation_notes, ai_feedback_rating, ai_feedback_comment, ai_feedback_at, patient:patients(id, full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -121,6 +125,11 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
   const { data: doctor } = user
     ? await supabase.from("doctors").select("name").eq("id", user.id).maybeSingle()
     : { data: null }
+  const { data: resultAvailable } = await supabase.rpc("clinical_result_available")
+  const snapshotResponse = consultation.analysis_context_id
+    ? await supabase.from("clinical_contexts").select("*").eq("id", consultation.analysis_context_id).maybeSingle()
+    : null
+  const snapshot = contextSnapshotSchema.safeParse(snapshotResponse?.data)
   const status = consultation.status as ConsultationStatus
   const badge = CONSULTATION_PRESENTATION[status] ?? { label: status, className: "" }
   const clinicalSummary =
@@ -173,10 +182,10 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
           </Link>
           <div className="flex flex-wrap gap-4">
             <Link
-              href="/consultations"
+              href={metricsReturn ?? "/consultations"}
               className="inline-flex min-h-11 items-center text-sm text-primary underline"
             >
-              Volver a consultas
+              {metricsReturn ? "Volver a registros de Métricas" : "Volver a consultas"}
             </Link>
             {patient && (
               <Link
@@ -304,11 +313,12 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
           </Card>
         )}
 
-        {status === "summarized" && <ClinicalAnalysisPanel consultationId={consultation.id} />}
+        <div id="resultado" className="scroll-mt-4" />
+        {status === "summarized" && <ClinicalAnalysisPanel consultationId={consultation.id} contextEnabled={resultAvailable === true} summary={clinicalSummary ?? ""} summaryVersion={consultation.summary_confirmed_at} />}
 
         {status === "ai_generated" &&
           (parsedAnalysis?.success ? (
-            <ClinicalValidationPanel consultationId={consultation.id} analysis={parsedAnalysis.data} />
+            <ClinicalValidationPanel consultationId={consultation.id} analysis={parsedAnalysis.data} resultAvailable={resultAvailable === true} />
           ) : (
             <Card>
               <CardContent className="py-8 text-center text-sm text-gray-500">
@@ -339,6 +349,24 @@ export default async function ConsultationDetailPage({ params }: { params: Promi
             </Card>
           ))}
 
+        {analysisAvailable && snapshot.success && (
+          <details className="rounded-xl border bg-card">
+            <summary className="min-h-12 cursor-pointer p-4 font-medium">Contexto utilizado en el análisis</summary>
+            <div className="space-y-4 break-words border-t p-4">
+              <p>Confirmado por {doctor?.name ?? "el médico"} · {new Date(snapshot.data.created_at).toLocaleString("es-AR", {timeZone:"America/Argentina/Tucuman"})}</p>
+              <h3 className="font-semibold">Resumen actual preparado</h3>
+              <p className="whitespace-pre-wrap">{snapshot.data.prepared_summary}</p>
+              {!snapshot.data.sources.length && <p>Sin antecedentes seleccionados.</p>}
+              {snapshot.data.sources.map(source => <details key={source.consultationId} className="rounded border p-3">
+                <summary>{source.date.slice(0,10)} · {source.kind === "structured" ? "Antecedente confirmado" : "Histórico incierto"}</summary>
+                <p className="whitespace-pre-wrap">{source.preparedText}</p>
+                <Link className="underline" href={`/consultations/${source.consultationId}`}>Consultar fuente original</Link>
+              </details>)}
+            </div>
+          </details>
+        )}
+
+        {resultAvailable === true && followUpAvailable && <ClinicalOperations id={id} validated={status === "validated"} />}
         {followUpAvailable && (
           <ClinicalFollowUpPanel
             consultationId={consultation.id}

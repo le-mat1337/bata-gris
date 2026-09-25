@@ -1,3 +1,4 @@
+import { verifyICD11 } from "@/lib/clinical/terminology"
 import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
 import { reviewTokenSchema } from "@/lib/schemas/partial-review"
@@ -113,6 +114,20 @@ async function validate(request: NextRequest, { params }: { params: Promise<{ id
     }
     const analysis = parsedAnalysis.data
 
+    if ("medicalResult" in parsed.data) {
+      const { data: enabled, error } = await supabase.rpc("clinical_result_available")
+      if (error || enabled !== true || !partialEnabled) return NextResponse.json({ error: "Resultado médico v2 no habilitado" }, { status: 503 })
+      for (const diagnosis of parsed.data.medicalResult.diagnosticos) {
+        const code = diagnosis.codificacion
+        if (code?.estado !== "verificado") continue
+        const verified = await verifyICD11(code.codigo, {clientId:process.env.WHO_ICD_CLIENT_ID??"",clientSecret:process.env.WHO_ICD_CLIENT_SECRET??""})
+        if (code.sistema !== verified.sistema || code.version !== verified.version || code.codigo !== verified.codigo || code.descripcion !== verified.descripcion || code.entidad !== verified.entidad || verified.estado !== "verificado")
+          return NextResponse.json({error:"No se pudo verificar el código seleccionado. Revisalo o elegí guardarlo explícitamente sin verificación."},{status:409})
+        const {data:attested,error:attestError}=await supabase.rpc("clinical_term_attest",{p_code:verified,p_secret:process.env.CLINICAL_VERIFICATION_SECRET??""})
+        if(attestError||attested!==true)return NextResponse.json({error:"Verificación de terminología no configurada"},{status:503})
+      }
+    }
+
     // El médico debe estar validando EXACTAMENTE la versión guardada.
     if (
       parsed.data.sourceAiMetadata.promptVersion !== analysis.metadata.promptVersion ||
@@ -164,7 +179,8 @@ async function validate(request: NextRequest, { params }: { params: Promise<{ id
       sections,
       ...(validationNotes !== undefined ? { validationNotes } : {}),
       validatedByDoctorAt: validatedAt,
-      validationVersion: CLINICAL_VALIDATION_VERSION,
+      validationVersion: "medicalResult" in parsed.data ? "clinical-validation.v2" : CLINICAL_VALIDATION_VERSION,
+      ...("medicalResult" in parsed.data ? { medicalResult: parsed.data.medicalResult } : {}),
     })
     if (!doctorValidatedOutput.success) {
       // No debería pasar: el objeto lo construyó el servidor. Si pasa, no se persiste nada.
@@ -179,9 +195,10 @@ async function validate(request: NextRequest, { params }: { params: Promise<{ id
         return NextResponse.json({ error: "La revisión cambió o venció" }, { status: current.status === 200 ? 409 : current.status })
       const originalTexts = Object.fromEntries(REQUIRED_SECTION_KEYS.map(key => [key, sectionOriginalToText(key, analysis)]))
       const recovered = unpackReview(current.content, originalTexts)
-      const savedRequest = reviewRequest(analysis, recovered.sections, recovered.notes)
+      const savedRequest = reviewRequest(analysis, recovered.sections, recovered.notes, recovered.medicalResult)
       // Previa ligada al trabajo efectivamente guardado; el borrador no reemplaza Zod clínico.
       const normalizedRequest = {
+        ...("medicalResult" in parsed.data ? { validationVersion: "clinical-validation.v2", medicalResult: parsed.data.medicalResult } : {}),
         sourceAiMetadata: parsed.data.sourceAiMetadata,
         sections: REQUIRED_SECTION_KEYS.map(key => {
           const decision = parsed.data.sections.find(s => s.sectionKey === key)!
@@ -191,7 +208,7 @@ async function validate(request: NextRequest, { params }: { params: Promise<{ id
         }),
         ...(parsed.data.validationNotes ? { validationNotes: parsed.data.validationNotes } : {}),
       }
-      if (!savedRequest || JSON.stringify(savedRequest) !== JSON.stringify(normalizedRequest))
+      if (!savedRequest || JSON.stringify(savedRequest) !== JSON.stringify(clinicalValidationRequestSchema.parse(normalizedRequest)))
         return NextResponse.json({ error: "Guardá y prepará una nueva vista previa" }, { status: 409 })
       const { data: closed, error: closeError } = await supabase.rpc("ux04b_validate", {
         p_id: id, p_token: token, p_output: doctorValidatedOutput.data,

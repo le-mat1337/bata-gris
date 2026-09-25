@@ -674,3 +674,13 @@ La recuperación remota se activó después de publicar y comprobar la app compa
 Se autoriza continuar pruebas locales con datos ficticios e IA real según la guía manual.
 El destino acordado es BataGris/bata-gris y Vercel batagris; no se autoriza merge, push a main
 ni despliegue en esta etapa de preparación.
+
+## ADR-023: continuidad clínica y cierre de consultas (2026-09-23)
+
+El plan autorizado amplía el alcance a resultado médico explícito, contexto longitudinal seleccionado, episodios, terminología CIE-11 MMS 2026-01 en español, cierre versionado, citas registradas y métricas clínicas. No autoriza publicación ni migraciones compartidas. Se conserva index-2 como referencia visual y no se ejecutan integraciones de los HTML.
+
+Se mantienen las nueve decisiones y la máquina clínica; resultado y revisión parcial evolucionan a v2 con lectura/firma v1. No se reinterpretan históricos. El análisis longitudinal futuro será v3 y mantendrá proveedor/modelo. Se permiten indicaciones médicas libres, no receta electrónica ni prescripción IA. Correo real queda sin configurar; su contrato y simulador no deben encolar mensajes en ejecución normal. Citas no equivalen a reserva externa. CIE-11 no convierte CIE-10 histórico.
+
+La evidencia del 21/09 acredita recuperación remota en ese momento, no la activación automática de nuevas capacidades. Primero DB/lectura compatible, después escrituras. El avance efectivo y las brechas de este plan se registran en [la matriz de implementación](ux/CONTINUIDAD_CLINICA.md); esta decisión no implica que todas las capacidades estén implementadas.
+
+Implementación de ADR-023: prompt v3 y resolutores disponibles en la rama; snapshot original/preparado protegido, evolución exclusivamente declarada y versiones operativas independientes de firma. La activación del catálogo exige credenciales OMS y un secreto server-only para atestaciones breves en SQL. La simulación de correo requiere doble configuración explícita y localhost; su contrato no activa envío real. Los grants históricos necesarios para una instalación limpia están formalizados en la migración aditiva `202609230005`.

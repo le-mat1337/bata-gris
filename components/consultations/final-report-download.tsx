@@ -5,7 +5,13 @@ import { Button } from "@/components/ui/button"
 import { FileDown } from "lucide-react"
 
 /** Descarga autenticada desde el servidor; nunca guarda una página de error como PDF. */
-export function FinalReportDownload({ consultationId }: { consultationId: string }) {
+export function FinalReportDownload({
+  consultationId,
+  compact = false,
+}: {
+  consultationId: string
+  compact?: boolean
+}) {
   const lock = useRef(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -45,9 +51,15 @@ export function FinalReportDownload({ consultationId }: { consultationId: string
   }
   return (
     <div className="space-y-2">
-      <Button variant="outline" onClick={download} disabled={pending}>
+      <Button
+        aria-label={compact ? "Descargar informe PDF" : undefined}
+        className={compact ? "h-9 border-transparent px-2 text-primary" : undefined}
+        variant="outline"
+        onClick={download}
+        disabled={pending}
+      >
         <FileDown className="mr-2 h-4 w-4" />
-        {pending ? "Preparando PDF…" : "Descargar informe PDF"}
+        {pending ? "Preparando PDF…" : compact ? "PDF" : "Descargar informe PDF"}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">

@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Estado de ampliación clínica
+
+La rama de continuidad amplía resultados médicos mediante contratos v2 compatibles con v1. Ver [matriz vigente](docs/ux/CONTINUIDAD_CLINICA.md). Los registros de sesiones anteriores son históricos. La activación de recuperación se comprueba por entorno; la evidencia remota del 21/09 no habilita por sí sola nuevas escrituras v2.
+
 ## Qué es esto
 
 BataGris: *Clinical Decision Support* **no autónomo** para consultorios (MVP/prototipo, no apto para pacientes reales). Graba la consulta, la transcribe, la IA estructura y sugiere salidas **orientativas**, y el médico **valida, edita o rechaza** cada sección antes de guardar. La IA nunca diagnostica, nunca prescribe y nunca encadena pasos automáticamente.
@@ -16,11 +20,11 @@ npm run build        # build de producción; verifica TypeScript (no ignora erro
 npm run lint         # eslint . (flat config en eslint.config.mjs)
 ```
 
-No hay suite de tests todavía (Sesión 8 pendiente). La validación se hace end-to-end contra Supabase local (Playwright MCP + curl + psql en sesiones previas).
+Hay pruebas de contratos, SQL y navegador en `scripts/`. Consultar la evidencia por incremento; una prueba simulada no acredita RLS ni integración de proveedores.
 
 ### Supabase local (obligatorio para que la app funcione)
 
-No existe proyecto Supabase cloud; el desarrollo es 100% contra Supabase local (CLI + Docker). Este repo usa el rango de puertos **5532x** (API `55321`, DB `55322`, Studio `55323`) — ver `supabase/config.toml`.
+Existe despliegue cloud documentado el 2026-09-21. El desarrollo y los fixtures deben usar Supabase local descartable (CLI + Docker); no aplicar migraciones compartidas sin autorización. Este repo usa el rango de puertos **5532x** (API `55321`, DB `55322`, Studio `55323`) — ver `supabase/config.toml`.
 
 ```bash
 supabase start       # levanta el stack; imprime URL y claves para .env.local
@@ -61,10 +65,10 @@ Los endpoints que cambian estado verifican el status previo (409 si no correspon
 
 - **Frontend** (`app/`, `components/`): nunca llama a OpenAI, nunca usa service role; solo anon key + sesión. shadcn/ui en `components/ui`, flujo clínico en `components/consultations`.
 - **Route handlers** (`app/api/*`): único lugar con `OPENAI_API_KEY`. Ningún endpoint acepta `doctorId` del cliente: se deriva de la sesión Supabase. No loguean PHI; a OpenAI no viajan nombre/DNI/cobertura.
-- **Supabase**: RLS activado en todas las tablas (aislamiento por médico). `SUPABASE_SERVICE_ROLE_KEY` está documentado pero la app **no lo usa**; jamás en route handlers de usuario.
+- **Supabase**: RLS activado en todas las tablas (aislamiento por médico). `SUPABASE_SERVICE_ROLE_KEY` se usa únicamente para administración/autogestión autorizada en `lib/supabase/admin.ts`; jamás en route handlers clínicos.
 - **`proxy.ts`** (raíz): el ex-middleware de Next.js 16; refresca sesión y protege rutas vía `lib/supabase/proxy.ts`. `/api/*` sin sesión → 401 JSON.
 - **Schemas Zod** (`lib/schemas/`): contrato único IA ↔ app. `.strict()` en todo: campos extra ⇒ rechazo total, nunca persistencia parcial. El schema de análisis **no admite fármacos/dosis/vía** — lo que el schema no permite, la IA no puede devolver.
-- **Prompts versionados** (`lib/prompts/`): el análisis vigente es `clinical-analysis.v2.ts` (recibe el **resumen clínico**, no la transcripción; ver ADR-017), con `clinical-analysis.v1.ts` conservado inmutable para trazabilidad histórica; el resumen asistido usa `clinical-summary.v1.ts`. Nunca editar una versión publicada; cambios de prompt ⇒ nueva versión + revisión contra `AI_GUARDRAILS.md`. Cada análisis persiste `prompt_version` y `model_used`.
+- **Prompts versionados** (`lib/prompts/`): el análisis con contexto seleccionado usa `clinical-analysis.v3.ts`; v2 sigue disponible con la capacidad desactivada. Reciben resumen clínico, nunca transcripción; v3 agrega fuentes históricas seleccionadas y separadas (ADR-023). v1/v2 se conservan inmutables para trazabilidad; el resumen asistido usa `clinical-summary.v1.ts`. Nunca editar una versión publicada; cambios de prompt ⇒ nueva versión + revisión contra `AI_GUARDRAILS.md`. Cada análisis persiste `prompt_version` y `model_used`.
 
 ### Guardrails de IA (un cambio que los viole no se mergea)
 
@@ -77,3 +81,7 @@ Lista completa con ejemplos en `docs/AI_GUARDRAILS.md`. Los que más afectan al 
 ### Compatibilidad de datos
 
 `consultations.structured_data` tiene dos formatos conviviendo: legacy pre-Sesión 5 (strings planos) y el nuevo con `CampoClinico<T>`. La UI de listado debe tolerar ambos (ver `lib/consultations/types.ts`).
+
+### Continuidad clínica implementada en la rama (2026-09-23)
+
+Contratos v2/v3, contexto y episodios, cierre versionado y PDF seleccionado, citas IANA, cuidador/tareas y outbox simulado; métricas poblacionales separadas. No ampliar analytics técnico con contenido clínico. Entidades clínicas se operan bajo sesión/RLS y médico activo. CIE-11 MMS 2026-01 se comprueba server-side antes de firmar; sin configuración, usar código manual no verificado o sin código. Correo normal no configurado: no encolar. Migraciones aditivas con activación cerrada. Ver la matriz antes de modificar contratos o activar entornos.

@@ -1,5 +1,6 @@
 "use client"
 
+import { SpecialtyCombobox } from "./specialty-combobox"
 import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -105,9 +106,9 @@ export function ClinicalFollowUpPanel({
         notes: followUpNotes.trim() || null,
       },
       interconsultation: {
-        decision: analysisAvailable ? decision : "not_applicable",
-        specialty: analysisAvailable ? specialty.trim() || null : null,
-        notes: analysisAvailable ? notes.trim() || null : null,
+        decision: decision,
+        specialty: specialty || null,
+        notes: notes.trim() || null,
       },
     }
 
@@ -228,7 +229,7 @@ export function ClinicalFollowUpPanel({
             </Alert>
           )}
 
-          {analysisAvailable && (
+          {(
             <>
               <div className="space-y-2">
                 <Label>Decisión médica</Label>
@@ -253,15 +254,7 @@ export function ClinicalFollowUpPanel({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="ic-specialty">Especialidad / destino (opcional)</Label>
-                  <Input
-                    id="ic-specialty"
-                    value={specialty}
-                    onChange={(e) => setSpecialty(e.target.value)}
-                    placeholder="Ej.: cardiología, guardia…"
-                    maxLength={200}
-                    disabled={saving}
-                    autoComplete="off"
-                  />
+                  <SpecialtyCombobox value={specialty} onChange={setSpecialty} disabled={saving} />
                 </div>
                 <div className="space-y-2 sm:col-span-2">
                   <Label htmlFor="ic-notes">Nota médica (opcional)</Label>

@@ -1,5 +1,7 @@
 # Especificación UX/UI de BataGris
 
+> Actualización 2026-09-23: consultar la [matriz de continuidad clínica](CONTINUIDAD_CLINICA.md) para el alcance nuevo y su verificación. La recuperación UX-04B fue activada en producción según evidencia del 21/09; las notas anteriores sobre ausencia de recuperación son históricas. Cada entorno y las escrituras v2 requieren comprobación propia.
+
 Fecha: 2026-09-16. Base auditada: `934a1335bc32c673b55927fb3e134dc1af6de6c4`.
 Estado: dirección propuesta para implementación incremental; sin validación de usabilidad todavía.
 
@@ -62,26 +64,43 @@ Rutas propuestas (adaptar a convenciones vigentes): `/`, `/patients`, `/patients
 Pacientes todavía requiere implementación: no publicar enlaces rotos ni pantallas simuladas
 como capacidades disponibles durante etapas intermedias. No cambiar URLs existentes innecesariamente.
 
-Desktop: navegación lateral compacta con etiquetas. Mobile: navegación inferior fuera de la
+Desktop: navegación superior compacta con marca, etiquetas y cuenta (dirección de producto aprobada el 2026-09-24; sustituye la navegación lateral). Mobile: navegación inferior fuera de la
 consulta y cabecera compacta. Durante la consulta, priorizar una barra de acción contextual;
 evitar dos barras inferiores que compitan. Salida explícita con protección si hay cambios.
 
 ## 5. Inicio operativo — UX-HOME
 
-Orden: acción Nueva consulta; pendientes con siguiente acción; consultas recientes; resumen
-breve de actividad con acceso a Métricas. No colocar una grilla extensa de métricas antes del trabajo.
+Dirección aprobada e implementada el 2026-09-24: cabecera “Tu día”, fecha argentina y Nueva
+consulta; búsqueda de pacientes; columnas Por terminar (60%) y Seguimientos previstos (40%);
+consultas validadas recientes debajo. Sin gráficos ni métricas grandes. Apilado en tablet/móvil.
 
-| Estado | Etiqueta orientada a tarea | Acción |
-|---|---|---|
-| draft | Consulta sin completar | Continuar consulta |
-| summarized | Resumen confirmado | Generar análisis |
-| ai_generated | Revisión médica pendiente | Revisar análisis |
-| validated | Consulta validada | Ver informe |
-| transcribed | Formato anterior | Ver detalle y recuperación disponible |
+- Por terminar: hasta cinco consultas, total exacto del médico, estados draft/summarized/
+  ai_generated/transcribed, orden created_at descendente con desempate por ID. Fecha visible
+  de creación, nunca presentada como última actividad. Acceso a todas vía filtro real pending.
+- Acciones por ID: Continuar consulta, Generar análisis, Revisar análisis y detalle legacy.
+  Los enlaces de análisis/revisión/informe apuntan al resultado existente; navegar no genera IA.
+- Seguimientos: follow_up_required=true y fecha hoy/futura, sin filtrar por validación. Dos
+  por grupo, paginación por fecha/ID, panel de lectura con nota e identidad y consulta de origen.
+  No se fusionan registros ni se infieren reemplazos, incumplimientos o estados de realización.
+  Pie: “Estas fechas no son turnos confirmados.” Edición en el flujo existente.
+- Recientes: hasta tres validated, orden validated_at descendente (nulos al final), desempate
+  por ID. Ver informe abre el resultado; la descarga sigue en el detalle.
+- Fecha de Inicio: reloj y zona horaria del dispositivo (decisión de producto actualizada).
+  El navegador obtiene la zona mediante Intl, sin geolocalización. Envía día/zona como filtros
+  de lectura validados al servidor, manteniendo sesión y RLS. Cabecera, hoy/ayer y grupos
+  comparten ese día. DATE se conserva como día calendario, sin conversión de zona.
+  Se detectan cambios de día/zona cada 15 segundos y al volver a la pestaña; sin recargar
+  bloques si el día y la zona no cambiaron. El servidor muestra carga hasta conocer el
+  calendario del dispositivo, evitando una fecha inicial argentina o UTC incorrecta.
+  La validación UTC del editor de seguimiento sigue siendo un contrato separado.
+- Búsqueda paginada POST autorizada, sin texto identificatorio en URL/storage. Selección por ID
+  mediante acción Iniciar consulta reutiliza el alta existente; escribir/abrir ficha no crea nada.
+- Carga, vacío, error y reintento independientes por bloque. Sin datos ficticios de fallback.
+  Posición, foco y páginas de seguimiento se conservan en memoria del layout, sin datos clínicos
+  persistidos en el navegador. Recargar descarta esa memoria.
 
-Los enlaces deben llegar al contexto adecuado; navegar no dispara generación. Sin datos: una
-invitación breve a crear consulta. Error de carga: mensaje y reintento; no presentar error como cero.
-Centralizar etiquetas para que lista, detalle, progreso y métricas no contradigan estados.
+Mantiene sesión/RLS y avisos del prototipo. Sin migraciones, agenda, mensajería, nuevos estados,
+autosave ni activación de capacidades diferidas. Evidencia y límites: [Inicio](evidence/inicio/README.md).
 
 ## 6. Pacientes e identificación — UX-PAT
 
@@ -285,3 +304,26 @@ antes de solicitar una decisión; no expandir el alcance ni eliminar guards para
 
 44–48 px es el objetivo de comodidad de este producto; el mínimo WCAG 2.2 AA para target size
 es 24×24 CSS px con excepciones. No confundir estos criterios.
+
+### Directorio y ficha rápida aprobados — 2026-09-24
+
+`/patients`: título con total propio; alta existente; buscador con debounce/Enter y filtros exclusivos
+Todos / Con consultas pendientes / Con seguimiento previsto. Orden global Última consulta, Nombre A–Z
+o Incorporados recientemente; diez filas por página con cursor y corte temporal. El total filtrado
+es independiente del total propio. Última consulta siempre refiere a creación, y su estado es del mismo
+registro. Pendientes incluye legacy y excluye validated; el badge cuenta todas las pendientes.
+
+Tabla compacta con identidad, edad actual desde nacimiento (meses/días en menores), cobertura registrada,
+última consulta y acciones. Edad legacy explícita; cobertura desconocida no se convierte en Sin cobertura.
+Sin selección por defecto; desktop amplio conserva las dos columnas y muestra un placeholder en la ficha.
+Abrir/cerrar conserva el ancho de la tabla; en anchos menores la ficha sigue siendo un diálogo accesible.
+Datos mínimos bajo demanda, dos consultas y seguimientos requeridos hoy/futuros de ese paciente, expansión
+acotada y enlace a origen. Ninguna lectura crea consulta o genera IA. Editar datos e historial completo
+navegan al detalle vigente; Nueva consulta usa la creación explícita existente por ID autorizado.
+
+Errores independientes, reintento y descarte de respuestas atrasadas; filtros/cursor/foco/scroll solo en
+memoria de navegación. [Evidencia y límites de concurrencia](evidence/patients/README.md).
+
+La ficha lateral y su placeholder se mantienen desde 1024 px. Entre 1024 y 1359 px, el listado
+compacta columnas: edad junto a la identidad y cobertura en la ficha rápida; las acciones conservan
+su tamaño legible. Desde 1360 px se muestran las cinco columnas. Debajo de 1024 px se mantiene el diálogo.

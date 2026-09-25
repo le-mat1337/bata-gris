@@ -1,6 +1,8 @@
 "use client"
 import { useRef, useState } from "react"
 import Link from "next/link"
+import { documentLabel, contactOwnerLabel } from "@/lib/patients/presentation"
+import { countryName } from "@/lib/patients/countries"
 import { useRouter } from "next/navigation"
 import { PatientBasicForm } from "@/components/consultations/patient-basic-form"
 import { useWorkProtection } from "@/components/consultations/work-protection"
@@ -10,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { patientInputSchema } from "@/lib/patients/schema"
 import type { ConsultationPatient, NewConsultationPatientInput } from "@/lib/consultations/types"
 import { RegistryList } from "./registry-list"
+import { useViewCache, useConsultationCache } from "./list-memory"
 
 export type PatientRecord = ConsultationPatient & { admin_version: number }
 const fields = {
@@ -32,7 +35,9 @@ const fields = {
 } as const
 function toInput(p?: PatientRecord): NewConsultationPatientInput {
   return p
-    ? Object.fromEntries(Object.entries(fields).map(([key, column]) => [key, p[column] ?? undefined]))
+    ? Object.fromEntries(
+        Object.entries(fields).map(([key, column]) => [key, p[column] ?? undefined]),
+      )
     : {}
 }
 export function PatientEditor({ patient }: { patient?: PatientRecord }) {
@@ -73,7 +78,9 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
         method: patient ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          patient ? { data: changes, version, confirmDocumentMatch } : { data: value, confirmDocumentMatch },
+          patient
+            ? { data: changes, version, confirmDocumentMatch }
+            : { data: value, confirmDocumentMatch },
         ),
         signal: AbortSignal.timeout(20000),
       })
@@ -100,7 +107,9 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
     } catch (e) {
       if (!rejected) {
         setUncertain(true)
-        setError("Respuesta incierta. Revisá la versión guardada antes de repetir el alta o la edición.")
+        setError(
+          "Respuesta incierta. Revisá la versión guardada antes de repetir el alta o la edición.",
+        )
       } else {
         setError(e instanceof Error ? e.message : "No se pudo guardar la ficha.")
       }
@@ -113,7 +122,9 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
   if (!editing)
     return (
       <div className="space-y-4">
-        {patient && <StartPatientConsultation patientId={patient.id} onPendingChange={setStarting} />}
+        {patient && (
+          <StartPatientConsultation patientId={patient.id} onPendingChange={setStarting} />
+        )}
         <details className="rounded-xl border bg-card p-4">
           <summary className="min-h-11 cursor-pointer font-semibold">Ficha administrativa</summary>
           <dl className="grid gap-4 pt-4 sm:grid-cols-2">
@@ -121,7 +132,10 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
               Nombre: value.firstName,
               Apellido: value.lastName,
               "Nombre completo": value.fullName,
-              DNI: value.dni,
+              Documento: documentLabel(patient || {}),
+              "Titular del contacto": patient ? contactOwnerLabel(patient) : undefined,
+              "Piso / departamento": patient?.apartment,
+              "Nombre único": patient?.no_last_name ? "Sin apellido" : undefined,
               Nacimiento: value.birthDate,
               Género: {
                 female: "Femenino",
@@ -130,10 +144,12 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
                 other: "Otro",
                 unknown: "No informado",
               }[value.gender || "unknown"],
-              Nacionalidad: value.nationality,
+              Nacionalidad: patient?.nationalities?.length
+                ? patient.nationalities.map(countryName).join(", ")
+                : value.nationality,
               Domicilio: value.address,
               Localidad: value.locality,
-              País: value.country,
+              País: countryName(value.country),
               "Código postal": value.postalCode,
               Teléfono: value.phone,
               Email: value.email,
@@ -167,7 +183,9 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
     )
   return (
     <div className="space-y-4">
-      {patient && <StartPatientConsultation patientId={patient.id} disabled onPendingChange={setStarting} />}
+      {patient && (
+        <StartPatientConsultation patientId={patient.id} disabled onPendingChange={setStarting} />
+      )}
       {patient && (
         <p className="text-sm text-muted-foreground">
           Guardá o cancelá la edición de la ficha antes de iniciar una consulta.
@@ -210,7 +228,12 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
         </p>
       )}
       {code === "document_match" && (
-        <RegistryList key={value.dni} kind="patients" initialQuery={value.dni} scope="edit-matches" />
+        <RegistryList
+          key={value.dni}
+          kind="patients"
+          initialQuery={value.dni}
+          scope="edit-matches"
+        />
       )}
       {code === "document_match" && (
         <Button
@@ -219,7 +242,7 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
           onClick={() => {
             if (
               window.confirm(
-                "¿Guardar esta ficha separada con el mismo DNI? No se fusionarán registros ni historiales. Verificá la identidad antes de confirmar.",
+                "¿Guardar esta ficha separada con el mismo documento? No se fusionarán registros ni historiales. Verificá la identidad antes de confirmar.",
               )
             )
               void save(true)
@@ -235,7 +258,10 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
           variant="outline"
           disabled={busy}
           onClick={async () => {
-            if (lock.current || !window.confirm("¿Descartar tus cambios locales y cargar la ficha guardada?"))
+            if (
+              lock.current ||
+              !window.confirm("¿Descartar tus cambios locales y cargar la ficha guardada?")
+            )
               return
             lock.current = true
             setBusy(true)
@@ -292,24 +318,34 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
     </div>
   )
 }
-function StartPatientConsultation({
+export function StartPatientConsultation({
   patientId,
   disabled = false,
   onPendingChange,
+  compact = false,
+  label,
 }: {
   patientId: string
   disabled?: boolean
-  onPendingChange: (pending: boolean) => void
+  compact?: boolean
+  label?: string
+  onPendingChange?: (pending: boolean) => void
 }) {
   const router = useRouter()
+  const viewCache = useViewCache()
+  const consultationCache = useConsultationCache()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  useWorkProtection(busy && !error)
   const lock = useRef(false)
   async function start() {
     if (lock.current || disabled) return
     lock.current = true
     setBusy(true)
-    onPendingChange(true)
+    // A lost response can still mean the consultation was created.
+    for (const entry of viewCache.values()) entry.updatedAt = 0
+    for (const entry of consultationCache?.values() || []) entry.updatedAt = 0
+    onPendingChange?.(true)
     try {
       const r = await fetch("/api/consultations", {
         method: "POST",
@@ -318,18 +354,21 @@ function StartPatientConsultation({
         signal: AbortSignal.timeout(20000),
       })
       const data = await r.json()
-      if (!r.ok) throw new Error()
+      if (!r.ok || typeof data?.consultationId !== "string" || !data.consultationId)
+        throw new Error()
       router.push(`/consultations/${data.consultationId}`)
     } catch {
-      onPendingChange(false)
-      setError("No se pudo confirmar el alta. Revisá Consultas antes de repetir para evitar duplicados.")
+      onPendingChange?.(false)
+      setError(
+        "No se pudo confirmar el alta. Revisá Consultas antes de repetir para evitar duplicados.",
+      )
     }
     // Ante respuesta incierta no reenvía; salida a Consultas disponible.
   }
   return (
     <div>
-      <Button disabled={busy || disabled} onClick={start}>
-        Nueva consulta con este paciente
+      <Button variant={compact ? "secondary" : "default"} disabled={busy || disabled} onClick={start}>
+        {label ?? (compact ? "Iniciar consulta" : "Nueva consulta con este paciente")}
       </Button>
       {error && <p role="alert">{error}</p>}
     </div>

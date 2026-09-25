@@ -33,7 +33,7 @@ export const followUpRequestSchema = z
     interconsultation: z
       .object({
         decision: z.enum(INTERCONSULTATION_DECISIONS),
-        specialty: optionalText(MAX_SPECIALTY),
+        specialty: z.string().max(MAX_SPECIALTY).nullable().optional(),
         notes: optionalText(MAX_NOTES),
       })
       .strict(),

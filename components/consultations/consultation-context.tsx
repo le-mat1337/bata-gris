@@ -8,13 +8,21 @@ export function ConsultationContext({ name, dni }: { name?: string | null; dni?:
         Paciente de esta consulta
       </p>
       <p className="mt-1 break-words text-lg font-semibold">{name || "Paciente sin identificar"}</p>
-      <p className="break-words text-sm text-muted-foreground">DNI: {dni || "No informado"}</p>
+      <p className="break-words text-sm text-muted-foreground">
+        Documento: {dni || "No informado"}
+      </p>
     </section>
   )
 }
 
 const steps = ["Paciente", "Registrar consulta", "Revisar", "Finalizar"]
-export function ConsultationProgress({ current, complete = false }: { current: number; complete?: boolean }) {
+export function ConsultationProgress({
+  current,
+  complete = false,
+}: {
+  current: number
+  complete?: boolean
+}) {
   return (
     <ol aria-label="Etapas de la consulta" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {steps.map((label, index) => (

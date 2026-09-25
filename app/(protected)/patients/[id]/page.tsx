@@ -1,3 +1,5 @@
+import { documentLabel } from "@/lib/patients/presentation"
+import { ClinicalTimeline } from "@/components/consultations/clinical-timeline"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { z } from "zod"
@@ -10,7 +12,11 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
   const { id } = await params
   if (!z.string().uuid().safeParse(id).success) notFound()
   const supabase = await createClient()
-  const { data, error } = await supabase.from("patients").select(PATIENT_SELECT).eq("id", id).maybeSingle()
+  const { data, error } = await supabase
+    .from("patients")
+    .select(PATIENT_SELECT)
+    .eq("id", id)
+    .maybeSingle()
   if (error) throw new Error("No se pudo cargar la ficha")
   if (!data) notFound()
   const patient = data as PatientRecord
@@ -23,16 +29,19 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         {patient.full_name || "Paciente sin nombre informado"}
       </h1>
       <p className="break-words">
-        DNI: {patient.dni || "No informado"} · Nacimiento: {patient.birth_date || "No informado"}
+        {documentLabel(patient)} · Nacimiento: {patient.birth_date || "No informado"}
       </p>
       <p className="break-all text-sm text-muted-foreground">Ficha: {patient.id}</p>
-      <PatientEditor patient={patient} />
-      <section className="space-y-4">
+      <section id="datos">
+        <PatientEditor patient={patient} />
+      </section>
+      <section id="historial" className="space-y-4">
         <h2 className="text-2xl font-semibold">Historial de este paciente</h2>
         <p className="text-sm text-muted-foreground">
           Cada consulta conserva su estado. Este historial no infiere antecedentes ni diagnósticos
           longitudinales.
         </p>
+        <ClinicalTimeline patientId={id} />
         <RegistryList kind="consultations" patientId={id} />
       </section>
     </div>

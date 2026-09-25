@@ -4,7 +4,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { User } from "lucide-react"
 import { patientInputSchema } from "@/lib/patients/schema"
 import { calculateAgeFromBirthDate } from "@/lib/consultations/patient"
@@ -51,7 +57,9 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
 
   // Edad derivada de la fecha de nacimiento; null si vacía/inválida/futura.
   const computedAge = value.birthDate ? calculateAgeFromBirthDate(value.birthDate) : null
-  const birthDateInvalid = Boolean(value.birthDate && value.birthDate.length > 0 && computedAge == null)
+  const birthDateInvalid = Boolean(
+    value.birthDate && value.birthDate.length > 0 && computedAge == null,
+  )
   const emailInvalid = !patientInputSchema.shape.email.safeParse(value.email).success
   const coverageStatus = value.coverageStatus ?? "unknown"
 
@@ -94,7 +102,7 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="patient-dni">DNI</Label>
+            <Label htmlFor="patient-dni">Documento</Label>
             <Input
               id="patient-dni"
               value={value.dni ?? ""}
@@ -140,7 +148,8 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
 
       <details className="rounded-xl border bg-card">
         <summary className="min-h-12 p-4 font-medium">
-          Género y nacionalidad <span className="font-normal text-muted-foreground">· opcional</span>
+          Género y nacionalidad{" "}
+          <span className="font-normal text-muted-foreground">· opcional</span>
         </summary>
         <div className="grid gap-4 p-4 pt-0 sm:grid-cols-2">
           <div className="space-y-2">
@@ -271,7 +280,13 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
             <Label htmlFor="patient-coverage-status">Situación de cobertura</Label>
             <Select
               value={coverageStatus}
-              onValueChange={(v) => onChange({ ...value, coverageStatus: v as PatientCoverageStatus, coverage: v === "without_coverage" ? undefined : value.coverage })}
+              onValueChange={(v) =>
+                onChange({
+                  ...value,
+                  coverageStatus: v as PatientCoverageStatus,
+                  coverage: v === "without_coverage" ? undefined : value.coverage,
+                })
+              }
               disabled={disabled}
             >
               <SelectTrigger id="patient-coverage-status">
@@ -304,7 +319,8 @@ export function PatientBasicForm({ value, onChange, disabled = false }: PatientB
       {/* ── Información complementaria ────────────────────────────────── */}
       <details className="rounded-xl border bg-card">
         <summary className="min-h-12 p-4 font-medium">
-          Información complementaria <span className="font-normal text-muted-foreground">· opcional</span>
+          Información complementaria{" "}
+          <span className="font-normal text-muted-foreground">· opcional</span>
         </summary>
         <div className="p-4 pt-0 ">
           <p className="mb-4 text-sm text-muted-foreground">

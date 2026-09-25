@@ -21,7 +21,11 @@ export async function getAuthenticatedDoctor(): Promise<AuthResult> {
     }
   }
 
-  const { data: doctor, error } = await supabase.from("doctors").select("id").eq("id", user.id).maybeSingle()
+  const { data: doctor, error } = await supabase
+    .from("doctors")
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle()
   if (error) {
     console.error("[api/consultations] doctor lookup failed", { code: error.code })
     return {
@@ -42,7 +46,7 @@ export async function getAuthenticatedDoctor(): Promise<AuthResult> {
 }
 
 export const PATIENT_SELECT =
-  "id, full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies, admin_version"
+  "id, full_name, first_name, last_name, dni, age, birth_date, gender, nationality, address, locality, country, postal_code, phone, email, coverage, coverage_status, complementary_studies, admin_version, document_type, document_country, document_unknown, nationalities, apartment, no_last_name, birth_date_unknown, no_contact, contact_owner, responsible_name, responsible_relationship, phone_country, coverage_name_unknown"
 export function privateJson(data: unknown, status = 200) {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } })
 }
@@ -51,7 +55,7 @@ export function patientWriteError(code: string) {
     return privateJson(
       {
         error:
-          "Hay otra ficha con ese DNI. Revisá las coincidencias: podés seleccionar una ficha existente, corregir el documento o confirmar una ficha separada. No se fusionó ni modificó ningún registro.",
+          "Hay otra ficha con ese documento. Revisá las coincidencias: podés seleccionar una ficha existente, corregir el documento o confirmar una ficha separada. No se fusionó ni modificó ningún registro.",
         code,
       },
       409,
@@ -59,7 +63,8 @@ export function patientWriteError(code: string) {
   if (code === "version_conflict")
     return privateJson(
       {
-        error: "La ficha cambió en otra pestaña. Revisá la versión guardada antes de volver a editar.",
+        error:
+          "La ficha cambió en otra pestaña. Revisá la versión guardada antes de volver a editar.",
         code,
       },
       409,

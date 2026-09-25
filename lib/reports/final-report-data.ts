@@ -1,3 +1,5 @@
+import { specialtyLabel } from "@/lib/consultations/specialties"
+import { medicalResultText } from "@/lib/schemas/medical-result"
 import type { ClinicalAnalysis } from "@/lib/schemas/clinical-analysis"
 import {
   REQUIRED_SECTION_KEYS,
@@ -17,6 +19,9 @@ import type { PatientCoverageStatus, PatientGender } from "@/lib/consultations/t
  */
 export interface FinalReportPatient {
   fullName: string | null
+  documentLabel?: string
+  contactOwner?: string
+  apartment?: string | null
   dni: string | null
   age: number | null
   birthDate: string | null
@@ -75,7 +80,8 @@ export const FINAL_REPORT_TITLE = "Informe clínico validado"
  */
 const REPORT_SECTION_LABELS: Record<SectionKey, string> = {
   ...SECTION_LABELS,
-  diagnosticosDiferenciales: "Diagnósticos diferenciales / impresión clínica validada por el médico",
+  diagnosticosDiferenciales:
+    "Diagnósticos diferenciales / impresión clínica validada por el médico",
 }
 
 export interface FinalReportSection {
@@ -105,6 +111,7 @@ export interface FinalReportFollowUp {
 }
 
 export interface FinalReportData {
+  medicalResultText?: string
   reportTitle: string
   consultationId: string
   createdAt: string
@@ -168,11 +175,15 @@ export function buildFollowUpReport(
     followUpNotes: input.notes && input.notes.trim().length > 0 ? input.notes.trim() : null,
     interconsultationDecision: hasInterconsultation ? input.interconsultationDecision : null,
     interconsultationSpecialty:
-      hasInterconsultation && input.interconsultationSpecialty && input.interconsultationSpecialty.trim().length > 0
-        ? input.interconsultationSpecialty.trim()
+      hasInterconsultation &&
+      input.interconsultationSpecialty &&
+      input.interconsultationSpecialty.trim().length > 0
+        ? specialtyLabel(input.interconsultationSpecialty)
         : null,
     interconsultationNotes:
-      hasInterconsultation && input.interconsultationNotes && input.interconsultationNotes.trim().length > 0
+      hasInterconsultation &&
+      input.interconsultationNotes &&
+      input.interconsultationNotes.trim().length > 0
         ? input.interconsultationNotes.trim()
         : null,
   }
@@ -192,7 +203,8 @@ export function formatSectionContent(value: unknown): string {
     return value
       .map((item) => {
         if (item === null || item === undefined) return "- —"
-        if (typeof item === "object") return `- ${objectToLines(item as Record<string, unknown>).join("; ")}`
+        if (typeof item === "object")
+          return `- ${objectToLines(item as Record<string, unknown>).join("; ")}`
         return `- ${String(item)}`
       })
       .join("\n")
@@ -230,14 +242,22 @@ function buildSectionContent(
 }
 
 export function buildFinalReportData(input: BuildFinalReportInput): FinalReportData {
-  const sectionsByKey = new Map(input.validation.sections.map((section) => [section.sectionKey, section]))
+  const sectionsByKey = new Map(
+    input.validation.sections.map((section) => [section.sectionKey, section]),
+  )
 
   // Orden canónico (REQUIRED_SECTION_KEYS), no el orden de envío del cliente.
   const sections: FinalReportSection[] = REQUIRED_SECTION_KEYS.map((key) => {
     const section = sectionsByKey.get(key)
     // El schema garantiza que están todas; si faltara, se marca como faltante.
     if (!section) {
-      return { key, label: REPORT_SECTION_LABELS[key], action: "rejected", content: null, rejectedReason: "Sección no encontrada en la validación." }
+      return {
+        key,
+        label: REPORT_SECTION_LABELS[key],
+        action: "rejected",
+        content: null,
+        rejectedReason: "Sección no encontrada en la validación.",
+      }
     }
     if (section.action === "rejected") {
       return {
@@ -258,6 +278,9 @@ export function buildFinalReportData(input: BuildFinalReportInput): FinalReportD
 
   return {
     reportTitle: FINAL_REPORT_TITLE,
+    ...("medicalResult" in input.validation
+      ? { medicalResultText: medicalResultText(input.validation.medicalResult) }
+      : {}),
     consultationId: input.consultationId,
     createdAt: input.createdAt,
     validatedAt: input.validatedAt,
