@@ -6,7 +6,10 @@ import { openai } from "@ai-sdk/openai"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { clinicalAnalysisSchema } from "@/lib/schemas/clinical-analysis"
-import { clinicalAnalysisProviderSchema, normalizeClinicalAnalysisGeneration } from "@/lib/schemas/clinical-analysis-provider"
+import {
+  clinicalAnalysisProviderSchema,
+  normalizeClinicalAnalysisGeneration,
+} from "@/lib/schemas/clinical-analysis-provider"
 import { computeInterconsultationSuggestion } from "@/lib/consultations/follow-up"
 import { recordUsageEvent } from "@/lib/metrics/usage-events"
 import {
@@ -99,6 +102,7 @@ async function generate(request: NextRequest) {
     if (!process.env.OPENAI_API_KEY) {
       return NextResponse.json(
         {
+          code: "ANALYSIS_GENERATION_FAILED",
           error:
             "El análisis orientativo no está disponible en este momento. Tu resumen sigue guardado. Contactá al administrador si el problema continúa.",
         },
@@ -109,14 +113,46 @@ async function generate(request: NextRequest) {
     const { data: enabled } = await supabase.rpc("clinical_result_available")
     let snapshot = null
     if (enabled) {
-      if (!parsedBody.data.contextId || parsedBody.data.contextId !== consultation.analysis_context_id) return NextResponse.json({error:"Confirmá el contexto antes del análisis"},{status:409})
-      const { data } = await supabase.from("clinical_contexts").select("*").eq("id", parsedBody.data.contextId).maybeSingle()
+      if (!parsedBody.data.contextId || parsedBody.data.contextId !== consultation.analysis_context_id)
+        return NextResponse.json({ error: "Confirmá el contexto antes del análisis" }, { status: 409 })
+      const { data } = await supabase
+        .from("clinical_contexts")
+        .select("*")
+        .eq("id", parsedBody.data.contextId)
+        .maybeSingle()
       const parsed = contextSnapshotSchema.safeParse(data)
-      if (!parsed.success || parsed.data.original_summary !== consultation.clinical_summary) return NextResponse.json({error:"Contexto no disponible o resumen modificado; confirmá nuevamente el contexto"},{status:409})
+      if (!parsed.success || parsed.data.original_summary !== consultation.clinical_summary)
+        return NextResponse.json(
+          { error: "Contexto no disponible o resumen modificado; confirmá nuevamente el contexto" },
+          { status: 409 },
+        )
       snapshot = parsed.data
     }
     const version = snapshot ? "clinical-analysis.v3" : CLINICAL_ANALYSIS_PROMPT_VERSION
-    const { system, prompt } = snapshot ? buildContextPrompt(snapshot) : buildClinicalAnalysisPrompt(clinicalSummary)
+    const { system, prompt } = snapshot
+      ? buildContextPrompt(snapshot)
+      : buildClinicalAnalysisPrompt(clinicalSummary)
+
+    const { data: claim, error: claimError } = await supabase.rpc("consultation_analysis_claim", {
+      p_id: consultationId,
+      p_summary_at: consultation.summary_confirmed_at,
+      p_context: consultation.analysis_context_id,
+    })
+    if (claimError || !claim)
+      return NextResponse.json(
+        { error: "No se pudo comprobar si hay un análisis en curso." },
+        { status: 503 },
+      )
+    if (claim.status !== 200)
+      return NextResponse.json(
+        {
+          error: "La consulta cambió o tiene un análisis en proceso. Comprobá el estado guardado.",
+          code: claim.code,
+        },
+        { status: claim.status },
+      )
+    const releaseFailure = () =>
+      supabase.rpc("consultation_analysis_failed", { p_id: consultationId, p_token: claim.token })
 
     let generated: unknown
     try {
@@ -129,11 +165,15 @@ async function generate(request: NextRequest) {
       })
       generated = normalizeClinicalAnalysisGeneration(result.object)
     } catch (error) {
+      await releaseFailure()
       console.error("[api/clinical-analysis] generation failed", {
         name: error instanceof Error ? error.name : "unknown",
       })
       return NextResponse.json(
-        { error: "No se pudo generar el análisis clínico. Podés volver a intentarlo.", code: "ANALYSIS_GENERATION_FAILED" },
+        {
+          error: "No se pudo generar el análisis clínico. Podés volver a intentarlo.",
+          code: "ANALYSIS_GENERATION_FAILED",
+        },
         { status: 502 },
       )
     }
@@ -150,8 +190,12 @@ async function generate(request: NextRequest) {
       },
     })
     if (!fullAnalysis.success) {
+      await releaseFailure()
       console.error("[api/clinical-analysis] output schema validation failed")
-      return NextResponse.json({ error: "No se pudo generar el análisis clínico" }, { status: 502 })
+      return NextResponse.json(
+        { error: "No se pudo generar el análisis clínico", code: "ANALYSIS_GENERATION_FAILED" },
+        { status: 502 },
+      )
     }
 
     // Sugerencia orientativa de interconsulta por score (Sesión 13). Es
@@ -191,6 +235,7 @@ async function generate(request: NextRequest) {
     }
 
     if (!updated) {
+      await releaseFailure()
       return NextResponse.json(
         { error: "La consulta cambió durante la generación. Consultá el estado guardado." },
         { status: 409 },
@@ -240,7 +285,7 @@ async function generate(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
- const response = await generate(request)
- response.headers.set("Cache-Control", "private, no-store")
- return response
+  const response = await generate(request)
+  response.headers.set("Cache-Control", "private, no-store")
+  return response
 }

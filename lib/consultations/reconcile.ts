@@ -14,5 +14,10 @@ export async function readConsultation(id: string) {
     )
   const data = await response.json()
   if (!data.consultation?.status) throw new Error("No se pudo verificar el estado de la consulta.")
-  return data.consultation as { status: string; clinical_summary: string | null }
+  return data.consultation as {
+    status: string
+    clinical_summary: string | null
+    summary_confirmed_at: string | null
+    analysis_attempt_state?: string | null
+  }
 }

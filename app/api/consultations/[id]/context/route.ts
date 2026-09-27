@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server"
 import { clinicalSession, clinicalRpc, privateClinical } from "@/lib/clinical/server"
 import { contextRequestSchema, contextSnapshotSchema } from "@/lib/clinical/contracts"
-import { buildContextPrompt } from "@/lib/prompts/clinical-analysis.v3"
 type Params = { params: Promise<{ id: string }> }
 export async function GET(req: NextRequest, { params }: Params) {
   const { id } = await params,
@@ -13,7 +12,21 @@ export async function GET(req: NextRequest, { params }: Params) {
   if (error) return privateClinical({ error: "No se pudo cargar el contexto" }, 503)
   const snapshot = contextSnapshotSchema.safeParse(data?.context)
   return privateClinical(
-    { ...data, ...(snapshot.success ? { preview: buildContextPrompt(snapshot.data) } : {}) },
+    {
+      ...data,
+      ...(snapshot.success
+        ? {
+            preview: {
+              summary: snapshot.data.prepared_summary,
+              sources: snapshot.data.sources.map((source) => ({
+                date: source.date,
+                kind: source.kind,
+                text: source.preparedText,
+              })),
+            },
+          }
+        : {}),
+    },
     data?.status ?? 503,
   )
 }

@@ -80,6 +80,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ success: true, consultationId: id, status: "summarized" })
     }
 
+    if (consultation.summary_confirmed_at !== (parsed.data.expectedSummaryAt ?? null)) {
+      return NextResponse.json(
+        { error: "El resumen cambió. Compará la versión guardada antes de confirmar." },
+        { status: 409 },
+      )
+    }
+
     // Métrica técnica de uso (Sesión 14): modalidad de carga + duración de
     // grabación. NO es contenido clínico ni transcripción. Si no llegan, se
     // asume carga manual sin grabación (inputMode 'manual', duración 0). El
@@ -95,6 +102,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       .from("consultations")
       .update({
         clinical_summary: parsed.data.clinicalSummary,
+        analysis_context_id: null,
         status: "summarized",
         input_mode: inputMode,
         recording_duration_seconds: recordingDurationSeconds,

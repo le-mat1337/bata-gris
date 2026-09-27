@@ -8,30 +8,26 @@ export function ConsultationContext({ name, dni }: { name?: string | null; dni?:
         Paciente de esta consulta
       </p>
       <p className="mt-1 break-words text-lg font-semibold">{name || "Paciente sin identificar"}</p>
-      <p className="break-words text-sm text-muted-foreground">
-        Documento: {dni || "No informado"}
-      </p>
+      <p className="break-words text-sm text-muted-foreground">Documento: {dni || "No informado"}</p>
     </section>
   )
 }
 
-const steps = ["Paciente", "Registrar consulta", "Revisar", "Finalizar"]
-export function ConsultationProgress({
-  current,
-  complete = false,
-}: {
-  current: number
-  complete?: boolean
-}) {
+const steps = ["Registrar", "Revisar resumen", "Evaluar y finalizar"]
+export function ConsultationProgress({ current, complete = false }: { current: number; complete?: boolean }) {
   return (
-    <ol aria-label="Etapas de la consulta" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <ol aria-label="Etapas de la consulta" className="grid grid-cols-3 gap-2">
       {steps.map((label, index) => (
         <li
           key={label}
           aria-current={!complete && current === index ? "step" : undefined}
-          className={`rounded-lg border px-3 py-2 text-sm ${current === index ? "border-primary bg-accent font-semibold text-primary" : "bg-card text-muted-foreground"}`}
+          className={`flex items-center gap-2 rounded-lg px-2 py-3 text-xs sm:text-sm ${current === index || complete ? "font-semibold text-primary" : "text-muted-foreground"}`}
         >
-          <span className="mr-2">{index + 1}.</span>
+          <span
+            className={`flex size-8 shrink-0 items-center justify-center rounded-full border ${index <= current || complete ? "border-primary bg-primary text-white" : "bg-white"}`}
+          >
+            {complete || index < current ? "✓" : index + 1}
+          </span>
           {label}
         </li>
       ))}

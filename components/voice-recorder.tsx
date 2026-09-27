@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { transcribeAudio } from "@/lib/transcription"
@@ -27,10 +27,16 @@ const labels: Record<State, string> = {
 interface VoiceRecorderProps {
   onTranscription: (text: string, meta: { durationSeconds: number }) => void
   onWorkChange?: (active: boolean) => void
+  onCaptureChange?: (active: boolean) => void
   disabled?: boolean
 }
 
-export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false }: VoiceRecorderProps) {
+export function VoiceRecorder({
+  onTranscription,
+  onWorkChange,
+  onCaptureChange,
+  disabled = false,
+}: VoiceRecorderProps) {
   const [state, setState] = useState<State>("ready")
   const phase = useRef<State>("ready")
   const [seconds, setSeconds] = useState(0)
@@ -76,7 +82,8 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
     onWorkChange?.(
       !!audio || ["permission", "recording", "paused", "stopping", "transcribing"].includes(state),
     )
-  }, [state, audio, onWorkChange])
+    onCaptureChange?.(["permission", "recording", "paused", "stopping", "transcribing"].includes(state))
+  }, [state, audio, onWorkChange, onCaptureChange])
 
   useEffect(() => {
     alive.current = true
@@ -161,9 +168,10 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
     try {
       if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia)
         throw new DOMException("", "NotSupportedError")
-      const mime = typeof MediaRecorder.isTypeSupported === "function"
-        ? RECORDING_MIMES.find((m) => MediaRecorder.isTypeSupported(m))
-        : undefined
+      const mime =
+        typeof MediaRecorder.isTypeSupported === "function"
+          ? RECORDING_MIMES.find((m) => MediaRecorder.isTypeSupported(m))
+          : undefined
       if (typeof MediaRecorder.isTypeSupported === "function" && !mime)
         throw new DOMException("", "NotSupportedError")
       const acquired = await navigator.mediaDevices.getUserMedia({
@@ -175,7 +183,8 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
       }
       stream.current = acquired
       const current = new MediaRecorder(acquired, mime ? { mimeType: mime } : undefined)
-      if (current.mimeType && !audioExtension(current.mimeType)) throw new DOMException("", "NotSupportedError")
+      if (current.mimeType && !audioExtension(current.mimeType))
+        throw new DOMException("", "NotSupportedError")
       recorder.current = current
       chunks.current = []
       bytes.current = 0
@@ -266,8 +275,10 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
     request.current = controller
     try {
       const text = await transcribeAudio(audio, controller.signal)
-      if (alive.current && !controller.signal.aborted)
+      if (alive.current && !controller.signal.aborted) {
+        transition("audio")
         onTranscription(text, { durationSeconds: duration.current })
+      }
     } catch (failure) {
       if (alive.current && !controller.signal.aborted) {
         transition("error")
@@ -277,10 +288,7 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
   }
   const active = state === "recording" || state === "paused"
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Grabación de la consulta</CardTitle>
-      </CardHeader>
+    <Card className="border-0 shadow-none">
       <CardContent className="space-y-5">
         <p role="status" className="text-center font-medium">
           {labels[state]}
@@ -308,7 +316,7 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
             </>
           ) : (
             <Button onClick={start} disabled={disabled || !["ready", "audio", "error"].includes(state)}>
-              {audio ? "Nueva grabación" : "Iniciar Grabación"}
+              {audio ? "Nueva grabación" : "Iniciar grabación"}
             </Button>
           )}
           {audio && !active && (
@@ -320,7 +328,7 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
                 ? "Transcribiendo…"
                 : state === "error"
                   ? "Reintentar transcripción"
-                  : "Transcribir Audio"}
+                  : "Transcribir audio"}
             </Button>
           )}
         </div>
@@ -338,16 +346,22 @@ export function VoiceRecorder({ onTranscription, onWorkChange, disabled = false 
             />
           </div>
         )}
-        <p className="text-sm text-muted-foreground">
-          Máximo 4 MB por audio; la duración disponible depende del formato. La captura se detiene al alcanzar
-          ese tamaño o 8 horas, lo que ocurra primero. Un último fragmento puede superar el límite y no podrá
-          enviarse.
+        <p className="text-center text-sm text-muted-foreground">
+          Máximo 4 MB. Mantené esta pestaña visible mientras grabás.
         </p>
-        <p className="text-sm text-muted-foreground">
-          Mantené esta pestaña visible. Una interrupción puede dejar audio incompleto. Audio y transcripción
-          solo viven en esta pestaña: se pierden al salir o recargar. No se garantiza grabación en segundo
-          plano.
-        </p>
+        <details className="text-sm text-muted-foreground">
+          <summary className="min-h-11 py-3 text-primary">Detalles de la grabación</summary>
+          <p>
+            Máximo 4 MB por audio; la duración disponible depende del formato. La captura se detiene al
+            alcanzar ese tamaño o 8 horas, lo que ocurra primero. Un último fragmento puede superar el límite
+            y no podrá enviarse.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Mantené esta pestaña visible. Una interrupción puede dejar audio incompleto. Audio y transcripción
+            solo viven en esta pestaña: se pierden al salir o recargar. No se garantiza grabación en segundo
+            plano.
+          </p>
+        </details>
       </CardContent>
     </Card>
   )

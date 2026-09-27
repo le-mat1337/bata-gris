@@ -34,6 +34,7 @@ export function useConsultationTransition({
         onCompleted()
         return true
       }
+      if (generation && state.analysis_attempt_state === "failed") uncertain.current = false
       if (state.status !== from)
         throw new Error("La consulta cambió de estado. Abrí el estado guardado antes de continuar.")
       return false
@@ -56,9 +57,9 @@ export function useConsultationTransition({
         const data = await response.json().catch(() => null)
         // Solo el fallo explícito anterior a persistir permite reintentar una
         // generación. Un 5xx genérico o una respuesta perdida siguen inciertos.
-        if (response.status < 500 || (
-          generation && response.status === 502 && data?.code === "ANALYSIS_GENERATION_FAILED"
-        )) uncertain.current = false
+        if (response.status < 500 || (generation && data?.code === "ANALYSIS_GENERATION_FAILED"))
+          uncertain.current = false
+        if (data?.code === "ANALYSIS_IN_PROGRESS") uncertain.current = true
         if (!response.ok) throw new Error(data?.error ?? "No se pudo completar la operación")
         if (!(await check())) throw new Error("El servidor todavía no confirmó el cambio. Volvé a comprobar.")
       } catch (cause) {

@@ -1,262 +1,253 @@
 "use client"
-
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useWorkProtection } from "./work-protection"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import {
-  FileText,
-  CheckCircle,
-  AlertTriangle,
-  ShieldAlert,
-  Sparkles,
-  Loader2,
-  ChevronDown,
-} from "lucide-react"
+import { Sparkles, Undo2, FileText, X } from "lucide-react"
 
-/**
- * Revisión y confirmación del RESUMEN CLÍNICO (Sesión 8 — minimización legal).
- *
- * La transcripción literal llega solo como dato EFÍMERO (estado del cliente) y
- * se muestra de forma secundaria/colapsable, con aviso claro de que NO se
- * guarda. El médico redacta/edita un resumen clínico NO literal (asistido por
- * IA o manual) y lo confirma; recién ahí se persiste (draft → summarized).
- * La transcripción literal nunca se envía al endpoint de persistencia.
- */
-
-/** Mínimo coherente con clinicalSummaryConfirmSchema (lib/schemas/clinical-summary.ts). */
-const MIN_SUMMARY = 20
-
-interface ClinicalSummaryReviewProps {
-  /** Transcripción efímera (solo para ayudar a redactar; no se persiste). */
+export function ClinicalSummaryReview({
+  transcript,
+  summary,
+  onChange,
+  onConfirm,
+  onBack,
+  generateRequest = 0,
+  saved = false,
+  busy = false,
+  status,
+  error,
+  checkingOnly,
+  children,
+}: {
   transcript: string
-  /** Persiste el resumen clínico confirmado por el médico. */
-  onConfirm: (clinicalSummary: string) => Promise<void>
-}
-
-export function ClinicalSummaryReview({ transcript, onConfirm }: ClinicalSummaryReviewProps) {
-  const proposalButton = useRef<HTMLButtonElement>(null)
-  const editor = useRef<HTMLTextAreaElement>(null)
+  summary: string
+  onChange: (text: string) => void
+  onConfirm: (analyze: boolean) => Promise<void>
+  onBack?: () => void
+  generateRequest?: number
+  saved?: boolean
+  busy?: boolean
+  status?: string
+  error?: string | null
+  checkingOnly?: boolean
+  children?: ReactNode
+}) {
+  const current = useRef(summary)
+  const revision = useRef(0)
   const generating = useRef(false)
-  const saving = useRef(false)
+  const handled = useRef(0)
   const [candidate, setCandidate] = useState<string | null>(null)
-  const [replaceOpen, setReplaceOpen] = useState(false)
-  const [summary, setSummary] = useState("")
-  const [isSaving, setIsSaving] = useState(false)
+  const [undo, setUndo] = useState<string | null>(null)
+  const [aiDraft, setAiDraft] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  useWorkProtection(!!summary || !!candidate || isGenerating || isSaving)
-
-  const generateSummary = async () => {
-    if (generating.current || saving.current) return
+  const [generationError, setGenerationError] = useState("")
+  const [showTranscript, setShowTranscript] = useState(false)
+  useWorkProtection(isGenerating || !!candidate)
+  useEffect(() => {
+    current.current = summary
+  }, [summary])
+  async function generate() {
+    if (generating.current || busy || !transcript) return
     generating.current = true
     setIsGenerating(true)
-    setError(null)
+    setGenerationError("")
+    const before = current.current,
+      version = revision.current
     try {
-      const response = await fetch("/api/clinical-summary", {
+      const r = await fetch("/api/clinical-summary", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ transcript }),
-        cache: "no-store",
         signal: AbortSignal.timeout(90000),
       })
-      const data = await response.json().catch(() => null)
-      if (!response.ok) {
-        throw new Error(data?.error ?? "No se pudo generar el resumen clínico")
-      }
-      if (typeof data?.clinicalSummary !== "string" || !data.clinicalSummary.trim())
-        throw new Error("La propuesta llegó vacía. Tu resumen no cambió.")
-      setCandidate(data.clinicalSummary)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo generar el resumen clínico")
+      const d = await r.json()
+      if (!r.ok) throw Error(d.error || "No se pudo preparar el resumen. Conservamos tu texto.")
+      if (typeof d.clinicalSummary !== "string" || !d.clinicalSummary.trim())
+        throw Error("La propuesta llegó vacía. Tu resumen no cambió.")
+      if (!before.trim() && revision.current === version && !current.current.trim()) {
+        onChange(d.clinicalSummary)
+        current.current = d.clinicalSummary
+        setAiDraft(true)
+      } else setCandidate(d.clinicalSummary)
+    } catch (e) {
+      setGenerationError(e instanceof Error ? e.message : "No se pudo preparar el resumen.")
     } finally {
       generating.current = false
       setIsGenerating(false)
     }
   }
-
-  const handleConfirm = async () => {
-    if (saving.current || generating.current) return
-    saving.current = true
-    setIsSaving(true)
-    setError(null)
-    try {
-      await onConfirm(summary.trim())
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo confirmar el resumen clínico")
-      saving.current = false
-      setIsSaving(false)
+  useEffect(() => {
+    if (generateRequest > handled.current) {
+      handled.current = generateRequest
+      void generate()
     }
-  }
-
-  const tooShort = summary.trim().length < MIN_SUMMARY
-
+  }, [generateRequest]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="space-y-6">
-      <p role="status" className="text-sm text-muted-foreground">
-        {isSaving
-          ? "Guardando y comprobando el estado…"
-          : "Resumen local sin confirmar. Todavía no está guardado ni es una validación final."}
-      </p>
-      <Alert className="border-amber-300 bg-amber-50">
-        <ShieldAlert className="h-4 w-4 text-amber-600" />
-        <AlertTitle className="text-amber-900">La transcripción literal no se guarda</AlertTitle>
-        <AlertDescription className="text-amber-800">
-          La transcripción se muestra solo temporalmente para ayudarte a construir el resumen clínico. No se
-          guardará en la historia ni en la base de datos. Lo que se persiste es el{" "}
-          <strong>resumen clínico</strong> que confirmes: será el insumo del análisis orientativo.
-        </AlertDescription>
-      </Alert>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Resumen clínico a guardar</CardTitle>
-          <CardDescription>
-            Revise y edite el resumen antes de guardarlo. Debe ser una síntesis clínica útil,{" "}
-            <strong>no una transcripción textual</strong> ni citas del paciente. Puede generarlo con
-            asistencia de IA desde la transcripción temporal o escribirlo manualmente.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap justify-end gap-2">
+    <section className="space-y-4" aria-labelledby="summary-heading">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="summary-heading" className="text-2xl font-bold">
+            Revisar resumen
+          </h2>
+          <p className="text-muted-foreground">Revisá la síntesis antes de guardarla.</p>
+        </div>
+        <span
+          role="status"
+          className={`rounded-full px-3 py-1 text-sm ${saved ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}
+        >
+          {busy
+            ? status
+            : saved
+              ? "Resumen guardado"
+              : aiDraft
+                ? "Borrador generado por IA · Sin guardar"
+                : "Resumen sin guardar"}
+        </span>
+      </div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="outline" disabled={busy || isGenerating || !transcript} onClick={generate}>
+          <Sparkles className="mr-2 size-4" />
+          {isGenerating ? "Preparando propuesta…" : "Nueva propuesta"}
+        </Button>
+        {undo !== null && (
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              onChange(undo)
+              current.current = undo
+              revision.current++
+              setUndo(null)
+              setAiDraft(false)
+            }}
+          >
+            <Undo2 className="mr-2 size-4" />
+            Deshacer sustitución
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          disabled={!transcript}
+          aria-expanded={showTranscript && !!transcript}
+          onClick={() => setShowTranscript(!showTranscript)}
+        >
+          <FileText className="mr-2 size-4" />
+          {showTranscript && transcript ? "Ocultar transcripción" : "Ver transcripción"}
+        </Button>
+      </div>
+      {candidate !== null && (
+        <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50 p-4">
+          <h3 className="font-semibold">Propuesta para comparar · Tu resumen se conservó</h3>
+          <p className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words">{candidate}</p>
+          <div className="flex flex-wrap gap-2">
             <Button
-              variant="outline"
-              onClick={generateSummary}
-              disabled={isGenerating || isSaving || !transcript}
-            >
-              {isGenerating ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Generando resumen...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  Generar resumen asistido por IA
-                </>
-              )}
-            </Button>
-          </div>
-
-          {candidate !== null && (
-            <div className="space-y-3 rounded-lg border p-4">
-              <p role="status" className="font-medium">
-                Propuesta lista. Tu resumen no cambió.
-              </p>
-              <p className="whitespace-pre-wrap break-words text-sm">{candidate}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  ref={proposalButton}
-                  variant="outline"
-                  disabled={isSaving}
-                  onClick={() => setReplaceOpen(true)}
-                >
-                  Usar propuesta en el editor
-                </Button>
-                <Button variant="ghost" disabled={isSaving} onClick={() => setCandidate(null)}>
-                  Descartar propuesta
-                </Button>
-              </div>
-            </div>
-          )}
-          <AlertDialog open={replaceOpen} onOpenChange={setReplaceOpen}>
-            <AlertDialogContent
-              onCloseAutoFocus={(event) => {
-                event.preventDefault()
-                ;(proposalButton.current ?? editor.current)?.focus()
+              disabled={busy}
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    "¿Reemplazar el resumen del editor por esta propuesta? Podés deshacer la sustitución durante esta sesión.",
+                  )
+                )
+                  return
+                setUndo(summary)
+                onChange(candidate)
+                current.current = candidate
+                revision.current++
+                setCandidate(null)
+                setAiDraft(true)
               }}
             >
-              <AlertDialogHeader>
-                <AlertDialogTitle>¿Reemplazar el resumen del editor?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  La propuesta reemplazará el texto actual, incluidas las ediciones hechas durante la
-                  generación. Todavía deberás revisarla y confirmar el guardado.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Conservar mis cambios</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => {
-                    setSummary(candidate ?? "")
-                    setCandidate(null)
-                  }}
-                >
-                  Reemplazar contenido
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-          <div className="space-y-2">
-            <Label htmlFor="clinical-summary">Resumen clínico</Label>
-            <Textarea
-              ref={editor}
-              id="clinical-summary"
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              rows={12}
-              maxLength={20000}
-              disabled={isSaving}
-              placeholder="Síntesis clínica de la consulta (motivo, síntomas y evolución, antecedentes/medicación/alergias si se mencionan, datos faltantes relevantes)..."
-            />
-            <p className="text-xs text-slate-500">
-              Mínimo {MIN_SUMMARY} caracteres. El resumen asistido por IA siempre debe revisarse y editarse
-              antes de confirmar.
-            </p>
-          </div>
-
-          {error && (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-
-          <div className="flex justify-end">
-            <Button onClick={handleConfirm} disabled={isSaving || isGenerating || tooShort}>
-              <CheckCircle className="mr-2 h-4 w-4" />
-              {isSaving ? "Guardando..." : "Confirmar resumen clínico"}
+              Reemplazar contenido
+            </Button>
+            <Button variant="outline" disabled={busy} onClick={() => setCandidate(null)}>
+              Descartar propuesta
             </Button>
           </div>
-        </CardContent>
-      </Card>
-      <Collapsible>
-        <Card className="border-slate-200">
-          <CardHeader className="pb-3">
-            <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 text-left">
-              <CardTitle className="flex items-center gap-2 text-base text-slate-600">
-                <FileText className="h-4 w-4" />
-                Transcripción temporal (no se guarda)
-              </CardTitle>
-              <ChevronDown className="h-4 w-4 text-slate-400" />
-            </CollapsibleTrigger>
-            <CardDescription>
-              Material efímero para apoyar la redacción del resumen. Se descarta al confirmar.
-            </CardDescription>
-          </CardHeader>
-          <CollapsibleContent>
-            <CardContent>
-              <div className="whitespace-pre-wrap break-words rounded-md border bg-gray-50 p-4 text-sm text-gray-700">
-                {transcript || "Sin texto temporal."}
-              </div>
-            </CardContent>
-          </CollapsibleContent>
-        </Card>
-      </Collapsible>
-    </div>
+        </div>
+      )}
+      <div className={showTranscript && transcript ? "summary-comparison" : ""}>
+        <div className="min-w-0 space-y-2">
+          <label htmlFor="clinical-summary" className="font-semibold">
+            Resumen clínico
+          </label>
+          <Textarea
+            id="clinical-summary"
+            className="min-h-[340px] bg-white text-base leading-7"
+            value={summary}
+            onChange={(e) => {
+              current.current = e.target.value
+              revision.current++
+              setAiDraft(false)
+              onChange(e.target.value)
+            }}
+            rows={13}
+            maxLength={20000}
+            disabled={busy}
+            placeholder={
+              "Motivo:\n\nEvolución:\n\nSíntomas y hallazgos:\n\nAntecedentes mencionados:\n\nOtra información relevante:"
+            }
+          />
+          <p className="text-xs text-muted-foreground">
+            Incluí solo información disponible. No mencionado no significa negado. Mínimo 20 caracteres.
+          </p>
+        </div>
+        {showTranscript && transcript && (
+          <aside className="min-w-0 rounded-lg border bg-slate-50 p-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold">Transcripción · Temporal</h3>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Cerrar transcripción"
+                onClick={() => setShowTranscript(false)}
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+            <p className="max-h-[440px] overflow-y-auto overscroll-contain whitespace-pre-wrap break-words text-sm leading-6">
+              {transcript}
+            </p>
+            <p className="mt-4 text-xs text-muted-foreground">
+              No se incorpora literalmente a la historia. Se descarta al guardar el resumen.
+            </p>
+          </aside>
+        )}
+      </div>
+      {children}
+      {(error || generationError) && (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-red-50 p-3 text-sm text-destructive"
+        >
+          {error || generationError}
+        </p>
+      )}
+      <footer className="consultation-actions">
+        <p role="status" className="mr-auto text-sm text-muted-foreground">
+          {status || (saved ? "Resumen guardado" : "Cambios sin guardar")}
+        </p>
+        {onBack && (
+          <Button variant="ghost" disabled={busy || isGenerating} onClick={onBack}>
+            Volver a registrar
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          disabled={busy || isGenerating || summary.trim().length < 20}
+          onClick={() => onConfirm(false)}
+        >
+          Guardar resumen y continuar después
+        </Button>
+        <Button disabled={busy || isGenerating || summary.trim().length < 20} onClick={() => onConfirm(true)}>
+          {busy
+            ? status || "Comprobando…"
+            : checkingOnly
+              ? "Comprobar estado del análisis"
+              : saved
+                ? "Reintentar análisis"
+                : "Guardar resumen y generar análisis"}
+        </Button>
+      </footer>
+    </section>
   )
 }

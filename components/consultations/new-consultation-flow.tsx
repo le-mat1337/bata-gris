@@ -1,454 +1,362 @@
 "use client"
-
-import { RegistryList, Identity, type PatientIdentity } from "@/components/patients/registry-list"
-import { ConsultationProgress } from "./consultation-context"
-import { SavedPatientContext } from "./saved-patient-context"
-import { useRef, useState } from "react"
-import Link from "next/link"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { useWorkProtection } from "./work-protection"
-import { readConsultation } from "@/lib/consultations/reconcile"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
-import { CheckCircle, ShieldAlert, AlertTriangle, ArrowRight, Keyboard } from "lucide-react"
+import { ConsultationProgress } from "./consultation-context"
+import { ClinicalSummaryReview } from "./clinical-summary-review"
+import { ClinicalContextSelector, type ContextPreparation } from "./clinical-context-selector"
+import { PatientSelection } from "./patient-selection"
 import { VoiceRecorder } from "@/components/voice-recorder"
-import { NewPatientModal } from "@/components/patients/new-patient-modal"
-import { ClinicalSummaryReview } from "@/components/consultations/clinical-summary-review"
-import { MAX_RECORDING_SECONDS, type InputMode } from "@/lib/metrics/types"
+import { Button } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/textarea"
+import { Checkbox } from "@/components/ui/checkbox"
+import { useWorkProtection } from "./work-protection"
+import { useConsultationTransition } from "@/hooks/use-consultation-transition"
+import { readConsultation } from "@/lib/consultations/reconcile"
+import { FileText, Mic, Sparkles } from "lucide-react"
+import type { InputMode } from "@/lib/metrics/types"
 
-/**
- * Flujo de nueva consulta (Sesión 5; minimización legal en Sesión 8):
- * draft → summarized.
- *
- * Pasos: datos opcionales del paciente → crear draft → consentimiento verbal
- * explícito → grabación → transcripción EFÍMERA → redacción/confirmación del
- * RESUMEN CLÍNICO. La transcripción literal nunca se persiste: vive solo en
- * el estado del cliente y se descarta al confirmar el resumen. El flujo
- * termina ahí: NO se dispara ningún análisis de IA (gateado por otra
- * confirmación explícita en la pantalla de detalle).
- */
-
-type FlowStep = "patient" | "record" | "review" | "done"
-
-export function NewConsultationFlow({ existingId }: { existingId?: string }) {
+export function NewConsultationFlow({
+  existingId,
+  initialSummary = "",
+  summaryVersion = null,
+  contextEnabled = false,
+  patientName,
+}: {
+  existingId?: string
+  initialSummary?: string
+  summaryVersion?: string | null
+  contextEnabled?: boolean
+  patientName?: string
+}) {
   const router = useRouter()
-  const creating = useRef(false)
-  const [creationUncertain, setCreationUncertain] = useState(false)
+  const [stage, setStage] = useState<"record" | "review">(initialSummary ? "review" : "record")
+  const [mode, setMode] = useState<"audio" | "manual">("audio")
+  const [consent, setConsent] = useState(false)
+  const [capturing, setCapturing] = useState(false)
   const [audioWork, setAudioWork] = useState(false)
-  const [conflict, setConflict] = useState(false)
-  const [step, setStep] = useState<FlowStep>(existingId ? "record" : "patient")
-  const [patientMode, setPatientMode] = useState<"new" | "existing" | "anonymous">("new")
-  const [selected, setSelected] = useState<PatientIdentity | null>(null)
-  const [newPatientOpen, setNewPatientOpen] = useState(false)
-  const [consultationId, setConsultationId] = useState<string | null>(existingId ?? null)
-  const [consentConfirmed, setConsentConfirmed] = useState(false)
-  // Transcripción EFÍMERA: vive solo acá, nunca se persiste (minimización legal).
+  const [notes, setNotes] = useState("")
   const [transcript, setTranscript] = useState("")
-  // Métrica técnica de uso (Sesión 14): modalidad de carga + duración de
-  // grabación. No es dato clínico; no se guarda audio ni transcripción.
-  const [inputMode, setInputMode] = useState<InputMode>("unknown")
-  const [recordingDurationSeconds, setRecordingDurationSeconds] = useState(0)
-  const [manualMode, setManualMode] = useState(false)
-  const [manualText, setManualText] = useState("")
-  const [isCreating, setIsCreating] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  useWorkProtection(step !== "done" && (audioWork || isCreating || !!manualText || !!transcript))
-
-  const changeMode = (manual: boolean) => {
-    if (!consentConfirmed || manual === manualMode) return
-    if (
-      (audioWork || manualText) &&
-      !window.confirm(
-        "¿Cambiar de modalidad y descartar el material temporal? La grabación se detendrá. Se conservan la consulta y su paciente.",
-      )
-    )
-      return
-    setManualText("")
-    setManualMode(manual)
-  }
-
-  const createDraft = async () => {
-    if (creating.current || creationUncertain || consultationId) return
-    if (patientMode === "existing" && !selected) {
-      setError("Seleccioná una ficha para continuar")
-      return
-    }
-    if (patientMode === "new") {
-      setError("Guardá o seleccioná un paciente para continuar")
-      return
-    }
-    creating.current = true
-    setIsCreating(true)
-    setError(null)
-    try {
-      const response = await fetch("/api/consultations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patient:
-            patientMode === "existing"
-              ? { kind: "existing", patientId: selected!.id }
-              : { kind: "anonymous" },
+  const [summary, setSummary] = useState(initialSummary)
+  const [savedSummary, setSavedSummary] = useState(initialSummary)
+  const [version, setVersion] = useState(summaryVersion)
+  const [duration, setDuration] = useState(0)
+  const [inputMode, setInputMode] = useState<InputMode>("manual")
+  const [generation, setGeneration] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const [status, setStatus] = useState("")
+  const [error, setError] = useState("")
+  const [count, setCount] = useState(0)
+  const [audioEpoch, setAudioEpoch] = useState(0)
+  const [conflict, setConflict] = useState(false)
+  const lock = useRef(false)
+  const context = useRef<ContextPreparation>(null)
+  const transition = useConsultationTransition({
+    id: existingId ?? "",
+    from: "summarized",
+    completed: ["ai_generated", "validated"],
+    generation: true,
+    onCompleted: () => router.refresh(),
+  })
+  useWorkProtection(
+    !!notes ||
+      !!transcript ||
+      audioWork ||
+      summary !== savedSummary ||
+      saving ||
+      transition.pending ||
+      transition.checkingOnly,
+  )
+  useEffect(() => {
+    if (existingId)
+      window.dispatchEvent(
+        new CustomEvent("batagris:consultation-state", {
+          detail: {
+            id: existingId,
+            label: saving
+              ? "Guardando resumen…"
+              : summary !== savedSummary
+                ? "Resumen sin guardar"
+                : savedSummary
+                  ? "Resumen guardado"
+                  : "En curso",
+          },
         }),
-        signal: AbortSignal.timeout(20000),
-      })
-      const data = await response.json().catch(() => null)
-      if (!response.ok) {
-        if (response.status >= 500) setCreationUncertain(true)
-        throw new Error(data?.error ?? "No se pudo crear la consulta")
-      }
-      if (!data?.consultationId) {
-        setCreationUncertain(true)
-        throw new Error("Respuesta de creación incompleta")
-      }
-      setConsultationId(data.consultationId)
-      router.replace(`/consultations/${data.consultationId}`)
-    } catch (err) {
-      if (err instanceof Error && ["TimeoutError", "TypeError", "AbortError"].includes(err.name))
-        setCreationUncertain(true)
-      setError(err instanceof Error ? err.message : "No se pudo crear la consulta")
-    } finally {
-      creating.current = false
-      setIsCreating(false)
-    }
-  }
-
-  // Audio ⇒ llega meta con la duración (inputMode "audio"); carga manual ⇒ sin
-  // meta (inputMode "manual", duración 0). Métrica técnica, no dato clínico.
-  const handleTranscription = (text: string, meta?: { durationSeconds: number }) => {
-    if (
-      !meta &&
-      audioWork &&
-      !window.confirm(
-        "¿Continuar con el texto y descartar el audio temporal? La grabación se detendrá.",
       )
+  }, [existingId, summary, savedSummary, saving])
+  if (!existingId) return <PatientSelection />
+  const busy = saving || transition.pending
+  function changeMode(next: "audio" | "manual") {
+    if (mode === next) return
+    // Text is preserved. Only unmounting a recorder can destroy material.
+    if (
+      mode === "audio" &&
+      audioWork &&
+      !window.confirm("¿Descartar el audio temporal y pasar a escribir? Se conservan el texto y el resumen.")
     )
       return
-    setTranscript(text)
-    if (meta) {
-      setInputMode("audio")
-      // Validación defensiva de límites antes de enviar al backend.
-      const seconds = Math.floor(meta.durationSeconds)
-      setRecordingDurationSeconds(Math.min(Math.max(seconds, 0), MAX_RECORDING_SECONDS))
-    } else {
-      setInputMode("manual")
-      setRecordingDurationSeconds(0)
-    }
-    setStep("review")
+    setMode(next)
+    setCapturing(false)
   }
-
-  const confirmSummary = async (clinicalSummary: string) => {
-    if (!consultationId) return
-    const verify = async () => {
-      const current = await readConsultation(consultationId)
-      if (current.status === "draft") return false
-      if (current.clinical_summary === clinicalSummary) return true
-      setConflict(true)
-      throw new Error(
-        "La consulta cambió en otra pestaña. Tu texto sigue aquí, pero no reemplazará el resumen guardado. Abrí el estado guardado para revisarlo.",
+  function review(assisted: boolean, direct = false) {
+    if (capturing) return
+    if (direct) {
+      if (
+        summary &&
+        summary !== notes &&
+        !window.confirm("¿Reemplazar el resumen por la síntesis que escribiste?")
       )
+        return
+      setSummary(notes)
     }
-    if (!(await verify())) {
-      try {
-        const response = await fetch(`/api/consultations/${consultationId}/summary`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ clinicalSummary, inputMode, recordingDurationSeconds }),
-          signal: AbortSignal.timeout(20000),
-        })
-        if (!response.ok)
-          throw new Error(
-            "No se pudo confirmar el resumen clínico. Comprobá el estado antes de reintentar.",
-          )
-      } catch (error) {
-        if (!(await verify())) throw error
+    if (assisted) {
+      setTranscript(mode === "manual" ? notes : transcript)
+      setGeneration((n) => n + 1)
+    }
+    setStage("review")
+  }
+  async function confirm(analyze: boolean) {
+    if (lock.current || conflict) return
+    lock.current = true
+    setSaving(true)
+    setError("")
+    let persisted = false
+    try {
+      setStatus("Guardando resumen…")
+      const text = summary.trim()
+      let current = await readConsultation(existingId!)
+      if (current.status === "ai_generated" || current.status === "validated") {
+        if (current.clinical_summary === text) {
+          router.refresh()
+          return
+        }
+        throw Error("La consulta ya fue analizada en otra pestaña. Tu texto se conserva aquí.")
       }
-    }
-    // Minimización legal: descartamos la transcripción literal del estado del
-    // cliente apenas se persiste el resumen. Nunca se guardó ni se envió a la
-    // base de datos.
-    setTranscript("")
-    setManualText("")
-    setStep("done")
-    router.refresh()
-  }
-
-  const renderStep = () => {
-    if (step === "patient") {
-      return (
-        <div className="space-y-6">
-          <div
-            role="group"
-            aria-label="Identificación del paciente"
-            className="flex flex-wrap gap-3"
-          >
-            {(
-              [
-                ["existing", "Buscar paciente"],
-                ["new", "Paciente nuevo"],
-                ["anonymous", "Sin identificar"],
-              ] as const
-            ).map(([mode, label]) => (
-              <Button
-                key={mode}
-                variant={patientMode === mode ? "default" : "outline"}
-                aria-pressed={patientMode === mode}
-                disabled={isCreating || creationUncertain}
-                onClick={() => {
-                  setPatientMode(mode)
-                  setError("")
-                }}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
-          {patientMode === "existing" && (
-            <RegistryList
-              kind="patients"
-              scope="consultation-select"
-              disabled={isCreating || creationUncertain}
-              onSelect={setSelected}
-            />
-          )}
-          {patientMode === "existing" && selected && (
-            <div role="status" className="rounded-xl border bg-accent p-4">
-              <p>Ficha seleccionada. Iniciar la consulta no modifica sus datos.</p>
-              <Identity patient={selected} />
-            </div>
-          )}
-          {patientMode === "anonymous" && <p>La consulta se creará sin paciente asociado.</p>}
-          {patientMode === "new" && (
-            <div>
-              <Button id="consultation-new-patient" onClick={() => setNewPatientOpen(true)}>
-                Nuevo paciente
-              </Button>
-              {newPatientOpen && (
-                <NewPatientModal
-                  onClose={() => setNewPatientOpen(false)}
-                  returnFocus={() => document.getElementById("consultation-new-patient")?.focus()}
-                  onComplete={async ({ id }) => {
-                    setNewPatientOpen(false)
-                    setPatientMode("existing")
-                    setSelected({
-                      id,
-                      full_name: "Paciente seleccionado",
-                      dni: null,
-                      birth_date: null,
-                      created_at: new Date().toISOString(),
-                    })
-                    try {
-                      const r = await fetch(`/api/patients/${id}`, { cache: "no-store" })
-                      if (r.ok) setSelected((await r.json()).patient)
-                    } catch {
-                      /* El ID guardado basta para continuar. */
-                    }
-                  }}
-                />
-              )}
-            </div>
-          )}
-          {creationUncertain && (
-            <Alert>
-              <AlertDescription>
-                La creación pudo completarse. Para evitar duplicados, revisá{" "}
-                <Link className="underline" href="/consultations">
-                  Consultas
-                </Link>{" "}
-                y abrí el borrador existente antes de iniciar otra consulta.
-              </AlertDescription>
-            </Alert>
-          )}
-          {error && (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          <p className="text-sm text-muted-foreground">
-            Verificá la identidad. Seleccionar no modifica la ficha; sus cambios se guardan desde
-            Editar ficha.
-          </p>
-          <div className="flex justify-end">
-            <Button
-              onClick={() => createDraft()}
-              disabled={isCreating || creationUncertain || patientMode === "new"}
-            >
-              {isCreating
-                ? "Creando consulta..."
-                : patientMode === "existing"
-                  ? "Crear consulta y continuar"
-                  : "Continuar sin identificar"}
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+      if (current.clinical_summary !== text) {
+        if (current.summary_confirmed_at !== version) {
+          setConflict(true)
+          throw Error(
+            "El resumen cambió en otra pestaña. Conservamos tu texto; compará la versión guardada antes de continuar.",
+          )
+        }
+        try {
+          const r = await fetch(`/api/consultations/${existingId}/summary`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              clinicalSummary: text,
+              expectedSummaryAt: version,
+              inputMode,
+              recordingDurationSeconds: duration,
+            }),
+            signal: AbortSignal.timeout(20000),
+          })
+          if (!r.ok) throw Error("No se pudo guardar el resumen. Tu texto sigue aquí.")
+        } catch (e) {
+          current = await readConsultation(existingId!)
+          if (current.clinical_summary !== text || current.status === "draft") throw e
+        }
+        current = await readConsultation(existingId!)
+        if (current.clinical_summary !== text) throw Error("No se pudo comprobar el resumen guardado.")
+      }
+      persisted = true
+      setSavedSummary(text)
+      setSummary(text)
+      setVersion(current.summary_confirmed_at)
+      // Discard all ephemeral material as soon as summary persistence is confirmed.
+      setTranscript("")
+      setNotes("")
+      setAudioWork(false)
+      setAudioEpoch((n) => n + 1)
+      let contextId: string | undefined
+      if (contextEnabled) {
+        setStatus("Preparando y comprobando antecedentes…")
+        if (!context.current)
+          throw Error("No se pudo preparar el contexto. Reintentá sin cerrar esta pestaña.")
+        contextId = await context.current.prepare(text, current.summary_confirmed_at)
+      }
+      if (!analyze) {
+        setStatus("Resumen y selección guardados. Podés continuar después.")
+        return
+      }
+      setStatus("Generando análisis…")
+      await transition.run("/api/clinical-analysis", "POST", {
+        consultationId: existingId,
+        ...(contextId ? { contextId } : {}),
+      })
+      setStatus("Resumen guardado")
+    } catch (e) {
+      setError(
+        `${persisted ? "Resumen guardado. " : ""}${e instanceof Error ? e.message : "No se pudo completar la operación."}`,
       )
+      setStatus(persisted ? "Resumen guardado" : "Resumen sin guardar")
+    } finally {
+      lock.current = false
+      setSaving(false)
     }
-
-    if (step === "record") {
-      return (
-        <div className="space-y-6">
-          <Alert className="border-amber-300 bg-amber-50">
-            <ShieldAlert className="h-4 w-4 text-amber-600" />
-            <AlertTitle className="text-amber-900">Consentimiento del paciente</AlertTitle>
-            <AlertDescription className="text-amber-800">
-              Antes de grabar, confirmá que el paciente dio consentimiento verbal para registrar y
-              transcribir la consulta. El audio no se almacena: se usa únicamente para generar la
-              transcripción.
-            </AlertDescription>
-          </Alert>
-
-          <div className="flex items-start gap-3 rounded-md border p-4">
-            <Checkbox
-              id="consent"
-              checked={consentConfirmed}
-              onCheckedChange={(checked) => setConsentConfirmed(checked === true)}
-            />
-            <Label htmlFor="consent" className="cursor-pointer leading-snug">
-              Confirmo que el paciente dio <strong>consentimiento verbal</strong> para registrar y
-              transcribir esta consulta.
-            </Label>
-          </div>
-
-          <div
-            role="group"
-            aria-label="Modalidad de registro"
-            className="grid gap-3 sm:grid-cols-2"
-          >
-            <Button
-              variant={!manualMode ? "default" : "outline"}
-              aria-pressed={!manualMode}
-              disabled={!consentConfirmed}
-              onClick={() => changeMode(false)}
-            >
-              Grabar consulta
-            </Button>
-            <Button
-              variant={manualMode ? "default" : "outline"}
-              aria-pressed={manualMode}
-              disabled={!consentConfirmed}
-              onClick={() => changeMode(true)}
-            >
-              <Keyboard className="mr-2 h-4 w-4" />
-              Escribir consulta
-            </Button>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Registrá la conversación con el micrófono o escribí material de referencia para redactar
-            el resumen clínico.
-          </p>
-          {!manualMode ? (
-            <VoiceRecorder
-              onTranscription={handleTranscription}
-              onWorkChange={setAudioWork}
-              disabled={!consentConfirmed}
-            />
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Escribir la consulta</CardTitle>
-                <CardDescription>
-                  Escribí o pegá el texto de la consulta. Se tratará como transcripción temporal
-                  para construir el resumen clínico; no se guarda.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Label htmlFor="manual-consultation">Texto temporal de la consulta</Label>
-                <Textarea
-                  id="manual-consultation"
-                  value={manualText}
-                  onChange={(e) => setManualText(e.target.value)}
-                  rows={8}
-                  placeholder="Texto de la consulta..."
-                />
-                <div className="flex flex-wrap justify-end gap-2">
-                  <Button variant="outline" onClick={() => changeMode(false)}>
-                    Cancelar
-                  </Button>
-                  <Button
-                    onClick={() => handleTranscription(manualText.trim())}
-                    disabled={!consentConfirmed || manualText.trim().length === 0}
-                  >
-                    Usar este texto
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      )
-    }
-
-    if (step === "review") {
-      return (
-        <>
-          <ClinicalSummaryReview transcript={transcript} onConfirm={confirmSummary} />
-          {conflict && (
-            <Button asChild variant="outline">
-              <Link href={`/consultations/${consultationId}`}>Abrir estado guardado</Link>
-            </Button>
-          )}
-        </>
-      )
-    }
-
-    return (
-      <Card className="border-green-200">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-green-700">
-            <CheckCircle className="h-5 w-5" />
-            Resumen clínico confirmado
-          </CardTitle>
-          <CardDescription>
-            La consulta quedó en estado <Badge variant="outline">Resumen confirmado</Badge> y está
-            lista para el análisis clínico orientativo en la siguiente etapa. La transcripción
-            literal no se guardó. No se ejecutó ningún análisis de IA.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
-          {consultationId && (
-            <Button asChild>
-              <a href={`/consultations/${consultationId}#clinical-analysis`}>
-                Continuar al análisis orientativo
-              </a>
-            </Button>
-          )}
-          <Button asChild variant="outline">
-            <Link href="/">Volver al inicio</Link>
-          </Button>
-        </CardContent>
-      </Card>
-    )
   }
   return (
-    <div className="space-y-6">
-      <ConsultationProgress current={step === "patient" ? 0 : step === "record" ? 1 : 2} />
-      {consultationId && !existingId && <SavedPatientContext consultationId={consultationId} />}
-      {existingId && step === "record" && (
-        <Alert>
-          <AlertTitle>Continuar esta consulta</AlertTitle>
-          <AlertDescription>
-            El borrador y su paciente están guardados. El material temporal de una sesión anterior
-            no se recupera: podés volver a grabar o escribir aquí, sin crear otra consulta.
-          </AlertDescription>
-        </Alert>
-      )}
-      {step !== "patient" && (
-        <p className="text-sm text-muted-foreground">
-          {step === "done"
-            ? "Resumen guardado en la consulta. El análisis y la validación médica siguen pendientes."
-            : "Trabajo local: audio, transcripción y resumen sin confirmar se pierden al cerrar o recargar. El navegador puede no avisar, especialmente en celulares. No hay recuperación automática."}
-        </p>
-      )}
-      {renderStep()}
+    <div className="space-y-5">
+      <ConsultationProgress current={stage === "record" ? 0 : 1} />
+      <div className="rounded-xl border bg-white p-4 sm:p-5">
+        <div hidden={stage !== "record"} className="space-y-4">
+          <h2 className="text-2xl font-bold">Registro de la consulta</h2>
+          <div
+            className="grid grid-cols-2 rounded-lg bg-muted/60 p-1"
+            role="group"
+            aria-label="Modalidad de registro"
+          >
+            <Button
+              variant={mode === "audio" ? "secondary" : "ghost"}
+              aria-pressed={mode === "audio"}
+              onClick={() => changeMode("audio")}
+            >
+              <Mic className="mr-2 size-4" />
+              Grabar conversación
+            </Button>
+            <Button
+              variant={mode === "manual" ? "secondary" : "ghost"}
+              aria-pressed={mode === "manual"}
+              onClick={() => changeMode("manual")}
+            >
+              <FileText className="mr-2 size-4" />
+              Escribir notas
+            </Button>
+          </div>
+          {mode === "audio" ? (
+            <>
+              <label className="flex items-start gap-3 rounded-lg bg-accent/50 p-4">
+                <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} />
+                <span>
+                  Confirmo el consentimiento para grabar y transcribir.
+                  <span className="block text-sm text-muted-foreground">El audio no se almacena.</span>
+                </span>
+              </label>
+              <VoiceRecorder
+                key={audioEpoch}
+                disabled={!consent || stage !== "record"}
+                onWorkChange={setAudioWork}
+                onCaptureChange={setCapturing}
+                onTranscription={(text, meta) => {
+                  setTranscript(text)
+                  setInputMode("audio")
+                  setDuration(meta?.durationSeconds ?? 0)
+                }}
+              />
+              <div className="rounded-lg border p-3">
+                <h3 className="font-semibold">Transcripción</h3>
+                <p className="max-h-64 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words text-sm">
+                  {transcript || "La transcripción aparecerá al terminar y procesar la grabación."}
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <label htmlFor="consultation-notes" className="block font-semibold">
+                Notas de la consulta
+              </label>
+              <p className="text-sm text-muted-foreground">
+                Registrá motivo, síntomas, evolución y hallazgos. Si ya escribiste una síntesis clínica, podés
+                revisarla directamente.
+              </p>
+              <Textarea
+                id="consultation-notes"
+                rows={14}
+                maxLength={200000}
+                value={notes}
+                onChange={(e) => {
+                  setNotes(e.target.value)
+                  setInputMode("manual")
+                }}
+                placeholder="Escribí las notas o tu síntesis clínica…"
+              />
+              <Button variant="outline" disabled={!notes.trim()} onClick={() => review(false, true)}>
+                Revisar como resumen escrito por mí
+              </Button>
+            </>
+          )}
+          <p className="text-sm text-muted-foreground">
+            Audio, notas y transcripción temporales. Se pierden al salir o recargar y se descartan al guardar
+            el resumen.
+          </p>
+          <footer className="consultation-actions">
+            <span className="mr-auto text-sm text-muted-foreground">
+              {savedSummary ? "Resumen guardado" : "Material temporal · Aún sin resumen guardado"}
+            </span>
+            <Button variant="outline" disabled={capturing} onClick={() => review(false)}>
+              Redactar resumen manualmente
+            </Button>
+            <Button
+              disabled={capturing || !(mode === "manual" ? notes.trim() : transcript.trim())}
+              onClick={() => review(true)}
+            >
+              <Sparkles className="mr-2 size-4" />
+              Preparar resumen con IA
+            </Button>
+          </footer>
+        </div>
+        <div hidden={stage !== "review"}>
+          <ClinicalSummaryReview
+            transcript={transcript}
+            summary={summary}
+            onChange={(text) => {
+              setSummary(text)
+              setStatus("")
+            }}
+            onConfirm={confirm}
+            onBack={() => setStage("record")}
+            generateRequest={generation}
+            saved={!!savedSummary && summary === savedSummary}
+            busy={busy || conflict}
+            status={
+              status ||
+              (count
+                ? `Se usará este resumen y ${count} consultas anteriores.`
+                : "Se usará solo esta consulta.")
+            }
+            error={
+              error ||
+              (transition.error
+                ? `Resumen guardado. No se pudo generar el análisis. ${transition.error}`
+                : null)
+            }
+            checkingOnly={transition.checkingOnly}
+          >
+            {contextEnabled ? (
+              <ClinicalContextSelector
+                ref={context}
+                id={existingId}
+                summary={summary}
+                patientName={patientName}
+                disabled={busy || conflict}
+                onCount={setCount}
+              />
+            ) : (
+              <p className="rounded-lg bg-blue-50 p-3 text-sm">
+                Solo esta consulta. La incorporación de antecedentes no está habilitada en este entorno.
+              </p>
+            )}
+          </ClinicalSummaryReview>
+          {conflict && (
+            <Button
+              variant="outline"
+              onClick={async () => {
+                const current = await readConsultation(existingId)
+                if (
+                  window.confirm(
+                    `Resumen guardado:\n\n${current.clinical_summary || "Sin resumen"}\n\n¿Conservar tu texto y revisarlo sobre esta versión?`,
+                  )
+                ) {
+                  setVersion(current.summary_confirmed_at)
+                  setConflict(false)
+                  setError("")
+                }
+              }}
+            >
+              Comparar versión guardada
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

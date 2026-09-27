@@ -63,7 +63,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     // consultas ajenas → maybeSingle null → 404.
     const { data: consultation, error: lookupError } = await supabase
       .from("consultations")
-      .select("id, status, ai_output, interconsultation_specialty")
+      .select("id, status, ai_output, interconsultation_specialty, doctor_validated_output")
       .eq("id", id)
       .maybeSingle()
     if (lookupError) {
@@ -82,6 +82,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       )
     }
 
+    if (
+      consultation.status === "validated" &&
+      consultation.doctor_validated_output?.medicalResult?.carePlan
+    ) {
+      return NextResponse.json(
+        { error: "Este seguimiento forma parte del resultado firmado y no puede modificarse por separado." },
+        { status: 409 },
+      )
+    }
+
     const { followUp, interconsultation } = parsed.data
 
     // Score derivado del ai_output guardado (server es la única fuente). null si
@@ -93,18 +103,20 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const followUpNotes = normalizeEmptyString(followUp.notes)
     const followUpDate = followUp.required ? (followUp.date ?? "").trim() : null
 
-
     // Interconsulta: la metadata de sugerencia (suggested_by_score/score/threshold)
     // SIEMPRE se recalcula server-side; el cliente solo aporta la decisión médica.
     const requestedSpecialty = interconsultation.specialty ?? null
     const previousSpecialty = consultation.interconsultation_specialty ?? null
-    if (requestedSpecialty !== null && requestedSpecialty !== previousSpecialty &&
-        !SPECIALTIES.some(s => s === requestedSpecialty)) {
+    if (
+      requestedSpecialty !== null &&
+      requestedSpecialty !== previousSpecialty &&
+      !SPECIALTIES.some((s) => s === requestedSpecialty)
+    ) {
       return NextResponse.json({ error: "Elegí una especialidad del catálogo" }, { status: 400 })
     }
     // Preserve historical bytes; only an explicit catalog selection replaces them.
-    const interconsultationSpecialty = requestedSpecialty === previousSpecialty
-      ? previousSpecialty : canonicalSpecialty(requestedSpecialty)
+    const interconsultationSpecialty =
+      requestedSpecialty === previousSpecialty ? previousSpecialty : canonicalSpecialty(requestedSpecialty)
     const interconsultationNotes = normalizeEmptyString(interconsultation.notes)
     const interconsultationDecision = interconsultation.decision
     const interconsultationDecidedAt = interconsultationDecision === "pending" ? null : now

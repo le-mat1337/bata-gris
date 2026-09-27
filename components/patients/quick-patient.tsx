@@ -38,9 +38,7 @@ export function PatientAvatar({ name }: { name: string | null }) {
 export function ConsultationStatusBadge({ status }: { status: BriefConsultation["status"] }) {
   const p = CONSULTATION_PRESENTATION[status]
   return (
-    <span className={`inline-block rounded-md px-2 py-1 text-xs font-medium ${p.className}`}>
-      {p.label}
-    </span>
+    <span className={`inline-block rounded-md px-2 py-1 text-xs font-medium ${p.className}`}>{p.label}</span>
   )
 }
 export function QuickPatient({
@@ -52,9 +50,15 @@ export function QuickPatient({
   setStarting,
   onOpen,
   revision = 0,
+  hideStart = false,
+  excludeConsultationId,
+  cacheScope,
 }: {
   onOpen: (mode: "read" | "edit" | "history", opener: HTMLElement) => void
   revision?: number
+  hideStart?: boolean
+  excludeConsultationId?: string
+  cacheScope?: string
   id: string
   day: string
   timeZone: string
@@ -66,10 +70,8 @@ export function QuickPatient({
   const workspace = usePatientWorkspace()
   const scrollBody = useRef<HTMLDivElement>(null)
   const scrollRestored = useRef(false)
-  const cacheKey = JSON.stringify(["quick-patient", id, day])
-  const [data, setData] = useState<QuickData | null>(
-    () => peekView<QuickData>(cache, cacheKey) || null,
-  )
+  const cacheKey = JSON.stringify(["quick-patient", id, day, ...(cacheScope ? [cacheScope] : [])])
+  const [data, setData] = useState<QuickData | null>(() => peekView<QuickData>(cache, cacheKey) || null)
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
   const [expanded, setExpanded] = useState(false)
@@ -174,6 +176,7 @@ export function QuickPatient({
       </p>
     )
   const p = data.patient
+  const history = data.history?.filter((c) => c.id !== excludeConsultationId) ?? null
   const linkClass =
     "inline-flex min-h-11 items-center gap-2 rounded-md bg-secondary px-2 text-sm font-medium text-secondary-foreground hover:bg-accent"
   return (
@@ -193,9 +196,7 @@ export function QuickPatient({
         ref={scrollBody}
         data-testid="quick-scroll"
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 [scrollbar-width:thin] [scrollbar-color:var(--quick-scroll-thumb)_transparent] [--quick-scroll-thumb:#a8b8bb]"
-        onScroll={(e) =>
-          workspace?.set(id, { ...workspace.get(id), quickScroll: e.currentTarget.scrollTop })
-        }
+        onScroll={(e) => workspace?.set(id, { ...workspace.get(id), quickScroll: e.currentTarget.scrollTop })}
       >
         <section className="border-b py-3 last:border-b-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -218,7 +219,15 @@ export function QuickPatient({
             </div>
             <div className="min-w-0">
               <dt className="text-xs text-muted-foreground">Cobertura</dt>
-              <dd className="mt-1 break-words font-medium"><span className={p.coverage_status === "with_coverage" ? "coverage-badge" : "text-muted-foreground"}>{patientCoverage(p)}</span></dd>
+              <dd className="mt-1 break-words font-medium">
+                <span
+                  className={
+                    p.coverage_status === "with_coverage" ? "coverage-badge" : "text-muted-foreground"
+                  }
+                >
+                  {patientCoverage(p)}
+                </span>
+              </dd>
             </div>
             {p.phone && (
               <div className="min-w-0">
@@ -258,15 +267,15 @@ export function QuickPatient({
         </section>
         <section className="border-b py-3 last:border-b-0">
           <h3 className="mb-2 font-semibold">Últimas consultas</h3>
-          {data.history === null ? (
+          {history === null ? (
             <div>
               <p role="alert">No se pudo cargar el historial.</p>
               {retryButton}
             </div>
-          ) : data.history.length === 0 ? (
+          ) : history.length === 0 ? (
             <p className="text-sm text-muted-foreground">Sin consultas</p>
           ) : (
-            data.history.map((c) => (
+            history.map((c) => (
               <div
                 key={c.id}
                 className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg bg-muted/40 px-3 py-2 text-sm [&+div]:mt-2"
@@ -332,11 +341,7 @@ export function QuickPatient({
               )}
               {expanded && data.next && (
                 <Button variant="outline" disabled={moreBusy} onClick={more}>
-                  {moreBusy
-                    ? "Cargando…"
-                    : moreError
-                      ? "Reintentar seguimientos"
-                      : "Cargar más seguimientos"}
+                  {moreBusy ? "Cargando…" : moreError ? "Reintentar seguimientos" : "Cargar más seguimientos"}
                 </Button>
               )}
               {moreError && <p role="alert">No se pudieron cargar más seguimientos.</p>}
@@ -344,15 +349,17 @@ export function QuickPatient({
           )}
         </section>
       </div>
-      <div className="shrink-0 border-t bg-white px-4 py-3 [&_button]:w-full [&_button]:bg-primary [&_button]:text-primary-foreground">
-        <StartPatientConsultation
-          patientId={id}
-          compact
-          label="＋ Nueva consulta"
-          disabled={starting}
-          onPendingChange={setStarting}
-        />
-      </div>
+      {!hideStart && (
+        <div className="shrink-0 border-t bg-white px-4 py-3 [&_button]:w-full [&_button]:bg-primary [&_button]:text-primary-foreground">
+          <StartPatientConsultation
+            patientId={id}
+            compact
+            label="＋ Nueva consulta"
+            disabled={starting}
+            onPendingChange={setStarting}
+          />
+        </div>
+      )}
     </div>
   )
 }

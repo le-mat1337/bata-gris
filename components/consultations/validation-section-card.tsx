@@ -199,7 +199,7 @@ export function ValidationSectionCard({
             onClick={() => setAction("rejected")}
           >
             <X className="mr-1 h-4 w-4" />
-            Rechazar
+            Descartar
           </Button>
         </div>
 

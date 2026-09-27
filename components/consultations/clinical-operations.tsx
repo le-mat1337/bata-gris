@@ -47,7 +47,15 @@ type State = {
   tasks: Task[]
 }
 const docs = ["indicaciones", "alarmas", "seguimiento"]
-export function ClinicalOperations({ id, validated }: { id: string; validated: boolean }) {
+export function ClinicalOperations({
+  id,
+  validated,
+  onPendingChange,
+}: {
+  id: string
+  validated: boolean
+  onPendingChange?: (pending: boolean) => void
+}) {
   const [state, setState] = useState<State | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -56,6 +64,9 @@ export function ClinicalOperations({ id, validated }: { id: string; validated: b
     [preview, setPreview] = useState<Record<string, string> | null>(null)
   const pending = useRef<{ kind: string; data: Record<string, unknown> } | null>(null)
   useWorkProtection(dirty || busy || uncertain)
+  useEffect(() => {
+    onPendingChange?.(dirty || busy || uncertain)
+  }, [dirty, busy, uncertain, onPendingChange])
   async function reload() {
     const r = await fetch(`/api/consultations/${id}/operations`, { cache: "no-store" })
     const d = await r.json()
