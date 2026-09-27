@@ -2,6 +2,7 @@
 import { LongitudinalEditor } from "./longitudinal-editor"
 import { TerminologyEditor } from "./terminology-editor"
 import type { MedicalResult } from "@/lib/schemas/medical-result"
+import type { SectionKey } from "@/lib/schemas/clinical-validation"
 import type { ClinicalAnalysis } from "@/lib/schemas/clinical-analysis"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -14,6 +15,7 @@ export function MedicalResultEditor({
   acceptedTriage,
   disabled,
   group,
+  section,
 }: {
   consultationId: string
   value: MedicalResult
@@ -21,6 +23,7 @@ export function MedicalResultEditor({
   analysis: ClinicalAnalysis
   acceptedTriage: boolean
   group?: "summary" | "evaluation" | "conduct" | "followup"
+  section?: SectionKey
   disabled: boolean
 }) {
   const fields = {
@@ -32,20 +35,24 @@ export function MedicalResultEditor({
     seguimiento: "Seguimiento",
   } as const
   return (
-    <fieldset disabled={disabled} className="space-y-4 rounded-xl border p-4">
+    <fieldset disabled={disabled} className="space-y-4 rounded-xl border bg-white p-4">
       <legend className="font-semibold">Mi evaluación</legend>
-      {(!group || group === "evaluation") && (
+      {(!section || section === "diagnosticosDiferenciales") && (!group || group === "evaluation") && (
         <p className="text-sm text-muted-foreground">
           Aceptar un diferencial no registra un diagnóstico médico.
         </p>
       )}
       {Object.entries(fields)
-        .filter(
-          ([key]) =>
-            !group ||
-            (group === "summary" && ["motivo", "antecedentes", "hallazgos"].includes(key)) ||
-            (group === "conduct" && ["indicaciones", "pautasAlarma"].includes(key)) ||
-            (group === "followup" && key === "seguimiento" && !value.carePlan),
+        .filter(([key]) =>
+          section
+            ? (section === "datosClinicosEstructurados" &&
+                ["motivo", "antecedentes", "hallazgos"].includes(key)) ||
+              (section === "sugerenciasMedicas" && key === "indicaciones") ||
+              (section === "pautasAlarma" && key === "pautasAlarma")
+            : !group ||
+              (group === "summary" && ["motivo", "antecedentes", "hallazgos"].includes(key)) ||
+              (group === "conduct" && ["indicaciones", "pautasAlarma"].includes(key)) ||
+              (group === "followup" && key === "seguimiento" && !value.carePlan),
         )
         .map(([rawKey, label]) => {
           const key = rawKey as keyof typeof fields,
@@ -90,7 +97,7 @@ export function MedicalResultEditor({
             </div>
           )
         })}
-      {(!group || group === "evaluation") && (
+      {(!section || section === "triage") && (!group || group === "evaluation") && (
         <>
           <label className="block">
             Clasificación final
@@ -150,6 +157,10 @@ export function MedicalResultEditor({
               }
             />
           </label>
+        </>
+      )}
+      {(!section || section === "diagnosticosDiferenciales") && (!group || group === "evaluation") && (
+        <>
           <h3 className="font-medium">Diagnósticos médicos</h3>
           {!value.diagnosticos.length && <p>Sin diagnósticos médicos registrados.</p>}
           {value.diagnosticos.map((diagnosis, index) => (
@@ -157,6 +168,7 @@ export function MedicalResultEditor({
               <label>
                 Diagnóstico {index + 1}
                 <Textarea
+                  aria-label={`Diagnóstico ${index + 1}`}
                   maxLength={2000}
                   value={diagnosis.descripcion}
                   onChange={(e) =>
@@ -186,17 +198,24 @@ export function MedicalResultEditor({
                 <option value="confirmado">Confirmado</option>
                 <option value="descartado">Descartado</option>
               </select>
-              <TerminologyEditor
-                value={diagnosis.codificacion}
-                onChange={(codificacion) =>
-                  onChange({
-                    ...value,
-                    diagnosticos: value.diagnosticos.map((d) =>
-                      d.id === diagnosis.id ? { ...d, codificacion } : d,
-                    ),
-                  })
-                }
-              />
+              <details className="rounded-lg border p-3">
+                <summary className="cursor-pointer text-sm font-medium">
+                  {diagnosis.codificacion
+                    ? `Código: ${diagnosis.codificacion.codigo}`
+                    : "Agregar código diagnóstico (opcional)"}
+                </summary>
+                <TerminologyEditor
+                  value={diagnosis.codificacion}
+                  onChange={(codificacion) =>
+                    onChange({
+                      ...value,
+                      diagnosticos: value.diagnosticos.map((d) =>
+                        d.id === diagnosis.id ? { ...d, codificacion } : d,
+                      ),
+                    })
+                  }
+                />
+              </details>
               <Button
                 type="button"
                 variant="outline"
@@ -229,7 +248,7 @@ export function MedicalResultEditor({
           </Button>
         </>
       )}
-      {(!group || group === "summary") && (
+      {(!section || section === "datosClinicosEstructurados") && (!group || group === "summary") && (
         <LongitudinalEditor
           id={consultationId}
           value={value.observaciones}

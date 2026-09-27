@@ -17,12 +17,10 @@ import {
   X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { NewConsultationButton } from "./new-consultation-dialog"
 import { Input } from "@/components/ui/input"
 import { useDeviceCalendar } from "@/components/home/use-device-calendar"
-import {
-  useConsultationDirectoryMemory,
-  useConsultationCache,
-} from "@/components/patients/list-memory"
+import { useConsultationDirectoryMemory, useConsultationCache } from "@/components/patients/list-memory"
 import { calendarLabel, consultationHref } from "@/lib/home/dates"
 import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
 import {
@@ -57,9 +55,7 @@ export function ConsultationList({
   )
   const [query, setQuery] = useState(filters.query)
   const [lastData, setData] = useState<ConsultationDirectory | null>(null)
-  const [attempt, setAttempt] = useState<{ key: string; revision: number; error: string } | null>(
-    null,
-  )
+  const [attempt, setAttempt] = useState<{ key: string; revision: number; error: string } | null>(null)
   const [evaluatedAt, setEvaluatedAt] = useState(Date.now)
   const [revision, setRevision] = useState(0)
   const restore = useRef(true)
@@ -175,9 +171,7 @@ export function ConsultationList({
       <header className="page-banner flex flex-wrap items-start justify-between gap-5">
         <div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Consultas</h1>
-          <p className="mt-1 text-lg text-muted-foreground">
-            Historial y actividad de tus consultas
-          </p>
+          <p className="mt-1 text-lg text-muted-foreground">Historial y actividad de tus consultas</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
@@ -198,16 +192,14 @@ export function ConsultationList({
               ))}
             </select>
           </div>
-          <Button asChild className="h-11">
-            <Link
-              href="/consultations/new"
-              onClick={() => remember("new-consultation")}
-              id="new-consultation"
-            >
-              <Plus aria-hidden="true" className="mr-2 h-5 w-5" />
-              Nueva consulta
-            </Link>
-          </Button>
+          <NewConsultationButton
+            className="h-11"
+            onClick={() => remember("new-consultation")}
+            id="new-consultation"
+          >
+            <Plus aria-hidden="true" className="mr-2 h-5 w-5" />
+            Nueva consulta
+          </NewConsultationButton>
         </div>
       </header>
       {filters.period === "custom" && (
@@ -241,7 +233,9 @@ export function ConsultationList({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => change({ status: card.status })}
-                data-tone={card.count === "validated" ? "success" : card.count === "pending" ? "warning" : "info"}
+                data-tone={
+                  card.count === "validated" ? "success" : card.count === "pending" ? "warning" : "info"
+                }
                 className={`tone-card flex min-h-28 items-center justify-between gap-1 rounded-lg border p-3 text-left shadow-sm transition-colors sm:gap-3 sm:p-5 ${selected ? "tone-selected" : ""}`}
               >
                 <span>
@@ -257,9 +251,7 @@ export function ConsultationList({
                 </span>
                 <span className="hidden items-center gap-6 sm:flex">
                   {Icon && (
-                    <span
-                      className="tone-icon rounded-full p-2.5"
-                    >
+                    <span className="tone-icon rounded-full p-2.5">
                       <Icon aria-hidden="true" className="h-5 w-5" />
                     </span>
                   )}
@@ -281,10 +273,7 @@ export function ConsultationList({
         </h2>
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
-            <Search
-              aria-hidden="true"
-              className="absolute left-3 top-3 h-5 w-5 text-muted-foreground"
-            />
+            <Search aria-hidden="true" className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
             <Input
               aria-label="Buscar por nombre, apellido o Documento"
               placeholder="Buscar por nombre, apellido o Documento"
@@ -323,10 +312,7 @@ export function ConsultationList({
         {filters.status && !["pending", "validated"].includes(filters.status) && (
           <p className="mt-3 text-sm">
             Estado: {DIRECTORY_LABELS[filters.status as keyof typeof DIRECTORY_LABELS]}{" "}
-            <button
-              className="ml-3 text-primary underline"
-              onClick={() => change({ status: undefined })}
-            >
+            <button className="ml-3 text-primary underline" onClick={() => change({ status: undefined })}>
               Ver todos los estados
             </button>
           </p>
@@ -363,9 +349,7 @@ export function ConsultationList({
         ) : ready && data.rows.length === 0 ? (
           <div role="status" className="py-12 text-center">
             <p className="font-semibold">No hay consultas para estos filtros</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Probá otro período o modificá la búsqueda.
-            </p>
+            <p className="mt-1 text-sm text-muted-foreground">Probá otro período o modificá la búsqueda.</p>
           </div>
         ) : ready ? (
           <table className="block w-full table-fixed md:table">

@@ -101,60 +101,60 @@ export default async function ConsultationDetailPage({
   )
   return (
     <div className="consultation-workspace">
-      <header className="space-y-3">
-        <Link
-          href={returnTo?.startsWith("/metrics/records?") ? returnTo : "/consultations"}
-          className="inline-flex min-h-11 items-center gap-2 text-sm text-blue-700"
-        >
-          <ArrowLeft className="size-4" />
-          Volver a consultas
-        </Link>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Consulta ·{" "}
-              <ConsultationPatientName
-                key={`${patient?.id}:${name}`}
-                id={patient?.id ?? null}
-                initial={name}
-              />
-            </h1>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-              <time>
-                {new Date(c.created_at).toLocaleString("es-AR", {
-                  timeZone: "America/Argentina/Tucuman",
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                })}
-              </time>
-              <ConsultationStateBadge
-                key={status}
-                id={id}
-                className={badge?.className}
-                initial={
-                  status === "draft"
-                    ? "En curso"
-                    : status === "summarized"
-                      ? "Resumen guardado"
-                      : status === "ai_generated"
-                        ? "Revisión médica pendiente"
-                        : badge?.label || "Consulta"
-                }
-              />
-            </div>
-          </div>
-          {status === "draft" && (
-            <details className="rounded-lg border bg-white">
-              <summary className="p-3 text-sm">Acciones de consulta</summary>
-              <div className="p-3">
-                <DraftConsultationActions consultationId={id} />
-              </div>
-            </details>
-          )}
-        </div>
-      </header>
       <div className="consultation-columns">
-        <section aria-label="Área de trabajo de la consulta" className="min-w-0 space-y-5">
+        <header className="consultation-header space-y-3">
+          <Link
+            href={returnTo?.startsWith("/metrics/records?") ? returnTo : "/consultations"}
+            className="inline-flex min-h-11 items-center gap-2 text-sm text-blue-700"
+          >
+            <ArrowLeft className="size-4" />
+            Volver a consultas
+          </Link>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                Consulta ·{" "}
+                <ConsultationPatientName
+                  key={`${patient?.id}:${name}`}
+                  id={patient?.id ?? null}
+                  initial={name}
+                />
+              </h1>
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                <time>
+                  {new Date(c.created_at).toLocaleString("es-AR", {
+                    timeZone: "America/Argentina/Tucuman",
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </time>
+                <ConsultationStateBadge
+                  key={status}
+                  id={id}
+                  className={badge?.className}
+                  initial={
+                    status === "draft"
+                      ? "En curso"
+                      : status === "summarized"
+                        ? "Resumen guardado"
+                        : status === "ai_generated"
+                          ? "Revisión médica pendiente"
+                          : badge?.label || "Consulta"
+                  }
+                />
+              </div>
+            </div>
+            {status === "draft" && (
+              <details className="rounded-lg border bg-white">
+                <summary className="p-3 text-sm">Acciones de consulta</summary>
+                <div className="p-3">
+                  <DraftConsultationActions consultationId={id} />
+                </div>
+              </details>
+            )}
+          </div>
+        </header>
+        <section aria-label="Área de trabajo de la consulta" className="consultation-main min-w-0 space-y-5">
           {(status === "draft" || status === "summarized") && (
             <NewConsultationFlow
               key={id}

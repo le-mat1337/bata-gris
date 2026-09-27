@@ -20,9 +20,11 @@ import {
 export function PartialReviewStatus({
   review,
   paused,
+  compact = false,
 }: {
   review: ReturnType<typeof usePartialReview>
   paused: boolean
+  compact?: boolean
 }) {
   const [confirm, setConfirm] = useState<"discard" | "restart" | null>(null)
   const candidate = review.candidate
@@ -35,7 +37,9 @@ export function PartialReviewStatus({
   return (
     <section
       aria-label="Guardado de revisión pendiente"
-      className="space-y-3 rounded-xl border bg-card p-4 break-words"
+      className={
+        compact ? "space-y-2 break-words text-sm" : "space-y-3 rounded-xl border bg-card p-4 break-words"
+      }
     >
       <p role="status">
         {review.busy

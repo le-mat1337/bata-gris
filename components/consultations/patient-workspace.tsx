@@ -1,5 +1,5 @@
 "use client"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { QuickPatient } from "@/components/patients/quick-patient"
 import { PatientDataModal } from "@/components/patients/patient-data-modal"
 import { PatientHistoryModal } from "@/components/patients/patient-history-modal"
@@ -23,6 +23,26 @@ export function PatientWorkspace({
   const [revision, setRevision] = useState(0)
   const cache = useViewCache()
   const opener = useRef<HTMLElement | null>(null)
+  const rail = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let frame = 0
+    const measure = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const element = rail.current
+        if (element)
+          element.style.setProperty("--patient-top", `${Math.max(16, element.getBoundingClientRect().top)}px`)
+      })
+    }
+    measure()
+    window.addEventListener("scroll", measure, { passive: true })
+    window.addEventListener("resize", measure)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener("scroll", measure)
+      window.removeEventListener("resize", measure)
+    }
+  }, [])
   return (
     <aside className="consultation-patient" aria-label="Ficha del paciente">
       <Button
@@ -34,7 +54,7 @@ export function PatientWorkspace({
         <UserRound className="mr-2 size-4" />
         Paciente{open ? " · Ocultar ficha" : " · Ver ficha"}
       </Button>
-      <div className={`${open ? "flex" : "hidden"} consultation-patient-body xl:flex`}>
+      <div ref={rail} className={`${open ? "flex" : "hidden"} consultation-patient-body xl:flex`}>
         <h2 className="p-4 text-lg font-semibold">Ficha del paciente</h2>
         {id ? (
           <QuickPatient

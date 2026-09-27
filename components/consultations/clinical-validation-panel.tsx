@@ -1,5 +1,14 @@
 "use client"
 
+import {
+  EVALUATION_GROUPS,
+  EVALUATION_LABELS,
+  MEDICAL_SECTION_FIELDS,
+  medicalPendingTargets,
+  nextReviewTarget,
+  type EvaluationGroup,
+  type ReviewTarget,
+} from "@/lib/consultations/evaluation-navigation"
 import { MedicalResultView } from "./medical-result-view"
 import { CarePlanEditor } from "./care-plan-editor"
 import { emptyCarePlan, type CarePlan } from "@/lib/schemas/care-plan"
@@ -40,7 +49,6 @@ import {
 } from "@/components/consultations/validation-section-card"
 import {
   REQUIRED_SECTION_KEYS,
-  SECTION_LABELS,
   type ClinicalValidationRequest,
   type SectionKey,
 } from "@/lib/schemas/clinical-validation"
@@ -88,28 +96,18 @@ export function ClinicalValidationPanel({
 }: ClinicalValidationPanelProps) {
   const router = useRouter()
   const [operationPending, setOperationPending] = useState(false)
-  const [group, setGroup] = useState<"summary" | "evaluation" | "conduct" | "followup">("summary")
-  const groups = [
-    {
-      id: "summary",
-      label: "Resumen y hallazgos",
-      keys: [
-        "resumenClinico",
-        "datosClinicosEstructurados",
-        "preguntasFaltantes",
-        "limitaciones",
-        "disclaimer",
-      ],
-    },
-    { id: "evaluation", label: "Evaluación y diagnósticos", keys: ["diagnosticosDiferenciales", "triage"] },
-    { id: "conduct", label: "Conducta", keys: ["sugerenciasMedicas", "pautasAlarma"] },
-    { id: "followup", label: "Seguimiento", keys: [] },
-  ] as const
+  const [group, setGroup] = useState<EvaluationGroup>("summary")
+  const groups = EVALUATION_GROUPS
   const freshResult = useCallback(
     () => ({
       ...emptyMedicalResult(),
       ...(initialFollowUpNote
-        ? { seguimiento: { estado: "informado" as const, valor: initialFollowUpNote } }
+        ? {
+            seguimiento: {
+              estado: "informado" as const,
+              valor: initialFollowUpNote,
+            },
+          }
         : {}),
       ...(carePlanAvailable ? { carePlan: initialCarePlan ?? emptyCarePlan() } : {}),
     }),
@@ -124,8 +122,7 @@ export function ClinicalValidationPanel({
   )
   const [medicalResult, setMedicalResult] = useState<MedicalResult | undefined>(undefined)
   const [preview, setPreview] = useState<ClinicalValidationRequest | null>(null)
-  const [collapsed, setCollapsed] = useState<Partial<Record<SectionKey, boolean>>>({})
-  const [active, setActive] = useState<SectionKey | null>(null)
+  const [active, setActive] = useState<SectionKey | null>("resumenClinico")
   const [validationNotes, setValidationNotes] = useState("")
   const [completedOnServer, setCompletedOnServer] = useState(false)
   const [previewToken, setPreviewToken] = useState<ReviewToken | null>(null)
@@ -152,11 +149,21 @@ export function ClinicalValidationPanel({
           : undefined,
       )
       setSections(recovered.sections)
+      const first = nextReviewTarget(
+        recovered.sections,
+        medicalPendingTargets(recovered.medicalResult ?? undefined, analysis, recovered.sections),
+        null,
+      )
+      if (first === "followup") setGroup("followup")
+      else if (first) {
+        setActive(first)
+        setGroup(EVALUATION_GROUPS.find((g) => (g.keys as readonly string[]).includes(first))!.id)
+      }
       setValidationNotes(recovered.notes)
       setPreview(null)
       setPreviewToken(null)
     },
-    [resultAvailable, carePlanAvailable, initialCarePlan, freshResult],
+    [resultAvailable, carePlanAvailable, initialCarePlan, freshResult, analysis],
   )
   useEffect(() => {
     if (completedOnServer) router.refresh()
@@ -190,24 +197,45 @@ export function ClinicalValidationPanel({
   )
 
   const resolvedCount = REQUIRED_SECTION_KEYS.filter((key) => isResolved(sections[key])).length
-  const allResolved = resolvedCount === REQUIRED_SECTION_KEYS.length
 
   const payload = reviewRequest(analysis, sections, validationNotes, medicalResult)
-  const navigate = (key: SectionKey) => {
-    setCollapsed((previous) => ({ ...previous, [key]: false }))
-    setActive(key)
-    setGroup(groups.find((g) => (g.keys as readonly string[]).includes(key))!.id)
+  const medicalPending = medicalPendingTargets(medicalResult, analysis, sections)
+  const activeGroup = groups.find((g) => g.id === group)!
+  const activeSection =
+    active && (activeGroup.keys as readonly string[]).includes(active)
+      ? active
+      : (activeGroup.keys.find((k) => !isResolved(sections[k])) ?? activeGroup.keys[0])
+  const navigate = (key: ReviewTarget) => {
+    if (key === "followup") setGroup("followup")
+    else {
+      setActive(key)
+      setGroup(groups.find((g) => (g.keys as readonly string[]).includes(key))!.id)
+    }
     requestAnimationFrame(() => {
-      document.getElementById(`heading-${key}`)?.focus()
-      document.getElementById(`review-${key}`)?.scrollIntoView({ block: "start" })
+      const heading = document.getElementById(key === "followup" ? "followup-title" : `heading-${key}`)
+      heading?.focus({ preventScroll: true })
+      document
+        .getElementById("evaluation-navigation")
+        ?.scrollIntoView({ block: "start", behavior: "instant" })
     })
   }
+  const next = nextReviewTarget(
+    sections,
+    medicalPending,
+    group === "followup" ? "followup" : (activeSection ?? null),
+  )
   const nextPending = () => {
-    const start = active ? REQUIRED_SECTION_KEYS.indexOf(active) + 1 : 0
-    const ordered = [...REQUIRED_SECTION_KEYS.slice(start), ...REQUIRED_SECTION_KEYS.slice(0, start)]
-    const next = ordered.find((key) => !isResolved(sections[key]))
     if (next) navigate(next)
   }
+  const chooseGroup = (id: EvaluationGroup) => {
+    const target = groups.find((g) => g.id === id)!
+    if (id === "followup") navigate("followup")
+    else
+      navigate(
+        target.keys.find((k) => !isResolved(sections[k]) || medicalPending.includes(k)) ?? target.keys[0]!,
+      )
+  }
+  const controlsDisabled = isSubmitting || preparing || partial.destructive || partial.mode === "loading"
   const showPreview = async () => {
     if (!payload || preparing || partial.busy) return
     setPreparing(true)
@@ -231,205 +259,310 @@ export function ClinicalValidationPanel({
   if (completedOnServer) return <p role="status">Cargando el resultado médico guardado…</p>
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-        Sugerencias de IA · Revisá los datos faltantes y las limitaciones antes de decidir. Los diagnósticos e
-        indicaciones requieren tu evaluación explícita.
-      </div>
-      <PartialReviewStatus review={partial} paused={preview !== null || preparing || isSubmitting} />
-      <div hidden={preview !== null} className="space-y-6">
-        <div className="rounded-xl border bg-white p-4">
-          <div className="flex flex-wrap items-center gap-4">
-            <h2 className="text-2xl font-bold">Evaluación médica</h2>
-            <p role="status" className="text-sm">
-              {resolvedCount} de 9 secciones revisadas
-            </p>
-            <progress
-              aria-label="Progreso de revisión"
-              value={resolvedCount}
-              max={9}
-              className="h-2 min-w-24 flex-1 accent-teal-700"
-            />
-            <Button variant="ghost" onClick={nextPending} disabled={allResolved}>
-              Ir al siguiente pendiente
+    <div className="evaluation-workspace space-y-6">
+      <div hidden={preview !== null} className="space-y-4">
+        <section
+          id="evaluation-navigation"
+          className="evaluation-navigation rounded-xl border bg-white p-4"
+          aria-label="Navegación de evaluación"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-bold">Evaluación médica</h2>
+              <p role="status" className="mt-1 text-sm text-muted-foreground">
+                {resolvedCount} de 9 secciones revisadas
+                {medicalPending.length > 0 && " · Resultado médico pendiente"}
+              </p>
+            </div>
+            <Button variant="outline" onClick={nextPending} disabled={!next || controlsDisabled}>
+              Siguiente pendiente
             </Button>
           </div>
-          <nav aria-label="Grupos de evaluación" className="mt-4 flex flex-wrap gap-1">
+          <div
+            role="progressbar"
+            aria-label="Progreso de revisión"
+            aria-valuenow={resolvedCount}
+            aria-valuemin={0}
+            aria-valuemax={9}
+            className="my-3 h-1.5 overflow-hidden rounded-full bg-slate-100"
+          >
+            <div
+              className="h-full bg-primary transition-[width]"
+              style={{ width: `${(resolvedCount / 9) * 100}%` }}
+            />
+          </div>
+          <nav aria-label="Grupos de evaluación" className="flex flex-wrap gap-1">
             {groups.map((g) => (
               <Button
                 key={g.id}
                 variant={group === g.id ? "secondary" : "ghost"}
                 aria-pressed={group === g.id}
-                onClick={() => setGroup(g.id)}
+                onClick={() => chooseGroup(g.id)}
               >
                 {g.label}
                 {g.keys.length > 0 && (
-                  <span className="ml-2 text-xs">
+                  <span className="ml-1 text-xs">
                     {g.keys.filter((k) => isResolved(sections[k])).length}/{g.keys.length}
+                  </span>
+                )}
+                {g.id === "followup" && medicalResult?.carePlan && (
+                  <span className="ml-1 text-xs">
+                    {medicalPending.includes("followup") ? "Pendiente" : "Completo"}
                   </span>
                 )}
               </Button>
             ))}
           </nav>
-        </div>
-        {groups.map((g) => (
-          <div key={g.id} hidden={group !== g.id}>
-            <div className={g.id === "followup" ? "space-y-4" : "evaluation-comparison"}>
-              {g.keys.length > 0 && (
-                <div className="min-w-0 space-y-4">
-                  <h3 className="font-semibold text-primary">Sugerencias de IA</h3>
-                  {g.keys.map((sectionKey) => (
-                    <ValidationSectionCard
-                      key={sectionKey}
-                      sectionKey={sectionKey}
-                      label={
-                        SECTION_LABELS[sectionKey] === "Disclaimer"
-                          ? "Alcance de las sugerencias"
-                          : SECTION_LABELS[sectionKey]
-                      }
-                      icon={SECTION_ICONS[sectionKey]}
-                      originalContent={<AnalysisSectionContent sectionKey={sectionKey} analysis={analysis} />}
-                      originalText={originalTexts[sectionKey]}
-                      state={sections[sectionKey]}
-                      keepOriginalVisible
-                      expanded={!collapsed[sectionKey]}
-                      onToggle={() => setCollapsed((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }))}
-                      disabled={
-                        isSubmitting || preparing || partial.destructive || partial.mode === "loading"
-                      }
-                      onChange={(next) => setSections((prev) => ({ ...prev, [sectionKey]: next }))}
-                    />
-                  ))}
-                </div>
-              )}
-              <div className="min-w-0 space-y-4">
-                {medicalResult ? (
-                  <>
-                    {!(g.id === "followup" && medicalResult.carePlan) && (
-                      <MedicalResultEditor
-                        consultationId={consultationId}
-                        group={g.id}
-                        value={medicalResult}
-                        onChange={setMedicalResult}
-                        analysis={analysis}
-                        acceptedTriage={sections.triage.action === "accepted"}
-                        disabled={
-                          isSubmitting || preparing || partial.destructive || partial.mode === "loading"
-                        }
-                      />
-                    )}
-                    {g.id === "followup" && medicalResult.carePlan && (
-                      <fieldset
-                        disabled={
-                          isSubmitting || preparing || partial.destructive || partial.mode === "loading"
-                        }
-                      >
-                        <CarePlanEditor
-                          value={medicalResult}
-                          onChange={setMedicalResult}
-                          suggested={analysis.analysis.triage.scoreNumerico >= 3}
-                        />
-                      </fieldset>
-                    )}
-                  </>
-                ) : resultAvailable ? (
-                  <Button
-                    variant="outline"
-                    disabled={partial.mode !== "ready" || partial.busy}
-                    onClick={() => setMedicalResult(freshResult())}
-                  >
-                    Preparar resultado médico
-                  </Button>
-                ) : (
-                  <p className="rounded-lg bg-blue-50 p-3 text-sm">
-                    Esta consulta usa la revisión por secciones. El resultado estructurado y el cierre
-                    conjunto con seguimiento no están habilitados en este entorno.
-                  </p>
-                )}
-                {g.id === "followup" && (
-                  <>
-                    {!medicalResult?.carePlan && legacyFollowUp}
-                    {resultAvailable && (
-                      <details className="rounded-lg border bg-white">
-                        <summary className="p-4 font-medium">Vincular a un episodio o procedimiento</summary>
-                        <div className="p-4">
-                          <ClinicalOperations
-                            id={consultationId}
-                            validated={false}
-                            onPendingChange={setOperationPending}
-                          />
-                        </div>
-                      </details>
-                    )}
-                  </>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-2 text-sm">
+            <span className="text-muted-foreground">
+              IA orientativa · Cada propuesta requiere tu decisión.
+            </span>
+            <button
+              type="button"
+              className="min-h-9 text-left text-amber-800 underline"
+              onClick={() => navigate("triage")}
+            >
+              Alertas ({analysis.analysis.triage.redFlags.length})
+            </button>
+            <button
+              type="button"
+              className="min-h-9 text-left text-amber-800 underline"
+              onClick={() => navigate("preguntasFaltantes")}
+            >
+              Datos por completar ({analysis.analysis.preguntasFaltantes.length})
+            </button>
+            <button
+              type="button"
+              className="min-h-9 text-left text-primary underline"
+              onClick={() => navigate("limitaciones")}
+            >
+              Limitaciones ({analysis.analysis.limitaciones.length})
+            </button>
+          </div>
+        </section>
+        <div id="evaluation-content" className="scroll-mt-4 space-y-4">
+          {activeSection && (
+            <>
+              <nav
+                aria-label="Secciones del grupo"
+                className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:grid sm:grid-cols-2 xl:grid-cols-3"
+              >
+                {activeGroup.keys.map((key) => {
+                  const state = sections[key]
+                  const valid = isResolved(state)
+                  return (
+                    <button
+                      type="button"
+                      key={key}
+                      aria-current={activeSection === key ? "step" : undefined}
+                      onClick={() => navigate(key)}
+                      className={`w-44 shrink-0 sm:w-auto min-w-0 rounded-lg border p-3 text-left text-sm ${activeSection === key ? "border-primary bg-accent" : "bg-white hover:bg-slate-50"}`}
+                    >
+                      <span className="font-semibold">{EVALUATION_LABELS[key]}</span>
+                      <span className={`mt-1 block text-xs ${valid ? "text-teal-800" : "text-amber-800"}`}>
+                        {valid
+                          ? state.action === "accepted"
+                            ? "Aceptada"
+                            : state.action === "edited"
+                              ? "Editada"
+                              : "Descartada"
+                          : state.action === "edited"
+                            ? "Edición incompleta"
+                            : state.action === "rejected"
+                              ? "Falta motivo"
+                              : "Pendiente"}
+                        {medicalPending.includes(key) && " · Completar mi evaluación"}
+                      </span>
+                      {valid && (
+                        <span className="mt-1 block truncate text-xs text-muted-foreground">
+                          {state.action === "accepted"
+                            ? originalTexts[key]
+                            : state.action === "edited"
+                              ? state.editedText
+                              : state.note}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </nav>
+            </>
+          )}
+          {REQUIRED_SECTION_KEYS.map((key) => (
+            <div key={key} hidden={activeSection !== key}>
+              <div
+                className={medicalResult && MEDICAL_SECTION_FIELDS[key] ? "evaluation-comparison" : "min-w-0"}
+              >
+                <ValidationSectionCard
+                  key={key}
+                  sectionKey={key}
+                  label={EVALUATION_LABELS[key]}
+                  icon={SECTION_ICONS[key]}
+                  originalContent={<AnalysisSectionContent sectionKey={key} analysis={analysis} />}
+                  originalText={originalTexts[key]}
+                  state={sections[key]}
+                  guided
+                  expanded
+                  onToggle={() => {}}
+                  disabled={controlsDisabled}
+                  onChange={(value) => setSections((previous) => ({ ...previous, [key]: value }))}
+                />
+                {medicalResult && MEDICAL_SECTION_FIELDS[key] && (
+                  <MedicalResultEditor
+                    key={`medical-${key}`}
+                    consultationId={consultationId}
+                    section={key}
+                    value={medicalResult}
+                    onChange={setMedicalResult}
+                    analysis={analysis}
+                    acceptedTriage={sections.triage.action === "accepted"}
+                    disabled={controlsDisabled}
+                  />
                 )}
               </div>
             </div>
-          </div>
-        ))}
-
-        <Card>
-          <CardContent className="space-y-4 pt-4">
-            <details>
-              <summary className="min-h-11 py-2 font-medium">Notas de revisión (opcional)</summary>
-              <Label htmlFor="validation-notes">Notas de validación</Label>
-              <Textarea id="validation-notes" maxLength={5000} value={validationNotes}
-                onChange={event => setValidationNotes(event.target.value)} rows={3}
-                disabled={isSubmitting || preparing || partial.destructive || partial.mode === "loading"} />
-            </details>
-
-            {error && (
-              <Alert variant="destructive">
-                <AlertTriangle className="h-4 w-4" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-
-            <div className="consultation-actions">
-              <p className="text-sm text-gray-600">
-                {resolvedCount}/{REQUIRED_SECTION_KEYS.length} secciones revisadas
-                {medicalResult &&
-                  allResolved &&
-                  !payload &&
-                  " — completá los campos informados, los diagnósticos, la clasificación final, seguimiento y derivación; si conservás la propuesta IA de clasificación, su sección debe estar aceptada"}
-                {operationPending && " — guardá o descartá los cambios del episodio antes de finalizar"}
-                {!allResolved && " — resolvé todas las secciones para poder confirmar"}
-              </p>
-              <Button
-                variant="outline"
-                disabled={partial.busy || partial.mode !== "ready" || preparing}
-                onClick={() => void partial.save()}
-              >
-                Guardar revisión
-              </Button>
-              <Button
-                id="preview-button"
-                onClick={showPreview}
-                disabled={
-                  operationPending ||
-                  !payload ||
-                  isSubmitting ||
-                  preparing ||
-                  partial.busy ||
-                  !["ready", "disabled"].includes(partial.mode)
-                }
-                className="bg-primary hover:bg-primary/90"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Confirmando validación...
-                  </>
-                ) : (
-                  <>
-                    <ClipboardCheck className="mr-2 h-4 w-4" />
-                    Revisar y finalizar
-                  </>
+          ))}
+          {!medicalResult && resultAvailable && (
+            <Button
+              variant="outline"
+              disabled={partial.mode !== "ready" || partial.busy}
+              onClick={() => setMedicalResult(freshResult())}
+            >
+              Preparar resultado médico
+            </Button>
+          )}
+          <div hidden={group !== "followup"} className="space-y-4">
+            <h3 id="followup-title" tabIndex={-1} className="text-xl font-semibold">
+              Seguimiento y derivación
+            </h3>
+            {medicalResult?.carePlan ? (
+              <fieldset disabled={controlsDisabled}>
+                <CarePlanEditor
+                  value={medicalResult}
+                  onChange={setMedicalResult}
+                  suggested={analysis.analysis.triage.scoreNumerico >= 3}
+                />
+              </fieldset>
+            ) : (
+              <>
+                {medicalResult && (
+                  <MedicalResultEditor
+                    consultationId={consultationId}
+                    group="followup"
+                    value={medicalResult}
+                    onChange={setMedicalResult}
+                    analysis={analysis}
+                    acceptedTriage={sections.triage.action === "accepted"}
+                    disabled={controlsDisabled}
+                  />
                 )}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+                {legacyFollowUp}
+              </>
+            )}
+            {resultAvailable && (
+              <details className="rounded-lg border bg-white">
+                <summary className="p-4 font-medium">Vincular a un episodio o procedimiento</summary>
+                <div className="p-4">
+                  <ClinicalOperations
+                    id={consultationId}
+                    validated={false}
+                    onPendingChange={setOperationPending}
+                  />
+                </div>
+              </details>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-3 rounded-xl border bg-white p-4">
+          <details>
+            <summary className="min-h-11 py-2 font-medium">Notas de revisión (opcional)</summary>
+            <Label htmlFor="validation-notes">Notas de validación</Label>
+            <Textarea
+              id="validation-notes"
+              maxLength={5000}
+              value={validationNotes}
+              onChange={(event) => setValidationNotes(event.target.value)}
+              rows={3}
+              disabled={isSubmitting || preparing || partial.destructive || partial.mode === "loading"}
+            />
+          </details>
+
+          {error && (
+            <Alert variant="destructive">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          <PartialReviewStatus
+            review={partial}
+            paused={preview !== null || preparing || isSubmitting}
+            compact
+          />
+        </div>
+        <div className="consultation-actions rounded-xl border !bg-white">
+          <div className="min-w-48 flex-1">
+            <p role="status" className="mr-auto text-sm font-medium">
+              {partial.busy
+                ? "Guardando o comprobando…"
+                : partial.mode === "blocked"
+                  ? "Guardado sin confirmar"
+                  : partial.mode === "disabled"
+                    ? "Solo en esta pestaña"
+                    : partial.dirty
+                      ? "Cambios sin guardar"
+                      : partial.remote?.state === "active"
+                        ? "Revisión guardada"
+                        : "Revisión pendiente"}
+            </p>
+            <p className="text-sm text-gray-600">
+              {resolvedCount}/{REQUIRED_SECTION_KEYS.length} secciones revisadas
+              {medicalPending.length > 0 && (
+                <button
+                  type="button"
+                  className="ml-2 !min-h-6 text-primary underline"
+                  onClick={() => navigate(medicalPending[0])}
+                >
+                  Completar {EVALUATION_LABELS[medicalPending[0]].toLowerCase()}
+                </button>
+              )}
+              {operationPending && " — guardá o descartá los cambios del episodio antes de finalizar"}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            disabled={partial.busy || partial.mode !== "ready" || preparing}
+            onClick={() => void partial.save()}
+          >
+            Guardar revisión
+          </Button>
+          <Button
+            id="preview-button"
+            onClick={showPreview}
+            disabled={
+              operationPending ||
+              !payload ||
+              isSubmitting ||
+              preparing ||
+              partial.busy ||
+              !["ready", "disabled"].includes(partial.mode)
+            }
+            className="bg-primary hover:bg-primary/90"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Confirmando validación...
+              </>
+            ) : (
+              <>
+                <ClipboardCheck className="mr-2 h-4 w-4" />
+                Revisar y finalizar
+              </>
+            )}
+          </Button>
+        </div>
       </div>
       {preview && (
         <section aria-labelledby="preview-title" className="space-y-6 break-words">
@@ -451,7 +584,7 @@ export function ClinicalValidationPanel({
                 disabled={isSubmitting}
                 onClick={() => {
                   setPreview(null)
-                  setGroup(g.id)
+                  chooseGroup(g.id)
                 }}
               >
                 Corregir {g.label.toLowerCase()}
@@ -463,7 +596,7 @@ export function ClinicalValidationPanel({
             {preview.sections.map((section) => (
               <Card key={section.sectionKey}>
                 <CardHeader>
-                  <CardTitle className="text-base">{SECTION_LABELS[section.sectionKey]}</CardTitle>
+                  <CardTitle className="text-base">{EVALUATION_LABELS[section.sectionKey]}</CardTitle>
                   <CardDescription>
                     {section.action === "accepted"
                       ? "Original IA aceptado para la versión final"
@@ -502,7 +635,17 @@ export function ClinicalValidationPanel({
             <Alert variant="destructive">
               <AlertDescription>
                 {error} Las decisiones locales se conservan en esta pestaña.
-                <Button variant="outline" className="mt-2" disabled={isSubmitting} onClick={() => { setPreview(null); void partial.read() }}>Comparar revisión guardada</Button>
+                <Button
+                  variant="outline"
+                  className="mt-2"
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    setPreview(null)
+                    void partial.read()
+                  }}
+                >
+                  Comparar revisión guardada
+                </Button>
               </AlertDescription>
             </Alert>
           )}

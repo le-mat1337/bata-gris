@@ -13,7 +13,15 @@ import { calendarLabel } from "@/lib/home/dates"
 import { useWorkProtection } from "./work-protection"
 import { ArrowRight, CheckCircle2, Plus, Search } from "lucide-react"
 
-export function PatientSelection() {
+export function PatientSelection({
+  onClose,
+  onStarted,
+  returnFocus,
+}: {
+  onClose?: () => void
+  onStarted?: (id: string) => void
+  returnFocus?: () => void
+}) {
   const router = useRouter()
   const [query, setQuery] = useState("")
   const [rows, setRows] = useState<PatientIdentity[]>([])
@@ -78,7 +86,8 @@ export function PatientSelection() {
       const d = await r.json()
       if (!r.ok || !d.consultationId) throw Error(d.error ?? "No se pudo comprobar el inicio de la consulta.")
       setUncertain(false)
-      router.replace(`/consultations/${d.consultationId}`)
+      if (onStarted) onStarted(d.consultationId)
+      else router.replace(`/consultations/${d.consultationId}`)
     } catch (e) {
       setUncertain(true)
       setError(e instanceof Error ? e.message : "No se pudo comprobar el inicio.")
@@ -113,10 +122,19 @@ export function PatientSelection() {
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !busy && !uncertain) router.push("/consultations")
+        if (!open && !busy && !uncertain) {
+          if (onClose) onClose()
+          else router.push("/consultations")
+        }
       }}
     >
       <DialogContent
+        onCloseAutoFocus={(event) => {
+          if (returnFocus) {
+            event.preventDefault()
+            returnFocus()
+          }
+        }}
         className="max-h-[90dvh] max-w-xl overflow-y-auto overscroll-contain"
         onOpenAutoFocus={(e) => {
           e.preventDefault()

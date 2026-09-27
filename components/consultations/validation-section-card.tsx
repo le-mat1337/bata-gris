@@ -50,6 +50,7 @@ interface ValidationSectionCardProps {
   /** Versión en texto del original: valor inicial del textarea al editar. */
   originalText: string
   state: SectionReviewState
+  guided?: boolean
   keepOriginalVisible?: boolean
   expanded: boolean
   onToggle: () => void
@@ -67,6 +68,7 @@ export function ValidationSectionCard({
   disabled,
   expanded,
   keepOriginalVisible,
+  guided = false,
   onToggle,
   onChange,
 }: ValidationSectionCardProps) {
@@ -131,20 +133,28 @@ export function ValidationSectionCard({
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base">
-            <button
-              id={`heading-${sectionKey}`}
-              type="button"
-              aria-expanded={expanded}
-              aria-controls={`content-${sectionKey}`}
-              onClick={onToggle}
-              className="flex min-h-11 items-center gap-2 text-left"
-            >
-              {icon}
-              {label} · {expanded ? "Contraer" : "Reabrir"}
-            </button>
+            {guided ? (
+              <h3 id={`heading-${sectionKey}`} tabIndex={-1} className="flex items-center gap-2 text-lg">
+                {icon}
+                {label}
+              </h3>
+            ) : (
+              <button
+                id={`heading-${sectionKey}`}
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={`content-${sectionKey}`}
+                onClick={guided ? undefined : onToggle}
+                className="flex min-h-11 items-center gap-2 text-left"
+              >
+                {icon}
+                {label}
+                {!guided && ` · ${expanded ? "Contraer" : "Reabrir"}`}
+              </button>
+            )}
           </CardTitle>
           <div className="flex flex-wrap items-center gap-2">
-            <AiBadge />
+            {!guided && <AiBadge />}
             <Badge variant="outline">{reviewStatus(state)}</Badge>
           </div>
         </div>
@@ -158,18 +168,49 @@ export function ValidationSectionCard({
       <CardContent
         id={`content-${sectionKey}`}
         hidden={!expanded}
-        className="space-y-4 text-base leading-relaxed"
+        className={
+          guided
+            ? "flex min-w-0 flex-col gap-4 text-base leading-relaxed"
+            : "space-y-4 text-base leading-relaxed"
+        }
       >
-        <div className="space-y-3">
-          <p className="font-semibold">Original IA · orientativo</p>
-          {originalContent}
+        <div
+          className={
+            guided
+              ? "order-1 space-y-3 lg:max-h-[52dvh] lg:overflow-y-auto lg:overscroll-contain"
+              : "space-y-3"
+          }
+          tabIndex={guided ? 0 : undefined}
+          aria-label={guided ? "Contenido de la propuesta" : undefined}
+        >
+          {guided && state.action ? (
+            <>
+              {state.action === "accepted" && (
+                <p className="line-clamp-3 whitespace-pre-wrap text-muted-foreground">{originalText}</p>
+              )}
+              <details key={state.action}>
+                <summary className="cursor-pointer py-2 text-sm text-primary">
+                  {state.action === "accepted"
+                    ? "Ver propuesta completa"
+                    : "Comparar con la propuesta original"}
+                </summary>
+                <div className="mt-2 space-y-3">{originalContent}</div>
+              </details>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-medium text-primary">Propuesta de IA · requiere tu decisión</p>
+              {originalContent}
+            </>
+          )}
         </div>
 
-        <div className="flex flex-wrap gap-2 border-t pt-4">
+        <div className={guided ? "order-none flex flex-wrap gap-2" : "flex flex-wrap gap-2 border-t pt-4"}>
           <Button
             type="button"
             size="sm"
             aria-pressed={state.action === "accepted"}
+            aria-label={guided ? "Aceptar propuesta" : undefined}
             variant={state.action === "accepted" ? "default" : "outline"}
             className={state.action === "accepted" ? "bg-emerald-600 hover:bg-emerald-700" : ""}
             disabled={disabled}
@@ -182,6 +223,7 @@ export function ValidationSectionCard({
             type="button"
             size="sm"
             aria-pressed={state.action === "edited"}
+            aria-label={guided ? "Editar propuesta" : undefined}
             variant={state.action === "edited" ? "default" : "outline"}
             className={state.action === "edited" ? "bg-teal-600 hover:bg-teal-700" : ""}
             disabled={disabled}
@@ -194,6 +236,7 @@ export function ValidationSectionCard({
             type="button"
             size="sm"
             aria-pressed={state.action === "rejected"}
+            aria-label={guided ? "Descartar propuesta" : undefined}
             variant={state.action === "rejected" ? "destructive" : "outline"}
             disabled={disabled}
             onClick={() => setAction("rejected")}
@@ -204,7 +247,7 @@ export function ValidationSectionCard({
         </div>
 
         {state.action === "edited" && (
-          <div className="space-y-1.5">
+          <div className="order-2 space-y-1.5">
             <Label htmlFor={`edited-${sectionKey}`}>Versión editada por el médico</Label>
             <Textarea
               id={`edited-${sectionKey}`}
@@ -213,7 +256,7 @@ export function ValidationSectionCard({
               aria-describedby={`error-${sectionKey}`}
               value={state.editedText}
               onChange={(event) => onChange({ ...state, editedText: event.target.value })}
-              rows={Math.min(14, Math.max(4, originalText.split("\n").length + 1))}
+              rows={Math.min(guided ? 8 : 14, Math.max(4, originalText.split("\n").length + 1))}
               disabled={disabled}
             />
             {(!state.editedText.trim() || state.editedText.trim().length > 20000) && (
@@ -226,7 +269,7 @@ export function ValidationSectionCard({
         )}
 
         {state.action === "rejected" && (
-          <div className="space-y-1.5">
+          <div className="order-2 space-y-1.5">
             <Label htmlFor={`note-${sectionKey}`}>Motivo del rechazo (obligatorio)</Label>
             <Textarea
               id={`note-${sectionKey}`}

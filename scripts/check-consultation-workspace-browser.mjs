@@ -7,6 +7,7 @@ import { createClient } from "@supabase/supabase-js"
 import { fixture } from "./fixtures/ux04b.mjs"
 import { load } from "./lib/load-ts.mjs"
 const { analysisContext } = load("lib/prompts/clinical-analysis.v3.ts")
+const { EVALUATION_GROUPS, EVALUATION_LABELS } = load("lib/consultations/evaluation-navigation.ts")
 const { chromium } = await import(
   process.env.PLAYWRIGHT_MODULE || "/home/mat/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.mjs"
 )
@@ -14,11 +15,16 @@ const s = JSON.parse(fs.readFileSync("/tmp/consultation-supabase.json", "utf8"))
 assert.equal(s.API_URL, "http://127.0.0.1:55321")
 const base = "http://localhost:3116",
   db = "postgresql://postgres:postgres@127.0.0.1:55322/postgres",
-  out = "docs/ux/evidence/consultation-workspace"
+  out = process.env.CONSULTATION_EVIDENCE_DIR || "docs/ux/evidence/consultation-workspace"
 fs.mkdirSync(out, { recursive: true })
-const sql = (q) => execFileSync("psql", [db, "-v", "ON_ERROR_STOP=1", "-Atc", q], { encoding: "utf8" })
+const sql = (q) =>
+  execFileSync("psql", [db, "-v", "ON_ERROR_STOP=1", "-Atc", q], {
+    encoding: "utf8",
+  })
 const enabled = sql("select enabled from public.clinical_result_activation").trim() === "t"
-const admin = createClient(s.API_URL, s.SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+const admin = createClient(s.API_URL, s.SERVICE_ROLE_KEY, {
+  auth: { persistSession: false },
+})
 const results = [],
   errors = []
 const ok = (s) => {
@@ -30,14 +36,21 @@ try {
   sql("update public.clinical_result_activation set enabled=true")
   const email = `workspace-${randomUUID()}@example.test`,
     password = randomBytes(20).toString("hex")
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true })
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  })
   assert.ifError(created.error)
   doctor = created.data.user.id
   assert.ifError(
     (
-      await admin
-        .from("doctors")
-        .insert({ id: doctor, email, name: "Profesional ficticio", license_number: "TEST" })
+      await admin.from("doctors").insert({
+        id: doctor,
+        email,
+        name: "Profesional ficticio",
+        license_number: "TEST",
+      })
     ).error,
   )
   const patient = await admin
@@ -88,10 +101,33 @@ try {
   await page.getByLabel("Contraseña", { exact: true }).fill(password)
   await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
   await page.waitForURL(base + "/")
-  await page.goto(base + "/consultations/new")
+  // Open in place from each entry point. Cancellation must preserve URL and focus.
+  for (const route of ["/", "/consultations"]) {
+    await page.goto(base + route)
+    if (route === "/consultations") {
+      await page.getByText(/^Mostrando .+ consultas$/).waitFor()
+      await page.getByRole("combobox", { name: "Período", exact: true }).selectOption("all")
+    }
+    const trigger = page.getByRole("button", {
+      name: "Nueva consulta",
+      exact: true,
+    })
+    await trigger.click()
+    await page.getByRole("dialog").waitFor()
+    assert.equal(page.url(), base + route)
+    await page.keyboard.press("Escape")
+    await page.getByRole("dialog").waitFor({ state: "detached" })
+    await page.waitForFunction(() => document.activeElement?.textContent?.includes("Nueva consulta"))
+    assert.equal(page.url(), base + route)
+  }
+  assert.equal(await page.getByRole("combobox", { name: "Período", exact: true }).inputValue(), "all")
+  ok("Nueva consulta abre sobre Inicio/Consultas sin navegación; cancelar restaura foco y conserva filtros")
+  await page.getByRole("button", { name: "Nueva consulta", exact: true }).click()
   await page.getByRole("dialog").waitFor()
   assert.equal(await page.getByRole("dialog").count(), 1)
-  const search = page.getByRole("textbox", { name: "Buscar por nombre, apellido o documento" })
+  const search = page.getByRole("textbox", {
+    name: "Buscar por nombre, apellido o documento",
+  })
   await search.fill("No coincide")
   await page.getByText("No encontramos pacientes.", { exact: false }).waitFor()
   await search.fill("Florencia")
@@ -119,6 +155,7 @@ try {
     "A: búsqueda automática, selección por identidad, inicio con respuesta perdida reconciliado sin duplicados",
   )
   await page.getByRole("heading", { name: "Registro de la consulta", exact: true }).waitFor()
+  await page.locator("#quick-read-data").waitFor()
   await page.screenshot({ path: out + "/02-registro.png" })
   await page.getByRole("button", { name: "Escribir notas", exact: true }).click()
   await page
@@ -154,7 +191,9 @@ try {
     await new Promise((r) => (resolveSummary = r))
     await route.fulfill({
       status: 200,
-      json: { clinicalSummary: "Propuesta ficticia generada para comparación. No contiene datos reales." },
+      json: {
+        clinicalSummary: "Propuesta ficticia generada para comparación. No contiene datos reales.",
+      },
     })
   })
   await page.getByRole("button", { name: "Preparar resumen con IA" }).click()
@@ -222,16 +261,28 @@ try {
   await page.route("**/api/consultations/*/context", async (route) => {
     if (route.request().method() === "POST" && failContext) {
       failContext = false
-      await route.fulfill({ status: 503, json: { error: "Fallo de preparación ficticio" } })
+      await route.fulfill({
+        status: 503,
+        json: { error: "Fallo de preparación ficticio" },
+      })
     } else await route.continue()
   })
-  await page.getByRole("button", { name: "Guardar resumen y generar análisis", exact: true }).click()
+  await page
+    .getByRole("button", {
+      name: "Guardar resumen y generar análisis",
+      exact: true,
+    })
+    .click()
   await page.getByText("Resumen guardado. Fallo de preparación ficticio").waitFor()
   const saved = (await (await page.request.get(base + `/api/consultations/${id}`)).json()).consultation
   assert.equal(saved.status, "summarized")
   assert.equal(await page.getByRole("button", { name: "Ver transcripción", exact: true }).isDisabled(), true)
   await page.getByRole("button", { name: "Reintentar análisis", exact: true }).click()
-  await page.getByText("Resumen guardado. No se pudo generar el análisis.", { exact: false }).waitFor()
+  await page
+    .getByText("Resumen guardado. No se pudo generar el análisis.", {
+      exact: false,
+    })
+    .waitFor()
   await page.unroute("**/api/consultations/*/context")
   const prepared = await (await page.request.get(base + `/api/consultations/${id}/context`)).json()
   assert.equal(prepared.context.sources.length, 2)
@@ -268,20 +319,112 @@ try {
   await page.getByRole("button", { name: "Reintentar análisis", exact: true }).click()
   await page.getByRole("heading", { name: "Evaluación médica", exact: true }).waitFor()
   await page.unroute("**/api/clinical-analysis")
-  for (const label of ["Resumen y hallazgos", "Evaluación y diagnósticos", "Conducta"]) {
-    await page.getByRole("button", { name: new RegExp("^" + label) }).click()
-    for (const button of await page.getByRole("button", { name: "Aceptar", exact: true }).all())
-      await button.click()
-    if (label === "Evaluación y diagnósticos") {
+  // One active section, inline editing, protected decision changes and preserved draft buffers.
+  await page.getByRole("button", { name: "Editar propuesta", exact: true }).click()
+  await page
+    .getByLabel("Versión editada por el médico")
+    .fill("Edición médica ficticia conservada entre secciones.")
+  await page
+    .getByRole("navigation", { name: "Secciones del grupo" })
+    .getByRole("button", { name: /^Datos y hallazgos/ })
+    .click()
+  await page
+    .getByRole("navigation", { name: "Secciones del grupo" })
+    .getByRole("button", { name: /^Resumen clínico/ })
+    .click()
+  assert.match(
+    await page.getByLabel("Versión editada por el médico").inputValue(),
+    /conservada entre secciones/,
+  )
+  await page.getByRole("button", { name: "Descartar propuesta", exact: true }).click()
+  await page.getByRole("button", { name: "Cambiar decisión", exact: true }).click()
+  assert.equal(
+    await page.getByRole("progressbar", { name: "Progreso de revisión" }).getAttribute("aria-valuenow"),
+    "0",
+  )
+  await page.getByLabel("Motivo del rechazo (obligatorio)").fill("Motivo ficticio de descarte")
+  await page.getByRole("button", { name: "Editar propuesta", exact: true }).click()
+  await page.getByRole("button", { name: "Conservar decisión", exact: true }).click()
+  assert.equal(
+    await page.getByLabel("Motivo del rechazo (obligatorio)").inputValue(),
+    "Motivo ficticio de descarte",
+  )
+  await page.getByRole("button", { name: "Editar propuesta", exact: true }).click()
+  await page.getByRole("button", { name: "Cambiar decisión", exact: true }).click()
+  assert.match(
+    await page.getByLabel("Versión editada por el médico").inputValue(),
+    /conservada entre secciones/,
+  )
+  for (const group of EVALUATION_GROUPS.filter((g) => g.keys.length)) {
+    await page
+      .getByRole("navigation", { name: "Grupos de evaluación" })
+      .getByRole("button", { name: new RegExp("^" + group.label) })
+      .click()
+    for (const key of group.keys) {
       await page
-        .getByLabel("Fundamento del triage o de su ausencia")
-        .fill("Sin clasificación definitiva en este caso ficticio.")
-      await page.getByRole("button", { name: "Agregar diagnóstico médico" }).click()
-      await page.getByLabel("Diagnóstico 1", { exact: true }).fill("Diagnóstico ficticio")
-      await page.screenshot({ path: out + "/05-evaluacion.png", fullPage: true })
+        .getByRole("navigation", { name: "Secciones del grupo" })
+        .getByRole("button", { name: new RegExp("^" + EVALUATION_LABELS[key]) })
+        .click()
+      assert.equal(await page.locator('[id^="review-"]:visible').count(), 1)
+      await page.getByRole("button", { name: "Aceptar propuesta", exact: true }).click()
+      if (await page.getByRole("alertdialog").isVisible())
+        await page.getByRole("button", { name: "Cambiar decisión", exact: true }).click()
+      assert(await page.locator(`#heading-${key}`).isVisible(), "accepting does not auto-advance")
+      if (key === "diagnosticosDiferenciales") {
+        assert.equal(await page.getByLabel("Diagnóstico 1", { exact: true }).count(), 0)
+        await page.getByRole("button", { name: "Agregar diagnóstico médico" }).click()
+        await page.getByLabel("Diagnóstico 1", { exact: true }).fill("Diagnóstico ficticio")
+        await page.getByText("Agregar código diagnóstico (opcional)", { exact: true }).click()
+        await page.getByLabel("CIE-11 MMS · 2026-01 · español").fill("ZZ00")
+        await page
+          .getByRole("navigation", { name: "Secciones del grupo" })
+          .getByRole("button", { name: /^Clasificación y urgencia/ })
+          .click()
+        await page
+          .getByRole("navigation", { name: "Secciones del grupo" })
+          .getByRole("button", { name: /^Diagnósticos diferenciales/ })
+          .click()
+        assert.equal(await page.getByLabel("CIE-11 MMS · 2026-01 · español").inputValue(), "ZZ00")
+        await page.getByRole("button", { name: "Sin código", exact: true }).click()
+        await page.getByText("Agregar código diagnóstico (opcional)", { exact: true }).click()
+        await page.evaluate(() => window.scrollTo(0, 0))
+        await page.waitForFunction(
+          () =>
+            document.querySelector(".consultation-patient-body")?.getBoundingClientRect().top ===
+            document.querySelector(".consultation-header")?.getBoundingClientRect().top,
+        )
+        await page.screenshot({
+          path: out + "/05-evaluacion.png",
+          fullPage: true,
+        })
+        await page.getByLabel("Diagnóstico 1", { exact: true }).focus()
+        await page.keyboard.press("Tab")
+        assert(
+          await page.getByLabel("Estado del diagnóstico 1").evaluate((el) => el === document.activeElement),
+        )
+        const fieldBounds = await page.getByLabel("Estado del diagnóstico 1").boundingBox()
+        const actionBounds = await page.locator(".evaluation-workspace .consultation-actions").boundingBox()
+        assert(
+          fieldBounds.y + fieldBounds.height <= actionBounds.y,
+          "keyboard-focused field stays above action bar",
+        )
+        assert(actionBounds.height <= 110, "desktop action bar remains compact")
+      }
+      if (key === "triage")
+        await page
+          .getByLabel("Fundamento del triage o de su ausencia")
+          .fill("Sin clasificación definitiva en este caso ficticio.")
     }
   }
-  await page.getByRole("button", { name: "Seguimiento", exact: true }).click()
+  await page.getByRole("button", { name: "Siguiente pendiente", exact: true }).click()
+  await page.locator("#followup-title").waitFor()
+  ok(
+    "Evaluación guiada: una sección activa, edición/rechazo protegidos y conservados, sin diagnóstico automático; siguiente pendiente encuentra seguimiento",
+  )
+  await page
+    .getByRole("navigation", { name: "Grupos de evaluación" })
+    .getByRole("button", { name: /^Seguimiento/ })
+    .click()
   await page
     .getByRole("group", { name: "¿Requiere seguimiento?" })
     .getByRole("button", { name: "Sí", exact: true })
@@ -298,12 +441,16 @@ try {
   await page.getByRole("button", { name: "Guardar revisión", exact: true }).click()
   await page.getByText("Revisión pendiente guardada a las", { exact: false }).waitFor()
   await page.reload()
-  await page.getByRole("button", { name: "Seguimiento", exact: true }).click()
+  await page
+    .getByRole("navigation", { name: "Grupos de evaluación" })
+    .getByRole("button", { name: /^Seguimiento/ })
+    .click()
   assert.equal(await page.getByLabel("Fecha prevista", { exact: false }).inputValue(), "2026-12-30")
   assert.equal(
     await page.getByLabel("Nota de seguimiento", { exact: true }).inputValue(),
     "Control ficticio de evolución.",
   )
+  await page.evaluate(() => window.scrollTo(0, 0))
   await page.screenshot({ path: out + "/06-seguimiento.png", fullPage: true })
   ok(
     "A: nueve decisiones reales, diagnóstico explícito, seguimiento y revisión parcial recuperados después de recarga",
@@ -314,7 +461,10 @@ try {
   await page.route("**/api/consultations/*/validate", async (route) => {
     if (failValidation) {
       failValidation = false
-      await route.fulfill({ status: 503, json: { error: "Validación temporalmente no disponible" } })
+      await route.fulfill({
+        status: 503,
+        json: { error: "Validación temporalmente no disponible" },
+      })
     } else {
       const response = await route.fetch()
       assert.equal(response.status(), 200, await response.text())
@@ -330,6 +480,7 @@ try {
   assert.equal(final.status, "validated")
   assert.equal(final.doctor_validated_output.medicalResult.carePlan.followUpDate, "2026-12-30")
   assert.equal(final.doctor_validated_output.medicalResult.diagnosticos.length, 1)
+  await page.evaluate(() => window.scrollTo(0, 0))
   await page.screenshot({ path: out + "/07-finalizada.png", fullPage: true })
   const pdf = await page.request.get(base + `/api/consultations/${id}/final-report`)
   assert.equal(pdf.status(), 200)
@@ -356,6 +507,65 @@ try {
     await page.screenshot({ path: out + `/final-${width}.png` })
   }
   ok("H: vista final sin desborde horizontal a 1440/1024/768/390/320")
+  // Verify the supported review without structured result: no empty comparison column.
+  sql("update public.clinical_result_activation set enabled=false")
+  const legacy = await admin
+    .from("consultations")
+    .insert({
+      doctor_id: doctor,
+      patient_id: pid,
+      status: "ai_generated",
+      clinical_summary: "Resumen ficticio para revisión por secciones.",
+      ai_output: fixture,
+      structured_data: fixture.structuredData,
+    })
+    .select("id")
+    .single()
+  assert.ifError(legacy.error)
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(base + `/consultations/${legacy.data.id}`)
+  await page.getByRole("button", { name: "Aceptar propuesta", exact: true }).waitFor()
+  const headerBox = await page.locator(".consultation-header").boundingBox()
+  const railBox = await page.locator(".consultation-patient-body").boundingBox()
+  assert(Math.abs(headerBox.y - railBox.y) < 4, "rail starts next to the header")
+  assert(railBox.y + railBox.height <= 1000 && railBox.y + railBox.height >= 970, "rail uses viewport height")
+  for (const width of [1440, 1024, 390, 320]) {
+    await page.setViewportSize({ width, height: 1000 })
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    assert.equal(await page.locator(".evaluation-comparison:visible").count(), 0)
+    const cardWidth = (await page.locator("#review-resumenClinico").boundingBox()).width
+    const mainWidth = (await page.locator(".consultation-main").boundingBox()).width
+    assert(cardWidth / mainWidth > 0.95, "legacy section uses available width")
+    await page.screenshot({
+      path: out + `/evaluacion-sin-estructura-${width}.png`,
+      fullPage: true,
+    })
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  for (const group of EVALUATION_GROUPS.filter((g) => g.keys.length)) {
+    await page
+      .getByRole("navigation", { name: "Grupos de evaluación" })
+      .getByRole("button", { name: new RegExp("^" + group.label) })
+      .click()
+    for (const key of group.keys) {
+      await page
+        .getByRole("navigation", { name: "Secciones del grupo" })
+        .getByRole("button", { name: new RegExp("^" + EVALUATION_LABELS[key]) })
+        .click()
+      await page.getByRole("button", { name: "Aceptar propuesta", exact: true }).click()
+    }
+  }
+  await page.getByRole("button", { name: "Revisar y finalizar", exact: true }).click()
+  await page.getByRole("heading", { name: "Revisar antes de finalizar" }).waitFor()
+  await page.getByRole("button", { name: "Confirmar y finalizar consulta" }).click()
+  await page.getByRole("heading", { name: "Consulta finalizada", exact: true }).waitFor()
+  const legacySaved = (await (await page.request.get(base + `/api/consultations/${legacy.data.id}`)).json())
+    .consultation
+  assert.equal(legacySaved.doctor_validated_output.validationVersion, "clinical-validation.v1")
+  ok(
+    "Revisión sin resultado estructurado: ancho completo, ficha junto al encabezado hasta el borde del viewport, responsive y firma v1 real",
+  )
+  sql("update public.clinical_result_activation set enabled=true")
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto(base + "/consultations/new")
   await page.getByRole("button", { name: "Nuevo paciente", exact: true }).click()
@@ -388,7 +598,10 @@ try {
   await page.route("**/api/consultations/*/summary", async (route) => {
     if (!summarySaveFailed) {
       summarySaveFailed = true
-      await route.fulfill({ status: 503, json: { error: "Guardado no disponible" } })
+      await route.fulfill({
+        status: 503,
+        json: { error: "Guardado no disponible" },
+      })
     } else {
       const response = await route.fetch()
       assert.equal(response.status(), 200, await response.text())
@@ -396,7 +609,11 @@ try {
     }
   })
   await page.getByRole("button", { name: "Guardar resumen y continuar después" }).click()
-  await page.getByText("No se pudo guardar el resumen. Tu texto sigue aquí.", { exact: false }).waitFor()
+  await page
+    .getByText("No se pudo guardar el resumen. Tu texto sigue aquí.", {
+      exact: false,
+    })
+    .waitFor()
   assert.match(
     await page.getByLabel("Resumen clínico", { exact: true }).inputValue(),
     /Resumen ficticio sin identificar/,
@@ -412,7 +629,10 @@ try {
     "C/G: consulta sin identificar, historial vacío; fallo de guardado conserva texto y respuesta perdida se reconcilia al guardar resumen manual sin IA",
   )
   const oldVersion = await page.request.patch(base + `/api/consultations/${anonymous}/summary`, {
-    data: { clinicalSummary: "Otro resumen ficticio sobre una versión antigua.", expectedSummaryAt: null },
+    data: {
+      clinicalSummary: "Otro resumen ficticio sobre una versión antigua.",
+      expectedSummaryAt: null,
+    },
   })
   assert.equal(oldVersion.status(), 409)
   const staleContext = await page.request.post(base + `/api/consultations/${anonymous}/context`, {
@@ -432,16 +652,25 @@ try {
   })
   const audioId = (await audioStart.json()).consultationId
   await page.goto(base + `/consultations/${audioId}`)
-  await page.getByLabel("Confirmo el consentimiento para grabar y transcribir.", { exact: false }).check()
+  await page
+    .getByLabel("Confirmo el consentimiento para grabar y transcribir.", {
+      exact: false,
+    })
+    .check()
   let failTranscription = true
   await page.route("**/api/transcriptions", async (route) => {
     if (failTranscription) {
       failTranscription = false
-      await route.fulfill({ status: 502, json: { error: "Transcripción ficticia no disponible" } })
+      await route.fulfill({
+        status: 502,
+        json: { error: "Transcripción ficticia no disponible" },
+      })
     } else
       await route.fulfill({
         status: 200,
-        json: { transcription: "Material de audio sintético para una prueba de transcripción." },
+        json: {
+          transcription: "Material de audio sintético para una prueba de transcripción.",
+        },
       })
   })
   await page.getByRole("button", { name: "Iniciar grabación", exact: true }).click()
@@ -475,7 +704,10 @@ try {
   for (const width of [1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `registro ${width}`)
-    await page.screenshot({ path: out + `/revision-${width}.png`, fullPage: true })
+    await page.screenshot({
+      path: out + `/revision-${width}.png`,
+      fullPage: true,
+    })
   }
   await page.getByRole("button", { name: "Elegir antecedentes", exact: true }).click()
   await page.getByRole("dialog").getByRole("heading", { name: "Elegir antecedentes", exact: true }).waitFor()
@@ -494,7 +726,15 @@ try {
   assert.deepEqual(errors, [])
   fs.writeFileSync(
     out + "/resultados.json",
-    JSON.stringify({ checks: results, provider: "Simulado; no se invocó proveedor real", errors }, null, 2),
+    JSON.stringify(
+      {
+        checks: results,
+        provider: "Simulado; no se invocó proveedor real",
+        errors,
+      },
+      null,
+      2,
+    ),
   )
 } catch (error) {
   if (page) {
