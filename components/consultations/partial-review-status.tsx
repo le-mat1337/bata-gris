@@ -3,6 +3,8 @@
 import { useState } from "react"
 import type { usePartialReview } from "@/hooks/use-partial-review"
 import { unpackReview } from "@/lib/consultations/partial-review"
+import { guidedText } from "@/lib/consultations/guided-review"
+import type { ClinicalAnalysis } from "@/lib/schemas/clinical-analysis"
 import { REQUIRED_SECTION_KEYS, SECTION_LABELS } from "@/lib/schemas/clinical-validation"
 import { reviewStatus, type SectionReviewState } from "@/lib/consultations/review"
 import { Button } from "@/components/ui/button"
@@ -19,10 +21,12 @@ import {
 
 export function PartialReviewStatus({
   review,
+  analysis,
   paused,
   compact = false,
 }: {
   review: ReturnType<typeof usePartialReview>
+  analysis: ClinicalAnalysis
   paused: boolean
   compact?: boolean
 }) {
@@ -32,8 +36,17 @@ export function PartialReviewStatus({
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const expiry = review.remote?.expiresAt
   const expiring = review.expiring
-  const describe = (section: SectionReviewState) =>
-    `${reviewStatus(section)}\n${section.editedText}\n${section.note}`
+  const describe = (section: SectionReviewState) => {
+    let text = `${reviewStatus(section)}\n${section.editedText}\n${section.note}`
+    if (section.rejectionDraft !== undefined) text += `\nDescarte sin confirmar: ${section.rejectionDraft}`
+    if (section.draft) {
+      text += `\nBorrador sin confirmar:\n${guidedText(section.draft, analysis)}`
+      if (section.draft.sectionKey === "resumenClinico" && section.draft.fragment) {
+        text += `\nCorrección de fragmento pendiente: ${section.draft.fragment.replacement}`
+      }
+    }
+    return text
+  }
   return (
     <section
       aria-label="Guardado de revisión pendiente"

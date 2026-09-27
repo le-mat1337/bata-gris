@@ -45,10 +45,16 @@ export default async function ConsultationDetailPage({
   const {
     data: { user },
   } = await db.auth.getUser()
-  const [{ data: doctor }, { data: resultAvailable }, { data: workspaceAvailable }] = await Promise.all([
+  const [
+    { data: doctor },
+    { data: resultAvailable },
+    { data: workspaceAvailable },
+    { data: guidedAvailable },
+  ] = await Promise.all([
     db.from("doctors").select("name").eq("id", user!.id).maybeSingle(),
     db.rpc("clinical_result_available"),
     db.rpc("consultation_workspace_available"),
+    db.rpc("guided_review_available"),
   ])
   const raw: unknown = c.patient
   const patient = (Array.isArray(raw) ? raw[0] : raw) as {
@@ -179,6 +185,7 @@ export default async function ConsultationDetailPage({
               <ClinicalValidationPanel
                 consultationId={id}
                 analysis={analysis.data}
+                guidedAvailable={guidedAvailable === true}
                 resultAvailable={resultAvailable === true}
                 carePlanAvailable={workspaceAvailable === true}
                 initialFollowUpNote={c.follow_up_notes}

@@ -1,4 +1,6 @@
 "use client"
+import { GuidedTransfer } from "./guided-transfer"
+import { GuidedSectionCard } from "./guided-section-card"
 
 import {
   EVALUATION_GROUPS,
@@ -78,6 +80,7 @@ const SECTION_ICONS: Record<SectionKey, ReactNode> = {
 interface ClinicalValidationPanelProps {
   consultationId: string
   analysis: ClinicalAnalysis
+  guidedAvailable?: boolean
   resultAvailable?: boolean
   carePlanAvailable?: boolean
   initialCarePlan?: CarePlan
@@ -88,6 +91,7 @@ interface ClinicalValidationPanelProps {
 export function ClinicalValidationPanel({
   consultationId,
   analysis,
+  guidedAvailable = false,
   resultAvailable = false,
   carePlanAvailable = false,
   initialCarePlan,
@@ -149,11 +153,15 @@ export function ClinicalValidationPanel({
           : undefined,
       )
       setSections(recovered.sections)
-      const first = nextReviewTarget(
-        recovered.sections,
-        medicalPendingTargets(recovered.medicalResult ?? undefined, analysis, recovered.sections),
-        null,
-      )
+      const first =
+        REQUIRED_SECTION_KEYS.find(
+          (key) => recovered.sections[key].draft || recovered.sections[key].rejectionDraft !== undefined,
+        ) ??
+        nextReviewTarget(
+          recovered.sections,
+          medicalPendingTargets(recovered.medicalResult ?? undefined, analysis, recovered.sections),
+          null,
+        )
       if (first === "followup") setGroup("followup")
       else if (first) {
         setActive(first)
@@ -296,6 +304,7 @@ export function ClinicalValidationPanel({
               <Button
                 key={g.id}
                 variant={group === g.id ? "secondary" : "ghost"}
+                disabled={controlsDisabled}
                 aria-pressed={group === g.id}
                 onClick={() => chooseGroup(g.id)}
               >
@@ -354,6 +363,7 @@ export function ClinicalValidationPanel({
                     <button
                       type="button"
                       key={key}
+                      disabled={controlsDisabled}
                       aria-current={activeSection === key ? "step" : undefined}
                       onClick={() => navigate(key)}
                       className={`w-44 shrink-0 sm:w-auto min-w-0 rounded-lg border p-3 text-left text-sm ${activeSection === key ? "border-primary bg-accent" : "bg-white hover:bg-slate-50"}`}
@@ -393,31 +403,58 @@ export function ClinicalValidationPanel({
               <div
                 className={medicalResult && MEDICAL_SECTION_FIELDS[key] ? "evaluation-comparison" : "min-w-0"}
               >
-                <ValidationSectionCard
-                  key={key}
-                  sectionKey={key}
-                  label={EVALUATION_LABELS[key]}
-                  icon={SECTION_ICONS[key]}
-                  originalContent={<AnalysisSectionContent sectionKey={key} analysis={analysis} />}
-                  originalText={originalTexts[key]}
-                  state={sections[key]}
-                  guided
-                  expanded
-                  onToggle={() => {}}
-                  disabled={controlsDisabled}
-                  onChange={(value) => setSections((previous) => ({ ...previous, [key]: value }))}
-                />
-                {medicalResult && MEDICAL_SECTION_FIELDS[key] && (
-                  <MedicalResultEditor
-                    key={`medical-${key}`}
-                    consultationId={consultationId}
-                    section={key}
-                    value={medicalResult}
-                    onChange={setMedicalResult}
+                {guidedAvailable ||
+                sections[key].guided ||
+                sections[key].draft ||
+                sections[key].rejectionDraft !== undefined ? (
+                  <GuidedSectionCard
+                    sectionKey={key}
+                    label={EVALUATION_LABELS[key]}
+                    icon={SECTION_ICONS[key]}
                     analysis={analysis}
-                    acceptedTriage={sections.triage.action === "accepted"}
+                    state={sections[key]}
+                    onChange={(value) => setSections((previous) => ({ ...previous, [key]: value }))}
                     disabled={controlsDisabled}
                   />
+                ) : (
+                  <ValidationSectionCard
+                    key={key}
+                    sectionKey={key}
+                    label={EVALUATION_LABELS[key]}
+                    icon={SECTION_ICONS[key]}
+                    originalContent={<AnalysisSectionContent sectionKey={key} analysis={analysis} />}
+                    originalText={originalTexts[key]}
+                    state={sections[key]}
+                    guided
+                    expanded
+                    onToggle={() => {}}
+                    disabled={controlsDisabled}
+                    onChange={(value) => setSections((previous) => ({ ...previous, [key]: value }))}
+                  />
+                )}
+                {medicalResult && MEDICAL_SECTION_FIELDS[key] && (
+                  <div className="min-w-0 space-y-3">
+                    {guidedAvailable && (
+                      <GuidedTransfer
+                        sectionKey={key}
+                        analysis={analysis}
+                        state={sections[key]}
+                        value={medicalResult}
+                        onChange={setMedicalResult}
+                        disabled={controlsDisabled}
+                      />
+                    )}
+                    <MedicalResultEditor
+                      key={`medical-${key}`}
+                      consultationId={consultationId}
+                      section={key}
+                      value={medicalResult}
+                      onChange={setMedicalResult}
+                      analysis={analysis}
+                      acceptedTriage={sections.triage.action === "accepted"}
+                      disabled={controlsDisabled}
+                    />
+                  </div>
                 )}
               </div>
             </div>
@@ -497,6 +534,7 @@ export function ClinicalValidationPanel({
 
           <PartialReviewStatus
             review={partial}
+            analysis={analysis}
             paused={preview !== null || preparing || isSubmitting}
             compact
           />
