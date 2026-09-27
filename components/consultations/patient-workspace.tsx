@@ -47,14 +47,14 @@ export function PatientWorkspace({
     <aside className="consultation-patient" aria-label="Ficha del paciente">
       <Button
         variant="outline"
-        className="w-full xl:hidden"
+        className="w-full lg:hidden"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
         <UserRound className="mr-2 size-4" />
         Paciente{open ? " · Ocultar ficha" : " · Ver ficha"}
       </Button>
-      <div ref={rail} className={`${open ? "flex" : "hidden"} consultation-patient-body xl:flex`}>
+      <div ref={rail} className={`${open ? "flex" : "hidden"} consultation-patient-body lg:flex`}>
         <h2 className="p-4 text-lg font-semibold">Ficha del paciente</h2>
         {id ? (
           <QuickPatient

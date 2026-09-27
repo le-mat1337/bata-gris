@@ -32,6 +32,20 @@ const ok = (s) => {
   console.log("OK:", s)
 }
 let browser, doctor, page
+async function assertPatientLayout(width) {
+  const rail = page.locator(".consultation-patient-body")
+  if (width >= 1024) {
+    assert(await rail.isVisible(), `patient rail visible at ${width}`)
+    const main = await page.locator(".consultation-main").boundingBox()
+    const sidebar = await rail.boundingBox()
+    assert(sidebar.x >= main.x + main.width, `patient rail beside workspace at ${width}`)
+    assert(main.width >= 600, `usable consultation width at ${width}`)
+  } else {
+    assert(await page.getByRole("button", { name: /Paciente · Ver ficha/ }).isVisible())
+    assert(!(await rail.isVisible()), `patient rail collapses below 1024 (${width})`)
+  }
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow ${width}`)
+}
 try {
   sql("update public.clinical_result_activation set enabled=true")
   const email = `workspace-${randomUUID()}@example.test`,
@@ -397,6 +411,16 @@ try {
           path: out + "/05-evaluacion.png",
           fullPage: true,
         })
+        await page.setViewportSize({ width: 1024, height: 900 })
+        await assertPatientLayout(1024)
+        assert.equal(
+          await page
+            .locator(".evaluation-comparison:visible")
+            .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length),
+          1,
+        )
+        await page.screenshot({ path: out + "/evaluacion-1024.png", fullPage: true })
+        await page.setViewportSize({ width: 1440, height: 1000 })
         await page.getByLabel("Diagnóstico 1", { exact: true }).focus()
         await page.keyboard.press("Tab")
         assert(
@@ -501,8 +525,9 @@ try {
   ok(
     "A/G: previa, error de validación, respuesta de firma perdida reconciliada, cierre atómico, informe y PDF reales",
   )
-  for (const width of [1440, 1024, 768, 390, 320]) {
+  for (const width of [1440, 1024, 1023, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
+    await assertPatientLayout(width)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow ${width}`)
     await page.screenshot({ path: out + `/final-${width}.png` })
   }
@@ -525,12 +550,14 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto(base + `/consultations/${legacy.data.id}`)
   await page.getByRole("button", { name: "Aceptar propuesta", exact: true }).waitFor()
+  await page.locator("#quick-read-data").waitFor()
   const headerBox = await page.locator(".consultation-header").boundingBox()
   const railBox = await page.locator(".consultation-patient-body").boundingBox()
   assert(Math.abs(headerBox.y - railBox.y) < 4, "rail starts next to the header")
   assert(railBox.y + railBox.height <= 1000 && railBox.y + railBox.height >= 970, "rail uses viewport height")
-  for (const width of [1440, 1024, 390, 320]) {
+  for (const width of [1440, 1024, 1023, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 })
+    await assertPatientLayout(width)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     assert.equal(await page.locator(".evaluation-comparison:visible").count(), 0)
     const cardWidth = (await page.locator("#review-resumenClinico").boundingBox()).width
@@ -703,6 +730,7 @@ try {
   await page.unroute("**/api/clinical-summary")
   for (const width of [1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
+    await assertPatientLayout(width)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `registro ${width}`)
     await page.screenshot({
       path: out + `/revision-${width}.png`,

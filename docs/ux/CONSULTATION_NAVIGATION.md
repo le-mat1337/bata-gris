@@ -4,7 +4,7 @@ Continuación del rediseño en `feat/rediseno-flujo-consultas`.
 
 ## Interfaz implementada
 
-- La ficha lateral comienza junto al encabezado y ocupa la altura disponible del viewport. Conserva el ancho aproximado del 29%, la identidad accesible y el scroll interior independiente. En pantallas menores mantiene el acceso desplegable a Paciente.
+- La ficha lateral comienza junto al encabezado y ocupa la altura disponible del viewport. Conserva el ancho aproximado del 29%, la identidad accesible y el scroll interior independiente. Desde 1024 px la ficha permanece al costado; por debajo de ese ancho mantiene el acceso desplegable a Paciente. Entre 1024 y 1279 px las comparaciones internas se apilan para mantener legibles los editores.
 - «Nueva consulta» abre el selector sobre Inicio o Consultas. Cancelar conserva la URL, los filtros y el foco del botón de origen. La navegación ocurre después de confirmar la creación. El alta y la reconciliación de respuestas inciertas reutilizan el flujo existente.
 - La evaluación muestra una sección activa dentro de los cuatro grupos. El selector indica pendientes, decisiones válidas y campos médicos por completar. «Siguiente pendiente» incluye el resultado médico y el seguimiento.
 - Aceptar, Editar y Descartar están junto a la propuesta. Los textos de edición y motivos sobreviven a la navegación; cambiar de decisión exige confirmación cuando hay contenido. Aceptar no cambia de sección automáticamente.
@@ -45,3 +45,5 @@ La prueba de navegador usa Chromium y Supabase locales con datos ficticios, elim
 Las respuestas de generación y transcripción están simuladas para probar las transiciones y fallos. No se validó el proveedor de IA, el reconocimiento de voz real ni el servicio externo de codificación. La autenticación, persistencia, comprobación de versiones, firma e informe/PDF usan las capas locales reales.
 
 Resultados, capturas y registros: [evidencia de navegación](evidence/consultation-navigation/README.md).
+
+Ajuste de 1024 px: [capturas y verificación del punto de cambio](evidence/consultation-1024/README.md).
