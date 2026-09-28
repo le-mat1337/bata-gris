@@ -1,8 +1,13 @@
 import { Badge } from "@/components/ui/badge"
 import { AlertTriangle } from "lucide-react"
-import type { CampoClinico, ClinicalAnalysis, StructuredClinicalData, TriageLevel } from "@/lib/schemas/clinical-analysis"
+import type {
+  CampoClinico,
+  ClinicalAnalysis,
+  StructuredClinicalData,
+  TriageLevel,
+} from "@/lib/schemas/clinical-analysis"
 import type { SectionKey } from "@/lib/schemas/clinical-validation"
-import { FIELD_LABELS, MISSING_SUFFIX, VITAL_LABELS } from "@/lib/consultations/section-text"
+import { FIELD_LABELS, VITAL_LABELS } from "@/lib/consultations/section-text"
 
 /**
  * Render del contenido ORIGINAL de cada sección del análisis IA (Sesión 7;
@@ -35,7 +40,7 @@ function MissingInfo({ label }: { label: string }) {
   return (
     <span className="inline-flex items-center gap-1 text-amber-700">
       <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-      {label}: {MISSING_SUFFIX}
+      {label}: no informado
     </span>
   )
 }
@@ -63,55 +68,60 @@ function StructuredDataContent({ structuredData }: { structuredData: StructuredC
   const vitales = structuredData.signosVitales
   const contextuales = structuredData.datosContextuales
   return (
-    <ul className="space-y-2">
-      {(Object.keys(FIELD_LABELS) as Array<keyof typeof FIELD_LABELS>).map((key) => (
-        <li key={key}>
-          <CampoValor label={FIELD_LABELS[key]} campo={structuredData[key]} />
+    <div className="space-y-3">
+      <p className="text-sm text-amber-800">
+        Los datos no informados requieren revisión; no equivalen a una ausencia confirmada.
+      </p>
+      <ul className="space-y-2">
+        {(Object.keys(FIELD_LABELS) as Array<keyof typeof FIELD_LABELS>).map((key) => (
+          <li key={key}>
+            <CampoValor label={FIELD_LABELS[key]} campo={structuredData[key]} />
+          </li>
+        ))}
+        <li>
+          {vitales.estado === "informado" ? (
+            <span className="text-gray-700">
+              Signos vitales:{" "}
+              {Object.entries(vitales.valor)
+                .filter(([, v]) => v)
+                .map(([k, v]) => `${VITAL_LABELS[k] ?? k}: ${v}`)
+                .join("; ") || "—"}
+            </span>
+          ) : vitales.estado === "negado_explicitamente" ? (
+            <span className="text-gray-700">
+              Signos vitales: <em>referidos como no tomados durante la consulta</em>
+            </span>
+          ) : (
+            <MissingInfo label="Signos vitales" />
+          )}
         </li>
-      ))}
-      <li>
-        {vitales.estado === "informado" ? (
-          <span className="text-gray-700">
-            Signos vitales:{" "}
-            {Object.entries(vitales.valor)
-              .filter(([, v]) => v)
-              .map(([k, v]) => `${VITAL_LABELS[k] ?? k}: ${v}`)
-              .join("; ") || "—"}
-          </span>
-        ) : vitales.estado === "negado_explicitamente" ? (
-          <span className="text-gray-700">
-            Signos vitales: <em>referidos como no tomados durante la consulta</em>
-          </span>
-        ) : (
-          <MissingInfo label="Signos vitales" />
-        )}
-      </li>
-      <li>
-        {contextuales.edadMencionada ? (
-          <span className="text-gray-700">Edad mencionada: {contextuales.edadMencionada}</span>
-        ) : (
-          <MissingInfo label="Edad" />
-        )}
-      </li>
-      <li>
-        {contextuales.generoMencionado ? (
-          <span className="text-gray-700">Género mencionado: {contextuales.generoMencionado}</span>
-        ) : (
-          <MissingInfo label="Género" />
-        )}
-      </li>
-      <li>
-        {contextuales.embarazoMencionado === "informado" ? (
-          <span className="text-gray-700">Embarazo: mencionado en la consulta</span>
-        ) : contextuales.embarazoMencionado === "negado_explicitamente" ? (
-          <span className="text-gray-700">
-            Embarazo: <em>negado explícitamente por el paciente</em>
-          </span>
-        ) : (
-          <MissingInfo label="Embarazo" />
-        )}
-      </li>
-    </ul>
+        <li>
+          {contextuales.edadMencionada ? (
+            <span className="text-gray-700">Edad mencionada: {contextuales.edadMencionada}</span>
+          ) : (
+            <MissingInfo label="Edad" />
+          )}
+        </li>
+        <li>
+          {contextuales.generoMencionado ? (
+            <span className="text-gray-700">Género mencionado: {contextuales.generoMencionado}</span>
+          ) : (
+            <MissingInfo label="Género" />
+          )}
+        </li>
+        <li>
+          {contextuales.embarazoMencionado === "informado" ? (
+            <span className="text-gray-700">Embarazo: mencionado en la consulta</span>
+          ) : contextuales.embarazoMencionado === "negado_explicitamente" ? (
+            <span className="text-gray-700">
+              Embarazo: <em>negado explícitamente por el paciente</em>
+            </span>
+          ) : (
+            <MissingInfo label="Embarazo" />
+          )}
+        </li>
+      </ul>
+    </div>
   )
 }
 
@@ -158,7 +168,9 @@ function DiferencialesContent({
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-gray-900">{dx.nombre}</span>
             <Badge variant="outline">probabilidad {dx.probabilidad}</Badge>
-            {dx.cie10 && <Badge variant="outline">CIE-10 a verificar: {dx.cie10}</Badge>}
+            {dx.cie10 && !/a verificar/i.test(dx.cie10) && (
+              <Badge variant="outline">CIE-10 a verificar: {dx.cie10}</Badge>
+            )}
           </div>
           <p className="mt-2 text-gray-700">{dx.fundamento}</p>
           {dx.evidenciaAFavor.length > 0 && (
@@ -191,7 +203,13 @@ function ListContent({ items, emptyLabel }: { items: string[]; emptyLabel: strin
 }
 
 /** Contenido original (tal como lo generó la IA) de una sección dada. */
-export function AnalysisSectionContent({ sectionKey, analysis }: { sectionKey: SectionKey; analysis: ClinicalAnalysis }) {
+export function AnalysisSectionContent({
+  sectionKey,
+  analysis,
+}: {
+  sectionKey: SectionKey
+  analysis: ClinicalAnalysis
+}) {
   const output = analysis.analysis
   switch (sectionKey) {
     case "resumenClinico":
@@ -229,4 +247,3 @@ export function AnalysisSectionContent({ sectionKey, analysis }: { sectionKey: S
       return <p className="whitespace-pre-wrap font-medium text-amber-800">{output.disclaimer}</p>
   }
 }
-

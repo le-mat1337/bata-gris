@@ -1,3 +1,4 @@
+import { guidedReferencesValid, guidedText } from "@/lib/consultations/guided-review"
 import { verifyICD11 } from "@/lib/clinical/terminology"
 import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
@@ -61,9 +62,14 @@ async function validate(request: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: "No autenticado" }, { status: 401 })
     }
 
-    const { data: doctor, error: doctorError } = await supabase.from("doctors").select("deactivated_at").eq("id", user.id).maybeSingle()
+    const { data: doctor, error: doctorError } = await supabase
+      .from("doctors")
+      .select("deactivated_at")
+      .eq("id", user.id)
+      .maybeSingle()
     if (doctorError) return NextResponse.json({ error: "Servicio no disponible" }, { status: 503 })
-    if (!doctor || doctor.deactivated_at) return NextResponse.json({ error: "La cuenta no está habilitada" }, { status: 403 })
+    if (!doctor || doctor.deactivated_at)
+      return NextResponse.json({ error: "La cuenta no está habilitada" }, { status: 403 })
     const partialEnabled = await partialReviewAvailable(supabase)
     let token: z.infer<typeof reviewTokenSchema> | null = null
     let body: unknown
@@ -73,7 +79,10 @@ async function validate(request: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: "Payload inválido" }, { status: 400 })
     }
     if (partialEnabled) {
-      const envelope = z.object({ reviewToken: reviewTokenSchema, validation: clinicalValidationRequestSchema }).strict().safeParse(body)
+      const envelope = z
+        .object({ reviewToken: reviewTokenSchema, validation: clinicalValidationRequestSchema })
+        .strict()
+        .safeParse(body)
       if (!envelope.success) return NextResponse.json({ error: "Revisión inválida" }, { status: 400 })
       token = envelope.data.reviewToken
       body = envelope.data.validation
@@ -113,18 +122,44 @@ async function validate(request: NextRequest, { params }: { params: Promise<{ id
       )
     }
     const analysis = parsedAnalysis.data
+    if ("validationVersion" in parsed.data && parsed.data.validationVersion === "clinical-validation.v3") {
+      const capability = await supabase.rpc("guided_review_available")
+      if (capability.error || capability.data !== true)
+        return NextResponse.json({ error: "Edición guiada no habilitada" }, { status: 503 })
+    }
 
     if ("medicalResult" in parsed.data) {
       const { data: enabled, error } = await supabase.rpc("clinical_result_available")
-      if (error || enabled !== true || !partialEnabled) return NextResponse.json({ error: "Resultado médico v2 no habilitado" }, { status: 503 })
+      if (error || enabled !== true || !partialEnabled)
+        return NextResponse.json({ error: "Resultado médico v2 no habilitado" }, { status: 503 })
       for (const diagnosis of parsed.data.medicalResult.diagnosticos) {
         const code = diagnosis.codificacion
         if (code?.estado !== "verificado") continue
-        const verified = await verifyICD11(code.codigo, {clientId:process.env.WHO_ICD_CLIENT_ID??"",clientSecret:process.env.WHO_ICD_CLIENT_SECRET??""})
-        if (code.sistema !== verified.sistema || code.version !== verified.version || code.codigo !== verified.codigo || code.descripcion !== verified.descripcion || code.entidad !== verified.entidad || verified.estado !== "verificado")
-          return NextResponse.json({error:"No se pudo verificar el código seleccionado. Revisalo o elegí guardarlo explícitamente sin verificación."},{status:409})
-        const {data:attested,error:attestError}=await supabase.rpc("clinical_term_attest",{p_code:verified,p_secret:process.env.CLINICAL_VERIFICATION_SECRET??""})
-        if(attestError||attested!==true)return NextResponse.json({error:"Verificación de terminología no configurada"},{status:503})
+        const verified = await verifyICD11(code.codigo, {
+          clientId: process.env.WHO_ICD_CLIENT_ID ?? "",
+          clientSecret: process.env.WHO_ICD_CLIENT_SECRET ?? "",
+        })
+        if (
+          code.sistema !== verified.sistema ||
+          code.version !== verified.version ||
+          code.codigo !== verified.codigo ||
+          code.descripcion !== verified.descripcion ||
+          code.entidad !== verified.entidad ||
+          verified.estado !== "verificado"
+        )
+          return NextResponse.json(
+            {
+              error:
+                "No se pudo verificar el código seleccionado. Revisalo o elegí guardarlo explícitamente sin verificación.",
+            },
+            { status: 409 },
+          )
+        const { data: attested, error: attestError } = await supabase.rpc("clinical_term_attest", {
+          p_code: verified,
+          p_secret: process.env.CLINICAL_VERIFICATION_SECRET ?? "",
+        })
+        if (attestError || attested !== true)
+          return NextResponse.json({ error: "Verificación de terminología no configurada" }, { status: 503 })
       }
     }
 
@@ -155,6 +190,16 @@ async function validate(request: NextRequest, { params }: { params: Promise<{ id
           return NextResponse.json({ error: "Payload inválido" }, { status: 400 })
         }
         final = edited.data
+        if ("guided" in decision && decision.guided) {
+          if (!guidedReferencesValid(decision.guided, analysis))
+            return NextResponse.json(
+              { error: "La edición no corresponde a la fuente guardada" },
+              { status: 409 },
+            )
+          final = guidedText(decision.guided, analysis)
+          if (final !== decision.final)
+            return NextResponse.json({ error: "La vista previa cambió. Volvé a revisarla." }, { status: 409 })
+        }
         note = decision.note || undefined
       } else {
         note = decision.note
@@ -166,6 +211,7 @@ async function validate(request: NextRequest, { params }: { params: Promise<{ id
         original,
         final,
         ...(note !== undefined ? { note } : {}),
+        ...("guided" in decision && decision.guided ? { guided: decision.guided } : {}),
       })
     }
 
@@ -179,7 +225,8 @@ async function validate(request: NextRequest, { params }: { params: Promise<{ id
       sections,
       ...(validationNotes !== undefined ? { validationNotes } : {}),
       validatedByDoctorAt: validatedAt,
-      validationVersion: "medicalResult" in parsed.data ? "clinical-validation.v2" : CLINICAL_VALIDATION_VERSION,
+      validationVersion:
+        "validationVersion" in parsed.data ? parsed.data.validationVersion : CLINICAL_VALIDATION_VERSION,
       ...("medicalResult" in parsed.data ? { medicalResult: parsed.data.medicalResult } : {}),
     })
     if (!doctorValidatedOutput.success) {
@@ -190,34 +237,67 @@ async function validate(request: NextRequest, { params }: { params: Promise<{ id
 
     if (partialEnabled && token) {
       const { data: current, error: readError } = await supabase.rpc("ux04b_review", { p_id: id })
-      if (readError || !current) return NextResponse.json({ error: "Servicio no disponible" }, { status: 503 })
+      if (readError || !current)
+        return NextResponse.json({ error: "Servicio no disponible" }, { status: 503 })
       if (current.status !== 200 || !current.content || current.state !== "active")
-        return NextResponse.json({ error: "La revisión cambió o venció" }, { status: current.status === 200 ? 409 : current.status })
-      const originalTexts = Object.fromEntries(REQUIRED_SECTION_KEYS.map(key => [key, sectionOriginalToText(key, analysis)]))
+        return NextResponse.json(
+          { error: "La revisión cambió o venció" },
+          { status: current.status === 200 ? 409 : current.status },
+        )
+      const originalTexts = Object.fromEntries(
+        REQUIRED_SECTION_KEYS.map((key) => [key, sectionOriginalToText(key, analysis)]),
+      )
       const recovered = unpackReview(current.content, originalTexts)
-      const savedRequest = reviewRequest(analysis, recovered.sections, recovered.notes, recovered.medicalResult)
+      const savedRequest = reviewRequest(
+        analysis,
+        recovered.sections,
+        recovered.notes,
+        recovered.medicalResult,
+      )
       // Previa ligada al trabajo efectivamente guardado; el borrador no reemplaza Zod clínico.
       const normalizedRequest = {
-        ...("medicalResult" in parsed.data ? { validationVersion: "clinical-validation.v2", medicalResult: parsed.data.medicalResult } : {}),
+        ...("validationVersion" in parsed.data ? { validationVersion: parsed.data.validationVersion } : {}),
+        ...("medicalResult" in parsed.data ? { medicalResult: parsed.data.medicalResult } : {}),
         sourceAiMetadata: parsed.data.sourceAiMetadata,
-        sections: REQUIRED_SECTION_KEYS.map(key => {
-          const decision = parsed.data.sections.find(s => s.sectionKey === key)!
+        sections: REQUIRED_SECTION_KEYS.map((key) => {
+          const decision = parsed.data.sections.find((s) => s.sectionKey === key)!
           if (decision.action === "accepted") return { sectionKey: key, action: decision.action }
-          return { sectionKey: key, action: decision.action, final: decision.action === "rejected" ? null : decision.final,
-            ...(decision.note ? { note: decision.note } : {}) }
+          return {
+            sectionKey: key,
+            action: decision.action,
+            final: decision.action === "rejected" ? null : decision.final,
+            ...(decision.note ? { note: decision.note } : {}),
+            ...("guided" in decision && decision.guided ? { guided: decision.guided } : {}),
+          }
         }),
         ...(parsed.data.validationNotes ? { validationNotes: parsed.data.validationNotes } : {}),
       }
-      if (!savedRequest || JSON.stringify(savedRequest) !== JSON.stringify(clinicalValidationRequestSchema.parse(normalizedRequest)))
+      if (
+        !savedRequest ||
+        JSON.stringify(savedRequest) !==
+          JSON.stringify(clinicalValidationRequestSchema.parse(normalizedRequest))
+      )
         return NextResponse.json({ error: "Guardá y prepará una nueva vista previa" }, { status: 409 })
       const { data: closed, error: closeError } = await supabase.rpc("ux04b_validate", {
-        p_id: id, p_token: token, p_output: doctorValidatedOutput.data,
+        p_id: id,
+        p_token: token,
+        p_output: doctorValidatedOutput.data,
       })
-      if (closeError || !closed) return NextResponse.json({ error: "No se pudo comprobar la validación" }, { status: 503 })
-      if (closed.status !== 200) return NextResponse.json({ error: "La revisión cambió. Revisá el estado guardado" }, { status: closed.status })
+      if (closeError || !closed)
+        return NextResponse.json({ error: "No se pudo comprobar la validación" }, { status: 503 })
+      if (closed.status !== 200)
+        return NextResponse.json(
+          { error: "La revisión cambió. Revisá el estado guardado" },
+          { status: closed.status },
+        )
       const actionCounts: Record<ValidationAction, number> = { accepted: 0, edited: 0, rejected: 0 }
       for (const section of sections) actionCounts[section.action]++
-      await recordUsageEvent(supabase, { consultationId: id, doctorId: user.id, eventType: "clinical_analysis_validated", metadata: { status: "validated", validationActionCounts: actionCounts } })
+      await recordUsageEvent(supabase, {
+        consultationId: id,
+        doctorId: user.id,
+        eventType: "clinical_analysis_validated",
+        metadata: { status: "validated", validationActionCounts: actionCounts },
+      })
       return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } })
     }
 

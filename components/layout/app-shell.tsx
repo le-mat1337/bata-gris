@@ -1,6 +1,7 @@
 "use client"
 
 import { ListMemoryProvider } from "@/components/patients/list-memory"
+import { NewConsultationProvider } from "@/components/consultations/new-consultation-dialog"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { BarChart3, ClipboardList, Home, LogOut, UserRound, ShieldCheck } from "lucide-react"
@@ -43,7 +44,9 @@ export function AppShell({
         aria-current={active ? "page" : undefined}
         className={cn(
           "flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-lg md:rounded-lg md:border-b-2 md:border-transparent px-1 md:px-3 py-2 text-xs sm:text-sm font-medium flex-col md:flex-row md:justify-start",
-          active ? "bg-accent text-primary md:bg-accent md:!border-primary" : "text-muted-foreground hover:bg-muted",
+          active
+            ? "bg-accent text-primary md:bg-accent md:!border-primary"
+            : "text-muted-foreground hover:bg-muted",
         )}
       >
         <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -53,82 +56,87 @@ export function AppShell({
   })
   return (
     <ListMemoryProvider>
-      <div className="min-h-dvh">
-        <a
-          href="#contenido"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:p-4"
-        >
-          Saltar al contenido
-        </a>
-        <header className="border-b bg-card px-4 pt-[env(safe-area-inset-top)]">
-          <div className="mx-auto flex max-w-[1440px] min-h-16 items-center justify-between gap-3">
-            <BrandMark size="md" className="md:[&>span:last-child]:text-2xl" />
-            <nav aria-label="Principal" className="hidden md:flex md:mr-auto md:ml-6">{navigation}</nav>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost">
-                  <UserRound aria-hidden="true" />
-                  Mi cuenta
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="max-w-[calc(100vw-2rem)] w-72">
-                <DropdownMenuLabel className="break-words">
-                  {doctor.name}
-                  <span className="block font-normal text-muted-foreground">
-                    Matrícula: {doctor.license_number}
-                  </span>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/profile" className="min-h-11">
-                    Mi perfil
-                  </Link>
-                </DropdownMenuItem>
-                {isAdmin && (
+      <NewConsultationProvider>
+        <div className="min-h-dvh">
+          <a
+            href="#contenido"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:p-4"
+          >
+            Saltar al contenido
+          </a>
+          <header className="border-b bg-card px-4 pt-[env(safe-area-inset-top)]">
+            <div className="mx-auto flex max-w-[1440px] min-h-16 items-center justify-between gap-3">
+              <BrandMark size="md" className="md:[&>span:last-child]:text-2xl" />
+              <nav aria-label="Principal" className="hidden md:flex md:mr-auto md:ml-6">
+                {navigation}
+              </nav>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost">
+                    <UserRound aria-hidden="true" />
+                    Mi cuenta
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="max-w-[calc(100vw-2rem)] w-72">
+                  <DropdownMenuLabel className="break-words">
+                    {doctor.name}
+                    <span className="block font-normal text-muted-foreground">
+                      Matrícula: {doctor.license_number}
+                    </span>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link href="/admin" className="min-h-11">
-                      <ShieldCheck className="mr-2 h-4 w-4" />
-                      Administración
+                    <Link href="/profile" className="min-h-11">
+                      Mi perfil
                     </Link>
                   </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <form action="/logout" method="post">
-                  <DropdownMenuItem asChild>
-                    <button type="submit" className="min-h-11 w-full">
-                      <LogOut className="mr-2 h-4 w-4" />
-                      Salir
-                    </button>
-                  </DropdownMenuItem>
-                </form>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  {isAdmin && (
+                    <DropdownMenuItem asChild>
+                      <Link href="/admin" className="min-h-11">
+                        <ShieldCheck className="mr-2 h-4 w-4" />
+                        Administración
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <form action="/logout" method="post">
+                    <DropdownMenuItem asChild>
+                      <button type="submit" className="min-h-11 w-full">
+                        <LogOut className="mr-2 h-4 w-4" />
+                        Salir
+                      </button>
+                    </DropdownMenuItem>
+                  </form>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </header>
+          <div>
+            <main
+              id="contenido"
+              tabIndex={-1}
+              className={cn(
+                "min-w-0",
+                !inConsultation && "pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0",
+              )}
+            >
+              {children}
+              <p className="mx-auto max-w-5xl px-4 py-6 text-sm text-muted-foreground">
+                Prototipo: solo casos ficticios. Toda salida de IA es orientativa y requiere validación
+                médica.
+              </p>
+            </main>
           </div>
-        </header>
-        <div>
-          <main
-            id="contenido"
-            tabIndex={-1}
-            className={cn(
-              "min-w-0",
-              !inConsultation && "pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0",
-            )}
-          >
-            {children}
-            <p className="mx-auto max-w-5xl px-4 py-6 text-sm text-muted-foreground">
-              Prototipo: solo casos ficticios. Toda salida de IA es orientativa y requiere validación médica.
-            </p>
-          </main>
+          {!inConsultation && (
+            <nav
+              aria-label="Principal móvil"
+              className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 border-t bg-card px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] md:hidden"
+            >
+              {navigation}
+            </nav>
+          )}
         </div>
-        {!inConsultation && (
-          <nav
-            aria-label="Principal móvil"
-            className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 border-t bg-card px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] md:hidden"
-          >
-            {navigation}
-          </nav>
-        )}
-      </div>
+      </NewConsultationProvider>
     </ListMemoryProvider>
   )
 }

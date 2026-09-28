@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useDeviceCalendar } from "@/components/home/use-device-calendar"
 import { CalendarDays, ClipboardList, Clock3, Info, Plus, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { NewConsultationButton } from "@/components/consultations/new-consultation-dialog"
 import { Input } from "@/components/ui/input"
 import {
   Sheet,
@@ -39,13 +40,7 @@ type Row = {
 type Cursor = { date: string; id: string }
 type Data = { rows: Row[]; total: number; today: string; next: Cursor | null }
 const outline = "text-base min-h-11"
-function Identity({
-  patient,
-  disambiguate = false,
-}: {
-  patient: Patient | null
-  disambiguate?: boolean
-}) {
+function Identity({ patient, disambiguate = false }: { patient: Patient | null; disambiguate?: boolean }) {
   const name = patient?.full_name || "Paciente sin identificar"
   return (
     <div className="flex min-w-0 items-center gap-3">
@@ -69,9 +64,7 @@ function Identity({
               : "Sin documento registrado"}
         </p>
         {disambiguate && patient?.dni && patient.birth_date && (
-          <p className="text-sm text-muted-foreground">
-            Nacimiento: {calendarLabel(patient.birth_date)}
-          </p>
+          <p className="text-sm text-muted-foreground">Nacimiento: {calendarLabel(patient.birth_date)}</p>
         )}
       </div>
     </div>
@@ -86,12 +79,8 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
   const [before, setBefore] = useState<string>()
   type SearchData = { patients: Patient[]; next: Cursor | null; before: string }
   const cacheKey = JSON.stringify(["home-search", query, cursor, cursor ? before : undefined])
-  const [rows, setRows] = useState<Patient[]>(
-    () => peekView<SearchData>(cache, cacheKey)?.patients || [],
-  )
-  const [next, setNext] = useState<Cursor | null>(
-    () => peekView<SearchData>(cache, cacheKey)?.next || null,
-  )
+  const [rows, setRows] = useState<Patient[]>(() => peekView<SearchData>(cache, cacheKey)?.patients || [])
+  const [next, setNext] = useState<Cursor | null>(() => peekView<SearchData>(cache, cacheKey)?.next || null)
   const [loading, setLoading] = useState(!!query.trim())
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
@@ -140,10 +129,7 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
   return (
     <section aria-label="Buscar pacientes" className="space-y-3">
       <div className="relative">
-        <Search
-          aria-hidden="true"
-          className="absolute left-4 top-4 h-5 w-5 text-muted-foreground"
-        />
+        <Search aria-hidden="true" className="absolute left-4 top-4 h-5 w-5 text-muted-foreground" />
         <label className="sr-only" htmlFor="home-search">
           Buscar paciente por nombre o DNI
         </label>
@@ -365,11 +351,12 @@ function Block({
       aria-label={heading}
       className={following ? "min-w-0" : "min-w-0 rounded-xl border bg-card p-5 shadow-sm"}
     >
-      <div data-tone={kind === "pending" ? "warning" : "info"} className={`${following ? "" : "block-heading"} mb-3 flex flex-wrap items-center justify-between gap-2`}>
+      <div
+        data-tone={kind === "pending" ? "warning" : "info"}
+        className={`${following ? "" : "block-heading"} mb-3 flex flex-wrap items-center justify-between gap-2`}
+      >
         <div>
-          <h2
-            className={`flex items-center gap-3 font-semibold ${following ? "text-lg" : "text-xl"}`}
-          >
+          <h2 className={`flex items-center gap-3 font-semibold ${following ? "text-lg" : "text-xl"}`}>
             {!following && <Icon aria-hidden="true" className="tone-icon h-9 w-9 rounded-lg p-1.5" />}
             {heading}
             {kind === "pending" && data && !error && (
@@ -378,9 +365,7 @@ function Block({
           </h2>
           {!following && (
             <p className="mt-1 text-sm text-muted-foreground">
-              {kind === "pending"
-                ? "Consultas con tareas pendientes"
-                : "Las últimas consultas validadas"}
+              {kind === "pending" ? "Consultas con tareas pendientes" : "Las últimas consultas validadas"}
             </p>
           )}
         </div>
@@ -404,9 +389,7 @@ function Block({
             onClick={() => {
               setLoading(true)
               setError(false)
-              cache.delete(
-                request.cursor ? `${memoryKey}:${JSON.stringify(request.cursor)}` : memoryKey,
-              )
+              cache.delete(request.cursor ? `${memoryKey}:${JSON.stringify(request.cursor)}` : memoryKey)
               setRequest((r) => ({ ...r, retry: r.retry + 1 }))
             }}
           >
@@ -449,9 +432,7 @@ function Block({
                 </span>
                 <p
                   className="mt-1 text-sm text-muted-foreground"
-                  title={
-                    kind === "recent" ? "Fecha de validación" : "Fecha de creación de la consulta"
-                  }
+                  title={kind === "recent" ? "Fecha de validación" : "Fecha de creación de la consulta"}
                 >
                   {consultationDate(
                     kind === "recent" ? row.validated_at : row.created_at,
@@ -464,7 +445,8 @@ function Block({
             {following ? (
               <>
                 <p className="flex items-center gap-2 text-sm text-blue-700 sm:col-start-1">
-                  <CalendarDays aria-hidden="true" className="size-4 shrink-0" />{kind === "today" ? "Hoy" : "Previsto"} · {calendarLabel(row.follow_up_date)}
+                  <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
+                  {kind === "today" ? "Hoy" : "Previsto"} · {calendarLabel(row.follow_up_date)}
                 </p>
                 <Sheet>
                   <SheetTrigger asChild>
@@ -496,16 +478,11 @@ function Block({
                         </p>
                       </div>
                       <p>
-                        Consulta de origen:{" "}
-                        {calendarLabel(homeDay(new Date(row.created_at), timeZone))} ·{" "}
+                        Consulta de origen: {calendarLabel(homeDay(new Date(row.created_at), timeZone))} ·{" "}
                         {presentation.label}
                       </p>
                       <Button asChild variant="outline">
-                        <Link
-                          prefetch={false}
-                          onClick={() => remember(id)}
-                          href={`/consultations/${row.id}`}
-                        >
+                        <Link prefetch={false} onClick={() => remember(id)} href={`/consultations/${row.id}`}>
                           Ver consulta de origen
                         </Link>
                       </Button>
@@ -593,12 +570,10 @@ function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
             {calendarLabel(today, true)}
           </p>
         </div>
-        <Button asChild size="lg" className="text-base font-semibold">
-          <Link href="/consultations/new">
-            <Plus aria-hidden="true" />
-            Nueva consulta
-          </Link>
-        </Button>
+        <NewConsultationButton size="lg" className="text-base font-semibold">
+          <Plus aria-hidden="true" />
+          Nueva consulta
+        </NewConsultationButton>
       </header>
       <PatientSearch remember={remember} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -615,9 +590,7 @@ function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
               <CalendarDays aria-hidden="true" className="tone-icon h-9 w-9 shrink-0 rounded-lg p-1.5" />
               Seguimientos previstos
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Según las fechas de seguimiento guardadas
-            </p>
+            <p className="mt-1 text-sm text-muted-foreground">Según las fechas de seguimiento guardadas</p>
           </div>
           <Block
             key={`today-${timeZone}-${today}`}

@@ -48,6 +48,7 @@ export const clinicalSummaryConfirmSchema = z
       .max(MAX_RECORDING_SECONDS, "La duración supera el máximo permitido")
       .optional(),
     inputMode: z.enum(INPUT_MODES).optional(),
+    expectedSummaryAt: z.string().datetime({ offset: true }).nullable().optional(),
   })
   .strict()
 

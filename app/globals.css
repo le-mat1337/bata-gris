@@ -143,3 +143,26 @@ body {
   .status-warning { @apply border-amber-200 bg-amber-100 text-amber-800; }
   .status-success { @apply border-green-200 bg-green-50 text-green-800; }
 }
+
+/* Consultation workspace: independent identity rail, readable intermediate widths. */
+@layer components {
+  .consultation-workspace { @apply mx-auto max-w-[1720px] space-y-4 px-4 py-4 sm:px-6; }
+  .consultation-columns { @apply grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2.45fr)_minmax(290px,1fr)] lg:grid-rows-[auto_1fr]; }
+  .consultation-header { @apply order-none min-w-0 lg:col-start-1 lg:row-start-1; }
+  .consultation-main { @apply order-2 lg:col-start-1 lg:row-start-2; }
+  .consultation-patient { @apply order-1 min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2; }
+  .consultation-patient-body { @apply mt-2 max-h-[70dvh] min-h-0 flex-col rounded-xl border bg-white lg:sticky lg:top-4 lg:mt-0 lg:h-[calc(100dvh-var(--patient-top,96px)-16px)] lg:max-h-[calc(100dvh-var(--patient-top,96px)-16px)]; }
+  .consultation-patient-body > h2 { @apply bg-accent/40; }
+  .consultation-actions { @apply sticky bottom-0 z-20 flex flex-wrap items-center justify-end gap-3 border-t bg-white/95 p-4 shadow-sm; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .consultation-actions button { @apply h-auto min-h-11 whitespace-normal; }
+  .summary-comparison { @apply grid min-w-0 gap-4 md:grid-cols-[minmax(0,2fr)_minmax(220px,1fr)] lg:grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(220px,1fr)]; }
+  .evaluation-workspace :is(input, textarea, select, button, [role="combobox"]) { scroll-margin-block: 1rem 9rem; }
+  .evaluation-comparison { @apply grid min-w-0 items-start gap-4 xl:grid-cols-2; }
+  .context-dialog-body { @apply grid min-h-0 overflow-y-auto overscroll-contain md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]; }
+  .context-dialog-body > section { @apply md:overflow-y-auto md:overscroll-contain; }
+  @media (max-width: 767px) {
+    .consultation-actions { position: static; }
+    .summary-comparison { @apply flex flex-col; }
+    .summary-comparison > :first-child { display: none; }
+  }
+}

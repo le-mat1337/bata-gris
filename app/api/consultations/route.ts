@@ -39,6 +39,21 @@ export async function POST(request: NextRequest) {
     }
     const payload = parsed.data
 
+    if (payload.operationId) {
+      if (payload.patient.kind === "new")
+        return NextResponse.json({ error: "Guardá la ficha antes de iniciar" }, { status: 400 })
+      const { data, error } = await supabase.rpc("consultation_start", {
+        p_operation: payload.operationId,
+        p_patient: payload.patient.kind === "existing" ? payload.patient.patientId : null,
+      })
+      if (error || !data)
+        return NextResponse.json({ error: "No se pudo comprobar el inicio de la consulta" }, { status: 503 })
+      return NextResponse.json(data, {
+        status: data.status,
+        headers: { "Cache-Control": "private, no-store" },
+      })
+    }
+
     // Seleccionar solo vincula. Nunca actualiza la ficha por DNI/nombre.
     let patientId: string | null = null
     if (payload.patient.kind === "existing") {
