@@ -41,7 +41,9 @@ update public.guided_review_activation set enabled = true where singleton;
 
 La capacidad depende también de `ux04b_available()`. La incorporación al resultado médico requiere además `clinical_result_available()`. No desactivar durante revisiones v3 activas: se preservan, pero su guardado y firma quedarán bloqueados hasta reactivar. Los resultados ya firmados continúan siendo legibles.
 
-La migración fue aplicada y registrada **solo en Supabase local**, puertos 55321/55322. No se aplicó en remoto ni se desplegó. Las pruebas habilitan capacidades temporalmente y restauran su valor previo.
+La migración fue aplicada y registrada en Supabase local y, el **28 de septiembre de 2026**, en el proyecto Cloud vinculado. En Cloud se aplicaron también sus tres dependencias `202609260001`, `202609260002` y `202609260003`; el ensayo posterior confirmó que no quedan migraciones pendientes. Se habilitó `guided_review_activation` y se verificó `guided_review_available() = true` con recuperación parcial disponible.
+
+La capacidad preexistente de resultado médico estructurado continúa desactivada en Cloud (`clinical_result_available() = false`): allí está disponible la edición guiada por secciones, pero no la incorporación al resultado estructurado ni su cierre conjunto con seguimiento. Las pruebas locales sí cubren ambos modos y restauran las capacidades al terminar. Las comprobaciones remotas consultaron funciones y metadatos; no constituyen una prueba clínica integrada ni de proveedores externos.
 
 ## Verificación
 

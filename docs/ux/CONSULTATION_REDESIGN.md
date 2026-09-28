@@ -50,7 +50,7 @@ Otros cambios de contrato:
 - La vista previa de contexto muestra exclusivamente contenido clínico preparado; no devuelve el prompt del modelo.
 - `seguimiento` continúa siendo la única nota clínica de seguimiento. `carePlan` agrega decisión/fecha y derivación. No se crean tablas de notas, audio o transcripciones.
 
-Las migraciones fueron aplicadas y registradas únicamente en Supabase local (puertos 55321/55322). No se aplicaron cambios remotos ni se desplegó. La activación `clinical_result_activation` se habilita transitoriamente durante las pruebas y recupera su valor original. El contexto y el editor v2 requieren esa capacidad habilitada; la recuperación parcial depende de `ux04b_activation`. La UI conserva el camino compatible y explica la disponibilidad real.
+Las migraciones fueron aplicadas y registradas en Supabase local (puertos 55321/55322) y en Cloud el 28 de septiembre de 2026, junto con la edición guiada. En Cloud la recuperación parcial está activa y `clinical_result_activation` continúa desactivada. Esta última se habilita transitoriamente durante las pruebas locales y recupera su valor original. El contexto y el editor v2 requieren esa capacidad habilitada; la recuperación parcial depende de `ux04b_activation`. La UI conserva el camino compatible y explica la disponibilidad real. Ver el estado de activación en [GUIDED_REVIEW.md](GUIDED_REVIEW.md).
 
 Audio, transcripción y notas siguen en memoria durante la sesión; se descartan al guardar el resumen. La protección de navegación no equivale a persistencia ni promete recuperar ese material tras cerrar la pestaña.
 
