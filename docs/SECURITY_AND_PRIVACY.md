@@ -10,7 +10,7 @@ El contrato vigente `voice.v1` reemplaza las reglas anteriores sobre no persisti
 - OpenAI recibe el audio/relato clínico, edad y documentos históricos pertinentes. No se agregan nombre, documento, contacto o cobertura desde la ficha; el audio o las notas pueden contener información identificable pronunciada/escrita. `store:false` en Responses no equivale a retención cero del proveedor.
 - Búsqueda médica limitada a dominios oficiales; prompt restringe consultas a términos clínicos genéricos. No afirmar que este guardrail garantiza anonimización del relato.
 - Configuración del worker inaccesible a roles de aplicación, claves fuera del repositorio y del navegador. Las cuentas desactivadas no crean ni leen consultas.
-- Reset permitido solo sobre datos ficticios locales; no altera Auth, profesionales ni configuración. No hay migración/despliegue remoto implícito.
+- El reset local elimina fixtures y conserva cuentas. Una operación remota exige alcance explícito: el despliegue autorizado del 29 de septiembre de 2026 conservó Auth, profesionales, configuración y pacientes seleccionados, y reemplazó únicamente los datos ficticios acordados. Ver [evidencia cloud](ux/evidence/cloud-voice/README.md). No hay reset remoto automático.
 
 Contrato operativo: [VOICE_CONSULTATION.md](ux/VOICE_CONSULTATION.md). Evidencia y límites: [voice](ux/evidence/voice/README.md).
 

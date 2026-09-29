@@ -68,7 +68,7 @@ Audio/notas pueden contener información identificable. No se agregan datos admi
 
 ## Instalación y operación
 
-Migraciones `202609290001` a `202609290012`, además de las históricas que crean la base del esquema. La primera exige consultas vacías y conserva las fichas administrativas de pacientes. No borra datos automáticamente. No hay feature flag ni lectores antiguos activos.
+Migraciones `202609290001` a `202609290013`, además de las históricas que crean la base del esquema. La primera exige consultas vacías y conserva las fichas administrativas de pacientes. No borra datos automáticamente. No hay feature flag ni lectores antiguos activos.
 
 En desarrollo, crear `.env.local` desde `.env.example` y levantar Supabase local. Guardar las claves locales en un archivo privado para las herramientas locales:
 
@@ -90,7 +90,7 @@ supabase migration up --local
 
 El reset comprueba API/puerto loopback, elimina objetos de audio mediante Storage y trunca pacientes/consultas conservando cuentas y preferencias. Es destructivo para datos clínicos locales. No es un procedimiento de migración remota.
 
-Para un entorno remoto se necesita una operación de despliegue separada: decidir el tratamiento de datos existentes, aplicar migraciones, desplegar `voice-worker` con la configuración de JWT del repositorio, configurar `OPENAI_API_KEY` y `VOICE_WORKER_SECRET` aleatorio de al menos 32 caracteres, y provisionar `voice_worker_config` con URL de la función y el mismo secreto. La tabla solo es accesible a un operador de base. Verificar cron, invocación privada, lectura de audio, finalización y purga. No poner secretos en argumentos de shell ni scripts versionados. Esta implementación no publicó ni modificó un entorno remoto.
+Para un entorno remoto se necesita una operación de despliegue separada: decidir el tratamiento de datos existentes, aplicar migraciones, desplegar `voice-worker` con la configuración de JWT del repositorio, configurar `OPENAI_API_KEY` y `VOICE_WORKER_SECRET` aleatorio de al menos 32 caracteres, y provisionar `voice_worker_config` con URL de la función y el mismo secreto. La tabla solo es accesible a un operador de base. Verificar cron, invocación privada, lectura de audio, finalización y purga. No poner secretos en argumentos de shell ni scripts versionados. El entorno cloud fue actualizado mediante la operación explícita del 29 de septiembre de 2026; ver [evidencia de publicación](evidence/cloud-voice/README.md).
 
 ## Pruebas vigentes
 
