@@ -36,6 +36,7 @@ const EMPTY_SUMMARY: DoctorUsageSummary = {
 
 interface ConsultationMetricsRow {
   status: string
+  ai_generated_at: string | null
   input_mode: string | null
   recording_duration_seconds: number | null
   last_activity_at: string | null
@@ -49,7 +50,7 @@ export async function getDoctorUsageSummary(supabase: SupabaseServerClient): Pro
   const rows = await readMetricRows<ConsultationMetricsRow>(
     supabase,
     "consultations",
-    "status, input_mode, recording_duration_seconds, last_activity_at",
+    "status, ai_generated_at, input_mode, recording_duration_seconds, last_activity_at",
   )
 
   const summary: DoctorUsageSummary = { ...EMPTY_SUMMARY }
@@ -57,13 +58,11 @@ export async function getDoctorUsageSummary(supabase: SupabaseServerClient): Pro
   for (const row of rows) {
     summary.totalConsultations += 1
 
-    // El flujo es lineal (draft → summarized → ai_generated → validated): un
-    // estado "más avanzado" implica haber pasado por los previos. Se cuentan de
-    // forma acumulada para "consultas que alcanzaron al menos este estado".
-    if (row.status === "summarized" || row.status === "ai_generated" || row.status === "validated") {
+    // Manual confirmation does not imply a successful AI generation.
+    if (row.status === "validated") {
       summary.summarizedConsultations += 1
     }
-    if (row.status === "ai_generated" || row.status === "validated") {
+    if (row.ai_generated_at !== null) {
       summary.aiGeneratedConsultations += 1
     }
     if (row.status === "validated") {

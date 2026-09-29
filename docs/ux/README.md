@@ -1,4 +1,16 @@
+# Flujo vigente de consulta
+
+Desde el rediseño `voice.v1`, consultar [VOICE_CONSULTATION.md](VOICE_CONSULTATION.md) y [su evidencia](evidence/voice/README.md). Los planes UX anteriores, continuidad y registro único que siguen abajo son históricos; no se exige retrocompatibilidad.
+
+La identidad visual vigente es la **opción C, índigo y lavanda**, con una identidad común para todo el producto y colores propios para estados y prioridades. [Guía de color](VISUAL_COLORS.md) · [Evidencia de implementación](evidence/indigo/README.md).
+
+La [comparación de tres alternativas](evidence/color-directions/index.html) documenta la elección del usuario y conserva la referencia anterior como evidencia histórica.
+
+---
+
 # Rediseño de experiencia de BataGris
+
+> 2026-09-28: [registro único implementado](SINGLE_RECORD.md), con [evidencia](evidence/single-record/README.md). ADR-024 sustituye las nueve decisiones únicamente para nuevas consultas `record.v1`; los recorridos anteriores conservan sus contratos. Activación independiente deshabilitada por defecto.
 
 > Actualización 2026-09-23: consultar la [matriz de continuidad clínica](CONTINUIDAD_CLINICA.md) para el alcance nuevo y su verificación. La recuperación UX-04B fue activada en producción según evidencia del 21/09; las notas anteriores sobre ausencia de recuperación son históricas. Cada entorno y las escrituras v2 requieren comprobación propia.
 

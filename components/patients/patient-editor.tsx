@@ -163,6 +163,7 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
         {saved && <p role="status">Ficha guardada.</p>}
         <Button
           variant="outline"
+          tone="patient"
           disabled={starting}
           onClick={() => {
             setEditing(true)
@@ -277,6 +278,7 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
       )}
       <div className="flex flex-wrap gap-3">
         <Button
+          tone="success"
           disabled={busy || uncertain || (!!patient && !dirty) || code === "version_conflict"}
           onClick={() => save()}
         >
@@ -334,7 +336,7 @@ export function StartPatientConsultation({
       const r = await fetch("/api/consultations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ operationId: operation.current, patient: { kind: "existing", patientId } }),
+        body: JSON.stringify({ operationId: operation.current, patientId }),
         signal: AbortSignal.timeout(20000),
       })
       const data = await r.json()
@@ -352,7 +354,7 @@ export function StartPatientConsultation({
   }
   return (
     <div>
-      <Button variant={compact ? "secondary" : "default"} disabled={busy || disabled} onClick={start}>
+      <Button tone="brand" variant={compact ? "secondary" : "default"} disabled={busy || disabled} onClick={start}>
         {label ?? (compact ? "Iniciar consulta" : "Nueva consulta con este paciente")}
       </Button>
       {error && <p role="alert">{error}</p>}

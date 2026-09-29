@@ -396,12 +396,12 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
         }
       >
         <div className="min-w-0 space-y-3">
-          <header className="page-banner flex flex-wrap items-center justify-between gap-4">
+          <header className="page-banner tone-patient flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Pacientes</h1>
               {result && !error && (
                 <span
-                  className="rounded-lg bg-muted px-3 py-1 text-lg font-semibold text-muted-foreground"
+                  className="rounded-lg bg-brand-tint px-3 py-1 text-lg font-semibold text-brand-ink"
                   aria-label={`${result.total} pacientes en total`}
                 >
                   {result.total}
@@ -410,6 +410,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
             </div>
             <Button
               id="new-patient"
+              tone="patient"
               disabled={starting}
               onClick={() => {
                 remember("new-patient")
@@ -469,7 +470,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
               <select
                 id="directory-sort"
                 disabled={starting}
-                className="min-h-11 min-w-0 flex-1 rounded-lg border bg-white px-3 text-sm min-[1360px]:w-48"
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-input bg-white px-3 text-sm min-[1360px]:w-48"
                 value={filters.sort}
                 onChange={(e) =>
                   change({
@@ -492,7 +493,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                 variant="outline"
                 disabled={starting}
                 aria-pressed={filters.filter === value}
-                className={`h-auto min-h-11 whitespace-normal px-4 ${filters.filter === value ? "border-transparent bg-primary/15 text-primary hover:bg-primary/20" : "bg-white text-slate-600"}`}
+                className={`h-auto min-h-11 whitespace-normal px-4 ${filters.filter === value ? "border-brand bg-brand-soft text-brand-ink hover:bg-brand-tint" : "bg-white text-slate-600"}`}
                 onClick={() => change({ ...filters, query, filter: value })}
               >
                 {label}
@@ -553,7 +554,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                   {result.patients.map((p) => (
                     <tr
                       key={p.id}
-                      className={`relative grid grid-cols-2 gap-x-3 gap-y-2 border-b p-4 last:border-b-0 md:table-row md:p-0 ${selected === p.id ? "bg-accent" : "hover:bg-muted/40"}`}
+                      className={`relative grid grid-cols-2 gap-x-3 gap-y-2 border-b p-4 last:border-b-0 md:table-row md:p-0 ${selected === p.id ? "patient-row-selected" : "hover:bg-brand-soft"}`}
                     >
                       <td
                         className={`col-span-2 min-w-0 md:px-3 md:py-3 ${selected === p.id ? "border-l-4 border-primary" : "md:border-l-4 md:border-transparent"}`}

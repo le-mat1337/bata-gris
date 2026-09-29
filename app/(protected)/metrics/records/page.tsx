@@ -99,10 +99,10 @@ export default async function RecordsPage({
   const returnTo = `/metrics/records?${params}`
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-8">
-      <Link href={backHref} className="inline-flex min-h-11 items-center text-teal-700 underline">
+      <Link href={backHref} className="inline-flex min-h-11 items-center text-brand-ink underline">
         Volver a Métricas
       </Link>
-      <h1 className="text-3xl font-semibold">{title}</h1>
+      <h1 className="page-banner tone-analysis text-3xl font-semibold">{title}</h1>
       <p className="text-sm text-muted-foreground">
         Período: {periodLabel}. Consultas actualmente validadas.{" "}
         {params.get("state") === "provisional" ? "Diagnósticos provisionales." : ""}
@@ -125,7 +125,7 @@ export default async function RecordsPage({
             {data.rows.map((r, i) => (
               <li key={r.id} className="p-4">
                 <Link
-                  className="inline-flex min-h-11 items-center gap-3 text-teal-800 underline"
+                  className="inline-flex min-h-11 items-center gap-3 text-brand-ink underline"
                   href={`/consultations/${r.id}?returnTo=${encodeURIComponent(returnTo)}`}
                 >
                   Consulta {(page - 1) * 20 + i + 1} ·{" "}

@@ -29,7 +29,7 @@ export function PatientAvatar({ name }: { name: string | null }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg font-semibold text-primary"
+      className="flex size-12 shrink-0 items-center justify-center rounded-full patient-avatar text-lg font-semibold"
     >
       {initials(name)}
     </span>
@@ -178,7 +178,7 @@ export function QuickPatient({
   const p = data.patient
   const history = data.history?.filter((c) => c.id !== excludeConsultationId) ?? null
   const linkClass =
-    "inline-flex min-h-11 items-center gap-2 rounded-md bg-secondary px-2 text-sm font-medium text-secondary-foreground hover:bg-accent"
+    "inline-flex min-h-11 items-center gap-2 rounded-md bg-brand-soft px-2 text-sm font-medium text-brand-ink hover:bg-brand-tint"
   return (
     <div className="flex min-h-0 flex-1 flex-col" onClickCapture={remember}>
       <div className="flex shrink-0 items-center gap-3 border-b px-4 pb-4 pt-1">
@@ -286,7 +286,7 @@ export function QuickPatient({
                 </div>
                 <Link
                   className={`${linkClass} max-w-40 justify-end text-right`}
-                  href={consultationHref(c.id, c.status)}
+                  href={consultationHref(c.id)}
                 >
                   {CONSULTATION_PRESENTATION[c.status].action} →
                 </Link>
@@ -314,11 +314,11 @@ export function QuickPatient({
             <>
               {(expanded ? data.followup : data.followup.slice(0, 1)).map((c) => (
                 <div key={c.id} className="flex gap-3">
-                  <CalendarDays className="mt-3 size-5 shrink-0 text-blue-700" />
+                  <CalendarDays className="mt-3 size-5 shrink-0 text-brand-ink" />
                   <div>
                     <Link
                       className={`${linkClass} max-w-40 justify-end text-right`}
-                      href={consultationHref(c.id, c.status)}
+                      href={consultationHref(c.id)}
                     >
                       {calendarLabel(c.follow_up_date!)} · Ver consulta
                     </Link>
@@ -350,7 +350,7 @@ export function QuickPatient({
         </section>
       </div>
       {!hideStart && (
-        <div className="shrink-0 border-t bg-white px-4 py-3 [&_button]:w-full [&_button]:bg-primary [&_button]:text-primary-foreground">
+        <div className="shrink-0 border-t bg-white px-4 py-3 [&_button]:w-full ">
           <StartPatientConsultation
             patientId={id}
             compact

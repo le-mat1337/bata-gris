@@ -86,6 +86,7 @@ interface DoctorRaw {
 interface ConsultationRaw {
   doctor_id: string
   status: string
+  ai_generated_at: string | null
   input_mode: string | null
   recording_duration_seconds: number | null
   created_at: string
@@ -175,7 +176,7 @@ export async function getAdminDoctorUsageRows(
   // created_at según el rango.
   let consultationsQuery = supabase
     .from("consultations")
-    .select("doctor_id, status, input_mode, recording_duration_seconds, created_at, last_activity_at, ai_feedback_rating")
+    .select("doctor_id, status, ai_generated_at, input_mode, recording_duration_seconds, created_at, last_activity_at, ai_feedback_rating")
   if (options.from) consultationsQuery = consultationsQuery.gte("created_at", options.from)
   if (options.to) consultationsQuery = consultationsQuery.lt("created_at", options.to)
   const { data: consultationsData, error: consultationsError } = await consultationsQuery
@@ -209,10 +210,10 @@ export async function getAdminDoctorUsageRows(
     a.totalConsultations += 1
 
     // Flujo lineal: un estado avanzado implica los previos (conteo acumulado).
-    if (row.status === "summarized" || row.status === "ai_generated" || row.status === "validated") {
+    if (row.status === "validated") {
       a.summarizedConsultations += 1
     }
-    if (row.status === "ai_generated" || row.status === "validated") {
+    if (row.ai_generated_at !== null) {
       a.aiGeneratedConsultations += 1
     }
     if (row.status === "validated") {

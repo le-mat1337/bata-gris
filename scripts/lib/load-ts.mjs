@@ -1,39 +1,91 @@
-import fs from 'node:fs'
-import path from 'node:path'
-import ts from 'typescript'
-import Module, { createRequire } from 'node:module'
-const require = createRequire(import.meta.url), cache = new Map()
+import fs from "node:fs"
+import path from "node:path"
+import ts from "typescript"
+import Module, { createRequire } from "node:module"
+const require = createRequire(import.meta.url),
+  cache = new Map()
 export function load(file) {
   file = path.resolve(file)
   if (cache.has(file)) return cache.get(file)
   const mod = new Module(file)
   mod.paths = Module._nodeModulePaths(process.cwd())
-  mod.require = id => id.startsWith('@/') ? load(id.replace('@/', '') + '.ts') : id.startsWith('.') ? load(path.resolve(path.dirname(file), id) + '.ts') : require(id)
-  mod._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, file)
+  mod.require = (id) =>
+    id.startsWith("@/")
+      ? load(id.replace("@/", "") + ".ts")
+      : id.startsWith(".")
+        ? load(path.resolve(path.dirname(file), id) + (id.endsWith(".ts") ? "" : ".ts"))
+        : require(id)
+  mod._compile(
+    ts.transpileModule(fs.readFileSync(file, "utf8"), {
+      compilerOptions: {
+        esModuleInterop: true,
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+      },
+    }).outputText,
+    file,
+  )
   cache.set(file, mod.exports)
   return mod.exports
 }
 export function contract(z) {
   const d = z._def
   switch (d.typeName) {
-    case 'ZodEffects': return contract(d.schema)
-    case 'ZodBoolean': return {type:'boolean'}
-    case 'ZodNumber': return {type:'number', integer:d.checks.some(c=>c.kind==='int'), ...(d.checks.some(c=>c.kind==='min') ? {min:d.checks.find(c=>c.kind==='min').value, minExclusive:d.checks.find(c=>c.kind==='min').inclusive===false} : {})}
-    case 'ZodObject': return { type: 'object', props: Object.fromEntries(Object.entries(d.shape()).map(([k,v]) => [k, contract(v)])) }
-    case 'ZodString': return { type: 'string', min: d.checks.find(c => c.kind === 'min')?.value || 0,
-      ...(d.checks.some(c => c.kind === 'max') ? { max: d.checks.find(c => c.kind === 'max').value } : {}),
-      ...(d.checks.some(c=>c.kind==='trim') ? {trim:true} : {}),
-      ...(d.checks.some(c => c.kind === 'uuid') ? { uuid: true } : {}),
-      ...(d.checks.some(c=>c.kind==='regex') ? {pattern:d.checks.find(c=>c.kind==='regex').regex.source} : {}),
-      ...(d.checks.some(c=>c.kind==='email') ? {email:true} : {}),
-      ...(d.checks.some(c=>c.kind==='datetime') ? {datetime:true} : {}) }
-    case 'ZodEnum': return { enum: d.values }
-    case 'ZodLiteral': return { enum: [d.value] }
-    case 'ZodUnion': return { any: d.options.map(contract) }
-    case 'ZodDiscriminatedUnion': return { any: [...d.options.values()].map(contract) }
-    case 'ZodArray': return { type: 'array', min: d.minLength?.value || 0, ...(d.maxLength ? { max: d.maxLength.value } : {}), item: contract(d.type) }
-    case 'ZodOptional': return { ...contract(d.innerType), optional: true }
-    case 'ZodNullable': return { any: [contract(d.innerType), { type: 'null' }] }
-    default: throw new Error(`Unsupported contract ${d.typeName}`)
+    case "ZodEffects":
+      return contract(d.schema)
+    case "ZodBoolean":
+      return { type: "boolean" }
+    case "ZodNumber":
+      return {
+        type: "number",
+        integer: d.checks.some((c) => c.kind === "int"),
+        ...(d.checks.some((c) => c.kind === "min")
+          ? {
+              min: d.checks.find((c) => c.kind === "min").value,
+              minExclusive: d.checks.find((c) => c.kind === "min").inclusive === false,
+            }
+          : {}),
+      }
+    case "ZodObject":
+      return {
+        type: "object",
+        props: Object.fromEntries(Object.entries(d.shape()).map(([k, v]) => [k, contract(v)])),
+      }
+    case "ZodString":
+      return {
+        type: "string",
+        min: d.checks.find((c) => c.kind === "min")?.value || 0,
+        ...(d.checks.some((c) => c.kind === "max")
+          ? { max: d.checks.find((c) => c.kind === "max").value }
+          : {}),
+        ...(d.checks.some((c) => c.kind === "trim") ? { trim: true } : {}),
+        ...(d.checks.some((c) => c.kind === "uuid") ? { uuid: true } : {}),
+        ...(d.checks.some((c) => c.kind === "regex")
+          ? { pattern: d.checks.find((c) => c.kind === "regex").regex.source }
+          : {}),
+        ...(d.checks.some((c) => c.kind === "email") ? { email: true } : {}),
+        ...(d.checks.some((c) => c.kind === "datetime") ? { datetime: true } : {}),
+      }
+    case "ZodEnum":
+      return { enum: d.values }
+    case "ZodLiteral":
+      return { enum: [d.value] }
+    case "ZodUnion":
+      return { any: d.options.map(contract) }
+    case "ZodDiscriminatedUnion":
+      return { any: [...d.options.values()].map(contract) }
+    case "ZodArray":
+      return {
+        type: "array",
+        min: d.minLength?.value || 0,
+        ...(d.maxLength ? { max: d.maxLength.value } : {}),
+        item: contract(d.type),
+      }
+    case "ZodOptional":
+      return { ...contract(d.innerType), optional: true }
+    case "ZodNullable":
+      return { any: [contract(d.innerType), { type: "null" }] }
+    default:
+      throw new Error(`Unsupported contract ${d.typeName}`)
   }
 }

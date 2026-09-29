@@ -11,11 +11,6 @@ import type { ExtendedPatient as importType } from "@/lib/patients/presentation"
  * (ver docs/SECURITY_AND_PRIVACY.md).
  */
 
-import type { CampoClinico } from "@/lib/schemas/clinical-analysis"
-
-/** Re-export del estado explícito de campo clínico (ver schema Zod). */
-export type { CampoClinico } from "@/lib/schemas/clinical-analysis"
-
 /** Género tal como lo modela el enum `patient_gender` de la base (Sesión 9). */
 export type PatientGender = "female" | "male" | "non_binary" | "other" | "unknown"
 
@@ -25,25 +20,10 @@ export type PatientGender = "female" | "male" | "non_binary" | "other" | "unknow
  */
 export type PatientCoverageStatus = "with_coverage" | "without_coverage" | "unknown"
 
-/**
- * Estados del ciclo de vida de una consulta (enum `consultation_status`).
- * Flujo vigente: draft → summarized → ai_generated → validated.
- * `transcribed` es LEGACY (formato anterior a la Sesión 8, minimización de
- * transcripciones): ya no se escribe, pero puede aparecer en filas viejas.
- */
-export type ConsultationStatus =
-  | "draft"
-  | "summarized"
-  | "transcribed"
-  | "ai_generated"
-  | "validated"
+/** Business state; capture and processing live in voice_sessions. */
+export type ConsultationStatus = "draft" | "validated"
 
-/**
- * Datos opcionales del paciente que acepta `POST /api/consultations`.
- * Ficha administrativa extendida (Sesión 12); todos los campos son opcionales
- * y el paciente puede seguir siendo anónimo. `fullName` se mantiene solo por
- * compatibilidad: para filas nuevas se construye desde `firstName`/`lastName`.
- */
+/** Datos de la ficha administrativa, independiente del alta breve de consulta. */
 export interface NewConsultationPatientInput {
   firstName?: string
   lastName?: string
@@ -63,19 +43,9 @@ export interface NewConsultationPatientInput {
   complementaryStudies?: string
 }
 
-/**
- * Shape laxo de `consultations.structured_data` para la UI de listado.
- *
- * Conviven dos formatos:
- * - Legacy (pre-Sesión 5): strings planos (p. ej. `motivoConsulta: "fiebre"`).
- * - Sesión 6 en adelante: campos con estado explícito (`CampoClinico<T>` de
- *   `lib/schemas/clinical-analysis.ts`), donde la omisión NUNCA es ausencia.
- *
- * La UI debe tolerar ambos; para el shape estricto nuevo usar
- * `StructuredClinicalData` del schema Zod.
- */
+/** Proyección mínima del documento para búsquedas y listados. */
 export interface ConsultationStructuredData {
-  motivoConsulta?: string | CampoClinico<string>
+  motivoConsulta?: string
   [key: string]: unknown
 }
 

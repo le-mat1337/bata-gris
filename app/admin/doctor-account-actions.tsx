@@ -107,7 +107,7 @@ export function DoctorAccountActions({
               minLength={2}
             />
           </div>
-          <Button type="submit" variant="outline" size="sm" disabled={editPending}>
+          <Button tone="success" type="submit" variant="outline" size="sm" disabled={editPending}>
             {editPending ? "Guardando…" : "Guardar cambios"}
           </Button>
         </form>

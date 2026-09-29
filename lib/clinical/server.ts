@@ -48,6 +48,7 @@ export async function clinicalRpc(name: string, id: string, request?: unknown) {
                 ? "Capacidad no configurada"
                 : "Solicitud inválida",
         code: data.code,
+        ...(status === 409 && data.code === "sources_outdated" ? { record: data.record } : {}),
       },
       status,
     )

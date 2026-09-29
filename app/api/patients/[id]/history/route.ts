@@ -51,14 +51,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const pending = result.data.filter((c) => c.status !== "validated").map((c) => c.id)
     const reviews = pending.length
       ? await auth.client
-          .from("partial_reviews")
-          .select("consultation_id,content")
+          .from("voice_sessions")
+          .select("consultation_id,document")
           .in("consultation_id", pending)
           .eq("doctor_id", auth.doctorId)
-          .gt("expires_at", new Date().toISOString())
       : { data: [], error: null }
     if (reviews.error) throw new Error()
-    const byId = new Map(reviews.data?.map((r) => [r.consultation_id, r.content]))
+    const byId = new Map(reviews.data?.map((r) => [r.consultation_id, r.document]))
     return privateJson({
       patientId: id,
       total: result.count,

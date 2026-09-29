@@ -284,7 +284,7 @@ export function PatientHistoryModal({
                   <Button asChild variant="outline" className="text-primary">
                     <Link
                       id={`history-detail-${c.id}`}
-                      href={consultationHref(c.id, c.status)}
+                      href={consultationHref(c.id)}
                       onClick={() => {
                         persist(`history-detail-${c.id}`)
                         remember()

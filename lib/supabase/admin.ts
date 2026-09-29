@@ -7,7 +7,8 @@ import { createClient as createSupabaseClient, type SupabaseClient } from "@supa
  *
  * Usa SUPABASE_SERVICE_ROLE_KEY: ignora TODAS las policies de RLS y tiene acceso
  * total a la base y a Supabase Auth Admin (crear/borrar usuarios). Es el único
- * lugar de la app autorizado a usarlo.
+ * cliente de la web autorizado a usarlo. El worker privado de voz tiene
+ * su propio cliente acotado a trabajos de la cola.
  *
  * USAR SOLO para user-management/tareas admin justificadas:
  *   - aceptación de invitaciones (crear el auth user + RPC accept_doctor_invitation)
@@ -17,8 +18,7 @@ import { createClient as createSupabaseClient, type SupabaseClient } from "@supa
  *
  * NUNCA importar este módulo desde:
  *   - client components (lo impide `import "server-only"`)
- *   - route handlers clínicos: /api/clinical-analysis, /api/transcriptions,
- *     /api/consultations y subrutas. Esos van con anon key + sesión + RLS.
+ *   - route handlers clínicos: /api/consultations y subrutas. Esos van con anon key + sesión + RLS.
  *
  * Importadores legítimos: lib/admin/* (server-only), app/invite/[token]/actions.ts
  * y bootstrap de perfil en app/profile/actions.ts, exclusivamente tras requireAdmin().

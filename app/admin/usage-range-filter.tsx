@@ -23,8 +23,8 @@ export function UsageRangeFilter({ active }: { active: UsageRange }) {
             className={cn(
               "rounded-md px-3 py-1.5 text-sm transition-colors",
               isActive
-                ? "bg-slate-900 text-white"
-                : "border border-slate-200 text-slate-600 hover:bg-slate-50",
+                ? "border border-brand bg-brand-soft text-brand-ink"
+                : "border border-brand-border text-brand-ink hover:bg-brand-soft",
             )}
           >
             {option.label}

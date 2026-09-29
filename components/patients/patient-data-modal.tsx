@@ -404,7 +404,7 @@ export function PatientDataModal({
           e.preventDefault()
           returnFocus()
         }}
-        className="flex h-[100dvh] max-h-[100dvh] max-w-none flex-col gap-0 overflow-hidden bg-white p-0 sm:h-auto sm:max-h-[90dvh] sm:max-w-3xl [&>button]:hidden"
+        className="tone-patient flex h-[100dvh] max-h-[100dvh] max-w-none flex-col gap-0 overflow-hidden bg-white p-0 sm:h-auto sm:max-h-[90dvh] sm:max-w-3xl [&>button]:hidden"
       >
         <header className="panel-heading shrink-0 px-5 pb-3 pt-6 sm:px-7">
           <Button
@@ -450,7 +450,7 @@ export function PatientDataModal({
                 <Tabs.Trigger
                   key={label}
                   value={String(i)}
-                  className="min-h-12 border-b-2 border-transparent px-1 text-sm data-[state=active]:bg-accent data-[state=active]:font-semibold data-[state=active]:border-primary data-[state=active]:text-primary"
+                  className="min-h-12 border-b-2 border-transparent px-1 text-sm data-[state=active]:bg-brand-soft data-[state=active]:font-semibold data-[state=active]:border-brand data-[state=active]:text-brand-ink"
                 >
                   {label}
                   {(STEP_FIELDS[i].some((k) => errors[k]) ||
@@ -574,6 +574,7 @@ export function PatientDataModal({
           {value &&
             (editing ? (
               <Button
+                tone="success"
                 disabled={busy || !dirty || code === "version_conflict"}
                 onClick={() => save()}
               >
@@ -581,6 +582,7 @@ export function PatientDataModal({
               </Button>
             ) : (
               <Button
+                tone="patient"
                 onClick={() => {
                   setEditing(true)
                   setSaved(false)

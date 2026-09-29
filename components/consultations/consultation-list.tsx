@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Clock3,
   FileText,
-  FlaskConical,
   Info,
   Plus,
   Search,
@@ -37,7 +36,7 @@ import {
 } from "@/lib/consultations/directory"
 import { FinalReportDownload } from "./final-report-download"
 
-const selectClass = "h-11 rounded-lg border border-border bg-card px-3 text-sm shadow-sm"
+const selectClass = "h-11 rounded-lg border border-input bg-card px-3 text-sm text-foreground shadow-sm"
 export function ConsultationList({
   initialParams = {},
 }: {
@@ -168,10 +167,10 @@ export function ConsultationList({
         : "Elegí las fechas"
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-8 lg:px-10">
-      <header className="page-banner flex flex-wrap items-start justify-between gap-5">
+      <header className="page-banner tone-brand flex flex-wrap items-start justify-between gap-5">
         <div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Consultas</h1>
-          <p className="mt-1 text-lg text-muted-foreground">Historial y actividad de tus consultas</p>
+          <p className="banner-description mt-1 text-lg">Historial y actividad de tus consultas</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
@@ -365,14 +364,7 @@ export function ConsultationList({
             <tbody className="block md:table-row-group">
               {data.rows.map((row) => {
                 const presentation = CONSULTATION_PRESENTATION[row.status]
-                const Icon =
-                  row.status === "validated"
-                    ? CheckCircle2
-                    : row.status === "ai_generated"
-                      ? Clock3
-                      : row.status === "summarized"
-                        ? FlaskConical
-                        : FileText
+                const Icon = row.status === "validated" ? CheckCircle2 : FileText
                 const id = `consultation-${row.id}`
                 return (
                   <tr
@@ -423,7 +415,7 @@ export function ConsultationList({
                       </span>
                       {row.follow_up_required ? (
                         row.follow_up_date ? (
-                          <span className="inline-flex items-center gap-2 text-blue-700">
+                          <span className="inline-flex items-center gap-2 text-brand-ink">
                             <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0" />
                             {calendarLabel(row.follow_up_date)}
                           </span>
@@ -439,13 +431,13 @@ export function ConsultationList({
                         <Button
                           asChild
                           variant="outline"
-                          className="min-h-9 h-auto whitespace-normal rounded-md border-transparent bg-secondary px-3 py-2 text-sm text-secondary-foreground"
+                          className="min-h-9 h-auto whitespace-normal rounded-md px-3 py-2 text-sm"
                         >
                           <Link
                             id={id}
                             prefetch={false}
                             onClick={() => remember(id)}
-                            href={consultationHref(row.id, row.status)}
+                            href={consultationHref(row.id)}
                           >
                             {presentation.action}
                           </Link>

@@ -24,8 +24,8 @@ export default async function InvitePage({
   const invitation = await getInvitationByRawToken(token)
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-teal-50/40 p-4">
-      <Card className="w-full max-w-md border-slate-200 shadow-xl shadow-slate-200/60">
+    <main className="flex min-h-screen items-center justify-center auth-surface p-4">
+      <Card className="auth-card w-full max-w-md border-slate-200 shadow-xl shadow-slate-200/60">
         <CardHeader className="items-center text-center">
           <BrandMark size="lg" className="mb-2" />
           <CardTitle className="text-2xl tracking-tight">

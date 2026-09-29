@@ -143,6 +143,7 @@ export function WorkProtection({ children }: { children: React.ReactNode }) {
           <AlertDialogFooter>
             <AlertDialogCancel>Seguir trabajando</AlertDialogCancel>
             <AlertDialogAction
+              tone="danger"
               onClick={() => {
                 leaving.current = true
                 window.dispatchEvent(new Event("batagris:leave"))

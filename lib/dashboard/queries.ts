@@ -64,7 +64,7 @@ const INPUT_MODE_LABELS: Record<string, string> = {
 }
 
 // ── Estado actual de la consulta (buckets disjuntos, orden de flujo) ───────
-const STATUS_ORDER = ["draft", "summarized", "ai_generated", "validated"] as const
+const STATUS_ORDER = ["draft", "validated"] as const
 const STATUS_LABELS: Record<string, string> = Object.fromEntries(
   Object.entries(CONSULTATION_PRESENTATION).map(([status, presentation]) => [status, presentation.label]),
 )
@@ -119,7 +119,6 @@ async function getConsultationDistributions(supabase: SupabaseServerClient): Pro
 
   // Estado: orden de flujo; agrega "transcribed" legacy al final solo si existe.
   const statusKeys: string[] = [...STATUS_ORDER]
-  if ((statusCounts.get("transcribed") ?? 0) > 0) statusKeys.push("transcribed")
   const statusDistribution: StatusDistributionPoint[] = statusKeys.map((status) => ({
     status: STATUS_LABELS[status] ?? status,
     count: statusCounts.get(status) ?? 0,

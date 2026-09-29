@@ -14,8 +14,8 @@ export default async function LoginPage({
   const { error, message } = await searchParams
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-teal-50/40 p-4">
-      <Card className="w-full max-w-md border-slate-200 shadow-xl shadow-slate-200/60">
+    <main className="flex min-h-screen items-center justify-center auth-surface p-4">
+      <Card className="auth-card w-full max-w-md border-slate-200 shadow-xl shadow-slate-200/60">
         <CardHeader className="items-center text-center">
           <BrandMark size="lg" className="mb-2" />
           <CardTitle className="text-2xl tracking-tight">Acceso para profesionales</CardTitle>
@@ -31,8 +31,8 @@ export default async function LoginPage({
             </Alert>
           )}
           {message && (
-            <Alert className="mb-4 border-teal-200 bg-teal-50">
-              <AlertDescription className="text-teal-800">{message}</AlertDescription>
+            <Alert className="mb-4 status-info">
+              <AlertDescription className="text-brand-ink">{message}</AlertDescription>
             </Alert>
           )}
           <form className="space-y-4">
@@ -57,10 +57,10 @@ export default async function LoginPage({
               </Button>
             </div>
           </form>
-          <p className="mt-4 text-center text-xs text-slate-500">
+          <p className="mt-4 text-center text-xs text-muted-foreground">
             ¿No tenés cuenta? El registro es por invitación: pedile el enlace al administrador.
           </p>
-          <p className="mt-2 text-center text-xs text-slate-500">
+          <p className="mt-2 text-center text-xs text-muted-foreground">
             Sistema de apoyo a la decisión clínica no autónomo. Toda salida de IA requiere
             validación médica.
           </p>

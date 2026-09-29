@@ -26,21 +26,6 @@ export const patientInputSchema = z
   })
   .strict()
 
-export const patientChoiceSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("anonymous") }).strict(),
-  z.object({ kind: z.literal("existing"), patientId: z.string().uuid() }).strict(),
-  z
-    .object({
-      kind: z.literal("new"),
-      data: patientInputSchema,
-      confirmDocumentMatch: z.boolean().optional(),
-    })
-    .strict(),
-])
-export const consultationPayloadSchema = z
-  .object({ patient: patientChoiceSchema, operationId: z.string().uuid().optional() })
-  .strict()
-export type PatientChoice = z.infer<typeof patientChoiceSchema>
 export const patientCreateSchema = z
   .object({ data: patientInputSchema, confirmDocumentMatch: z.boolean().optional() })
   .strict()

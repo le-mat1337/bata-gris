@@ -38,13 +38,13 @@ export function AdminUsageOverviewCards({ overview }: { overview: AdminUsageOver
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       {cards.map((card) => (
-        <Card key={card.label}>
+        <Card key={card.label} className="tone-account tone-card">
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-slate-500">{card.label}</CardTitle>
+            <CardTitle className="text-xs font-medium text-muted-foreground">{card.label}</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-xl font-semibold tracking-tight text-slate-900">{card.value}</p>
-            {card.hint ? <p className="mt-1 text-xs text-slate-400">{card.hint}</p> : null}
+            <p className="text-xl font-semibold tracking-tight text-foreground">{card.value}</p>
+            {card.hint ? <p className="mt-1 text-xs text-muted-foreground">{card.hint}</p> : null}
           </CardContent>
         </Card>
       ))}

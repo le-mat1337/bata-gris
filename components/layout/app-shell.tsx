@@ -18,10 +18,10 @@ import {
 import { cn } from "@/lib/utils"
 
 const destinations = [
-  { href: "/", label: "Inicio", icon: Home },
-  { href: "/patients", label: "Pacientes", icon: UserRound },
-  { href: "/consultations", label: "Consultas", icon: ClipboardList },
-  { href: "/metrics", label: "Métricas", icon: BarChart3 },
+  { href: "/", label: "Inicio", tone: "tone-home", icon: Home },
+  { href: "/patients", label: "Pacientes", tone: "tone-patient", icon: UserRound },
+  { href: "/consultations", label: "Consultas", tone: "tone-brand", icon: ClipboardList },
+  { href: "/metrics", label: "Métricas", tone: "tone-analysis", icon: BarChart3 },
 ]
 
 export function AppShell({
@@ -35,7 +35,7 @@ export function AppShell({
 }) {
   const pathname = usePathname()
   const inConsultation = pathname.startsWith("/consultations/")
-  const navigation = destinations.map(({ href, label, icon: Icon }) => {
+  const navigation = destinations.map(({ href, label, tone, icon: Icon }) => {
     const active = href === "/" ? pathname === href : pathname.startsWith(href)
     return (
       <Link
@@ -43,10 +43,9 @@ export function AppShell({
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-lg md:rounded-lg md:border-b-2 md:border-transparent px-1 md:px-3 py-2 text-xs sm:text-sm font-medium flex-col md:flex-row md:justify-start",
-          active
-            ? "bg-accent text-primary md:bg-accent md:!border-primary"
-            : "text-muted-foreground hover:bg-muted",
+          "app-navigation flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-lg md:rounded-lg md:border-b-2 md:border-transparent px-1 md:px-3 py-2 text-xs sm:text-sm font-medium flex-col md:flex-row md:justify-start",
+          tone,
+          active && "md:!border-current",
         )}
       >
         <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -64,15 +63,15 @@ export function AppShell({
           >
             Saltar al contenido
           </a>
-          <header className="border-b bg-card px-4 pt-[env(safe-area-inset-top)]">
+          <header className="shrink-0 border-b bg-card px-4 pt-[env(safe-area-inset-top)]">
             <div className="mx-auto flex max-w-[1440px] min-h-16 items-center justify-between gap-3">
               <BrandMark size="md" className="md:[&>span:last-child]:text-2xl" />
-              <nav aria-label="Principal" className="hidden md:flex md:mr-auto md:ml-6">
+              <nav aria-label="Principal" className="hidden md:flex md:mr-auto md:ml-6 md:gap-1">
                 {navigation}
               </nav>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost">
+                  <Button variant="ghost" tone="account">
                     <UserRound aria-hidden="true" />
                     Mi cuenta
                   </Button>
@@ -92,7 +91,7 @@ export function AppShell({
                   </DropdownMenuItem>
                   {isAdmin && (
                     <DropdownMenuItem asChild>
-                      <Link href="/admin" className="min-h-11">
+                      <Link href="/admin" className="min-h-11 text-brand-ink">
                         <ShieldCheck className="mr-2 h-4 w-4" />
                         Administración
                       </Link>
@@ -121,7 +120,7 @@ export function AppShell({
               )}
             >
               {children}
-              <p className="mx-auto max-w-5xl px-4 py-6 text-sm text-muted-foreground">
+              <p className={cn("mx-auto max-w-5xl px-4 text-muted-foreground", inConsultation ? "shrink-0 py-1 text-[11px] leading-snug" : "py-6 text-sm")}>
                 Prototipo: solo casos ficticios. Toda salida de IA es orientativa y requiere validación
                 médica.
               </p>

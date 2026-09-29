@@ -70,7 +70,7 @@ export function InviteDoctorForm() {
         </div>
       </div>
 
-      <Button type="submit" disabled={pending}>
+      <Button tone="account" type="submit" disabled={pending}>
         {pending ? "Creando…" : "Crear invitación"}
       </Button>
     </form>

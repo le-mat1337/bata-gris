@@ -684,3 +684,57 @@ Se mantienen las nueve decisiones y la máquina clínica; resultado y revisión 
 La evidencia del 21/09 acredita recuperación remota en ese momento, no la activación automática de nuevas capacidades. Primero DB/lectura compatible, después escrituras. El avance efectivo y las brechas de este plan se registran en [la matriz de implementación](ux/CONTINUIDAD_CLINICA.md); esta decisión no implica que todas las capacidades estén implementadas.
 
 Implementación de ADR-023: prompt v3 y resolutores disponibles en la rama; snapshot original/preparado protegido, evolución exclusivamente declarada y versiones operativas independientes de firma. La activación del catálogo exige credenciales OMS y un secreto server-only para atestaciones breves en SQL. La simulación de correo requiere doble configuración explícita y localhost; su contrato no activa envío real. Los grants históricos necesarios para una instalación limpia están formalizados en la migración aditiva `202609230005`.
+
+
+## ADR-024: registro único con revisión IA obligatoria (2026-09-28)
+
+La simplificación aprobada reemplaza, solo para consultas nuevas fijadas a `record.v1`,
+la revisión de nueve secciones por un documento médico canónico y decisiones sobre
+propuestas y alertas concretas. Sustituye esa obligación de ADR-023 en este recorrido;
+los contratos anteriores mantienen sus reglas. Hay contratos, prompt, persistencia,
+RPC, firma y PDF propios; no se elude validación ocultando controles.
+
+Autosave del borrador desde el primer texto, sin confirmar un resumen. Audio y
+transcripción siguen siendo temporales. Ninguna sugerencia se incorpora automáticamente
+ni existe aceptar todo. Diferenciales exigen estado médico explícito; alertas requieren
+resolución. Preguntas generales, limitaciones y aviso de alcance no son secciones que
+aceptar. IA completada y confirmación médica siguen siendo requisitos del cierre.
+
+Finalización atómica de documento, plan, decisiones y procedencia con identidad y
+profesional del momento de confirmación. PDF sin acumulación de originales IA.
+Generaciones independientes e inmutables; nueva captura o cambio de fuentes requiere
+nueva revisión, mientras corregir texto médico conserva la instantánea analizada.
+Control/derivación condicionales, con plazo relativo; alta mínima sin transformar
+contacto/cobertura pendientes en declaraciones negativas.
+
+Retención inicial exclusiva del prototipo: siete días desde edición guardada, máximo
+treinta desde inicio del ciclo; purga periódica y reinicio explícito después del
+vencimiento. El final no vence. Activación independiente deshabilitada por defecto;
+rollback detiene inicios nuevos sin impedir continuar los existentes. Sin conversión
+automática ni reescritura de firmas. Especificación y pruebas: [registro único](ux/SINGLE_RECORD.md).
+
+## ADR-025 — Consulta por voz simplificada, sin retrocompatibilidad (2026-09-28)
+
+Decisión aprobada: reemplazar el circuito de consulta por paciente → grabación → documento completo editable → una confirmación. Procesamiento automático al terminar; borrador durable y cierre manual ante fallos. Se eliminan revisión intermedia, incorporación por secciones y obligación de IA exitosa. Cuentas y configuración siguen vigentes.
+
+Prioridad orientativa 1 rojo/2 naranja/3 amarillo/4 verde/5 azul, nullable, inspirada en Manchester sin implementación formal. Antecedentes confirmados automáticos con procedencia. Opciones farmacológicas sin posología generada y con fuentes; indicaciones expresadas por el médico separadas.
+
+Retención autorizada de audio y transcripción privados hasta confirmar o 24 horas desde el inicio. Fragmentos confirmados recuperables; no prometer recuperar audio que no se subió. Worker privado y cola durable con excepción acotada de service role. Confirmaciones versionadas e idempotentes.
+
+Se sustituyen las decisiones anteriores que exigían compatibilidad, prohibición absoluta de persistencia temporal, disparo manual de cada etapa o IA obligatoria para cerrar. [Contrato operativo](ux/VOICE_CONSULTATION.md) y [evidencia](ux/evidence/voice/README.md). Implementación y reset ficticio solo locales, sin despliegue remoto.
+
+## ADR-026 — Ficha visible y antecedentes seleccionables (2026-09-28)
+
+La consulta aprovecha una pantalla de dos columnas: ficha del paciente visible y grabación compacta con antecedentes disponibles desde el inicio. El detalle de ficha/antecedentes se consulta dentro de la pantalla. Se retiran contadores de fragmentos y timestamps técnicos de la vista habitual; los errores de subida conservan avisos y recuperación.
+
+Todas las consultas previas confirmadas se incluyen inicialmente, con exclusión opcional —incluida la selección vacía— y guardado por consulta. Se fijan las versiones vistas al iniciar; no se actualizan silenciosamente si se corrige el historial. La generación resuelve y valida las referencias en servidor. Cambiar la selección después de generar exige regenerar o cancelar esos cambios antes del cierre. Los snapshots confirmados conservan las fuentes efectivas.
+
+La selección se bloquea durante procesamiento; el botón de guardado aparece en revisión. Migraciones aditivas `202609290008` y `202609290009`, sin reset ni cambios a consultas existentes. [Evidencia](ux/evidence/voice-context/README.md).
+
+## ADR-027 — Última versión confirmada de antecedentes (2026-09-29)
+
+El usuario reemplazó la fijación de opciones al abrir por candidatos actualizados: una entrada por consulta anterior, siempre su última revisión confirmada, incluso si existe una corrección aún en borrador. La selección persiste sin reemplazos automáticos; las revisiones antiguas se rechazan al seleccionar y generar mediante `sources_outdated`. La actualización explícita conserva exclusiones y texto médico.
+
+Una revisión posterior no cambia las fuentes de un análisis preparado ni impide finalizarlo. La vista de fuentes utilizadas y los snapshots conservan la procedencia exacta. `cancel_context` restaura exclusivamente esas fuentes; no admite referencias del cliente y no permite generar de nuevo con versiones antiguas. Se mantiene el control de versión e idempotencia.
+
+Migraciones aditivas `202609290011` y `202609290012`, verificadas en Supabase local sin reset ni despliegue remoto. [Evidencia](ux/evidence/latest-context/README.md).

@@ -6,7 +6,9 @@
     "build": "next build",
     "dev": "next dev --webpack",
     "lint": "eslint .",
-    "start": "next start"
+    "start": "next start",
+    "test:voice": "node scripts/check-voice.mjs",
+    "voice:worker": "node scripts/serve-voice-worker.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "1.3.23",

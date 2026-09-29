@@ -6,6 +6,7 @@ import tailwindcssAnimate from "tailwindcss-animate";
 const config: Config = {
     darkMode: ["class"],
     content: [
+    "./supabase/functions/_shared/voice/contracts.ts",
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
     "./lib/**/*.{js,ts,jsx,tsx,mdx}",
@@ -15,6 +16,19 @@ const config: Config = {
   theme: {
   	extend: {
   		colors: {
+            brand: {
+                DEFAULT: 'var(--brand)',
+                hover: 'var(--brand-hover)',
+                ink: 'var(--brand-ink)',
+                soft: 'var(--brand-soft)',
+                tint: 'var(--brand-tint)',
+                border: 'var(--brand-border)',
+            },
+            success: 'var(--success)',
+            warning: 'var(--warning)',
+            patient: 'var(--patient)',
+            analysis: 'var(--analysis)',
+            coral: 'var(--home)',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

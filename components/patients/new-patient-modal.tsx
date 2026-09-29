@@ -356,7 +356,7 @@ export function NewPatientModal({
             e.preventDefault()
             returnFocus?.()
           }}
-          className="flex h-[var(--patient-viewport-height,100dvh)] max-h-[var(--patient-viewport-height,100dvh)] max-w-none flex-col gap-0 overflow-hidden rounded-none p-0 top-[var(--patient-viewport-top,0px)] translate-y-0 sm:top-[50%] sm:h-auto sm:max-h-[min(900px,calc(var(--patient-viewport-height,100dvh)-40px))] sm:max-w-[840px] sm:translate-y-[-50%] sm:rounded-xl [&>button]:hidden"
+          className="tone-patient flex h-[var(--patient-viewport-height,100dvh)] max-h-[var(--patient-viewport-height,100dvh)] max-w-none flex-col gap-0 overflow-hidden rounded-none p-0 top-[var(--patient-viewport-top,0px)] translate-y-0 sm:top-[50%] sm:h-auto sm:max-h-[min(900px,calc(var(--patient-viewport-height,100dvh)-40px))] sm:max-w-[840px] sm:translate-y-[-50%] sm:rounded-xl [&>button]:hidden"
         >
           <header className="panel-heading shrink-0 px-5 pb-3 pt-5 sm:px-7">
             <div className="flex items-center justify-between">
@@ -379,10 +379,10 @@ export function NewPatientModal({
                 <li
                   key={s}
                   aria-current={step === i ? "step" : undefined}
-                  className={`flex items-center gap-1.5 text-xs sm:gap-2 sm:text-sm ${i <= step ? "text-primary" : "text-muted-foreground"}`}
+                  className={`flex items-center gap-1.5 text-xs sm:gap-2 sm:text-sm ${i <= step ? "text-brand-ink" : "text-muted-foreground"}`}
                 >
                   <span
-                    className={`flex size-7 shrink-0 items-center justify-center rounded-full ${i <= step ? "bg-primary text-white" : "bg-muted"}`}
+                    className={`flex size-7 shrink-0 items-center justify-center rounded-full ${i <= step ? "bg-brand text-white" : "bg-white text-slate-600"}`}
                   >
                     {i < step ? <Check className="size-4" /> : i + 1}
                   </span>
@@ -734,11 +734,12 @@ export function NewPatientModal({
                 Atrás
               </Button>
             )}
-            <Button variant="ghost" className="text-primary" onClick={close} disabled={busy}>
+            <Button variant="ghost" onClick={close} disabled={busy}>
               Cancelar
             </Button>
             <Button
               className="ml-auto"
+              tone={step === 2 || uncertain ? "success" : "patient"}
               disabled={
                 busy || (!uncertain && step === 0 && (checking || !!matchError || unresolved))
               }
@@ -769,7 +770,7 @@ export function NewPatientModal({
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>Seguir editando</AlertDialogCancel>
-            <AlertDialogAction onClick={onClose}>Descartar y cerrar</AlertDialogAction>
+            <AlertDialogAction tone="danger" onClick={onClose}>Descartar y cerrar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

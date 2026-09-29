@@ -46,7 +46,7 @@ function Identity({ patient, disambiguate = false }: { patient: Patient | null; 
     <div className="flex min-w-0 items-center gap-3">
       <span
         aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-primary"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full patient-avatar font-semibold"
       >
         {patient?.full_name
           ?.split(/\s+/)
@@ -198,7 +198,7 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
                 >
                   <Identity patient={p} disambiguate />
                   <div className="flex flex-wrap gap-2">
-                    <Button asChild variant="outline">
+                    <Button asChild variant="outline" tone="patient">
                       <Link
                         prefetch={false}
                         onClick={() => remember(`home-patient-${p.id}`)}
@@ -422,13 +422,7 @@ function Block({
                 <span
                   className={`inline-block rounded-lg px-2.5 py-1 text-sm font-medium ${presentation.className}`}
                 >
-                  {row.status === "summarized"
-                    ? "Análisis pendiente"
-                    : row.status === "ai_generated"
-                      ? "Revisión pendiente"
-                      : row.status === "validated"
-                        ? "Validada"
-                        : presentation.label}
+                  {presentation.label}
                 </span>
                 <p
                   className="mt-1 text-sm text-muted-foreground"
@@ -444,7 +438,7 @@ function Block({
             )}
             {following ? (
               <>
-                <p className="flex items-center gap-2 text-sm text-blue-700 sm:col-start-1">
+                <p className="flex items-center gap-2 text-sm text-brand-ink sm:col-start-1">
                   <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
                   {kind === "today" ? "Hoy" : "Previsto"} · {calendarLabel(row.follow_up_date)}
                 </p>
@@ -453,6 +447,7 @@ function Block({
                     <Button
                       id={id}
                       variant="secondary"
+                tone="brand"
                       className={`${outline} sm:col-start-2 sm:row-start-1 sm:row-span-2`}
                     >
                       Ver seguimiento
@@ -481,7 +476,7 @@ function Block({
                         Consulta de origen: {calendarLabel(homeDay(new Date(row.created_at), timeZone))} ·{" "}
                         {presentation.label}
                       </p>
-                      <Button asChild variant="outline">
+                      <Button asChild variant="outline" tone="brand">
                         <Link prefetch={false} onClick={() => remember(id)} href={`/consultations/${row.id}`}>
                           Ver consulta de origen
                         </Link>
@@ -494,15 +489,16 @@ function Block({
               <Button
                 asChild
                 variant="secondary"
+                tone="brand"
                 className={`${outline} sm:col-start-2 sm:row-start-1 sm:row-span-2 xl:col-auto xl:row-auto`}
               >
                 <Link
                   id={id}
                   prefetch={false}
                   onClick={() => remember(id)}
-                  href={consultationHref(row.id, row.status)}
+                  href={consultationHref(row.id)}
                 >
-                  {row.status === "summarized" ? "Generar análisis" : presentation.action}
+                  {presentation.action}
                 </Link>
               </Button>
             )}
@@ -563,10 +559,10 @@ function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
   }, [memory])
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-8 sm:py-8">
-      <header className="page-banner flex flex-wrap items-center justify-between gap-4">
+      <header className="page-banner tone-home flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Tu día</h1>
-          <p className="mt-2 text-lg text-muted-foreground first-letter:uppercase">
+          <p className="banner-description mt-2 text-lg first-letter:uppercase">
             {calendarLabel(today, true)}
           </p>
         </div>
@@ -585,7 +581,7 @@ function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
           remember={remember}
         />
         <section className="min-w-0 space-y-4 rounded-xl border bg-card p-5 shadow-sm">
-          <div className="block-heading" data-tone="info">
+          <div className="block-heading" data-tone="indigo">
             <h2 className="flex items-center gap-3 text-xl font-semibold">
               <CalendarDays aria-hidden="true" className="tone-icon h-9 w-9 shrink-0 rounded-lg p-1.5" />
               Seguimientos previstos

@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import type { UITone } from "@/lib/ui-tones"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -49,11 +50,11 @@ const STATUS_LABEL: Record<DisplayStatus, string> = {
   expired: "Vencida",
 }
 
-const STATUS_VARIANT: Record<DisplayStatus, "default" | "secondary" | "destructive" | "outline"> = {
-  pending: "default",
-  accepted: "secondary",
-  revoked: "destructive",
-  expired: "outline",
+const STATUS_TONE: Record<DisplayStatus, UITone> = {
+  pending: "warning",
+  accepted: "success",
+  revoked: "danger",
+  expired: "neutral",
 }
 
 type ResetDisplayStatus = "pending" | "used" | "revoked" | "expired"
@@ -72,11 +73,11 @@ const RESET_STATUS_LABEL: Record<ResetDisplayStatus, string> = {
   expired: "Vencido",
 }
 
-const RESET_STATUS_VARIANT: Record<ResetDisplayStatus, "default" | "secondary" | "destructive" | "outline"> = {
-  pending: "default",
-  used: "secondary",
-  revoked: "destructive",
-  expired: "outline",
+const RESET_STATUS_TONE: Record<ResetDisplayStatus, UITone> = {
+  pending: "warning",
+  used: "success",
+  revoked: "danger",
+  expired: "neutral",
 }
 
 function formatDate(iso: string): string {
@@ -104,18 +105,18 @@ export default async function AdminPage({
   const cleanup = await getPartialReviewCleanupHealth()
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
+    <main className="tone-account min-h-screen bg-background">
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-8">
-        <header className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+        <header className="page-banner tone-account space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Administración de {APP_NAME}
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="banner-description text-sm">
             Alta de médicos por invitación. El registro público está deshabilitado.
           </p>
         </header>
 
-      <Card>
+      <Card className="account-card">
         <CardHeader><CardTitle>Limpieza de revisiones pendientes</CardTitle></CardHeader>
         <CardContent>
           <p role={cleanup.healthy ? "status" : "alert"} className={cleanup.healthy ? "text-emerald-700" : "text-amber-800"}>
@@ -123,7 +124,7 @@ export default async function AdminPage({
           </p>
         </CardContent>
       </Card>
-      <Card>
+      <Card className="account-card">
         <CardHeader>
           <CardTitle>Invitar doctor</CardTitle>
           <CardDescription>
@@ -135,14 +136,14 @@ export default async function AdminPage({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="account-card">
         <CardHeader>
           <CardTitle>Invitaciones</CardTitle>
           <CardDescription>{invitations.length} invitación(es).</CardDescription>
         </CardHeader>
         <CardContent>
           {invitations.length === 0 ? (
-            <p className="text-sm text-gray-500">Todavía no hay invitaciones.</p>
+            <p className="text-sm text-muted-foreground">Todavía no hay invitaciones.</p>
           ) : (
             <Table>
               <TableHeader>
@@ -164,21 +165,21 @@ export default async function AdminPage({
                       <TableCell>{inv.name}</TableCell>
                       <TableCell>{inv.license_number}</TableCell>
                       <TableCell>
-                        <Badge variant={STATUS_VARIANT[status]}>{STATUS_LABEL[status]}</Badge>
+                        <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
                       </TableCell>
-                      <TableCell className="text-sm text-gray-500">
+                      <TableCell className="text-sm text-muted-foreground">
                         {formatDate(inv.expires_at)}
                       </TableCell>
                       <TableCell className="text-right">
                         {status === "pending" ? (
                           <form action={revokeInvitationAction}>
                             <input type="hidden" name="invitationId" value={inv.id} />
-                            <Button type="submit" variant="outline" size="sm">
+                            <Button type="submit" variant="outline" tone="danger" size="sm">
                               Revocar
                             </Button>
                           </form>
                         ) : (
-                          <span className="text-xs text-gray-400">—</span>
+                          <span className="text-xs text-muted-foreground">—</span>
                         )}
                       </TableCell>
                     </TableRow>
@@ -190,7 +191,7 @@ export default async function AdminPage({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="account-card">
         <CardHeader>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
@@ -215,7 +216,7 @@ export default async function AdminPage({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="account-card">
         <CardHeader>
           <CardTitle>Resets de contraseña</CardTitle>
           <CardDescription>
@@ -224,7 +225,7 @@ export default async function AdminPage({
         </CardHeader>
         <CardContent>
           {passwordResets.length === 0 ? (
-            <p className="text-sm text-gray-500">Todavía no hay resets de contraseña.</p>
+            <p className="text-sm text-muted-foreground">Todavía no hay resets de contraseña.</p>
           ) : (
             <Table>
               <TableHeader>
@@ -246,21 +247,21 @@ export default async function AdminPage({
                         <div className="text-xs text-slate-500">{reset.doctor?.email ?? ""}</div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={RESET_STATUS_VARIANT[status]}>{RESET_STATUS_LABEL[status]}</Badge>
+                        <Badge tone={RESET_STATUS_TONE[status]}>{RESET_STATUS_LABEL[status]}</Badge>
                       </TableCell>
-                      <TableCell className="text-sm text-gray-500">{formatDate(reset.created_at)}</TableCell>
-                      <TableCell className="text-sm text-gray-500">{formatDate(reset.expires_at)}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{formatDate(reset.created_at)}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{formatDate(reset.expires_at)}</TableCell>
                       <TableCell className="text-right">
                         {/* Se usa reset.status (DB) y no el status derivado: un pending vencido sigue siendo revocable */}
                         {reset.status === "pending" ? (
                           <form action={revokePasswordResetAction}>
                             <input type="hidden" name="resetId" value={reset.id} />
-                            <Button type="submit" variant="outline" size="sm">
+                            <Button type="submit" variant="outline" tone="danger" size="sm">
                               Revocar
                             </Button>
                           </form>
                         ) : (
-                          <span className="text-xs text-gray-400">—</span>
+                          <span className="text-xs text-muted-foreground">—</span>
                         )}
                       </TableCell>
                     </TableRow>
@@ -272,14 +273,14 @@ export default async function AdminPage({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="account-card">
         <CardHeader>
           <CardTitle>Médicos</CardTitle>
           <CardDescription>{doctors.length} médico(s) con cuenta.</CardDescription>
         </CardHeader>
         <CardContent>
           {doctors.length === 0 ? (
-            <p className="text-sm text-gray-500">Todavía no hay médicos con cuenta.</p>
+            <p className="text-sm text-muted-foreground">Todavía no hay médicos con cuenta.</p>
           ) : (
             <Table>
               <TableHeader>
@@ -298,14 +299,14 @@ export default async function AdminPage({
                     <TableCell className="font-medium">{doc.email}</TableCell>
                     <TableCell>{doc.name}</TableCell>
                     <TableCell>{doc.license_number}</TableCell>
-                    <TableCell className="text-sm text-gray-500">
+                    <TableCell className="text-sm text-muted-foreground">
                       {formatDate(doc.created_at)}
                     </TableCell>
                     <TableCell>
                       {doc.deactivated_at ? (
                         <Badge variant="destructive">Desactivada</Badge>
                       ) : (
-                        <Badge variant="secondary">Activa</Badge>
+                        <Badge tone="success">Activa</Badge>
                       )}
                     </TableCell>
                     <TableCell>

@@ -42,8 +42,8 @@ export default async function ProfilePage({
 
   if (!canEditProfile) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <Card className="w-full max-w-md">
+      <main className="min-h-screen flex items-center justify-center auth-surface p-4">
+        <Card className="account-card w-full max-w-md">
           <CardHeader>
             <CardTitle>Perfil del médico</CardTitle>
             <CardDescription>
@@ -56,8 +56,8 @@ export default async function ProfilePage({
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <Card className="w-full max-w-md">
+    <main className="min-h-screen flex items-center justify-center auth-surface p-4">
+      <Card className="account-card w-full max-w-md">
         <CardHeader>
           <CardTitle>Perfil del médico</CardTitle>
           <CardDescription>
@@ -76,7 +76,7 @@ export default async function ProfilePage({
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input id="email" type="email" value={user.email ?? ""} disabled />
-              <p className="text-xs text-gray-500">Asociado a tu cuenta; no se edita acá.</p>
+              <p className="text-xs text-muted-foreground">Asociado a tu cuenta; no se edita acá.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="name">Nombre y apellido</Label>
@@ -92,7 +92,7 @@ export default async function ProfilePage({
                 required
               />
             </div>
-            <Button type="submit" className="w-full">
+            <Button tone="success" type="submit" className="w-full">
               Guardar perfil
             </Button>
           </form>

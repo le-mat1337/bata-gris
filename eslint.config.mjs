@@ -5,7 +5,7 @@ import nextTs from "eslint-config-next/typescript"
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "graphify-out/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "graphify-out/**", "public/voice-capture.js", "supabase/functions/**"]),
   {
     // Deuda heredada del prototipo v0. Estas reglas quedan en "warn" porque el
     // código que las viola (componentes legacy, page.tsx) se reemplaza en

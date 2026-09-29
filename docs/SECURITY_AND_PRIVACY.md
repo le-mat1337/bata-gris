@@ -1,4 +1,26 @@
+# Seguridad y privacidad — consulta por voz
+
+El contrato vigente `voice.v1` reemplaza las reglas anteriores sobre no persistir audio/transcripción y revisión por etapas. El archivo histórico de abajo documenta decisiones previas; no configura el flujo activo.
+
+- API clínica bajo sesión, RLS y médico activo. El cliente no elige `doctor_id`. Consultas, pacientes e historial se aíslan por profesional.
+- Audio en bucket privado, WAV acotados; reserva y confirmación idempotentes. Hash y formato verificados antes de transcribir. Sin URLs públicas ni enlaces firmados de larga duración.
+- Audio y transcripción vencen al confirmar o 24 h desde el inicio de grabación. RLS bloquea audio vencido; cron limpia transcripciones cada minuto independientemente del proveedor. La eliminación física de Storage se reintenta mediante el worker. Una interrupción del worker retrasa la eliminación física, no extiende el acceso del médico.
+- Borrador clínico durable y versiones confirmadas separadas. Las transcripciones no se copian a recibos de operaciones, trabajos completados, PDF ni logs. La auditoría conserva solo acción/versión/identificadores.
+- Excepción explícita de service role: worker clínico privado, autenticado con secreto propio, consume exclusivamente trabajos de la cola. No acepta texto clínico ni IDs de trabajos del solicitante. Las rutas web clínicas siguen sin service role.
+- OpenAI recibe el audio/relato clínico, edad y documentos históricos pertinentes. No se agregan nombre, documento, contacto o cobertura desde la ficha; el audio o las notas pueden contener información identificable pronunciada/escrita. `store:false` en Responses no equivale a retención cero del proveedor.
+- Búsqueda médica limitada a dominios oficiales; prompt restringe consultas a términos clínicos genéricos. No afirmar que este guardrail garantiza anonimización del relato.
+- Configuración del worker inaccesible a roles de aplicación, claves fuera del repositorio y del navegador. Las cuentas desactivadas no crean ni leen consultas.
+- Reset permitido solo sobre datos ficticios locales; no altera Auth, profesionales ni configuración. No hay migración/despliegue remoto implícito.
+
+Contrato operativo: [VOICE_CONSULTATION.md](ux/VOICE_CONSULTATION.md). Evidencia y límites: [voice](ux/evidence/voice/README.md).
+
+## Archivo histórico
+
 # Seguridad y privacidad
+
+## Borrador y firma de registro único (ADR-024, 2026-09-28)
+
+`record.v1` agrega persistencia clínica del borrador, decisiones y fuentes en tablas con RLS, y versiones de entrada/salida IA. Solo la firma proyecta el documento confirmado a lectores históricos. No se persisten audio ni transcripción: es una política de minimización del producto, no una afirmación de prohibición legal general. Retención de borradores del prototipo: siete días desde edición guardada, máximo treinta desde inicio de ciclo, con purga automática y ocultamiento por RLS; finales sin vencimiento. La firma conserva identidad y profesional del momento, aunque después cambie la ficha. No hay contenido clínico en caché del navegador ni logs. El proveedor recibe documento y fuentes seleccionadas, más edad derivada con procedencia; nunca se adjunta automáticamente la ficha administrativa. [Contratos, atestación, despliegue y límites](ux/SINGLE_RECORD.md).
 
 ## Datos sensibles procesados
 

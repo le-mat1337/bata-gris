@@ -65,9 +65,6 @@ export function initialConsultationFilters(
     "pending",
     "validated",
     "draft",
-    "summarized",
-    "ai_generated",
-    "transcribed",
   ].includes(params.status || "")
     ? params.status
     : undefined
@@ -92,11 +89,8 @@ export function initialConsultationFilters(
   }
 }
 export const DIRECTORY_LABELS: Record<ConsultationStatus, string> = {
-  draft: "Sin completar",
-  summarized: "Análisis pendiente",
-  ai_generated: "Revisión pendiente",
-  validated: "Validada",
-  transcribed: "Formato anterior",
+  draft: "Pendiente",
+  validated: "Confirmada",
 }
 
 export type DirectoryRequest = {

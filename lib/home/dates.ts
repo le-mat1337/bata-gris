@@ -46,12 +46,7 @@ export function consultationDate(
     ? "Ayer"
     : calendarLabel(day)
 }
-export const PENDING_STATUSES = [
-  "draft",
-  "summarized",
-  "ai_generated",
-  "transcribed",
-]
-export function consultationHref(id: string, status: string) {
-  return `/consultations/${id}${["summarized", "ai_generated", "validated"].includes(status) ? "#resultado" : ""}`
+export const PENDING_STATUSES = ["draft"]
+export function consultationHref(id: string) {
+  return `/consultations/${id}`
 }

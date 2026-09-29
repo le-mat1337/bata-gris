@@ -68,11 +68,11 @@ export function AdminDoctorUsageTable({ rows }: { rows: AdminDoctorUsageRow[] })
             <TableCell>
               <div className="font-medium text-slate-900">{row.doctorName}</div>
               <div className="text-xs text-slate-500">{row.doctorEmail}</div>
-              <div className="text-xs text-slate-400">Mat. {row.licenseNumber}</div>
+              <div className="text-xs text-muted-foreground">Mat. {row.licenseNumber}</div>
             </TableCell>
             <TableCell className="text-right">
               <div className="font-medium">{row.totalConsultations}</div>
-              <div className="text-xs text-slate-400">
+              <div className="text-xs text-muted-foreground">
                 Resumen {row.summarizedConsultations} · IA {row.aiGeneratedConsultations} · Val{" "}
                 {row.validatedConsultations}
               </div>

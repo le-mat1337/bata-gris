@@ -6,7 +6,7 @@ const schema = z
   .object({
     query: z.string().trim().max(150).default(""),
     status: z
-      .enum(["pending", "validated", "draft", "summarized", "ai_generated", "transcribed"])
+      .enum(["pending", "validated", "draft"])
       .optional(),
     from: z.string().refine(isCalendarDay).optional(),
     to: z.string().refine(isCalendarDay).optional(),

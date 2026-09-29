@@ -17,11 +17,14 @@ import { useViewCache } from "@/components/patients/list-memory"
 import { peekView, readView } from "@/lib/view-cache"
 import { metricsRequest, type MetricsRequest } from "@/lib/metrics/cache"
 import { calendarLabel } from "@/lib/home/dates"
+const triageLabels: Record<string, string> = {
+  "1": "Inmediata",
+  "2": "Muy urgente",
+  "3": "Urgente",
+  "4": "Menos urgente",
+  "5": "No urgente",
+}
 const labels: Record<string, string> = {
-  bajo: "Bajo",
-  moderado: "Moderado",
-  alto: "Alto",
-  emergencia: "Emergencia",
   female: "Femenino",
   male: "Masculino",
   non_binary: "No binario",
@@ -32,8 +35,8 @@ function barCategory(block: MetricBlock, key: string) {
   if (["unknown", "Anónima", "Sin informar", "No informada", "No informado", "Sin especificar"].includes(key)) return "neutral"
   if (block === "triage") return key
   if (block === "visitas" && key === "Reconsulta") return "violet"
-  if (block === "genero") return ({ female: "violet", male: "info", non_binary: "teal", other: "teal" } as Record<string, string>)[key] ?? "neutral"
-  return block === "diagnosticos" ? "teal" : "info"
+  if (block === "genero") return ({ female: "violet", male: "info", non_binary: "sky", other: "sky" } as Record<string, string>)[key] ?? "neutral"
+  return block === "diagnosticos" ? "sky" : "info"
 }
 const percent = (n: number, base: number) =>
   base
@@ -101,7 +104,7 @@ function RecordsLink({
   if (rowKey) params.set("key", rowKey)
   return (
     <Link
-      className={`inline-flex ${compact ? "min-h-0" : "min-h-11"} items-center gap-2 text-sm font-medium text-teal-700 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700`}
+      className={`inline-flex ${compact ? "min-h-0" : "min-h-11"} items-center gap-2 text-sm font-medium text-brand-ink underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand`}
       href={`/metrics/records?${params}`}
     >
       {children}
@@ -123,7 +126,7 @@ function Bars({
   const [showAll, setShowAll] = useState(false)
   let rows = [...data.rows]
   if (block === "triage")
-    rows = ["bajo", "moderado", "alto", "emergencia"].map(
+    rows = ["1", "2", "3", "4", "5"].map(
       (key) => rows.find((r) => r.key === key) ?? { key, label: key, count: 0 },
     )
   if (block === "edad")
@@ -159,7 +162,14 @@ function Bars({
             <span className="col-span-2 break-words sm:col-span-1">
               {drillable ? (
                 <RecordsLink block={block} query={query} state={state} rowKey={r.key} compact>
-                  {labels[r.label] ?? r.label}
+                  {block === "triage" && (
+                    <span
+                      aria-hidden="true"
+                      className="chart-fill size-3.5 shrink-0 rounded-full"
+                      data-category={r.key}
+                    />
+                  )}
+                  {block === "triage" ? triageLabels[r.key] : (labels[r.label] ?? r.label)}
                 </RecordsLink>
               ) : (
                 (labels[r.label] ?? r.label)
@@ -261,7 +271,7 @@ function Metric({
         value: data.followUp,
         note: `${percent(data.followUp, data.total)} de ${data.total} consultas validadas`,
         Icon: CalendarDays,
-        tone: "teal",
+        tone: "sky",
       },
       {
         title: "Con derivación aceptada",
@@ -310,6 +320,7 @@ function Metric({
             {["confirmado", "provisional"].map((s) => (
               <Button
                 key={s}
+                tone={s === "confirmado" ? "success" : "warning"}
                 size="sm"
                 variant={state === s ? "default" : "outline"}
                 aria-pressed={state === s}
@@ -447,10 +458,10 @@ export function MetricsDashboard({
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-6 sm:px-8 lg:px-12">
-        <header className="page-banner flex flex-wrap items-start justify-between gap-4">
+        <header className="page-banner tone-analysis flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-4xl font-bold tracking-tight">Métricas</h1>
-            <p className="mt-1 text-lg text-slate-600">Una mirada a tus pacientes y su atención</p>
+            <p className="banner-description mt-1 text-lg">Una mirada a tus pacientes y su atención</p>
           </div>
           <div className="flex flex-wrap items-start gap-3">
             <form
@@ -518,7 +529,7 @@ export function MetricsDashboard({
                     />
                   </label>
                   <input type="hidden" name="state" value={state} />
-                  <Button type="submit">Aplicar</Button>
+                  <Button tone="analysis" type="submit">Aplicar</Button>
                 </>
               )}
             </form>
@@ -545,7 +556,7 @@ export function MetricsDashboard({
           <>
             {!enabled.length && (
               <div className="rounded-lg border bg-white p-8">
-                <Activity className="mb-3 text-teal-700" />
+                <Activity className="mb-3 text-brand-ink" />
                 <p>No seleccionaste bloques. Usá Personalizar para elegir qué mostrar.</p>
               </div>
             )}

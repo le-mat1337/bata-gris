@@ -1,12 +1,11 @@
 import { documentLabel } from "@/lib/patients/presentation"
-import { ClinicalTimeline } from "@/components/consultations/clinical-timeline"
+import { ClinicalHistory } from "@/components/patients/clinical-history"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { PATIENT_SELECT } from "@/lib/patients/server"
 import { PatientEditor, type PatientRecord } from "@/components/patients/patient-editor"
-import { RegistryList } from "@/components/patients/registry-list"
 export const dynamic = "force-dynamic"
 export default async function PatientPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -25,24 +24,22 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
       <Link className="inline-flex min-h-11 items-center text-primary underline" href="/patients">
         Volver a pacientes
       </Link>
-      <h1 className="break-words text-3xl font-semibold">
+      <h1 className="page-banner tone-patient break-words text-3xl font-semibold">
         {patient.full_name || "Paciente sin nombre informado"}
       </h1>
       <p className="break-words">
         {documentLabel(patient)} · Nacimiento: {patient.birth_date || "No informado"}
       </p>
       <p className="break-all text-sm text-muted-foreground">Ficha: {patient.id}</p>
-      <section id="datos">
+      <section id="datos" className="tone-patient rounded-xl border border-border bg-white p-4 shadow-sm">
         <PatientEditor patient={patient} />
       </section>
       <section id="historial" className="space-y-4">
-        <h2 className="text-2xl font-semibold">Historial de este paciente</h2>
+        <h2 className="tone-patient block-heading text-2xl font-semibold">Historial de este paciente</h2>
         <p className="text-sm text-muted-foreground">
-          Cada consulta conserva su estado. Este historial no infiere antecedentes ni diagnósticos
-          longitudinales.
+          Consultas confirmadas y borradores pendientes, ordenados por fecha.
         </p>
-        <ClinicalTimeline patientId={id} />
-        <RegistryList kind="consultations" patientId={id} />
+        <ClinicalHistory patientId={id} />
       </section>
     </div>
   )

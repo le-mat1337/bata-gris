@@ -29,7 +29,7 @@ export function PopulationPreferences({ initial }: { initial: string[] }) {
     }
   }
   return (
-    <details className="relative rounded-lg border bg-white p-3">
+    <details className="tone-analysis relative rounded-lg border border-border bg-white p-3 text-foreground">
       <summary className="flex cursor-pointer items-center gap-2 text-sm">
         <SlidersHorizontal className="h-4 w-4" />
         Personalizar
@@ -39,6 +39,7 @@ export function PopulationPreferences({ initial }: { initial: string[] }) {
           <label key={BLOCK_LABELS[k as MetricBlock]} className="block">
             <input
               type="checkbox"
+              className="accent-violet-700"
               checked={enabled.includes(k)}
               onChange={(e) =>
                 setEnabled(e.target.checked ? [...enabled, k] : enabled.filter((x) => x !== k))
@@ -47,7 +48,7 @@ export function PopulationPreferences({ initial }: { initial: string[] }) {
             {BLOCK_LABELS[k as MetricBlock]}
           </label>
         ))}
-        <Button onClick={() => save(enabled)}>Guardar selección</Button>
+        <Button tone="success" onClick={() => save(enabled)}>Guardar selección</Button>
         <Button
           variant="outline"
           onClick={() => save(POPULATION_KEYS.filter((k) => !["genero", "visitas"].includes(k)))}

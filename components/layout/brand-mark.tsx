@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils"
 import { APP_NAME } from "@/lib/brand"
 
 /**
- * Marca de BataGris: ícono en un cuadrado redondeado teal suave + wordmark.
+ * Marca de BataGris: ícono en un cuadrado redondeado azul/violeta + wordmark.
  * `variant="full"` muestra el nombre; `variant="compact"` solo el ícono.
  * `size` ajusta el ícono/tipografía para headers vs. pantallas de acceso.
  */
@@ -36,7 +36,7 @@ export function BrandMark({ variant = "full", size = "md", className }: BrandMar
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <span
         className={cn(
-          "flex items-center justify-center bg-accent text-primary ring-1 ring-primary/10",
+          "flex items-center justify-center brand-symbol",
           ICON_BOX[size],
         )}
       >
