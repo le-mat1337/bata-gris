@@ -4,7 +4,7 @@ import { ListMemoryProvider } from "@/components/patients/list-memory"
 import { NewConsultationProvider } from "@/components/consultations/new-consultation-dialog"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BarChart3, ClipboardList, Home, LogOut, UserRound, ShieldCheck } from "lucide-react"
+import { BarChart3, ClipboardList, Home, LogOut, UserRound, ShieldCheck, CalendarDays } from "lucide-react"
 import { BrandMark } from "@/components/layout/brand-mark"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils"
 
 const destinations = [
   { href: "/", label: "Inicio", tone: "tone-home", icon: Home },
+  { href: "/schedule", label: "Agenda", tone: "tone-home", icon: CalendarDays },
   { href: "/patients", label: "Pacientes", tone: "tone-patient", icon: UserRound },
   { href: "/consultations", label: "Consultas", tone: "tone-brand", icon: ClipboardList },
   { href: "/metrics", label: "Métricas", tone: "tone-analysis", icon: BarChart3 },
@@ -28,14 +29,19 @@ export function AppShell({
   children,
   doctor,
   isAdmin,
+  role = "doctor",
+  hospitalName,
 }: {
   children: React.ReactNode
   doctor: { name: string; license_number: string }
   isAdmin: boolean
+  role?: "doctor" | "secretary"
+  hospitalName?: string
 }) {
   const pathname = usePathname()
   const inConsultation = pathname.startsWith("/consultations/")
-  const navigation = destinations.map(({ href, label, tone, icon: Icon }) => {
+  const visibleDestinations = role === "secretary" ? destinations.filter(d => ["/schedule", "/patients"].includes(d.href)) : destinations
+  const navigation = visibleDestinations.map(({ href, label, tone, icon: Icon }) => {
     const active = href === "/" ? pathname === href : pathname.startsWith(href)
     return (
       <Link
@@ -80,7 +86,8 @@ export function AppShell({
                   <DropdownMenuLabel className="break-words">
                     {doctor.name}
                     <span className="block font-normal text-muted-foreground">
-                      Matrícula: {doctor.license_number}
+                      {role === "doctor" ? `Matrícula: ${doctor.license_number}` : "Secretaría"}
+                      <span className="block">{hospitalName}</span>
                     </span>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
@@ -129,7 +136,7 @@ export function AppShell({
           {!inConsultation && (
             <nav
               aria-label="Principal móvil"
-              className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 border-t bg-card px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] md:hidden"
+              className="fixed inset-x-0 bottom-0 z-30 grid grid-flow-col auto-cols-fr gap-1 border-t bg-card px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] md:hidden"
             >
               {navigation}
             </nav>

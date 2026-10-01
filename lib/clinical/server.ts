@@ -1,24 +1,14 @@
+import { staffSession } from "@/lib/scheduling/session"
 import "server-only"
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { createClient } from "@/lib/supabase/server"
 export const privateClinical = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } })
 export async function clinicalSession(id?: string) {
-  const client = await createClient()
-  const {
-    data: { user },
-  } = await client.auth.getUser()
-  if (!user) return { client, doctorId: null, response: privateClinical({ error: "Sesión requerida" }, 401) }
-  const { data: doctor, error } = await client
-    .from("doctors")
-    .select("deactivated_at")
-    .eq("id", user.id)
-    .maybeSingle()
-  if (error)
-    return { client, doctorId: null, response: privateClinical({ error: "Servicio no disponible" }, 503) }
-  if (!doctor || doctor.deactivated_at)
-    return { client, doctorId: null, response: privateClinical({ error: "Cuenta no habilitada" }, 403) }
+  const auth = await staffSession(), client = auth.client
+  if (!auth.staff) return { client, doctorId: null, response: auth.response! }
+  if (auth.staff.role !== "doctor") return { client, doctorId: null, response: privateClinical({ error: "Acceso médico requerido" }, 403) }
+  const user = { id: auth.staff.user_id }
   if (id && !z.string().uuid().safeParse(id).success)
     return { client, doctorId: user.id, response: privateClinical({ error: "No encontrada" }, 404) }
   return { client, doctorId: user.id, response: null }

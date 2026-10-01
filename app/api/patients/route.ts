@@ -1,7 +1,7 @@
 import { registrationRequestSchema, registrationRow } from "@/lib/patients/registration"
-import { getAuthenticatedDoctor, privateJson, patientWriteError } from "@/lib/patients/server"
+import { getAuthenticatedStaff, privateJson, patientWriteError } from "@/lib/patients/server"
 export async function POST(request: Request) {
-  const auth = await getAuthenticatedDoctor()
+  const auth = await getAuthenticatedStaff()
   if (auth.doctorId === null) return auth.response
   const parsed = registrationRequestSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success)

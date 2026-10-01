@@ -46,9 +46,9 @@ export async function createPasswordReset(
   const supabase = createAdminClient()
 
   const { data: doctor, error: doctorError } = await supabase
-    .from("doctors")
-    .select("id, deactivated_at")
-    .eq("id", doctorId)
+    .from("staff_profiles")
+    .select("user_id, deactivated_at")
+    .eq("user_id", doctorId)
     .maybeSingle()
   if (doctorError) {
     console.error("[admin/password-resets] doctor lookup failed", { code: doctorError.code })
@@ -141,7 +141,7 @@ export async function getPasswordResetByRawToken(rawToken: string): Promise<Vali
 
   const { data, error } = await supabase
     .from("password_reset_requests")
-    .select("status, expires_at, doctor:doctors(email, name, deactivated_at)")
+    .select("status, expires_at, doctor:staff_profiles(email, name, deactivated_at)")
     .eq("token_hash", tokenHash)
     .maybeSingle()
 
@@ -206,9 +206,9 @@ export async function consumePasswordReset(rawToken: string, newPassword: string
   // 2) Defensa: médico desactivado no consume (deactivate ya revoca pendings,
   //    pero puede haber carrera desactivación ↔ consumo).
   const { data: doctor, error: doctorError } = await supabase
-    .from("doctors")
+    .from("staff_profiles")
     .select("deactivated_at")
-    .eq("id", claimed.doctor_id)
+    .eq("user_id", claimed.doctor_id)
     .maybeSingle()
   if (doctorError || !doctor || doctor.deactivated_at) {
     await revertClaim()

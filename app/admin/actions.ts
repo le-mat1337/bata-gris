@@ -39,7 +39,9 @@ export async function createInvitationAction(
   const parsed = createInvitationSchema.safeParse({
     email: formData.get("email"),
     name: formData.get("name"),
-    licenseNumber: formData.get("licenseNumber"),
+    licenseNumber: formData.get("licenseNumber") || "",
+    hospitalId: formData.get("hospitalId"),
+    role: formData.get("role"),
     expiresInDays: expiresRaw ? Number(expiresRaw) : undefined,
   })
 

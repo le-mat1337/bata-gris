@@ -1,5 +1,6 @@
 "use server"
 
+import { staffSession } from "@/lib/scheduling/session"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
@@ -33,6 +34,14 @@ export async function saveProfile(formData: FormData) {
     redirect("/login")
   }
 
+  const staff = await staffSession()
+  if (staff.staff?.role === "secretary") {
+    const name = z.string().trim().min(2).max(120).safeParse(formData.get("name"))
+    if (!name.success) redirect("/profile?error=Nombre inválido")
+    const result = await supabase.rpc("secretary_profile_name", { p_name: name.data })
+    if (result.error) redirect("/profile?error=No se pudo guardar")
+    redirect("/")
+  }
   const parsed = profileSchema.safeParse({
     name: formData.get("name"),
     license_number: formData.get("license_number"),

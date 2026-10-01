@@ -1,3 +1,5 @@
+import Link from "next/link"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { UITone } from "@/lib/ui-tones"
 import { Badge } from "@/components/ui/badge"
@@ -90,6 +92,7 @@ export default async function AdminPage({
   searchParams: Promise<{ range?: string | string[] }>
 }) {
   await requireAdmin()
+  const hospitals = await createAdminClient().from("hospitals").select("id,name").eq("active",true).order("name")
 
   // Rango de fecha del panel de uso (normalizado: inválido → default 30d).
   const { range: rangeParam } = await searchParams
@@ -112,10 +115,11 @@ export default async function AdminPage({
             Administración de {APP_NAME}
           </h1>
           <p className="banner-description text-sm">
-            Alta de médicos por invitación. El registro público está deshabilitado.
+            Alta de médicos y secretarias por invitación. El registro público está deshabilitado.
           </p>
         </header>
 
+      <Button asChild variant="outline"><Link href="/admin/hospitals">Hospitales y personal</Link></Button>
       <Card className="account-card">
         <CardHeader><CardTitle>Limpieza de revisiones pendientes</CardTitle></CardHeader>
         <CardContent>
@@ -126,13 +130,13 @@ export default async function AdminPage({
       </Card>
       <Card className="account-card">
         <CardHeader>
-          <CardTitle>Invitar doctor</CardTitle>
+          <CardTitle>Invitar personal</CardTitle>
           <CardDescription>
             Generá un enlace de un solo uso y pasáselo al médico. El enlace se muestra una sola vez.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <InviteDoctorForm />
+          <InviteDoctorForm hospitals={hospitals.data ?? []} />
         </CardContent>
       </Card>
 

@@ -1,3 +1,4 @@
+import { staffSession } from "@/lib/scheduling/session"
 import "server-only"
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
@@ -8,41 +9,10 @@ type AuthResult =
   | { supabase: SupabaseServerClient; doctorId: null; response: NextResponse }
 
 export async function getAuthenticatedDoctor(): Promise<AuthResult> {
-  const supabase = await createClient()
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) {
-    return {
-      supabase,
-      doctorId: null,
-      response: NextResponse.json({ error: "No autenticado" }, { status: 401 }),
-    }
-  }
-
-  const { data: doctor, error } = await supabase
-    .from("doctors")
-    .select("id")
-    .eq("id", user.id)
-    .maybeSingle()
-  if (error) {
-    console.error("[api/consultations] doctor lookup failed", { code: error.code })
-    return {
-      supabase,
-      doctorId: null,
-      response: NextResponse.json({ error: "Error interno" }, { status: 500 }),
-    }
-  }
-  if (!doctor) {
-    return {
-      supabase,
-      doctorId: null,
-      response: NextResponse.json({ error: "Perfil de médico incompleto" }, { status: 403 }),
-    }
-  }
-
-  return { supabase, doctorId: user.id, response: null }
+  const auth = await staffSession()
+  if (!auth.staff) return { supabase: auth.client, doctorId: null, response: auth.response! }
+  if (auth.staff.role !== "doctor") return { supabase: auth.client, doctorId: null, response: NextResponse.json({ error: "Acceso médico requerido" }, { status: 403 }) }
+  return { supabase: auth.client, doctorId: auth.staff.user_id, response: null }
 }
 
 export const PATIENT_SELECT =
@@ -87,4 +57,10 @@ export async function writePatient(
   if (error) return { response: patientWriteError(error.code), patient: null }
   if (result?.code) return { response: patientWriteError(result.code), patient: null }
   return { response: null, patient: result.patient }
+}
+
+export async function getAuthenticatedStaff(): Promise<AuthResult & { role?: "doctor" | "secretary" }> {
+ const auth = await staffSession()
+ if (!auth.staff) return { supabase: auth.client, doctorId: null, response: auth.response! }
+ return { supabase: auth.client, doctorId: auth.staff.user_id, role: auth.staff.role, response: null }
 }

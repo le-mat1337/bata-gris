@@ -146,3 +146,26 @@ supabase/
 - **Output IA y output validado son columnas separadas** (`ai_output` vs `doctor_validated_output`): nunca se pisa lo que generó la IA.
 - **Prompt versioning**: cada análisis guarda `prompt_version` y `model_used`.
 - **Zod en el borde**: todo JSON de IA se valida con Zod antes de mostrarse o persistirse; si no valida, se rechaza y se reintenta o se informa error, nunca se muestra parcial.
+
+## Acceso hospitalario y secretaría
+
+La sesión hospitalaria se resuelve en `lib/scheduling/session.ts`. La navegación y las rutas clínicas distinguen a médicos y secretarias; la base vuelve a comprobar hospital activo, pertenencia y rol. Secretaría usa el alta completa y una proyección administrativa de pacientes, sin acceso directo a las tablas clínicas. Su inicio es la agenda y recepción; el médico conserva su inicio y dispone de agenda propia.
+
+La lectura compartida de la historia usa snapshots confirmados, no amplía el SELECT de las sesiones clínicas. Los antecedentes de IA conservan identificación de consulta, revisión y autor. Las métricas personales se filtran explícitamente: pacientes creados o atendidos por el médico y consultas de su autoría.
+
+La atención operativa y el documento clínico tienen ciclos separados. Iniciar desde una llegada crea una sola consulta; también puede vincularse una consulta propia abierta. Terminar atención permite continuar escribiendo. Confirmar el documento termina una atención activa vinculada, y corregirlo después no reabre la atención. El próximo turno o la solicitud a secretaría se guarda por separado del documento confirmado.
+
+La activación requiere aplicar las siete migraciones hospitalarias y desplegar la aplicación compatible durante un corte coordinado. Las migraciones de soporte `202609290014` y `202609300008` completan el bloqueo de mantenimiento para tablas de voz y agenda; el operador puede habilitar cuentas de verificación expresamente mientras el dominio público muestra mantenimiento. Las nuevas pertenencias no admiten clientes antiguos escribiendo. El procedimiento y las comprobaciones remotas están en `scripts/deploy-hospitals/`. Ante una incidencia después de registrar actividad nueva, preservar los datos y corregir hacia adelante: no revertir la pertenencia a propiedad por médico.
+
+### Calendario de turnos
+
+La agenda comparte las mismas RPC transaccionales con recepción y controles. React Big Calendar
+se carga en cliente con el localizador de Moment Timezone y la zona del hospital. La vista diaria
+usa recursos por médico; semana muestra un profesional y mes abarca hasta 42 días. La migración
+`202609300007_calendar_range.sql` amplía únicamente ese límite de lectura, manteniendo los permisos.
+
+Fecha, vista, pestaña y médicos seleccionados se reflejan en la URL. El polling conserva formularios,
+selección y scroll; una respuesta incierta se reintenta con la misma operación. Reprogramar se hace
+desde el detalle, sin arrastre. Secretaría no tiene Inicio; recepción y controles son pestañas del
+módulo. En móvil se muestra un día y un profesional. El alcance mensual y la apariencia de
+la disponibilidad no reemplazan la validación de horarios, conflictos y versiones en PostgreSQL.

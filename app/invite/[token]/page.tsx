@@ -33,7 +33,7 @@ export default async function InvitePage({
           </CardTitle>
           <CardDescription className="text-balance">
             {invitation
-              ? "Activá tu cuenta de profesional y definí tu contraseña."
+              ? "Activá tu cuenta y definí tu contraseña."
               : "Este enlace ya no está disponible."}
           </CardDescription>
         </CardHeader>

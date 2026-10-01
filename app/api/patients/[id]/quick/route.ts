@@ -25,7 +25,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       .select(
         "id,full_name,dni,birth_date,age,coverage,coverage_status,phone,email,locality,document_type,document_country,document_unknown,nationalities,apartment,no_last_name,birth_date_unknown,no_contact,contact_owner,responsible_name,responsible_relationship,phone_country,coverage_name_unknown",
       )
-      .eq("doctor_id", auth.doctorId)
       .eq("id", id)
       .maybeSingle()
     if (error) return privateJson({ error: "No se pudo cargar la ficha" }, 500)
@@ -44,21 +43,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const [history, followup] = await Promise.all([
       cursor
         ? Promise.resolve(null)
-        : auth.supabase
-            .from("consultations")
-            .select("id,status,created_at")
-            .eq("doctor_id", auth.doctorId)
-            .eq("patient_id", id)
-            .order("created_at", { ascending: false })
-            .order("id", { ascending: false })
-            .limit(2),
+        : auth.supabase.rpc("hospital_history", { p_patient: id, p_page: 1, p_status: "all" }),
       following.order("follow_up_date").order("id").limit(6),
     ])
     const rows = followup.error ? null : (followup.data ?? []).slice(0, 5)
     const last = rows?.at(-1)
     return privateJson({
       patient,
-      history: history?.error ? null : history?.data,
+      history: history?.error ? null : history?.data?.rows?.slice(0, 2).map((c: {id: string; status: string; created_at: string}) => ({id: c.id, status: c.status, created_at: c.created_at})),
       followup: rows,
       followupTotal: followup.error ? null : followup.count,
       next:

@@ -405,3 +405,24 @@ con cursores por clave de orden e ID y corte de creación. Devuelve total propio
 `POST /api/patients/directory` valida filtros; `POST /api/patients/[id]/quick` autoriza la ficha y lee contacto,
 dos consultas recientes y seguimientos en lotes de cinco. No se leen outputs clínicos ni notas para el directorio.
 No modifica tablas de negocio, estados, editor versionado ni el buscador compartido UX-05.
+
+## Hospitales y agenda compartida (2026-09-30)
+
+Migraciones `202609300001`–`202609300006`. Cada médico preexistente recibe un hospital ficticio exclusivo, conservando sus identificadores y todos sus pacientes y consultas. Las nuevas invitaciones especifican hospital y rol. No hay traslado de registros entre hospitales ni fusión de pacientes.
+
+- `hospitals`: nombre, zona horaria IANA y estado activo. La zona no cambia cuando existen reservas.
+- `staff_profiles`: una pertenencia por usuario Auth, rol `doctor|secretary`, identidad administrativa, baja lógica y duración habitual. `doctors` mantiene matrícula y perfil profesional. El trigger sincroniza sus cambios y bajas con el perfil de personal; el rol de administrador general permanece independiente.
+- `patients.hospital_id`: pertenencia compartida. La columna histórica `doctor_id` conserva al **creador** y referencia ahora `auth.users`; también admite altas realizadas por secretaría. Nunca se usa como permiso de pertenencia. Las escrituras se realizan por RPC versionada. Los datos clínicos complementarios se excluyen de la proyección administrativa.
+- `consultations.hospital_id`: pertenencia inmutable; `doctor_id` sigue siendo el autor. Las sesiones, borradores y audios siguen siendo privados. `hospital_history` y `confirmed_document` exponen a los médicos del hospital solamente versiones confirmadas de otros autores. Una corrección abierta conserva la última versión confirmada disponible para colegas.
+- `schedule_rules` y `schedule_exceptions`: disponibilidad semanal con vigencia y aperturas/bloqueos por fecha. La ausencia no cancela ni desplaza reservas.
+- `schedule_appointments`: reserva o llegada sin turno, paciente, profesional, estado, tiempos operativos, duración, versión, actor, consultorio informativo, motivo y excepción autorizada. Distingue la consulta que originó el control de la consulta realizada al atenderlo.
+- `schedule_requests`: controles delegados, plazo administrativo, solicitante original, estado de contacto y turno resultante. Reasignar no cambia al solicitante. Cancelar, marcar ausente o registrar retiro reabre la solicitud vinculada.
+- `schedule_operations`: operaciones idempotentes por actor y UUID, con hash del pedido y respuesta confirmada. `hospital_audit`: registro administrativo de cambios y lecturas explícitas de documentos confirmados; no incluye audios ni borradores.
+
+`clinical_appointments` queda como referencia histórica de solo lectura para citas: sus registros activos se importan a solicitudes pendientes de revisión, sin ocupar automáticamente horarios. Las fechas de seguimiento clínico nunca se convierten solas en reservas.
+
+Las mutaciones de agenda y las operaciones clínicas que pueden completar una atención toman primero un bloqueo transaccional por hospital. Esta granularidad prioriza la integridad en la escala actual: reserva, superposición, cambio de disponibilidad y resolución de solicitud se comprueban dentro de la misma transacción. Los índices únicos impiden atender simultáneamente a dos pacientes con el mismo médico o atender al mismo paciente con dos médicos. Los vínculos entre hospital, profesional, paciente, turno y consulta tienen claves foráneas compuestas.
+
+Los turnos normales no se superponen. El médico puede autorizar excepciones propias con motivo; secretaría no puede. Ninguna excepción permite superponer la misma ficha de paciente entre profesionales. Las coincidencias documentales no fusionan fichas: los pacientes duplicados con distintos identificadores requieren revisión humana.
+
+`/api/scheduling` ofrece lectura por día o semana, huecos disponibles y comandos validados. `POST ?preview=1` simula modificaciones de disponibilidad en una subtransacción revertida y devuelve los turnos afectados. El guardado posterior vuelve a comprobar permisos, versiones y disponibilidad. Los clientes actualizan cada cinco segundos mientras la vista está visible y recuperan operaciones inciertas con el mismo identificador.

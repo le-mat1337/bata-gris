@@ -10,8 +10,7 @@ import { calculateAgeFromBirthDate } from "@/lib/consultations/patient"
 import { z } from "zod"
 import { patientEditSchema } from "@/lib/patients/schema"
 import {
-  getAuthenticatedDoctor,
-  PATIENT_SELECT,
+  getAuthenticatedStaff,
   privateJson,
   writePatient,
 } from "@/lib/patients/server"
@@ -19,34 +18,27 @@ import { buildPatientInsert } from "@/lib/consultations/mappers"
 
 type Context = { params: Promise<{ id: string }> }
 export async function GET(_request: Request, { params }: Context) {
-  const auth = await getAuthenticatedDoctor()
+  const auth = await getAuthenticatedStaff()
   if (auth.doctorId === null) return auth.response
   const { id } = await params
   if (!z.string().uuid().safeParse(id).success)
     return privateJson({ error: "Paciente no disponible" }, 404)
-  const { data, error } = await auth.supabase
-    .from("patients")
-    .select(PATIENT_SELECT)
-    .eq("id", id)
-    .maybeSingle()
+  const { data, error } = await auth.supabase.rpc("patient_admin_read", { p_id: id })
   if (error) return privateJson({ error: "No se pudo cargar la ficha" }, 500)
   if (!data) return privateJson({ error: "Paciente no disponible" }, 404)
   return privateJson({ patient: data })
 }
 export async function PATCH(request: Request, { params }: Context) {
-  const auth = await getAuthenticatedDoctor()
+  const auth = await getAuthenticatedStaff()
   if (auth.doctorId === null) return auth.response
   const { id } = await params
   if (!z.string().uuid().safeParse(id).success)
     return privateJson({ error: "Paciente no disponible" }, 404)
-  const { data: current, error: readError } = await auth.supabase
-    .from("patients")
-    .select(PATIENT_SELECT)
-    .eq("id", id)
-    .maybeSingle()
+  const { data: current, error: readError } = await auth.supabase.rpc("patient_admin_read", { p_id: id })
   if (readError) return privateJson({ error: "No se pudo comprobar la ficha" }, 500)
   if (!current) return privateJson({ error: "Paciente no disponible" }, 404)
   const body = await request.json().catch(() => null)
+  if (auth.role === "secretary" && (body?.complementaryStudies || body?.data?.complementaryStudies)) return privateJson({ error: "Campo no permitido" }, 403)
   if (body && typeof body === "object" && "registration" in body) {
     const requestData = detailsRequestSchema.safeParse(body)
     if (!requestData.success)
@@ -70,7 +62,7 @@ export async function PATCH(request: Request, { params }: Context) {
     const update = detailsUpdate(base.data, original)
     if ("birth_date" in update)
       update.age = base.data.birthDate ? calculateAgeFromBirthDate(base.data.birthDate) : null
-    if (requestData.data.complementaryStudies !== (current.complementary_studies || ""))
+    if (auth.role === "doctor" && requestData.data.complementaryStudies !== (current.complementary_studies || ""))
       update.complementary_studies = requestData.data.complementaryStudies.trim() || null
     // Reconcile a lost response, including normalized telephone/name values, without another write.
     if (

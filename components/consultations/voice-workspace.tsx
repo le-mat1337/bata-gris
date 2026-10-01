@@ -1,4 +1,5 @@
 "use client"
+import { ConsultationScheduling } from "@/components/scheduling/consultation-scheduling"
 import { useLayoutEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, Check, ClipboardList, Download, FileText, LoaderCircle, Plus, Sparkles, TriangleAlert } from "lucide-react"
@@ -130,6 +131,7 @@ export function VoiceWorkspace({ id, patient: initialPatient }: { id: string; pa
       </section>}
 
     </>}
+    <ConsultationScheduling id={id} patientId={patient.id} confirmed={!!record.final} />
     {record.revisions.some(s => s.revision !== record.final?.revision) && <details className="rounded-xl border p-4"><summary className="cursor-pointer font-medium">Versiones confirmadas anteriores</summary>{record.revisions.filter(s => s.revision !== record.final?.revision).map(s => <details key={s.revision} className="mt-3"><summary className="cursor-pointer">Versión {s.revision} · {new Date(s.confirmedAt).toLocaleString("es-AR")}</summary><SavedDocument snapshot={s} /></details>)}</details>}
     </div>
       {reviewing && !record.final && <footer ref={footer} className="voice-finalize-bar fixed inset-x-0 bottom-0 z-30 border-t bg-white px-3 py-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-lg sm:px-6"><div className="mx-auto flex max-w-[1752px] flex-wrap items-center justify-between gap-x-4 gap-y-2"><div><p role="status" className="text-sm font-medium">{addingDiagnosis ? "Agregá o cancelá el diagnóstico pendiente" : finalizing ? "Finalizando consulta…" : work.saveFailed || work.conflict || work.uncertain ? "Cambios sin guardar" : savingChanges ? "Guardando cambios" : pendingChanges ? "Cambios pendientes" : "Borrador guardado"}</p><p className="text-xs text-muted-foreground">Al finalizar confirmás que revisaste el documento completo.</p></div><Button tone="success" className="w-full sm:w-auto" disabled={blocked || work.dirty || audioActive || contextChanged || (processing && !manual) || !document.summary.trim()} onClick={() => { if (!work.dirty && !work.busy && !work.saveFailed) void work.command({ kind: "finalize", reviewed: true }) }}>{savingChanges || finalizing ? <LoaderCircle className="mr-2 size-4 motion-safe:animate-spin" /> : pendingChanges ? <FileText className="mr-2 size-4" /> : <Check className="mr-2 size-4" />}{finalizing ? "Finalizando consulta…" : savingChanges ? "Guardando cambios" : pendingChanges ? "Cambios pendientes" : work.saveFailed ? "Cambios sin guardar" : "Finalizar consulta"}</Button></div></footer>}

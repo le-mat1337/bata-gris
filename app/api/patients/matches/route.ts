@@ -1,7 +1,7 @@
 import { documentSchema, normalizeDocument } from "@/lib/patients/registration"
-import { getAuthenticatedDoctor, privateJson } from "@/lib/patients/server"
+import { getAuthenticatedStaff, privateJson } from "@/lib/patients/server"
 export async function POST(request: Request) {
-  const auth = await getAuthenticatedDoctor()
+  const auth = await getAuthenticatedStaff()
   if (auth.doctorId === null) return auth.response
   const parsed = documentSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return privateJson({ error: "Revisá el documento" }, 400)

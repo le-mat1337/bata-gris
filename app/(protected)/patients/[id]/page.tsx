@@ -1,3 +1,5 @@
+import { staffSession } from "@/lib/scheduling/session"
+import { SecretaryPatients } from "@/components/scheduling/secretary-patients"
 import { documentLabel } from "@/lib/patients/presentation"
 import { ClinicalHistory } from "@/components/patients/clinical-history"
 import Link from "next/link"
@@ -10,6 +12,8 @@ export const dynamic = "force-dynamic"
 export default async function PatientPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!z.string().uuid().safeParse(id).success) notFound()
+  const auth = await staffSession()
+  if (auth.staff?.role === "secretary") return <SecretaryPatients initialId={id} />
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("patients")

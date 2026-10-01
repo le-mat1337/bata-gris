@@ -1,6 +1,6 @@
 import "server-only"
 import { z } from "zod"
-import { getAuthenticatedDoctor, privateJson } from "./server"
+import { getAuthenticatedDoctor, getAuthenticatedStaff, privateJson } from "./server"
 
 const day = z
   .string()
@@ -31,7 +31,7 @@ export const searchSchema = z
   .refine((v) => !v.from || !v.to || v.from <= v.to)
 
 export async function searchPatients(body: unknown) {
-  const auth = await getAuthenticatedDoctor()
+  const auth = await getAuthenticatedStaff()
   if (auth.doctorId === null) return auth.response
   const parsed = patientSearchSchema.safeParse(body)
   if (!parsed.success) return privateJson({ error: "Filtros inválidos" }, 400)

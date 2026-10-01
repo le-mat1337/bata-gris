@@ -1,5 +1,7 @@
 # Pruebas y utilidades
 
+Demo persistente de hospital: `node scripts/seed-hospital-demo.mjs` prepara cuentas y datos locales sin reset; `node scripts/serve-hospital-demo.mjs` sirve la aplicación en localhost:3125 y `npm run voice:worker` habilita el worker local. Credenciales/progreso en `.env.hospital-demo.json` (privado, ignorado por Git). Recorrido y reinicio en [QA de secretaría y turnos](../docs/QA_SECRETARIA_TURNOS.md). `node scripts/check-hospital-demo.mjs` verifica ambas sesiones y el calendario de la demo en modo de solo lectura.
+
 El contrato vigente es `voice.v1`. Usar `check-voice.mjs`, `check-voice-browser.mjs`, `check-voice-context-browser.mjs`, `check-voice-provider.mjs`, `check-voice-worker.mjs`, `generate-voice-contracts.mjs` y `supabase/tests/voice_*.sql`. Instrucciones y requisitos en [consulta por voz](../docs/ux/VOICE_CONSULTATION.md).
 
 `serve-voice-worker.mjs` configura el worker local. `reset-voice-local.mjs --confirm-fictitious` elimina datos clínicos ficticios locales y conserva las cuentas; no es una prueba ni debe ejecutarse sobre datos que se quieran conservar.
@@ -19,3 +21,13 @@ Las filas administrativas ajenas al fixture se ocultan únicamente en el DOM de 
 ## Comparación de paletas
 
 Con `visual-test-server.mjs` activo, `node scripts/preview-color-directions.mjs` genera una [galería A/B/C y referencia actual](../docs/ux/evidence/color-directions/index.html) sobre Inicio y Consulta, en escritorio y móvil. Usa las páginas reales con CSS temporal y fixtures propios locales. No modifica los estilos del producto. Instrucciones, referencias y límites en [la evidencia de esta iteración](../docs/ux/evidence/color-directions/README.md).
+
+### Hospitales, secretaría y turnos
+
+- `node scripts/check-hospitals.mjs`: requiere PostgreSQL local en `127.0.0.1:55322`. Aplica migraciones hospitalarias pendientes dentro de una transacción, ejecuta fixtures SQL y revierte todo. Verifica aislamiento, RPC y RLS, invitaciones de secretaría, snapshots compartidos, correcciones privadas, idempotencia, superposiciones, sobreturnos, reasignación, solicitudes y cierre operativo.
+- `node scripts/serve-hospitals-local.mjs`: sirve el build en `127.0.0.1:3125` usando exclusivamente las credenciales de `/tmp/batagris-supabase-status.json`. Requiere build y migraciones aplicadas en local.
+- `node scripts/check-calendar-browser.mjs` (también disponible desde `check-hospitals-browser.mjs`): Chromium local, calendario día/semana/mes, columnas por médico, zona horaria, sesiones independientes de médico y secretaría, ficha administrativa, reserva con respuesta perdida y recuperación, carrera real por un hueco, actualización automática, llegada sin turno, atención con documento pendiente y móvil de 390 px. `PLAYWRIGHT_MODULE` permite indicar el módulo instalado. Las capturas de prueba se guardan en `/tmp/calendar-*.png`.
+
+El ensayo de navegador crea un hospital y cuentas ficticias de identificadores aleatorios. Al terminar retira sus reservas y desactiva ese hospital y sus perfiles, conservando los registros clínicos sujetos a restricciones históricas. No usar estos scripts contra una base remota. La prueba no llama a proveedores de IA ni envía mensajes a pacientes.
+
+`node scripts/check-calendar-unit.mjs` verifica límites de fechas, zona horaria, rangos de semana/mes y prioridad visual de bloqueos; requiere Node con soporte de TypeScript nativo.

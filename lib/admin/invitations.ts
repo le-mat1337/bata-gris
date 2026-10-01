@@ -45,6 +45,8 @@ export async function createInvitation(
   actorId: string,
 ): Promise<CreateInvitationResult> {
   const supabase = createAdminClient()
+  const hospital = await supabase.from("hospitals").select("id").eq("id", input.hospitalId).eq("active", true).maybeSingle()
+  if (hospital.error || !hospital.data) return { ok: false, reason: "error" }
   const email = input.email // ya viene normalizado (lowercase + trim) por Zod
 
   // Pre-chequeo de invitación pending para ese email (case-insensitive). El
@@ -74,7 +76,9 @@ export async function createInvitation(
     .insert({
       email,
       name: input.name,
-      license_number: input.licenseNumber,
+      license_number: input.role === "doctor" ? input.licenseNumber : null,
+      hospital_id: input.hospitalId,
+      staff_role: input.role,
       token_hash: tokenHash,
       invited_by: actorId,
       expires_at: expiresAt,
@@ -163,7 +167,7 @@ export async function getInvitationByRawToken(rawToken: string): Promise<ValidIn
   return {
     email: data.email,
     name: data.name,
-    licenseNumber: data.license_number,
+    licenseNumber: data.license_number ?? "",
   }
 }
 

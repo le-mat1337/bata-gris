@@ -1,3 +1,4 @@
+import { staffSession } from "@/lib/scheduling/session"
 import { redirect } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -29,6 +30,8 @@ export default async function ProfilePage({
     redirect("/login")
   }
 
+  const staff = await staffSession()
+  if (staff.staff?.role === "secretary") return <main className="mx-auto max-w-lg space-y-4 p-8"><h1 className="text-2xl font-semibold">Mi perfil · Secretaría</h1><p>{staff.hospital?.name}</p>{error && <p role="alert">{error}</p>}<form action={saveProfile} className="space-y-4"><Label htmlFor="name">Nombre y apellido</Label><Input id="name" name="name" defaultValue={staff.staff.name} minLength={2} maxLength={120} required /><Button>Guardar perfil</Button></form></main>
   const { data: doctor } = await supabase
     .from("doctors")
     .select("name, license_number")

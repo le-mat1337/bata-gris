@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,7 +13,8 @@ import { inviteFormInitialState, type InviteFormState } from "./form-state"
  * (no en la URL) y se muestra UNA sola vez para copiar manualmente. El admin se
  * lo pasa al médico por fuera del sistema (sin SMTP en este MVP).
  */
-export function InviteDoctorForm() {
+export function InviteDoctorForm({ hospitals }: { hospitals: { id: string; name: string }[] }) {
+  const [role, setRole] = useState("doctor")
   const [state, formAction, pending] = useActionState<InviteFormState, FormData>(
     createInvitationAction,
     inviteFormInitialState,
@@ -45,6 +46,8 @@ export function InviteDoctorForm() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
+        <label>Hospital<select className="min-h-11 w-full rounded-md border p-2" name="hospitalId" required><option value="">Seleccionar hospital</option>{hospitals.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</select></label>
+        <label>Rol<select className="min-h-11 w-full rounded-md border p-2" name="role" value={role} onChange={e => setRole(e.target.value)}><option value="doctor">Médico</option><option value="secretary">Secretaría</option></select></label>
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input id="email" name="email" type="email" autoComplete="off" required />
@@ -55,7 +58,7 @@ export function InviteDoctorForm() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="licenseNumber">Matrícula</Label>
-          <Input id="licenseNumber" name="licenseNumber" minLength={2} maxLength={40} required />
+          <Input id="licenseNumber" name="licenseNumber" minLength={role === "doctor" ? 2 : undefined} maxLength={40} required={role === "doctor"} disabled={role === "secretary"} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="expiresInDays">Expira en (días, opcional)</Label>

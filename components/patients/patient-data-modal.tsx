@@ -91,7 +91,9 @@ export function PatientDataModal({
   onClose,
   onSaved,
   returnFocus,
+  administrativeOnly = false,
 }: {
+  administrativeOnly?: boolean
   id: string
   mode: "read" | "edit"
   day: string
@@ -480,7 +482,7 @@ export function PatientDataModal({
                       </div>
                     </>
                   )}
-                  {i === 0 && (
+                  {i === 0 && !administrativeOnly && (
                     <div>
                       <label
                         htmlFor="detail-complementaryStudies"

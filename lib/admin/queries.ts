@@ -62,7 +62,7 @@ export async function listPasswordResets(): Promise<PasswordResetAdminRow[]> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from("password_reset_requests")
-    .select("id, status, expires_at, created_at, used_at, doctor:doctors(name, email)")
+    .select("id, status, expires_at, created_at, used_at, doctor:staff_profiles(name, email)")
     .order("created_at", { ascending: false })
 
   if (error) {

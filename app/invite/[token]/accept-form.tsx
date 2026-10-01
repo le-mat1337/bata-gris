@@ -47,10 +47,10 @@ export function AcceptInvitationForm({
         <Label htmlFor="name">Nombre y apellido</Label>
         <Input id="name" value={name} disabled />
       </div>
-      <div className="space-y-2">
+      {licenseNumber && <div className="space-y-2">
         <Label htmlFor="licenseNumber">Matrícula</Label>
         <Input id="licenseNumber" value={licenseNumber} disabled />
-      </div>
+      </div>}
       <div className="space-y-2">
         <Label htmlFor="password">Contraseña (mínimo 12 caracteres)</Label>
         <Input

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { getAuthenticatedDoctor, privateJson } from "@/lib/patients/server"
+import { getAuthenticatedStaff, privateJson } from "@/lib/patients/server"
 import {
   isCalendarDay,
   isValidTimeZone,
@@ -26,7 +26,7 @@ const schema = z
   .strict()
 export async function POST(request: Request) {
   try {
-    const auth = await getAuthenticatedDoctor()
+    const auth = await getAuthenticatedStaff()
     if (auth.doctorId === null) return auth.response
     const parsed = schema.safeParse(await request.json().catch(() => null))
     if (!parsed.success) return privateJson({ error: "Filtros inválidos" }, 400)

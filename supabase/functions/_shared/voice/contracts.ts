@@ -43,7 +43,7 @@ export const commandSchema = z.discriminatedUnion("kind", [
 ])
 export const segmentSchema = z.object({ captureId: z.string().uuid(), index: z.number().int().min(0).max(999), samples: z.number().int().min(1).max(240000), sha256: z.string().regex(/^[a-f0-9]{64}$/) }).strict()
 export type Command = z.infer<typeof commandSchema>
-export type Source = { id: string; date: string; revision: number; document: ConsultationDocument }
+export type Source = { doctor?: { name: string; license_number: string | null }; id: string; date: string; revision: number; document: ConsultationDocument }
 export type Snapshot = { generation: number; document: ConsultationDocument; sources: Source[]; confirmedAt: string; aiState: string; patient: { full_name: string; dni: string | null; birth_date: string | null }; doctor: { name: string; license_number: string | null }; revision: number }
 export type VoiceState = {
   consultation_id: string; version: number; document: ConsultationDocument;
