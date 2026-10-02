@@ -12,7 +12,7 @@ const installed = new Set(
 )
 const migrations = fs
   .readdirSync("supabase/migrations")
-  .filter((f) => f.startsWith("2026093000") && !installed.has(f.split("_")[0]))
+  .filter((f) => /^(2026093000|202610010001_)/.test(f) && !installed.has(f.split("_")[0]))
   .sort()
 const sql =
   "begin;\n" +
@@ -26,6 +26,7 @@ const sql =
     .join("\n") +
   "\n" +
   fs.readFileSync("scripts/check-hospitals.sql", "utf8") +
+  "\n" + fs.readFileSync("scripts/check-weekly-hours.sql", "utf8") +
   "\nrollback;\n"
 execFileSync("psql", [db, "-q", "-v", "ON_ERROR_STOP=1"], {
   input: sql,

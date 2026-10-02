@@ -31,7 +31,10 @@ const data = {
 }
 assert.equal(availabilityAt(data, "a", "2026-10-01", "09:00").available, true)
 assert.equal(availabilityAt(data, "a", "2026-10-01", "17:00").available, false)
-assert.equal(availabilityAt(data, "b", "2026-10-01", "10:00").available, false)
+assert.equal(availabilityAt(data, "b", "2026-10-01", "10:00").available, true)
+assert.equal(availabilityAt(data, "b", "2026-10-04", "00:00").available, true)
+assert.equal(availabilityAt(data, "a", "2026-10-02", "10:00").available, false)
+assert.equal(availabilityAt(data, "a", "2025-12-31", "10:00").available, false)
 data.exceptions.push({
   doctor_id: "a",
   day: "2026-10-01",

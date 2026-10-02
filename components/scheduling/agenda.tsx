@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import {
@@ -97,6 +97,8 @@ export function Agenda({
   const [action, setAction] = useState("")
   const [reason, setReason] = useState("")
   const [configure, setConfigure] = useState(false)
+  const availabilityDirty = useRef(false)
+  const setAvailabilityDirty = useCallback((dirty: boolean) => { availabilityDirty.current = dirty }, [])
   const [cancelled, setCancelled] = useState(false)
   const [receptionFilter, setReceptionFilter] = useState("all")
   const [chooseDate, setChooseDate] = useState(false)
@@ -202,6 +204,7 @@ export function Agenda({
     setSelected(a)
   }
   const closePanel = () => {
+    if (configure && availabilityDirty.current && !window.confirm("Tenés cambios sin guardar. ¿Querés descartarlos?")) return
     if (!disabled) {
       setBooking(null)
       setSelected(null)
@@ -718,7 +721,7 @@ export function Agenda({
             </SheetTitle>
             <SheetDescription>
               {configure
-                ? "Organizá la disponibilidad y las excepciones del equipo."
+                ? "Elegí los días y horarios de atención. Sin horarios configurados, podés reservar libremente."
                 : booking
                   ? booking.walkin
                     ? "Se registra la llegada de hoy, sin ocupar un horario."
@@ -747,7 +750,7 @@ export function Agenda({
             />
           )}
           {configure && (
-            <Availability data={data} day={location.day} disabled={disabled} command={command} />
+            <Availability data={data} day={location.day} disabled={disabled} command={command} onDirtyChange={setAvailabilityDirty} />
           )}
           {!booking && !configure && active && (
             <div className="space-y-6">

@@ -159,6 +159,13 @@ La activación requiere aplicar las siete migraciones hospitalarias y desplegar 
 
 ### Calendario de turnos
 
+Un médico sin reglas semanales tiene disponibilidad libre; las ausencias siguen bloqueando y los
+solapamientos se validan al reservar. Tener alguna regla limita la semana a sus días y vigencias,
+incluidas las reglas con fechas específicas anteriores. El editor principal guarda una semana completa
+desde el día actual del hospital mediante `weekly_hours`: compara el conjunto esperado de IDs/versiones,
+reemplaza las reglas dentro del bloqueo hospitalario, recalcula turnos afectados y registra auditoría.
+La vista previa revierte esa misma operación. Ausencias y duración habitual se administran por separado.
+
 La agenda comparte las mismas RPC transaccionales con recepción y controles. React Big Calendar
 se carga en cliente con el localizador de Moment Timezone y la zona del hospital. La vista diaria
 usa recursos por médico; semana muestra un profesional y mes abarca hasta 42 días. La migración

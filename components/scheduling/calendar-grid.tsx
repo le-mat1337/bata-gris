@@ -114,8 +114,9 @@ export default function CalendarGrid({
       ]),
     ...events.flatMap((e) => [moment(e.start).hour(), moment(e.end).hour() + 1]),
   ]
-  const min = Math.max(0, Math.min(8, ...bounds)),
-    max = Math.min(24, Math.max(19, ...bounds))
+  const unrestricted = doctors.some((d) => !data.rules.some((r) => r.doctor_id === d.id))
+  const min = unrestricted ? 0 : Math.max(0, Math.min(8, ...bounds)),
+    max = unrestricted ? 24 : Math.min(24, Math.max(19, ...bounds))
   return (
     <div className={`schedule-grid-scroll ${view === "month" ? "schedule-month" : ""}`}>
       <div

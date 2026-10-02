@@ -68,6 +68,7 @@ export function availabilityAt(data: ScheduleData, doctor: string, day: string, 
   if (block) return { available: false, reason: block.reason }
   const weekday = new Date(`${day}T12:00:00Z`).getUTCDay()
   const available =
+    !data.rules.some((r) => r.doctor_id === doctor) ||
     exceptions.some((e) => e.kind === "open") ||
     data.rules.some(
       (r) =>

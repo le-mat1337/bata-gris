@@ -7,6 +7,23 @@ const version = z.number().int().nonnegative()
 const minutes = z.number().int().min(5).max(480)
 const reason = z.string().trim().max(300).default("")
 const base = { id, version }
+export const weeklyHoursDataSchema = z.object({
+  id,
+  doctorId: id,
+  mode: z.enum(["unrestricted", "weekly"]),
+  expectedRules: z.array(z.object({ id, version }).strict()),
+  intervals: z.array(z.object({ weekday: z.number().int().min(0).max(6), from: time, until: time }).strict()).max(56),
+}).strict().superRefine((data, ctx) => {
+  if (data.mode === "weekly" && !data.intervals.length)
+    ctx.addIssue({ code: "custom", message: "Activá al menos un día y completá su horario." })
+  if (data.mode === "unrestricted" && data.intervals.length)
+    ctx.addIssue({ code: "custom", message: "La disponibilidad libre no lleva horarios semanales." })
+  data.intervals.forEach((a, i) => {
+    if (a.from >= a.until) ctx.addIssue({ code: "custom", message: "La hora de fin debe ser posterior a la de inicio.", path: ["intervals", i] })
+    if (data.intervals.some((b, j) => j < i && a.weekday === b.weekday && a.from < b.until && a.until > b.from))
+      ctx.addIssue({ code: "custom", message: "Los horarios de un mismo día no pueden superponerse.", path: ["intervals", i] })
+  })
+})
 export const scheduleCommandSchema = z
   .object({
     operationId: id,
@@ -19,6 +36,7 @@ export const scheduleCommandSchema = z
       "remove_rule",
       "remove_exception",
       "duration",
+      "weekly_hours",
       "request",
       "request_status",
     ]),
@@ -48,6 +66,7 @@ export const scheduleCommandSchema = z
       .refine((v) => !!v.start !== !!v.localStart, "Elegí un horario")
       .refine((v) => !v.requestId || v.requestVersion !== undefined, "Solicitud incompleta")
     const rules: Record<string, z.ZodTypeAny> = {
+      weekly_hours: weeklyHoursDataSchema,
       appointment: booking,
       walk_in: z.object({ ...base, doctorId: id, patientId: id }).strict(),
       status: z
@@ -122,6 +141,7 @@ export const STATES: Record<string, string> = {
   cancelled: "Cancelado",
 }
 export const ERRORS: Record<string, string> = {
+  overlapping_hours: "Los horarios de un mismo día no pueden superponerse.",
   followup_exists: "Ya hay un turno pendiente para este control. Revisalo en la agenda.",
   slot_taken: "El horario acaba de ocuparse. Elegí otro.",
   patient_overlap: "El paciente tiene otro turno o ingreso incompatible.",
