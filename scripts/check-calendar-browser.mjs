@@ -214,10 +214,10 @@ try {
   await dialog.getByRole("heading", { name: "Nuevo turno", exact: true }).waitFor()
   assert.equal(await dialog.getByLabel(/^Fecha/).inputValue(), bookingDay)
   const select = dialog.getByLabel("Horario disponible", { exact: false })
-  await select.locator("option").nth(1).waitFor({ state: "attached" })
+  await select.filter({ hasText: "10:00" }).waitFor()
   assert.equal(
-    new Date(await select.inputValue()).toISOString(),
-    `${bookingDay}T13:00:00.000Z`,
+    await select.textContent(),
+    "10:00",
     "Grid click uses hospital zone",
   )
   await dialog.getByRole("button", { name: "Agregar paciente", exact: true }).click()
@@ -261,9 +261,9 @@ try {
     .click()
   dialog = reception.getByRole("dialog")
   const available = dialog.getByLabel("Horario disponible", { exact: false })
-  await available.locator("option").nth(1).waitFor({ state: "attached" })
-  assert(await available.inputValue(), "Existing time is preselected")
-  await available.selectOption({ index: 2 })
+  await available.filter({ hasText: /\d{2}:\d{2}/ }).waitFor()
+  await available.click()
+  await reception.getByRole("listbox", { name: "Horarios" }).getByRole("option").nth(1).click()
   await dialog
     .getByLabel("Motivo administrativo del cambio o excepción")
     .fill("Prueba de reprogramación")
@@ -352,9 +352,8 @@ try {
   await reception
     .getByRole("dialog")
     .getByLabel("Horario disponible", { exact: false })
-    .locator("option")
-    .nth(1)
-    .waitFor({ state: "attached" })
+    .filter({ hasText: /\d{2}:\d{2}/ })
+    .waitFor()
   await reception
     .getByRole("dialog")
     .getByRole("button", { name: "Guardar turno", exact: true })

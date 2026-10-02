@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { TimePicker } from "./time-picker"
 import { Input } from "@/components/ui/input"
 import { useWorkProtection } from "@/components/consultations/work-protection"
 import { weeklyHoursDataSchema, type ScheduleData } from "@/lib/scheduling/contracts"
@@ -96,8 +97,8 @@ export function Availability({ data, day, disabled, command, onDirtyChange }: {
                 </label>
                 {!intervals.length && <p className="text-xs text-muted-foreground">Sin atención habitual</p>}
                 {intervals.map((r, i) => <div key={r.index} className="flex flex-wrap items-end gap-2">
-                  <label className="min-w-0 flex-1 text-xs">Desde<Input type="time" aria-label={`${weekdays[weekday]}: desde ${i + 1}`} value={r.from} required onChange={e => edit({ intervals: value.intervals.map((v, j) => j === r.index ? { ...v, from: e.target.value } : v) })} /></label>
-                  <label className="min-w-0 flex-1 text-xs">Hasta<Input type="time" aria-label={`${weekdays[weekday]}: hasta ${i + 1}`} value={r.until} required onChange={e => edit({ intervals: value.intervals.map((v, j) => j === r.index ? { ...v, until: e.target.value } : v) })} /></label>
+                  <label className="min-w-0 flex-1 text-xs">Desde<TimePicker label={`${weekdays[weekday]}: desde ${i + 1}`} value={r.from} disabled={locked || !!preview} onChange={from => edit({ intervals: value.intervals.map((v, j) => j === r.index ? { ...v, from } : v) })} /></label>
+                  <label className="min-w-0 flex-1 text-xs">Hasta<TimePicker label={`${weekdays[weekday]}: hasta ${i + 1}`} value={r.until} disabled={locked || !!preview} onChange={until => edit({ intervals: value.intervals.map((v, j) => j === r.index ? { ...v, until } : v) })} /></label>
                   <Button type="button" variant="ghost" size="sm" aria-label={`Quitar horario ${i + 1} del ${weekdays[weekday]}`} onClick={() => edit({ intervals: value.intervals.filter((_, j) => j !== r.index) })}>Quitar</Button>
                 </div>)}
                 {intervals.length > 0 && intervals.length < 8 && <Button type="button" variant="ghost" size="sm" onClick={() => edit({ intervals: [...value.intervals, { weekday, from: "16:00", until: "20:00" }] })}>Agregar otro horario del {weekdays[weekday].toLowerCase()}</Button>}
@@ -131,8 +132,8 @@ export function Availability({ data, day, disabled, command, onDirtyChange }: {
       }}><fieldset disabled={locked || !!preview} className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm">Cambio<select name="type" className={inputClass}><option value="blocked">El médico no atiende</option><option value="open">Agregar horas de atención</option></select></label>
         <label className="text-sm">Fecha<Input type="date" name="day" defaultValue={day} required /></label>
-        <label className="text-sm">Desde<Input type="time" name="from" defaultValue="09:00" required /></label>
-        <label className="text-sm">Hasta<Input type="time" name="until" defaultValue="13:00" required /></label>
+        <label className="text-sm">Desde<TimePicker label="Desde del cambio puntual" name="from" defaultValue="09:00" disabled={locked || !!preview} onChange={() => { onDirtyChange(true); setExceptionDirty(true) }} /></label>
+        <label className="text-sm">Hasta<TimePicker label="Hasta del cambio puntual" name="until" defaultValue="13:00" disabled={locked || !!preview} onChange={() => { onDirtyChange(true); setExceptionDirty(true) }} /></label>
         <label className="text-sm sm:col-span-2">Motivo<Input name="reason" maxLength={300} required /></label><Button>Guardar cambio puntual</Button>
       </fieldset></form>
     </details>

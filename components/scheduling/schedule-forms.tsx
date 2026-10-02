@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { TimePicker } from "./time-picker"
 import { NewPatientModal } from "@/components/patients/new-patient-modal"
 import type { ScheduleData, Appointment, FollowupRequest } from "@/lib/scheduling/contracts"
 import { dateLabel, localTime, type Command } from "./schedule-utils"
@@ -315,7 +316,11 @@ export function Booking({
                   <input
                     type="checkbox"
                     checked={overbook}
-                    onChange={(e) => setOverbook(e.target.checked)}
+                    onChange={(e) => {
+                      if (e.target.checked && start) setTime(localTime(start, data.hospital.zone))
+                      if (!e.target.checked) setStart(slots.find(s => s.label === time)?.start ?? "")
+                      setOverbook(e.target.checked)
+                    }}
                   />
                   Autorizar sobreturno / fuera de horario
                 </label>
@@ -323,29 +328,14 @@ export function Booking({
               {overbook ? (
                 <label className="block">
                   Hora del hospital
-                  <Input
-                    type="time"
-                    required
-                    value={time}
-                    onChange={(e) => setTime(e.target.value)}
-                  />
+                  <TimePicker label="Hora del hospital" value={time} onChange={setTime} disabled={disabled} />
                 </label>
               ) : (
                 <label className="block">
                   Horario disponible
-                  <select
-                    className={inputClass}
-                    value={start}
-                    required
-                    onChange={(e) => setStart(e.target.value)}
-                  >
-                    <option value="">Elegir horario</option>
-                    {slots.map((s) => (
-                      <option key={s.start} value={s.start}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
+                  <TimePicker label="Horario disponible" value={start} onChange={setStart}
+                    options={slots.map(s => ({ value: s.start, label: s.label }))}
+                    disabled={disabled} loading={slotResult.key !== slotKey && !slotError} />
                   {slotError ||
                     (slotResult.key !== slotKey
                       ? "Comprobando horarios…"
@@ -395,7 +385,7 @@ export function Booking({
           <div className="schedule-panel-actions flex flex-wrap gap-2">
             <Button
               type="submit"
-              disabled={!patient || !doctor || (!walkin && !overbook && !start)}
+              disabled={!patient || !doctor || (!walkin && (overbook ? !time : !start))}
             >
               {walkin ? "Registrar llegada" : "Guardar turno"}
             </Button>
