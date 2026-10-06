@@ -62,7 +62,11 @@ El acceso al audio vence al confirmar o 24 horas después del inicio. La confirm
 
 ## Generación
 
-Contratos y prompt canónicos: `supabase/functions/_shared/voice/`. Transcripción `gpt-4o-transcribe`; generación `gpt-5.4-mini` mediante Responses con `store:false` y JSON Schema estricto. La búsqueda de referencias se restringe a dominios oficiales y consultas genéricas. Las opciones farmacológicas requieren citas de búsqueda efectivas, no solo URLs escritas en el JSON. No se genera posología; las indicaciones dictadas por el médico se separan de las opciones sugeridas.
+Contratos y prompt canónicos: `supabase/functions/_shared/voice/`. Transcripción `gpt-4o-transcribe`; nuevos análisis `gpt-6.1-sol`, prompt `voice-consultation.v2` y razonamiento `low`, mediante Responses con `store:false` y JSON Schema estricto. Se mantienen 10.000 tokens máximos de salida y 110 segundos de timeout. La búsqueda de referencias se restringe a dominios oficiales y consultas genéricas. Las opciones farmacológicas requieren citas de búsqueda efectivas, no solo URLs escritas en el JSON. No se genera posología; las indicaciones dictadas por el médico se separan de las opciones sugeridas.
+
+El worker resuelve el perfil por el par `model`/`prompt_version` de cada trabajo. Los pendientes v1 conservan `gpt-5.4-mini`, razonamiento `low` y el prompt original congelado; no se reescriben trabajos ni revisiones históricos. Un perfil desconocido falla por el circuito de recuperación existente, sin sustitución silenciosa. El prompt v2 diferencia antecedentes de hallazgos actuales, explicita contradicciones, respeta correcciones inequívocas y no atribuye sugerencias anteriores de IA al médico.
+
+Para desplegar este cambio, publicar primero el worker compatible con ambos perfiles y después aplicar `202610050001_voice_analysis_v2.sql`. Hasta aplicar esa migración, los nuevos trabajos siguen siendo v1. La migración solo cambia el trigger de creación de trabajos. No requiere regenerar documentos ni cambiar las interfaces clínicas. [Comparación, evidencia y reversión](evidence/voice-analysis-v2/README.md).
 
 Audio/notas pueden contener información identificable. No se agregan datos administrativos de la ficha al prompt; se aporta edad calculada y antecedentes clínicos fechados. El MVP no garantiza diarización ni anonimización del texto hablado. Ver [guardrails](../AI_GUARDRAILS.md).
 
@@ -95,6 +99,9 @@ Para un entorno remoto se necesita una operación de despliegue separada: decidi
 ## Pruebas vigentes
 
 - `npm run test:voice`: contrato, cinco colores, rechazo de posología/citas inventadas y worklet de 60 minutos sintéticos.
+- `npm run test:voice:profiles`: selección por trabajo, conservación de v1, rechazo de perfiles desconocidos y recuperación del worker.
+- `supabase/tests/voice_analysis_profiles.sql`: metadatos de nuevos trabajos, conservación de históricos/reintentos y permisos; requiere la migración v2 y hace rollback.
+- `npm run eval:voice`: comparación pagada en OpenAI de ocho casos ficticios fijos contra mini/v1, mini/v2, Sol/v2 low y Sol/v2 medium; no lee pacientes. `VOICE_EVAL_CONFIG` selecciona un perfil y `VOICE_EVAL_OUTPUT` cambia el directorio de evidencia. Los controles automáticos requieren revisión de las respuestas completas.
 - `node scripts/generate-voice-contracts.mjs --check`: sincronía Zod/SQL.
 - `supabase/tests/voice_consultation.sql`: sesión, RLS, idempotencia, versiones, fuentes e IA tardía.
 - `supabase/tests/voice_latest_context.sql`: versiones actuales, correcciones en borrador, conservación de fuentes utilizadas, cancelación, idempotencia y aislamiento por paciente/fecha.

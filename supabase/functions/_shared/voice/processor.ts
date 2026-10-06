@@ -1,5 +1,5 @@
 import { documentSchema, type ConsultationDocument } from "./contracts.ts"
-import { MODEL, instructions } from "./prompt.ts"
+import { MODEL, PROMPT_VERSION, TRANSCRIPTION_MODEL, resolveAnalysisProfile, type AnalysisMetadata } from "./prompt.ts"
 import { validWav } from "./audio.ts"
 import { zodResponseFormat } from "openai/helpers/zod"
 
@@ -41,17 +41,18 @@ export async function transcribe(buffer: ArrayBuffer, samples: number, hash: str
   if (Math.sqrt(energy / samples) < 0.0001) return ""
   const form = new FormData()
   form.set("file", new Blob([buffer], { type: "audio/wav" }), "segment.wav")
-  form.set("model", "gpt-4o-transcribe"); form.set("language", "es")
+  form.set("model", TRANSCRIPTION_MODEL); form.set("language", "es")
   form.set("prompt", "Consulta médica en español rioplatense. Transcribí solo lo audible, sin completar frases cortadas ni inventar contenido en silencios. Conservá negaciones, números y unidades.")
   const response = await provider("audio/transcriptions", key, form, 80000)
   if (typeof response.text !== "string" || response.text.length > 12000) throw Error("invalid_transcript")
   return response.text
 }
-export async function generate(input: unknown, key: string): Promise<ConsultationDocument> {
+export async function generate(input: unknown, key: string, metadata: AnalysisMetadata = { model: MODEL, prompt_version: PROMPT_VERSION }): Promise<ConsultationDocument> {
+  const profile = resolveAnalysisProfile(metadata)
   if (input && typeof input === "object" && "missingAudio" in input && input.missingAudio) throw Error("missing_audio")
   const response = await provider("responses", key, {
-    model: MODEL, store: false, instructions, input: JSON.stringify(input),
-    reasoning: { effort: "low" }, max_output_tokens: 10000,
+    model: profile.model, store: false, instructions: profile.instructions, input: JSON.stringify(input),
+    reasoning: { effort: profile.effort }, max_output_tokens: 10000,
     tools: [{ type: "web_search", filters: { allowed_domains: officialDomains } }],
     text: { format: { type: "json_schema", name: "consultation", strict: true, schema: zodResponseFormat(documentSchema, "consultation").json_schema.schema } },
   }, 110000)
