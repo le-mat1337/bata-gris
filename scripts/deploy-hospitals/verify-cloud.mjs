@@ -26,7 +26,7 @@ log('Pacientes compartidos por proyección administrativa; aislamiento clínico 
 const confirmed = await clients.doctor.from('consultations').select('id,patient_id').eq('status', 'validated').not('patient_id', 'is', null).limit(1).single(); assert.ifError(confirmed.error)
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] })
 const contexts = {}
-const out = 'docs/ux/evidence/cloud-hospitals'; fs.mkdirSync(out, { recursive: true })
+const out = process.env.HOSPITAL_CLOUD_OUTPUT || 'docs/ux/evidence/cloud-hospitals'; fs.mkdirSync(out, { recursive: true })
 let exceptionId, appointmentId
 async function context(role) {
  const c = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 1000 }, locale: 'es-AR', timezoneId: role === 'secretary' ? 'Europe/Madrid' : 'America/Argentina/Tucuman', extraHTTPHeaders: { 'x-vercel-protection-bypass': bypass } })
@@ -57,7 +57,7 @@ try {
  const docSchedule = await contexts.doctor.request.get(`/api/scheduling?day=${bookingDay}&days=1`)
  const secSchedule = await contexts.secretary.request.get(`/api/scheduling?day=${bookingDay}&days=1`)
  assert.deepEqual((await docSchedule.json()).appointments, (await secSchedule.json()).appointments)
- const forbidden = await contexts.other.request.get(`/api/scheduling?day=${day}&days=1&doctor=${doctorId}`); assert([403, 404].includes(forbidden.status()))
+ const forbidden = await contexts.other.request.get(`/api/scheduling?day=${day}&days=1&doctor=${doctorId}`); assert([403, 404].includes(forbidden.status()), `Cross-hospital schedule returned HTTP ${forbidden.status()}`)
  for (const role of ['secretary', 'other']) {
   const history = await contexts[role].request.post(`/api/patients/${confirmed.data.patient_id}/history`, { data: {} }); assert([403, 404].includes(history.status()))
   const pdf = await contexts[role].request.get(`/api/consultations/${confirmed.data.id}/final-report`); assert([403, 404].includes(pdf.status()))

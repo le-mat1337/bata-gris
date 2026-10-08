@@ -8,7 +8,9 @@ import {createServerClient} from '@supabase/ssr'
 import {encounters,demoEmail} from './manifest.mjs'
 import {load} from '../lib/load-ts.mjs'
 assert(process.argv.includes('--confirm-cloud-demo'))
-const ref='itavjlvzomeeuvpndths',url=`https://${ref}.supabase.co`
+const ref=process.env.SUPABASE_PROJECT_REF
+assert(ref && /^[a-z]{20}$/.test(ref), 'Set the explicitly authorized SUPABASE_PROJECT_REF')
+const url=`https://${ref}.supabase.co`
 const keys=JSON.parse(fs.readFileSync('/tmp/cloud-voice-api-keys.json','utf8'))
 const anon=keys.find(k=>k.name==='anon').api_key,service=keys.find(k=>k.name==='service_role').api_key
 assert(anon&&service)

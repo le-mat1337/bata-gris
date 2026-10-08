@@ -29,7 +29,8 @@ async function run() {
   }
   // Durable cron also wakes the queue if this best-effort continuation is interrupted.
   const secret = Deno.env.get("VOICE_WORKER_SECRET")!
-  await fetch(`${url}/functions/v1/voice-worker`, { method: "POST", headers: { "x-voice-worker-secret": secret }, body: "{}", signal: AbortSignal.timeout(5000) }).catch(() => {})
+  const region = Deno.env.get("SB_REGION")
+  await fetch(`${url}/functions/v1/voice-worker`, { method: "POST", headers: { "x-voice-worker-secret": secret, ...(region ? { "x-region": region } : {}) }, body: "{}", signal: AbortSignal.timeout(5000) }).catch(() => {})
 }
 Deno.serve(async (request: Request) => {
   const secret = Deno.env.get("VOICE_WORKER_SECRET")

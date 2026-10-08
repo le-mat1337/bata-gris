@@ -9,7 +9,9 @@ assert(process.argv.includes('--confirm-cloud-hospitals'))
 const command = process.argv[2]
 const env = parseEnv(fs.readFileSync('/tmp/hospitals-production.env', 'utf8'))
 const { url, anon } = JSON.parse(fs.readFileSync('/tmp/hospitals-public.json', 'utf8'))
-assert.equal(url, 'https://itavjlvzomeeuvpndths.supabase.co')
+const projectRef = process.env.SUPABASE_PROJECT_REF
+assert(projectRef && /^[a-z]{20}$/.test(projectRef), 'Set the explicitly authorized SUPABASE_PROJECT_REF')
+assert.equal(url, `https://${projectRef}.supabase.co`)
 const admin = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
 const doctorId = '7f2cf799-1dc9-456f-8081-f84c076d5488'
 const doctor = await admin.auth.admin.getUserById(doctorId)

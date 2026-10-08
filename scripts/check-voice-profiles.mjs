@@ -83,9 +83,12 @@ for (const { metadata, kind } of [
   const secret = "fixture-worker-secret-with-32-characters"
   const context = {
     exports: {}, Response, AbortSignal, console,
-    Deno: { env: { get: name => name === "VOICE_WORKER_SECRET" ? secret : "fixture" }, serve: callback => { serve = callback } },
+    Deno: { env: { get: name => name === "VOICE_WORKER_SECRET" ? secret : name === "SB_REGION" ? "eu-central-1" : "fixture" }, serve: callback => { serve = callback } },
     EdgeRuntime: { waitUntil: task => { pending = task } },
-    fetch: async () => Response.json({}),
+    fetch: async (_url, options) => {
+      assert.equal(options.headers["x-region"], "eu-central-1", "Worker continuation stays in the invocation region")
+      return Response.json({})
+    },
     require: name => {
       if (name === "@supabase/supabase-js") return { createClient: () => db }
       if (name.endsWith("/prompt.ts")) return load("lib/voice/prompt.ts")

@@ -10,7 +10,9 @@ const env = parseEnv(fs.readFileSync('/tmp/weekly-hours-production.env', 'utf8')
 // Vercel's env export may omit public values; the fallback is obtained through Supabase MCP.
 const publicConfig = JSON.parse(fs.readFileSync('/tmp/hospitals-public.json', 'utf8'))
 const url = env.NEXT_PUBLIC_SUPABASE_URL || publicConfig.url, anon = env.NEXT_PUBLIC_SUPABASE_ANON_KEY || publicConfig.anon
-assert.equal(url, 'https://itavjlvzomeeuvpndths.supabase.co')
+const projectRef = process.env.SUPABASE_PROJECT_REF
+assert(projectRef && /^[a-z]{20}$/.test(projectRef), 'Set the explicitly authorized SUPABASE_PROJECT_REF')
+assert.equal(url, `https://${projectRef}.supabase.co`)
 const admin = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
 const ok = r => { assert.ifError(r.error); return r.data }
 const doctors = ok(await admin.from('staff_profiles').select('user_id,email').eq('role', 'doctor').is('deactivated_at', null))
