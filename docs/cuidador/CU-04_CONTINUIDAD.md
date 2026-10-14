@@ -1,6 +1,6 @@
 # CU-04 — Inicio de una nueva sesión
 
-Traspaso preparado el 14 de octubre de 2026. **CU-04 sigue pendiente**: este documento prepara su definición e implementación, no agrega novedades, resumen ni acceso médico al contenido del círculo. El [estado vigente](ESTADO.md) y la [publicación de CU-03](evidence/cu-03/PUBLICACION.md) identifican el cierre y su evidencia. Revalidar siempre el repositorio y Cloud; las referencias históricas no indican retroceder.
+Traspaso preparado el 14 de octubre de 2026, sobre **CU-03 publicado**, commit de aplicación `d182a6961d16c487953c1de785b59c9c87476975`. **CU-04 sigue pendiente**: este documento prepara su definición e implementación, no agrega novedades, resumen ni acceso médico al contenido del círculo. El [estado vigente](ESTADO.md) y la [publicación de CU-03](evidence/cu-03/PUBLICACION.md) identifican el cierre y su evidencia. Revalidar siempre el repositorio y Cloud; las referencias históricas no indican retroceder.
 
 ## Punto de partida
 
