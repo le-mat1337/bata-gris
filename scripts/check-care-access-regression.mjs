@@ -20,7 +20,8 @@ const svc = createClient(s.API_URL, s.SERVICE_ROLE_KEY, { auth: { persistSession
     return r.data
   },
   report = []
-const out = "docs/cuidador/evidence/cu-01/implementation"
+const out = process.env.CARE_EVIDENCE_OUT || "docs/cuidador/evidence/cu-01/implementation"
+fs.mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",
   headless: true,

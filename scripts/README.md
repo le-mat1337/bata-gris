@@ -31,3 +31,16 @@ Con `visual-test-server.mjs` activo, `node scripts/preview-color-directions.mjs`
 El ensayo de navegador crea un hospital y cuentas ficticias de identificadores aleatorios. Al terminar retira sus reservas y desactiva ese hospital y sus perfiles, conservando los registros clínicos sujetos a restricciones históricas. No usar estos scripts contra una base remota. La prueba no llama a proveedores de IA ni envía mensajes a pacientes.
 
 `node scripts/check-calendar-unit.mjs` verifica límites de fechas, zona horaria, rangos de semana/mes y prioridad visual de bloqueos; requiere Node con soporte de TypeScript nativo.
+
+## Cuidado: CU-01 y CU-02
+
+`node scripts/serve-care-local.mjs build` y `start` usan el Supabase local de `/tmp/batagris-supabase-status.json`, deshabilitan claves pagas y sirven en `127.0.0.1:3125`. Requieren las migraciones de cuidado instaladas; no aplican cambios remotos ni hacen reset.
+
+- `node scripts/check-care-instructions.mjs` (`npm run test:care:instructions`): contratos estrictos, fechas, frecuencia, datos desconocidos, origen de peticiones y validación real JPEG/PNG/PDF.
+- `node scripts/generate-care-instruction-contracts.mjs --check`: comprueba el JSON Schema SQL generado desde Zod, sin llamadas de IA.
+- `node scripts/check-care-instructions-sql.mjs` (`npm run test:care:instructions:sql`): RPC, RLS, versiones, autoría, permisos de archivos y revocación, con rollback. Rechaza Postgres remoto.
+- `node scripts/check-care-instructions-browser.mjs` (`npm run test:care:instructions:browser`): Auth/Postgres/Storage reales, dos hospitales con homónimos y varias cuentas, recorrido revisado, mantenimiento, archivos, conflictos y sondeo. Exige API local 55321 y aplicación loopback. Chromium, Playwright (`PLAYWRIGHT_MODULE`) y axe-core; no conecta proveedores externos.
+- `node scripts/capture-care-instructions-prototype.mjs`: recorre el HTML original aislado, conexiones bloqueadas y datos ficticios, anchos 320/390/1440. No toca el backend del prototipo.
+- `node scripts/check-care-instructions-visual.mjs` (`npm run test:care:instructions:visual`): usa las fixtures CU-02 y capturas originales para comparar métricas y verificar teclado/foco y galería local. No guarda registros; ejecutar después de la suite integral y la captura del original.
+
+La evidencia CU-02 va a `docs/cuidador/evidence/cu-02/`; credenciales de fixtures únicamente a `/tmp/cu02-fixtures.json` (`0600`). Cada ejecución crea fixtures propias y conserva su historia. Los scripts `check-care-access-browser.mjs` y `check-care-access-regression.mjs` aceptan `CARE_EVIDENCE_OUT` para guardar una nueva regresión sin sobrescribir CU-01; ejecutar en ese orden. [Comandos, resultados y recorrido manual](../docs/cuidador/evidence/cu-02/README.md).

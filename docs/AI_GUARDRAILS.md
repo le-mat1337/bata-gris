@@ -18,3 +18,7 @@ Vigentes para el circuito de consulta por voz. Sustituyen las restricciones de l
 Contrato estricto Zod y JSON Schema compartido con Postgres. Prompt versionado, filtro de referencias y posología, diagnósticos generados forzados a presuntivos. Pruebas adversas y caso ficticio con API real en [evidencia](ux/evidence/voice/README.md).
 
 Los filtros textuales y el prompt no prueban seguridad clínica. Los campos libres pueden contener errores. Se requiere revisión del documento completo; este MVP no dispone de una evaluación clínica validada ni diarización clínica garantizada.
+
+## Carga manual de cuidado — CU-02
+
+[CU-02](cuidador/CU-02_INDICACIONES.md) no usa IA, OCR, dictado ni extracción de mensajes. Conserva texto recibido y estructuración manual revisada por el integrante, con procedencia `manual_family`. No completa dosis, frecuencia, horarios, fechas ni profesional desconocidos. Pegar texto no lo transforma en instrucciones del sistema. La revisión familiar confirma fidelidad de la carga; no es publicación médica verificada ni validación clínica. La futura integración desde consultas pertenece a CU-07.

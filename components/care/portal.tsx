@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Full navigation clears in-memory state when crossing care contexts. */
 "use client"
-import { useEffect, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useState, type CSSProperties } from "react"
+import { createClient } from "@/lib/supabase/client"
+import { CareInstructions } from "./instructions-panel"
 import { Heart, House, BriefcaseBusiness } from "lucide-react"
 import {
   carePatientSummarySchema,
@@ -21,7 +23,7 @@ import {
 } from "@/components/ui/alert-dialog"
 const colors = [
   ["#7B6FD4", "#6353BE", "rgba(123,111,212,.16)"],
-  ["#C4537E", "#B23D68", "rgba(196,83,126,.16)"],
+  ["#C4537E", "#9D315A", "rgba(196,83,126,.16)"],
   ["#3CA064", "#277849", "rgba(60,160,100,.16)"],
   ["#6478DC", "#4A5FC4", "rgba(100,120,220,.16)"],
 ]
@@ -41,17 +43,26 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
   const [view, setView] = useState<View>(null),
     [error, setError] = useState("")
   const [retry, setRetry] = useState(0)
+  const [verified, setVerified] = useState(false)
+  const denied = useCallback(() => {
+    setVerified(false)
+    setView(null)
+    setRetry((v) => v + 1)
+  }, [])
   useEffect(() => {
     let sequence = 0,
       controller: AbortController | undefined
     function hide() {
       sequence++
       controller?.abort()
-      setView(null)
+      setVerified(false)
     }
-    async function verify() {
+    let account: string | null = null
+    async function verify(background = false) {
       if (document.visibilityState === "hidden") return
-      hide()
+      sequence++
+      controller?.abort()
+      if (!background) setVerified(false)
       setError("")
       const current = sequence
       controller = new AbortController()
@@ -63,11 +74,14 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
             cache: "no-store",
             signal: requestController.signal,
           })
+          if (sequence !== current) throw Error("Contexto anterior")
           if (res.status === 401) {
+            setView(null)
             window.location.replace("/login?care=1")
             throw Error("Sesión no disponible")
           }
           if (res.status === 404 && circleId) {
+            setView(null)
             window.location.replace("/cuidado")
             throw Error("Acceso no disponible")
           }
@@ -79,47 +93,72 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
           read("/api/care/session"),
           circleId ? read(`/api/care/circles/${circleId}`) : Promise.resolve(null),
         ])
-        if (sequence === current)
+        if (sequence === current) {
+          const parsed = careSessionSchema.parse(session)
+          const selected = patient ? carePatientSummarySchema.parse(patient) : null
+          if (
+            selected &&
+            !parsed.patients.some(
+              (p) => p.circleId === selected.circleId && p.patientId === selected.patientId,
+            )
+          )
+            throw Error("El contexto cambió")
+          if (account && account !== parsed.profile?.userId) setView(null)
+          account = parsed.profile?.userId ?? null
           setView({
-            session: careSessionSchema.parse(session),
-            patient: patient ? carePatientSummarySchema.parse(patient) : null,
+            session: parsed,
+            patient: selected,
           })
+          setVerified(true)
+        }
       } catch {
         if (sequence === current) {
-          setView(null)
+          setVerified(false)
           setError("No pudimos comprobar tu acceso. Reintentá cuando tengas conexión.")
         }
       } finally {
         clearTimeout(timeout)
       }
     }
-    const visibility = () => (document.visibilityState === "hidden" ? hide() : void verify())
+    const foreground = () => void verify()
+    const visibility = () => (document.visibilityState === "hidden" ? hide() : foreground())
     const offline = () => {
       hide()
       setError("No pudimos comprobar tu acceso. Reintentá cuando tengas conexión.")
     }
     void verify()
-    const interval = setInterval(() => void verify(), 15000)
-    window.addEventListener("focus", verify)
-    window.addEventListener("online", verify)
+    const interval = setInterval(() => void verify(true), 15000)
+    const {
+      data: { subscription },
+    } = createClient().auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || (account && session?.user.id !== account)) {
+        hide()
+        setView(null)
+        account = session?.user.id ?? null
+        foreground()
+      }
+    })
+    window.addEventListener("focus", foreground)
+    window.addEventListener("online", foreground)
     window.addEventListener("offline", offline)
-    window.addEventListener("pageshow", verify)
+    window.addEventListener("pageshow", foreground)
     window.addEventListener("pagehide", hide)
     document.addEventListener("visibilitychange", visibility)
     return () => {
       sequence++
       controller?.abort()
       clearInterval(interval)
-      window.removeEventListener("focus", verify)
-      window.removeEventListener("online", verify)
+      subscription.unsubscribe()
+      window.removeEventListener("focus", foreground)
+      window.removeEventListener("online", foreground)
       window.removeEventListener("offline", offline)
-      window.removeEventListener("pageshow", verify)
+      window.removeEventListener("pageshow", foreground)
       window.removeEventListener("pagehide", hide)
       document.removeEventListener("visibilitychange", visibility)
     }
   }, [circleId, retry])
-  const patients = view?.session.patients ?? [],
-    patient = view?.patient
+  const patients = verified ? (view?.session.patients ?? []) : [],
+    patient = verified ? view?.patient : null
   const style = patient
     ? palette(
         patient,
@@ -162,8 +201,8 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
           <input type="hidden" name="care" value="1" />
         </form>
       </header>
-      <main className="care-content" id="care-content" aria-busy={!view && !error}>
-        {!view && !error && (
+      <main className="care-content" id="care-content" aria-busy={!verified && !error}>
+        {!verified && !error && (
           <p className="care-note" role="status">
             Comprobando tu acceso…
           </p>
@@ -179,11 +218,11 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
           </div>
         )}
         {view && (
-          <>
-            {patients.length > 0 ? (
+          <div hidden={!verified} inert={!verified}>
+            {view.session.patients.length > 0 ? (
               <>
                 <nav className="care-selector" aria-label="Elegir paciente">
-                  {patients.map((p, index) => (
+                  {view.session.patients.map((p, index) => (
                     <a
                       key={p.circleId}
                       className="care-circle-link"
@@ -198,29 +237,29 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
                   ))}
                 </nav>
                 <p className="care-selector-hint">Tocá un círculo para ver esa persona</p>
-                {patient ? (
+                {view.patient ? (
                   <>
                     <a className="care-back" href="/cuidado">
                       ← Volver a mis pacientes
                     </a>
                     <section className="care-card care-detail" aria-label="Identidad del paciente">
                       <p className="care-label">Tu acceso</p>
-                      <h2>{patient.name}</h2>
+                      <h2>{view.patient.name}</h2>
                       <dl>
-                        {patient.birthDate && (
+                        {view.patient.birthDate && (
                           <div>
                             <dt>Nacimiento</dt>
-                            <dd>{patient.birthDate.split("-").reverse().join("/")}</dd>
+                            <dd>{view.patient.birthDate.split("-").reverse().join("/")}</dd>
                           </div>
                         )}
                         <div>
                           <dt>Hospital</dt>
-                          <dd>{patient.hospitalName}</dd>
+                          <dd>{view.patient.hospitalName}</dd>
                         </div>
                         <div>
                           <dt>Tu vínculo</dt>
                           <dd>
-                            {patient.role === "patient"
+                            {view.patient.role === "patient"
                               ? "Mi cuidado · paciente"
                               : "Cuido a… · persona cuidadora"}
                           </dd>
@@ -230,16 +269,21 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
                         ✓ Tu acceso de cuidado está habilitado.
                       </p>
                       <p className="care-note">
-                        Este espacio muestra los datos de identificación de tu acceso. Para revisar
-                        tus vínculos, contactá a administración.
+                        Para revisar tus vínculos, contactá a administración.
                       </p>
                     </section>
+                    <CareInstructions
+                      key={`${view.session.profile?.userId}:${view.patient.circleId}`}
+                      patient={view.patient}
+                      enabled={verified}
+                      onDenied={denied}
+                    />
                   </>
                 ) : (
                   <>
                     <h2 className="care-label">Mis pacientes</h2>
                     <div className="care-list">
-                      {patients.map((p, index) => (
+                      {view.session.patients.map((p, index) => (
                         <a
                           className="care-card care-patient-link"
                           style={palette(p, index)}
@@ -267,7 +311,7 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
                 <p className="care-sub">Contactá a administración para revisar tus vínculos.</p>
               </section>
             )}
-          </>
+          </div>
         )}
       </main>
       <nav className="care-nav" aria-label="Navegación de cuidado">

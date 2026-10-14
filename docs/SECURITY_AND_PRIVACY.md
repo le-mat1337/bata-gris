@@ -14,6 +14,18 @@ El contrato vigente `voice.v1` reemplaza las reglas anteriores sobre no persisti
 
 Contrato operativo: [VOICE_CONSULTATION.md](ux/VOICE_CONSULTATION.md). Evidencia y límites: [voice](ux/evidence/voice/README.md).
 
+## Cuidado vigente: CU-01 / CU-02
+
+CU-01 administra vínculos a fichas existentes. CU-02 agrega contenido manual compartido del círculo, separado de consultas, audio, revisiones clínicas y PDF médicos. Su implementación está verificada solo localmente; [plan y estado](cuidador/CU-02_INDICACIONES.md).
+
+- Cada lectura, escritura y descarga requiere cuenta Auth habilitada, perfil de cuidado, membresía activa y hospital activo. El rol médico, administrativo o de secretaría no da acceso por sí solo. Círculo/paciente/hospital no son reasignables desde el navegador.
+- API con sesión ordinaria, RLS y RPC acotadas; sin service role para contenido CU-02. Versiones inmutables conservan transcripción, fuente, nota y autoría bajo los mismos permisos. Cuenta/revisor/fechas técnicas salen del servidor. Recibos y auditoría solo contienen identificadores, acción, versión y huellas, sin texto clínico ni nombres de archivos.
+- Bucket privado de respaldos JPEG/PNG/PDF hasta 3 MiB, validación real de bytes y descarga autenticada autorizada en cada petición. No se conceden URLs públicas/firmadas, listado ni sobrescritura. Revocación con el mismo JWT bloquea nuevas descargas; no retira copias ya descargadas.
+- Subida en reserva de 24 h, incorporación idempotente a un registro concreto y conservación de archivos históricos. Pendientes vencidos inaccesibles; limpieza física oportunista mediante Storage con un miembro autorizado. Si el círculo no vuelve a tener miembros activos, puede conservar bytes inaccesibles; no hay worker privilegiado de purga global en CU-02.
+- Respuestas privadas sin caché, borradores solo en memoria de la pestaña; sin datos de salud en localStorage, sessionStorage, IndexedDB ni cola offline. Ante permiso incierto se oculta/bloquea; revocación, cuenta distinta o cambio de paciente retiran el contexto. Un sondeo exitoso conserva formulario y foco.
+
+No se amplían permisos médicos ni se envían estos datos a IA, OCR o mensajería. La revisión familiar no es validación clínica. [Pruebas, inyección controlada y límites](cuidador/evidence/cu-02/README.md).
+
 ## Archivo histórico
 
 # Seguridad y privacidad

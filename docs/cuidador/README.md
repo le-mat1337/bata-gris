@@ -2,13 +2,14 @@
 
 Este paquete define la incorporación de pacientes y cuidadores al proyecto actual. La primera prioridad es dar continuidad a las indicaciones entre consultas; la segunda es compartir el cuidado y preservar un espacio personal de bienestar.
 
-**Estado al 14 de octubre de 2026:** CU-00 está documentado y CU-01 está implementado y publicado, con pruebas integrales locales, migración verificada en Supabase Cloud y comprobación pública de la web. [Estado, evidencia y recorrido](ESTADO.md). CU-02 y los segmentos posteriores siguen pendientes. El flujo médico vigente sigue siendo [voice.v1](../ux/VOICE_CONSULTATION.md).
+**Estado al 14 de octubre de 2026:** CU-00 está documentado y CU-01 está implementado y publicado, con pruebas integrales locales, migración verificada en Supabase Cloud y comprobación pública de la web. CU-02 está implementado y verificado **solo localmente**: carga manual revisada, historial, mantenimiento y adjuntos privados. Su publicación no está autorizada en esta entrega. [Estado, evidencia y recorrido](ESTADO.md). CU-03 y los segmentos posteriores siguen pendientes. El flujo médico vigente sigue siendo [voice.v1](../ux/VOICE_CONSULTATION.md).
 
 ## Orden de lectura
 
 1. [CU-00 Definición de producto](CU-00_PRODUCTO.md): objetivos, actores, permisos, recorridos y relación con el producto médico.
 2. [CU-01 Plan de acceso y vinculación](CU-01_ACCESO.md): primera entrega de software, decisiones técnicas, contratos y pruebas.
-3. [Estado y continuidad del trabajo](ESTADO.md): qué está terminado, qué falta y qué ejecutar a continuación.
+3. [CU-02 Indicaciones y tratamiento](CU-02_INDICACIONES.md): plan, implementación manual revisada, permisos, archivos y pruebas locales.
+4. [Estado y continuidad del trabajo](ESTADO.md): qué está terminado, qué falta y qué ejecutar a continuación.
 
 El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la referencia principal y obligatoria de UI/UX del módulo de cuidado: cada segmento debe reproducir su apariencia, navegación e interacciones en el alcance que implementa. El PDF `/home/mat/Work/Bata_Gris_resumen.pdf` complementa el contexto de producto. Se utilizarán la aplicación, Supabase Auth, base de datos y despliegue de este repositorio. No se conectará el Supabase separado ni el Netlify del prototipo, ni se copiarán sus datos, secretos o código monolítico.
 
@@ -49,7 +50,7 @@ CU-01 a CU-04 permitirán verificar gradualmente la organización manual. No rep
 
 Cada plan fija recorrido, alcance y exclusiones, correspondencia con las pantallas e interacciones del HTML, cambios en datos e interfaces, permisos, estados vacíos, errores, concurrencia, pruebas y activación. La aceptación incluye comparación de UI/UX con el prototipo y explicación de las diferencias necesarias. Las migraciones son aditivas y la prueba local usa datos ficticios. Los despliegues y sus comprobaciones se registran por separado.
 
-Los planes de CU-02 en adelante se detallarán cuando corresponda. La tabla anterior fija su orden y propósito, no constituye una autorización para ejecutarlos juntos ni una especificación técnica completa de esas etapas.
+Los planes de CU-03 en adelante se detallarán cuando corresponda. La tabla anterior fija su orden y propósito, no constituye una autorización para ejecutarlos juntos ni una especificación técnica completa de esas etapas.
 
 ## Ampliaciones posteriores
 

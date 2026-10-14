@@ -11,3 +11,9 @@ Las opciones farmacológicas son orientativas, sin posología generada, con fuen
 Las correcciones conservan versiones anteriores del documento confirmado. Un conflicto de pestañas conserva el texto local y solicita cargar explícitamente la versión guardada. La pérdida de una respuesta no duplica una operación.
 
 Las pruebas técnicas utilizan pacientes ficticios y no validan decisiones médicas. Antes de un uso clínico real se requiere evaluación de transcripción, atribución, urgencia, recomendaciones y comportamiento con datos incompletos. Ver [guardrails](AI_GUARDRAILS.md), [privacidad](SECURITY_AND_PRIVACY.md) y [evidencia](ux/evidence/voice/README.md).
+
+## Indicaciones compartidas de cuidado — CU-02
+
+La carga de pacientes/cuidadores es manual y declarada. Revisarla confirma que representa lo recibido, no que el tratamiento sea correcto ni que lo haya validado un profesional dentro de BataGris. El nombre profesional es texto declarado; fecha de carga no sustituye fecha de indicación. Suspensión, reanudación y archivo registran lo informado y no recomiendan cambiar un tratamiento.
+
+Datos desconocidos permanecen desconocidos: «dos veces por día» no significa «cada 12 horas», «mañana y noche» no asigna horas y una pauta condicional no genera incumplimientos. Una revisión puede conservar información incompleta. CU-02 no programa ocasiones ni genera recomendaciones. Texto/fuente, datos estructurados, autoría/revisión y estado se mantienen separados, con historia protegida. [Plan, pruebas y límites](cuidador/CU-02_INDICACIONES.md).

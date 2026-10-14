@@ -18,7 +18,7 @@ const ok = (r) => {
   assert.ifError(r.error)
   return r.data
 }
-const out = "docs/cuidador/evidence/cu-01/implementation"
+const out = process.env.CARE_EVIDENCE_OUT || "docs/cuidador/evidence/cu-01/implementation"
 fs.mkdirSync(out, { recursive: true })
 const accessibility = []
 const results = [],
@@ -513,8 +513,9 @@ try {
     }),
   )
   await cp.evaluate(() => window.dispatchEvent(new Event("focus")))
-  await cp.getByRole("alert").waitFor()
-  assert.equal(await cp.getByText("Alex Prueba", { exact: true }).count(), 0)
+  await cp.locator('.care-alert[role="alert"]').waitFor()
+  for (const node of await cp.getByText("Alex Prueba", { exact: true }).all())
+    assert.equal(await node.isVisible(), false, "Unverified content must be hidden")
   await snapshot(cp, "network-error-1440")
   await cp.unroute("**/api/care/**")
   await cp.getByRole("button", { name: "Reintentar", exact: true }).click()
