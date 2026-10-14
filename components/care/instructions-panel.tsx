@@ -9,6 +9,7 @@ import {
   type InstructionDetail,
   type InstructionRevision,
 } from "@/lib/care/instructions"
+import { CareFollowUp } from "./follow-up-panel"
 import { InstructionEditor, type EditorTarget } from "./instruction-editor"
 import {
   actionLabels,
@@ -171,6 +172,7 @@ export function CareInstructions({
   const filtered = records?.filter((r) => (r.current.state === "archived") === archived)
   return (
     <section className="care-instructions" aria-label="Indicaciones y tratamiento">
+      <CareFollowUp patient={patient} enabled={enabled} onDenied={onDenied} instructions={records ?? []} />
       <h2 ref={title} tabIndex={-1} className="care-label">
         Indicaciones y tratamiento
       </h2>

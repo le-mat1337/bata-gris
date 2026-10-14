@@ -671,8 +671,11 @@ export function InstructionEditor({
                 <>
                   <p className="care-regimen">{regimen(content)}</p>
                   <p className="care-note">
-                    Registrá el cambio que te informaron. BataGris no recomienda iniciar, suspender
-                    ni modificar tratamientos.
+                    Registrá el cambio que te informaron. Suspender o archivar detiene el
+                    seguimiento desde la confirmación; los momentos sin hora conservan el día
+                    actual. Reanudar requiere organizar de nuevo el inicio, sin extender el
+                    tratamiento. BataGris no recomienda iniciar, suspender ni modificar
+                    tratamientos.
                   </p>
                   <div className="care-field">
                     <label htmlFor="care-change-reason">Cambio informado *</label>

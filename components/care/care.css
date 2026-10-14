@@ -845,3 +845,29 @@
     animation: none !important;
   }
 }
+
+/* CU-03: prototype habit cards, with explicit occasion/result semantics. */
+.care-follow { margin: 24px 0; }
+.care-follow fieldset { border: 0; padding: 0; min-width: 0; }
+.care-follow label { display: block; margin: 12px 0; font-size: .875rem; }
+.care-follow input:not([type=checkbox]), .care-follow select, .care-follow textarea {
+  display: block; width: 100%; min-width: 0; padding: 11px 13px; margin-top: 6px;
+  background: #F5F2FA; border: 1px solid #c5bdd2; border-radius: 8px; color: #211a2e; font: inherit;
+}
+.care-follow input[type=checkbox] { margin-right: 8px; width: 20px; height: 20px; vertical-align: middle; }
+.care-follow .care-instruction-form { background: #F0ECF7; padding: 14px; border-radius: 12px; }
+.care-follow button { min-height: 44px; }
+.care-follow-summary, .care-follow-occasion { margin: 10px 0; padding: 14px; border-radius: 12px; background: #F0ECF7; }
+.care-follow-summary progress { width: 100%; height: 8px; accent-color: #6353BE; }
+.care-follow-head { display: flex; gap: 10px; align-items: center; }
+.care-occasion-mark { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border: 2px solid #6353BE; border-radius: 50%; color: #277849; }
+.care-seven-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; margin: 12px 0; }
+.care-seven-days button { padding: 4px 0; font-size: .6875rem; }
+.care-seven-days span, .care-seven-days strong { display: block; }
+.care-follow p, .care-follow li { overflow-wrap: anywhere; }
+.care-follow :focus-visible { outline: 3px solid #6353BE; outline-offset: 3px; }
+.care-follow .care-card-actions { flex-wrap: wrap; }
+.care-follow-summary progress { appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: #dcd5e8; }
+.care-follow-summary progress::-webkit-progress-bar { background: #dcd5e8; }
+.care-follow-summary progress::-webkit-progress-value { background: #6353BE; border-radius: 4px; }
+.care-follow-summary progress::-moz-progress-bar { background: #6353BE; border-radius: 4px; }

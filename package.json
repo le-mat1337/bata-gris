@@ -16,7 +16,10 @@
     "test:voice": "node scripts/check-voice.mjs",
     "test:voice:profiles": "node scripts/check-voice-profiles.mjs",
     "eval:voice": "node scripts/evaluate-voice-analysis.mjs",
-    "voice:worker": "node scripts/serve-voice-worker.mjs"
+    "voice:worker": "node scripts/serve-voice-worker.mjs",
+    "test:care:follow-up": "node scripts/check-care-follow-up.mjs",
+    "test:care:follow-up:sql": "node scripts/check-care-follow-up-sql.mjs",
+    "test:care:follow-up:browser": "node scripts/check-care-follow-up-browser.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "1.3.23",

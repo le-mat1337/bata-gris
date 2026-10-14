@@ -18,10 +18,11 @@ assert(
 )
 const output =
   process.env.CARE_PUBLIC_OUTPUT ||
-  (cloud ? "docs/cuidador/evidence/cu-02/production" : "/tmp/cu02-public-local")
+  (cloud ? "docs/cuidador/evidence/cu-03/production" : "/tmp/cu03-public-local")
 fs.mkdirSync(output, { recursive: true })
 const id = "94000000-0000-4000-8000-000000000099"
 const instructions = `/api/care/circles/${id}/instructions`
+const followUp = `/api/care/circles/${id}/follow-up`
 const results = [],
   errors = [],
   external = []
@@ -63,6 +64,9 @@ try {
     `${instructions}/${id}`,
     `${instructions}/operations/${id}`,
     `${instructions}/attachments/${id}`,
+    followUp,
+    `${followUp}?schedule=${id}&from=2026-10-14&to=2026-10-14`,
+    `${followUp}?operation=${id}`,
     "/api/patients",
     "/api/scheduling",
   ]) {
@@ -74,7 +78,7 @@ try {
     }
     results.push({ test: `GET ${route}`, status: response.status() })
   }
-  for (const route of [instructions, `${instructions}/attachments/${id}`]) {
+  for (const route of [instructions, `${instructions}/attachments/${id}`, followUp]) {
     const response = await context.request.post(base + route, {
       data: {},
       headers: { origin: base },
@@ -105,14 +109,14 @@ try {
         browserErrors: errors,
         unexpectedExternalOrigins: external,
         limits:
-          "Authenticated CU-02 workflows and real attachments were tested locally, not against real Cloud accounts.",
+          "Authenticated CU-01/CU-02/CU-03 workflows, concurrent declarations and real attachments were tested locally, not against real Cloud accounts.",
       },
       null,
       2,
     ) + "\n",
   )
   console.log(
-    "PASS: ingreso público, fuentes locales, portal protegido y GET/POST de CU-02 sin sesión denegados; no-store, sin errores de navegador ni servicios externos.",
+    "PASS: ingreso público, fuentes locales, portal protegido y GET/POST de CU-02/CU-03 sin sesión denegados; no-store, sin errores de navegador ni servicios externos.",
   )
 } finally {
   await browser.close()

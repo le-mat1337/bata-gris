@@ -1,0 +1,1025 @@
+"use client"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import type { CarePatientSummary } from "@/lib/care/contracts"
+import { regimen, type CareInstruction } from "@/lib/care/instructions"
+import {
+  configProblem,
+  dayInZone,
+  shiftDay,
+  followListSchema,
+  followReadSchema,
+  followReceiptSchema,
+  occasionCounts,
+  occasionState,
+  type FollowCommand,
+  type ScheduleConfig,
+  type Schedule,
+  type Occasion,
+} from "@/lib/care/follow-up"
+import { InstructionSummary, instructionTitle } from "./instruction-summary"
+const followTimestamp = (value: string, zone: string) =>
+  new Date(value).toLocaleString("es-AR", {
+    timeZone: zone,
+    dateStyle: "short",
+    timeStyle: "short",
+  })
+const emptyCommand = (): FollowCommand => ({
+  action: "activate",
+  operationId: crypto.randomUUID(),
+  scheduleId: crypto.randomUUID(),
+  instructionId: crypto.randomUUID(),
+  sourceVersion: 1,
+  expectedVersion: 0,
+  reviewed: true,
+  config: null,
+  key: null,
+  outcome: null,
+  precision: null,
+  date: null,
+  at: null,
+  note: null,
+})
+const initialConfig = (): ScheduleConfig => ({
+  zone: "America/Argentina/Tucuman",
+  start: "",
+  end: null,
+  mode: "daily",
+  slots: [{ label: "Ocasión 1", time: null }],
+  weekdays: [],
+  hours: null,
+  anchor: null,
+})
+const errors: Record<string, string> = {
+  source_frequency:
+    "La organización no coincide con la frecuencia estructurada de origen. Revisá la indicación recibida antes de cambiarla.",
+  duration_incomplete:
+    "La duración está expresada en días pero falta su inicio o fin. Conservá la indicación como referencia hasta conocerlo; no inventes una fecha.",
+  restart_tomorrow:
+    "Para reemplazar o reanudar, elegí un inicio posterior a hoy y al inicio de las organizaciones anteriores.",
+  treatment_end:
+    "El seguimiento debe respetar la fecha de fin del tratamiento. Completá ese fin o uno anterior.",
+  zone_conflict: "Conservá la zona horaria de la organización anterior de esta indicación.",
+  cancelled: "La ocasión fue cancelada. Actualizá el seguimiento para ver el cambio.",
+  future_or_invalid: "Revisá cuándo ocurrió: no puede ser una fecha u hora futura.",
+}
+export function CareFollowUp({
+  patient,
+  enabled,
+  onDenied,
+  instructions,
+}: {
+  patient: CarePatientSummary
+  enabled: boolean
+  onDenied: () => void
+  instructions: CareInstruction[]
+}) {
+  const [schedules, setSchedules] = useState<Schedule[]>([]),
+    [selected, setSelected] = useState("")
+  const [loadedRange, setLoadedRange] = useState<{ schedule: string; day: string } | null>(null)
+  const [items, setItems] = useState<Occasion[]>([]),
+    [date, setDate] = useState(""),
+    [todayMode, setTodayMode] = useState(true)
+  const [now, setNow] = useState(new Date()),
+    [error, setError] = useState(""),
+    [notice, setNotice] = useState("")
+  const [organize, setOrganize] = useState(false),
+    [instruction, setInstruction] = useState("")
+  const [modeChosen, setModeChosen] = useState(false)
+  const [config, setConfig] = useState<ScheduleConfig>(initialConfig),
+    [preview, setPreview] = useState<
+      { date: string; label: string; at: string | null; anomaly: boolean }[] | null
+    >(null)
+  const [draft, setDraft] = useState<FollowCommand | null>(null),
+    [pending, setPending] = useState<FollowCommand | null>(null),
+    [busy, setBusy] = useState(false)
+  const [confirmed, setConfirmed] = useState(false),
+    [conflict, setConflict] = useState(false)
+  const allowed = useRef(enabled),
+    alive = useRef(true),
+    sequence = useRef(0),
+    listSequence = useRef(0)
+  useLayoutEffect(() => {
+    allowed.current = enabled
+  }, [enabled])
+  useLayoutEffect(() => {
+    sequence.current++
+  }, [selected, date, todayMode, enabled])
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
+  const editorHeading = useRef<HTMLHeadingElement>(null)
+  const sectionHeading = useRef<HTMLHeadingElement>(null)
+  const editorOperation = draft?.operationId
+  useEffect(() => {
+    if (organize || editorOperation) editorHeading.current?.focus()
+  }, [organize, editorOperation, preview])
+  const base = `/api/care/circles/${patient.circleId}/follow-up`
+  const schedule = schedules.find((s) => s.id === selected)
+  const source = instructions.find((i) => i.id === instruction)
+  const request = useCallback(
+    async (url: string, command?: FollowCommand) => {
+      if (!allowed.current) throw Error("Esperá la comprobación de acceso.")
+      const response = await fetch(url, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000),
+        ...(command
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(command),
+            }
+          : {}),
+      })
+      if (!alive.current) throw Error("Contexto anterior")
+      if (response.status === 401 || response.status === 404) {
+        onDenied()
+        throw Error("Acceso no disponible")
+      }
+      const data = await response.json()
+      if (!response.ok)
+        throw Object.assign(
+          Error(errors[data.code] || data.error || "No pudimos comprobar el resultado."),
+          { status: response.status },
+        )
+      return data
+    },
+    [onDenied],
+  )
+  const refresh = useCallback(async () => {
+    if (!allowed.current) return
+    const seq = ++listSequence.current
+    try {
+      const all: Schedule[] = []
+      let cursor: string | null = null
+      do {
+        const page = followListSchema.parse(
+          await request(base + (cursor ? `?cursor=${cursor}` : "")),
+        )
+        all.push(...page.schedules)
+        cursor = page.next
+      } while (cursor)
+      if (!alive.current || seq !== listSequence.current) return
+      setSchedules(all)
+      setError("")
+      if (!selected && all.length) setSelected(all.find((s) => !s.closedAt)?.id || all[0].id)
+    } catch (e) {
+      if (alive.current && seq === listSequence.current) {
+        setItems([])
+        setLoadedRange(null)
+        setError((e as Error).message)
+      }
+    }
+  }, [base, request, selected])
+  useEffect(() => {
+    const t = setTimeout(() => void refresh(), 0)
+    return () => clearTimeout(t)
+  }, [refresh, enabled])
+  const load = useCallback(async () => {
+    if (!schedule || !allowed.current) return
+    const day = todayMode ? dayInZone(schedule.config.zone) : date
+    if (!day) return
+    const seq = ++sequence.current
+    try {
+      const data = followReadSchema.parse(
+        await request(`${base}?schedule=${schedule.id}&from=${shiftDay(day, -6)}&to=${day}`),
+      )
+      if (!alive.current || seq !== sequence.current) return
+      setDate(day)
+      setItems(data.occasions)
+      setLoadedRange({ schedule: schedule.id, day })
+      setNow(new Date(data.now))
+      setError("")
+    } catch (e) {
+      if (alive.current && seq === sequence.current) {
+        setItems([])
+        setLoadedRange(null)
+        setError((e as Error).message)
+      }
+    }
+  }, [base, schedule, date, todayMode, request])
+  useEffect(() => {
+    const t = setTimeout(() => void load(), 0)
+    return () => clearTimeout(t)
+  }, [load, enabled])
+  useEffect(() => {
+    const refreshAll = () => {
+      void refresh()
+      void load()
+    }
+    const timer = setInterval(refreshAll, 15000)
+    window.addEventListener("focus", refreshAll)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener("focus", refreshAll)
+    }
+  }, [refresh, load])
+  function reset() {
+    setDraft(null)
+    setPreview(null)
+    setOrganize(false)
+    setConfirmed(false)
+    setConflict(false)
+    sectionHeading.current?.focus()
+  }
+  async function submit(command: FollowCommand, reconcile = false) {
+    if (!allowed.current || busy) return
+    setBusy(true)
+    setError("")
+    setNotice("")
+    setPending(command)
+    try {
+      let data = reconcile
+        ? await request(`${base}?operation=${command.operationId}`)
+        : await request(base, command)
+      if (data.pending) data = await request(base, command)
+      followReceiptSchema.parse(data)
+      if (!alive.current) return
+      sequence.current++
+      setItems([])
+      setLoadedRange(null)
+      setPending(null)
+      reset()
+      setSelected(command.scheduleId)
+      setNotice("Declaración guardada y compartida con el círculo.")
+      await refresh()
+    } catch (e) {
+      if (alive.current) {
+        setError((e as Error).message)
+        if ((e as { status?: number }).status && (e as { status: number }).status < 500) {
+          setPending(null)
+          setConflict((e as { status: number }).status === 409)
+        }
+      }
+    } finally {
+      if (alive.current) setBusy(false)
+    }
+  }
+  async function review() {
+    if (!source) return
+    if (!modeChosen) {
+      setError("Elegí explícitamente cómo organizar el seguimiento.")
+      return
+    }
+    const problem = configProblem(config)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    const command = {
+      ...emptyCommand(),
+      instructionId: source.id,
+      sourceVersion: source.current.version,
+      expectedVersion: schedules.filter((s) => s.instructionId === source.id).length,
+      config,
+    }
+    setBusy(true)
+    setError("")
+    try {
+      const data = await request(base, { ...command, action: "preview" })
+      if (alive.current) {
+        setPreview(data.occasions)
+        setDraft(command)
+        setConfirmed(false)
+      }
+    } catch (e) {
+      if (alive.current) setError((e as Error).message)
+    } finally {
+      if (alive.current) setBusy(false)
+    }
+  }
+  function record(o: Occasion | null) {
+    if (!schedule) return
+    const cmd = {
+      ...emptyCommand(),
+      action: o ? ("record" as const) : ("condition" as const),
+      scheduleId: schedule.id,
+      instructionId: schedule.instructionId,
+      sourceVersion: schedule.sourceVersion,
+      key: o?.key || null,
+      expectedVersion: o?.version || 0,
+      outcome: "done" as const,
+      precision: "day" as const,
+      date: o?.date || dayInZone(schedule.config.zone),
+    }
+    if (!o) cmd.key = cmd.operationId
+    setDraft(cmd)
+    setConfirmed(false)
+    setConflict(false)
+    setError("")
+  }
+  const pendingCount = schedule
+    ? items.filter((o) => occasionState(o, schedule.config.zone, now) === "Pendiente").length
+    : 0
+  const ready = loadedRange?.schedule === selected && loadedRange?.day === date
+  const counts = occasionCounts(items),
+    dayItems = items.filter((o) => o.date === date)
+  const locked = !enabled || busy || !!pending
+  return (
+    <section className="care-follow" id="seguimiento" aria-label="Seguimiento cotidiano">
+      <h2 ref={sectionHeading} tabIndex={-1} className="care-label">
+        Hábitos de seguimiento
+      </h2>
+      <p className="care-note">
+        Organización y resultados declarados por pacientes y cuidadores. No comprueban cumplimiento
+        clínico.
+      </p>
+      {error && (
+        <p className="care-alert" role="alert">
+          {error}{" "}
+          <button
+            type="button"
+            className="care-small-button"
+            onClick={() => {
+              void refresh()
+              void load()
+            }}
+          >
+            Actualizar
+          </button>
+        </p>
+      )}
+      {conflict && (
+        <p className="care-alert" role="alert">
+          Hay un conflicto. Cerrá esta revisión, actualizá y volvé a revisar el estado compartido
+          antes de guardar.
+        </p>
+      )}
+      {notice && (
+        <p className="care-alert care-enabled" role="status">
+          {notice}
+        </p>
+      )}
+      {pending && (
+        <div className="care-alert" role="status">
+          <p>
+            Resultado pendiente de comprobar. Conservamos la misma operación para evitar duplicados.
+          </p>
+          <button
+            className="care-btn"
+            disabled={!enabled || busy}
+            onClick={() => void submit(pending, true)}
+          >
+            Comprobar resultado
+          </button>
+        </div>
+      )}
+      <fieldset disabled={locked}>
+        {!organize && !draft && (
+          <button
+            className="care-btn care-btn-secondary"
+            onClick={() => {
+              setOrganize(true)
+              setInstruction("")
+              setModeChosen(false)
+              setConfig(initialConfig())
+              setNotice("")
+            }}
+          >
+            Organizar una indicación revisada
+          </button>
+        )}
+        {organize && (
+          <div className="care-instruction-form">
+            <h3 ref={editorHeading} tabIndex={-1}>
+              Organizar seguimiento
+            </h3>
+            <p>
+              {patient.name} · {patient.hospitalName}
+            </p>
+            {!preview && (
+              <>
+                <label>
+                  Indicación revisada
+                  <select
+                    value={instruction}
+                    onChange={(e) => {
+                      setInstruction(e.target.value)
+                      setModeChosen(false)
+                      const i = instructions.find((x) => x.id === e.target.value)
+                      setConfig({
+                        ...initialConfig(),
+                        end: i?.current.content.medication?.endDate || null,
+                      })
+                    }}
+                  >
+                    <option value="">Elegí una indicación</option>
+                    {instructions
+                      .filter((i) => i.current.state === "active")
+                      .map((i) => (
+                        <option key={i.id} value={i.id}>
+                          {instructionTitle(i.current.content)} · v{i.current.version}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                {source && (
+                  <>
+                    <InstructionSummary
+                      content={source.current.content}
+                      revision={source.current}
+                    />
+                    <p className="care-alert">
+                      Los horarios de abajo son organización familiar. No modifican la pauta
+                      recibida: {regimen(source.current.content)}. Si no conocés una pauta
+                      apropiada, conservá la indicación como referencia sin activarla.
+                    </p>
+                    <label>
+                      Zona horaria compartida (IANA)
+                      <input
+                        value={config.zone}
+                        onChange={(e) => setConfig({ ...config, zone: e.target.value })}
+                      />
+                    </label>
+                    <div className="care-form-grid">
+                      <label>
+                        Inicio del seguimiento
+                        <input
+                          type="date"
+                          value={config.start}
+                          onChange={(e) => setConfig({ ...config, start: e.target.value })}
+                        />
+                      </label>
+                      <label>
+                        Fin inclusivo (vacío: desconocido)
+                        <input
+                          type="date"
+                          value={config.end || ""}
+                          onChange={(e) =>
+                            setConfig({
+                              ...config,
+                              end: e.target.value || null,
+                            })
+                          }
+                        />
+                      </label>
+                    </div>
+                    <label>
+                      Organización declarada
+                      <select
+                        value={modeChosen ? config.mode : ""}
+                        onChange={(e) => {
+                          setModeChosen(true)
+                          const mode = e.target.value as ScheduleConfig["mode"]
+                          setConfig({
+                            ...config,
+                            mode,
+                            slots: ["interval", "conditional"].includes(mode)
+                              ? []
+                              : [{ label: "Ocasión 1", time: null }],
+                            weekdays: [],
+                            hours: mode === "interval" ? 8 : null,
+                            anchor: null,
+                          })
+                        }}
+                      >
+                        <option value="" disabled>
+                          Elegí cómo organizarla
+                        </option>
+                        <option value="once">Una ocasión puntual</option>
+                        <option value="daily">Una, dos o tres ocasiones por día</option>
+                        <option value="weekly">Días específicos de la semana</option>
+                        <option value="interval">Intervalo de horas transcurridas</option>
+                        <option value="conditional">Cuando ocurre una condición</option>
+                      </select>
+                    </label>
+                    {config.mode === "interval" && (
+                      <>
+                        <label>
+                          Cada cuántas horas
+                          <input
+                            type="number"
+                            min="1"
+                            max="168"
+                            value={config.hours || ""}
+                            onChange={(e) =>
+                              setConfig({
+                                ...config,
+                                hours: Number(e.target.value),
+                              })
+                            }
+                          />
+                        </label>
+                        <label>
+                          Ancla con offset explícito
+                          <input
+                            placeholder="2026-10-14T08:00:00-03:00"
+                            value={config.anchor || ""}
+                            onChange={(e) =>
+                              setConfig({
+                                ...config,
+                                anchor: e.target.value || null,
+                              })
+                            }
+                          />
+                        </label>
+                        <p className="care-note">
+                          El día local del ancla debe coincidir con el inicio. Cada 12 horas es
+                          distinto de dos veces al día.
+                        </p>
+                      </>
+                    )}
+                    {config.mode === "conditional" && (
+                      <p className="care-note">
+                        No se generan obligaciones diarias. Vas a declarar cada ocasión cuando
+                        informes que ocurrió la condición.
+                      </p>
+                    )}
+                    {config.mode === "weekly" && (
+                      <div className="care-card-actions">
+                        {["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map((d, i) => (
+                          <label key={d}>
+                            <input
+                              type="checkbox"
+                              checked={config.weekdays.includes(i + 1)}
+                              onChange={(e) =>
+                                setConfig({
+                                  ...config,
+                                  weekdays: e.target.checked
+                                    ? [...config.weekdays, i + 1]
+                                    : config.weekdays.filter((n) => n !== i + 1),
+                                })
+                              }
+                            />
+                            {d}
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                    {config.slots.map((slot, i) => (
+                      <div className="care-form-grid" key={i}>
+                        <label>
+                          Momento u orden {i + 1}
+                          <input
+                            value={slot.label}
+                            onChange={(e) =>
+                              setConfig({
+                                ...config,
+                                slots: config.slots.map((s, j) =>
+                                  j === i ? { ...s, label: e.target.value } : s,
+                                ),
+                              })
+                            }
+                          />
+                        </label>
+                        <label>
+                          Hora conocida (opcional)
+                          <input
+                            type="time"
+                            value={slot.time || ""}
+                            onChange={(e) =>
+                              setConfig({
+                                ...config,
+                                slots: config.slots.map((s, j) =>
+                                  j === i ? { ...s, time: e.target.value || null } : s,
+                                ),
+                              })
+                            }
+                          />
+                        </label>
+                      </div>
+                    ))}
+                    {["daily", "weekly"].includes(config.mode) && (
+                      <div className="care-card-actions">
+                        {[1, 2, 3].map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            className="care-small-button"
+                            aria-pressed={config.slots.length === n}
+                            onClick={() =>
+                              setConfig({
+                                ...config,
+                                slots: Array.from(
+                                  { length: n },
+                                  (_, i) =>
+                                    config.slots[i] || {
+                                      label: `Ocasión ${i + 1}`,
+                                      time: null,
+                                    },
+                                ),
+                              })
+                            }
+                          >
+                            {n} por día
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <button className="care-btn" onClick={() => void review()}>
+                      Revisar próximas ocasiones
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+            {preview && draft && (
+              <>
+                <h4>Revisión antes de activar · versión {draft.sourceVersion}</h4>
+                {source && (
+                  <InstructionSummary content={source.current.content} revision={source.current} />
+                )}
+                <p>
+                  {config.zone} · {config.start} → {config.end || "sin fin conocido"}
+                </p>
+                <p className="care-note">
+                  Vista previa de siete días desde el inicio. Horas ambiguas o inexistentes se
+                  cancelan, sin moverlas. Un reemplazo retira el seguimiento anterior desde el nuevo
+                  inicio.
+                </p>
+                {preview.length ? (
+                  <ul>
+                    {preview.map((o, i) => (
+                      <li key={i}>
+                        {o.date} · {o.label}
+                        {o.anomaly ? " · Cancelada: hora ambigua/inexistente" : ""}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>Sin ocasiones periódicas en estos siete días.</p>
+                )}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={confirmed}
+                    onChange={(e) => setConfirmed(e.target.checked)}
+                  />
+                  Revisé paciente, pauta y organización familiar.
+                </label>
+                <button
+                  className="care-btn"
+                  disabled={!confirmed || conflict}
+                  onClick={() => void submit(draft)}
+                >
+                  Confirmar seguimiento
+                </button>
+                <button
+                  className="care-small-button"
+                  onClick={() => {
+                    setPreview(null)
+                    setDraft(null)
+                    setConflict(false)
+                  }}
+                >
+                  Volver a organizar
+                </button>
+              </>
+            )}
+            <button className="care-small-button" onClick={reset}>
+              Cancelar organización
+            </button>
+          </div>
+        )}
+        {schedules.length > 0 && (
+          <>
+            <label>
+              Seguimiento de la indicación
+              <select
+                value={selected}
+                disabled={!!draft || organize}
+                onChange={(e) => {
+                  setSelected(e.target.value)
+                  setTodayMode(true)
+                  setItems([])
+                  setLoadedRange(null)
+                }}
+              >
+                {schedules.map((s) => (
+                  <option value={s.id} key={s.id}>
+                    {instructionTitle(s.source.content)} · v{s.sourceVersion} · desde{" "}
+                    {s.config.start}
+                    {s.closedAt ? " · cerrado" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {schedule && (
+              <>
+                <p className="care-note">
+                  {schedule.config.zone} · Organización de {schedule.name}.{" "}
+                  {schedule.closedAt &&
+                    `${schedule.reason}. Efecto: ${followTimestamp(schedule.closedAt, schedule.config.zone)}. Revisá un nuevo seguimiento para reiniciar.`}
+                </p>
+                <details className="care-history">
+                  <summary>Pauta de origen · versión {schedule.sourceVersion}</summary>
+                  <InstructionSummary
+                    content={schedule.source.content}
+                    revision={schedule.source}
+                  />
+                </details>
+                <div className="care-card-actions">
+                  <button
+                    className="care-small-button"
+                    onClick={() => {
+                      setTodayMode(false)
+                      setDate(shiftDay(date, -1))
+                    }}
+                  >
+                    ← Día anterior
+                  </button>
+                  <button
+                    className="care-small-button"
+                    onClick={() => {
+                      setTodayMode(true)
+                      setDate(dayInZone(schedule.config.zone))
+                    }}
+                  >
+                    Hoy
+                  </button>
+                  <button
+                    className="care-small-button"
+                    onClick={() => {
+                      setTodayMode(false)
+                      setDate(shiftDay(date, 1))
+                    }}
+                  >
+                    Día siguiente →
+                  </button>
+                </div>
+                <label>
+                  Fecha en la zona del seguimiento
+                  <input
+                    type="date"
+                    value={date}
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setTodayMode(false)
+                        setDate(e.target.value)
+                      }
+                    }}
+                  />
+                </label>
+                {!ready && !error && (
+                  <p role="status" className="care-note">
+                    Comprobando ocasiones…
+                  </p>
+                )}
+                <div hidden={!ready}>
+                  <div className="care-card care-follow-summary">
+                    <h3>Cobertura de registro</h3>
+                    <p className="care-note">Para la indicación seleccionada</p>
+                    <p>
+                      {date ? shiftDay(date, -6) : ""} al {date} ·{" "}
+                      {counts.coverage === null ? "Sin ocasiones" : `${counts.coverage}%`}
+                    </p>
+                    <progress
+                      aria-label="Cobertura del registro de siete días"
+                      max="100"
+                      value={counts.coverage || 0}
+                    />
+                    <p className="care-note">
+                      {counts.done + counts.notDone} declaraciones / {counts.applicable} ocasiones
+                      aplicables. {counts.done} realizadas · {counts.notDone} no realizadas ·{" "}
+                      {counts.missing - pendingCount} sin registro · {pendingCount} pendientes ·{" "}
+                      {counts.cancelled} canceladas.
+                    </p>
+                  </div>
+                  <div className="care-seven-days" aria-label="Historial de siete días">
+                    {date &&
+                      Array.from({ length: 7 }, (_, i) => shiftDay(date, i - 6)).map((d) => {
+                        const c = occasionCounts(items.filter((o) => o.date === d))
+                        return (
+                          <button
+                            type="button"
+                            key={d}
+                            className="care-small-button"
+                            onClick={() => {
+                              setTodayMode(false)
+                              setDate(d)
+                            }}
+                            aria-label={`${d}: ${c.done + c.notDone} registros de ${c.applicable}`}
+                          >
+                            <span>{d.slice(5)}</span>
+                            <strong>
+                              {c.applicable ? `${c.done + c.notDone}/${c.applicable}` : "—"}
+                            </strong>
+                          </button>
+                        )
+                      })}
+                  </div>
+                  {!dayItems.length && (
+                    <p className="care-note">
+                      Sin ocasiones para esta fecha. Esto no indica cumplimiento ni incumplimiento.
+                    </p>
+                  )}
+                  {dayItems.map((o) => (
+                    <article className="care-card care-follow-occasion" key={o.key}>
+                      <div className="care-follow-head">
+                        <span className="care-occasion-mark" aria-hidden="true">
+                          {o.cancelled
+                            ? "—"
+                            : o.history[0]?.outcome === "done"
+                              ? "✓"
+                              : o.history[0]?.outcome === "not_done"
+                                ? "×"
+                                : "○"}
+                        </span>
+                        <div>
+                          <h3>{o.label}</h3>
+                          <p>{occasionState(o, schedule.config.zone, now)}</p>
+                        </div>
+                      </div>
+                      {o.anomaly && (
+                        <p className="care-alert">
+                          Hora local ambigua o inexistente. Se requiere organización explícita; no
+                          se movió la ocasión.
+                        </p>
+                      )}
+                      {o.history[0] && (
+                        <p className="care-note">
+                          {o.history[0].name} · cargó{" "}
+                          {followTimestamp(o.history[0].recordedAt, schedule.config.zone)} ·{" "}
+                          {o.history[0].outcome
+                            ? `declaró ${o.history[0].date}${o.history[0].at ? ` · ${followTimestamp(o.history[0].at, schedule.config.zone)}` : " (solo día)"}`
+                            : "retiró la marca"}
+                        </p>
+                      )}
+                      {o.history[0]?.note && <p className="care-literal">{o.history[0].note}</p>}
+                      {(!o.cancelled || o.version > 0) && (
+                        <button
+                          className="care-small-button"
+                          disabled={!!draft || organize}
+                          onClick={() => record(o)}
+                        >
+                          {o.version ? "Consultar / corregir registro" : "Registrar lo ocurrido"}
+                        </button>
+                      )}
+                      {o.history.length > 0 && (
+                        <details className="care-history">
+                          <summary>Historia de declaraciones ({o.history.length})</summary>
+                          {o.history.map((h) => (
+                            <p key={h.version} className="care-literal">
+                              v{h.version} · {h.name} ·{" "}
+                              {followTimestamp(h.recordedAt, schedule.config.zone)} ·{" "}
+                              {h.outcome === "done"
+                                ? "Realizada"
+                                : h.outcome === "not_done"
+                                  ? "No realizada"
+                                  : "Retirada"}{" "}
+                              · {h.date || ""} {h.at || ""} · {h.note || "Sin nota"}
+                            </p>
+                          ))}
+                        </details>
+                      )}
+                    </article>
+                  ))}
+                </div>
+                {schedule.config.mode === "conditional" && (
+                  <button
+                    className="care-btn care-btn-secondary"
+                    disabled={!!draft || organize}
+                    onClick={() => record(null)}
+                  >
+                    Informar que ocurrió la condición
+                  </button>
+                )}
+              </>
+            )}
+          </>
+        )}
+        {!schedules.length && !organize && (
+          <p className="care-note">
+            No hay seguimiento organizado. Las indicaciones se conservan como referencia hasta que
+            revises una organización.
+          </p>
+        )}
+        {draft && !organize && schedule && (
+          <div className="care-instruction-form" role="region" aria-label="Declarar lo ocurrido">
+            <h3 ref={editorHeading} tabIndex={-1}>
+              {draft.expectedVersion ? "Corregir o retirar declaración" : "Registrar lo ocurrido"}
+            </h3>
+            <p>
+              {patient.name} · {instructionTitle(schedule.source.content)} · {draft.key}
+            </p>
+            <p className="care-note">
+              Versión esperada del resultado: {draft.expectedVersion}. Se conserva toda la historia.
+              La nota queda en el círculo y no se envía a un médico.
+            </p>
+            <label>
+              Resultado
+              <select
+                value={draft.outcome || "withdraw"}
+                onChange={(e) => {
+                  const outcome = e.target.value
+                  setConfirmed(false)
+                  setDraft({
+                    ...draft,
+                    outcome: outcome === "withdraw" ? null : (outcome as "done" | "not_done"),
+                    precision: outcome === "withdraw" ? null : "day",
+                    date: outcome === "withdraw" ? null : dayInZone(schedule.config.zone),
+                    at: null,
+                  })
+                }}
+              >
+                <option value="done">Realizada, según declaración</option>
+                <option value="not_done">No realizada, según declaración</option>
+                {draft.expectedVersion > 0 && (
+                  <option value="withdraw">Retirar marca (conservar historia)</option>
+                )}
+              </select>
+            </label>
+            {draft.outcome && (
+              <>
+                <button
+                  className="care-small-button"
+                  onClick={() => {
+                    const instant = new Date()
+                    setDraft({
+                      ...draft,
+                      outcome: "done",
+                      precision: "instant",
+                      date: dayInZone(schedule.config.zone, instant),
+                      at: instant.toISOString(),
+                    })
+                    setConfirmed(false)
+                  }}
+                >
+                  Realizada ahora
+                </button>
+                <label>
+                  Precisión conocida
+                  <select
+                    value={draft.precision || "day"}
+                    onChange={(e) => {
+                      setDraft({
+                        ...draft,
+                        precision: e.target.value as "day" | "instant",
+                        at: null,
+                      })
+                      setConfirmed(false)
+                    }}
+                  >
+                    <option value="day">Solo conozco el día</option>
+                    <option value="instant">Conozco fecha y hora con offset</option>
+                  </select>
+                </label>
+                <label>
+                  Día declarado
+                  <input
+                    type="date"
+                    value={draft.date || ""}
+                    onChange={(e) => {
+                      setDraft({ ...draft, date: e.target.value })
+                      setConfirmed(false)
+                    }}
+                  />
+                </label>
+                {draft.precision === "instant" && (
+                  <label>
+                    Instante declarado (con offset)
+                    <input
+                      placeholder="2026-10-14T08:00:00-03:00"
+                      value={draft.at || ""}
+                      onChange={(e) => {
+                        setDraft({ ...draft, at: e.target.value })
+                        setConfirmed(false)
+                      }}
+                    />
+                  </label>
+                )}
+              </>
+            )}
+            <label>
+              Motivo o nota de esta ocasión (opcional)
+              <textarea
+                maxLength={1000}
+                value={draft.note || ""}
+                onChange={(e) => {
+                  setDraft({ ...draft, note: e.target.value || null })
+                  setConfirmed(false)
+                }}
+              />
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+              />
+              Confirmo esta declaración y su fecha; no reemplaza una revisión médica.
+            </label>
+            <button
+              className="care-btn"
+              disabled={!confirmed || conflict}
+              onClick={() => void submit(draft)}
+            >
+              Guardar declaración
+            </button>
+            {conflict && (
+              <p className="care-alert">
+                Otra persona o un cambio de pauta modificó el resultado. Cerrá esta revisión,
+                actualizá y volvé a abrir la ocasión para comparar antes de confirmar.
+              </p>
+            )}
+            <button className="care-small-button" onClick={reset}>
+              Cerrar sin guardar
+            </button>
+          </div>
+        )}
+      </fieldset>
+    </section>
+  )
+}

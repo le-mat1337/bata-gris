@@ -232,3 +232,7 @@ residual de copias/WAL para activar durante esta etapa temprana. No se garantiza
 La limpieza ordinaria es automática. Su instalación y ejecución programada se comprobaron
 también en remoto; ver [registro](ux/evidence/2026-09-21-migraciones-remotas/README.md).
 El aviso administrativo no equivale a notificación externa.
+
+## Extensión de cuidado — CU-03
+
+CU-03 agrega programaciones y declaraciones de ocasiones exclusivamente bajo la autorización de CU-01/CU-02, sin permisos sobre documentos médicos ni adjuntos. Las tablas nuevas tienen RLS y carecen de acceso directo para roles de aplicación; solo RPC acotadas con sesión ordinaria. Los cierres se coordinan mediante trigger en revisiones CU-02 y bloqueo de círculo. Actor/fechas técnicas provienen del servidor; historia inmutable y recibos sin notas de salud, con acción/identificadores/huella. Contratos estrictos, origen/cuerpo acotados, respuestas no-store y contexto descartado al revocar/salir/cambiar paciente. La generación se valida en PostgreSQL; no se aceptan ocasiones arbitrarias del cliente. [Pruebas locales](cuidador/evidence/cu-03/README.md). [Publicación autorizada y comprobaciones Cloud](cuidador/evidence/cu-03/PUBLICACION.md). Sin cambios en la purga de respaldos.

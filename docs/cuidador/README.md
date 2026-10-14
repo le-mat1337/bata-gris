@@ -2,14 +2,15 @@
 
 Este paquete define la incorporación de pacientes y cuidadores al proyecto actual. La primera prioridad es dar continuidad a las indicaciones entre consultas; la segunda es compartir el cuidado y preservar un espacio personal de bienestar.
 
-**Estado al 14 de octubre de 2026:** CU-00 está documentado; CU-01 y CU-02 están implementados y publicados. CU-02 incorpora carga manual revisada, historial, mantenimiento y adjuntos privados, con pruebas integrales locales, dos migraciones verificadas en Supabase Cloud y comprobación pública del despliegue Vercel. Su publicación fue autorizada expresamente después de la aceptación local. [Estado, evidencia y recorrido](ESTADO.md). CU-03 y los segmentos posteriores siguen pendientes. El flujo médico vigente sigue siendo [voice.v1](../ux/VOICE_CONSULTATION.md).
+**Estado al 14 de octubre de 2026:** CU-00 está documentado; CU-01 y CU-02 están implementados y publicados. CU-02 incorpora carga manual revisada, historial, mantenimiento y adjuntos privados, con pruebas integrales locales, dos migraciones verificadas en Supabase Cloud y comprobación pública del despliegue Vercel. Su publicación fue autorizada expresamente después de la aceptación local. [Estado, evidencia y recorrido](ESTADO.md). CU-03 está implementado y verificado localmente, con sus migraciones verificadas en Cloud y publicación web en curso: [plan](CU-03_SEGUIMIENTO.md) y [evidencia](evidence/cu-03/README.md). La [publicación CU-03](evidence/cu-03/PUBLICACION.md) registra su cierre. CU-04 y posteriores siguen pendientes; [traspaso para nueva sesión](CU-04_CONTINUIDAD.md). El flujo médico vigente sigue siendo [voice.v1](../ux/VOICE_CONSULTATION.md).
 
 ## Orden de lectura
 
 1. [CU-00 Definición de producto](CU-00_PRODUCTO.md): objetivos, actores, permisos, recorridos y relación con el producto médico.
 2. [CU-01 Plan de acceso y vinculación](CU-01_ACCESO.md): primera entrega de software, decisiones técnicas, contratos y pruebas.
 3. [CU-02 Indicaciones y tratamiento](CU-02_INDICACIONES.md): plan, implementación manual revisada, permisos, archivos y pruebas locales.
-4. [Estado y continuidad del trabajo](ESTADO.md): qué está terminado, qué falta y qué ejecutar a continuación.
+4. [CU-03 Seguimiento](CU-03_SEGUIMIENTO.md): organización explícita, ocasiones, declaraciones corregibles y reglas temporales; aceptación local y publicación autorizada.
+5. [Estado y continuidad del trabajo](ESTADO.md): qué está terminado, qué falta y qué ejecutar a continuación.
 
 El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la referencia principal y obligatoria de UI/UX del módulo de cuidado: cada segmento debe reproducir su apariencia, navegación e interacciones en el alcance que implementa. El PDF `/home/mat/Work/Bata_Gris_resumen.pdf` complementa el contexto de producto. Se utilizarán la aplicación, Supabase Auth, base de datos y despliegue de este repositorio. No se conectará el Supabase separado ni el Netlify del prototipo, ni se copiarán sus datos, secretos o código monolítico.
 
@@ -50,7 +51,7 @@ CU-01 a CU-04 permitirán verificar gradualmente la organización manual. No rep
 
 Cada plan fija recorrido, alcance y exclusiones, correspondencia con las pantallas e interacciones del HTML, cambios en datos e interfaces, permisos, estados vacíos, errores, concurrencia, pruebas y activación. La aceptación incluye comparación de UI/UX con el prototipo y explicación de las diferencias necesarias. Las migraciones son aditivas y la prueba local usa datos ficticios. Los despliegues y sus comprobaciones se registran por separado.
 
-Los planes de CU-03 en adelante se detallarán cuando corresponda. La tabla anterior fija su orden y propósito, no constituye una autorización para ejecutarlos juntos ni una especificación técnica completa de esas etapas.
+Los planes de CU-04 en adelante se detallarán cuando corresponda. La tabla anterior fija su orden y propósito, no constituye una autorización para ejecutarlos juntos ni una especificación técnica completa de esas etapas.
 
 ## Ampliaciones posteriores
 
