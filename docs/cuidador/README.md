@@ -2,7 +2,7 @@
 
 Este paquete define la incorporación de pacientes y cuidadores al proyecto actual. La primera prioridad es dar continuidad a las indicaciones entre consultas; la segunda es compartir el cuidado y preservar un espacio personal de bienestar.
 
-**Estado al 14 de octubre de 2026:** CU-00 está documentado y CU-01 está implementado y publicado, con pruebas integrales locales, migración verificada en Supabase Cloud y comprobación pública de la web. CU-02 está implementado y verificado **solo localmente**: carga manual revisada, historial, mantenimiento y adjuntos privados. Su publicación no está autorizada en esta entrega. [Estado, evidencia y recorrido](ESTADO.md). CU-03 y los segmentos posteriores siguen pendientes. El flujo médico vigente sigue siendo [voice.v1](../ux/VOICE_CONSULTATION.md).
+**Estado al 14 de octubre de 2026:** CU-00 está documentado; CU-01 y CU-02 están implementados y publicados. CU-02 incorpora carga manual revisada, historial, mantenimiento y adjuntos privados, con pruebas integrales locales, dos migraciones verificadas en Supabase Cloud y comprobación pública del despliegue Vercel. Su publicación fue autorizada expresamente después de la aceptación local. [Estado, evidencia y recorrido](ESTADO.md). CU-03 y los segmentos posteriores siguen pendientes. El flujo médico vigente sigue siendo [voice.v1](../ux/VOICE_CONSULTATION.md).
 
 ## Orden de lectura
 

@@ -16,7 +16,7 @@ Contrato operativo: [VOICE_CONSULTATION.md](ux/VOICE_CONSULTATION.md). Evidencia
 
 ## Cuidado vigente: CU-01 / CU-02
 
-CU-01 administra vínculos a fichas existentes. CU-02 agrega contenido manual compartido del círculo, separado de consultas, audio, revisiones clínicas y PDF médicos. Su implementación está verificada solo localmente; [plan y estado](cuidador/CU-02_INDICACIONES.md).
+CU-01 administra vínculos a fichas existentes. CU-02 agrega contenido manual compartido del círculo, separado de consultas, audio, revisiones clínicas y PDF médicos. Está publicado, con recorrido integral local y esquema/permisos verificados en Supabase Cloud; [plan y estado](cuidador/CU-02_INDICACIONES.md).
 
 - Cada lectura, escritura y descarga requiere cuenta Auth habilitada, perfil de cuidado, membresía activa y hospital activo. El rol médico, administrativo o de secretaría no da acceso por sí solo. Círculo/paciente/hospital no son reasignables desde el navegador.
 - API con sesión ordinaria, RLS y RPC acotadas; sin service role para contenido CU-02. Versiones inmutables conservan transcripción, fuente, nota y autoría bajo los mismos permisos. Cuenta/revisor/fechas técnicas salen del servidor. Recibos y auditoría solo contienen identificadores, acción, versión y huellas, sin texto clínico ni nombres de archivos.

@@ -3,7 +3,7 @@
 ## Contratos y planes vigentes
 
 - [Consulta por voz](ux/VOICE_CONSULTATION.md): contrato activo `voice.v1`, junto con el README raíz y el código vigente.
-- [Integración de pacientes y cuidadores](cuidador/README.md): CU-00 documentado, CU-01 publicado y [CU-02 implementado y probado solo localmente](cuidador/CU-02_INDICACIONES.md), con carga manual revisada y respaldos privados. Publicación CU-02 y entregas CU-03 en adelante pendientes.
+- [Integración de pacientes y cuidadores](cuidador/README.md): CU-00 documentado, CU-01 y [CU-02 publicados](cuidador/CU-02_INDICACIONES.md), con carga manual revisada y respaldos privados. Pruebas integrales locales, migraciones Cloud y comprobación pública registradas. CU-03 y posteriores pendientes.
 
 El índice general que sigue contiene antecedentes de etapas previas. No usar sus descripciones de flujos anteriores como capacidades actuales sin contrastarlas con los contratos y el código vigentes.
 

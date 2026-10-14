@@ -1,8 +1,8 @@
 # CU-02 — Indicaciones y tratamiento mediante carga manual revisada
 
-Plan del 14/10/2026, escrito antes de implementar y actualizado con el resultado. Base contrastada: `d8d45c6`, árbol inicialmente limpio; CU-01 permanece instalado. **CU-02 implementado y verificado localmente**, con persistencia real, permisos, mantenimiento y adjuntos. Autorización: implementación y pruebas locales exclusivamente. Sin push, migración remota ni despliegue. [Resultados y repetición](evidence/cu-02/README.md), [correspondencia](evidence/cu-02/CORRESPONDENCIA.md) y [comparación visual](evidence/cu-02/comparacion.html).
+Plan del 14/10/2026, escrito antes de implementar y actualizado con el resultado. Base contrastada: `d8d45c6`, árbol inicialmente limpio; CU-01 permanece instalado. **CU-02 implementado, verificado y publicado**, con persistencia real, permisos, mantenimiento y adjuntos. Primero se completó la aceptación local; después el usuario autorizó expresamente migraciones Cloud, commit y push. [Resultados y repetición](evidence/cu-02/README.md), [correspondencia](evidence/cu-02/CORRESPONDENCIA.md), [comparación visual](evidence/cu-02/comparacion.html) y [publicación](evidence/cu-02/PUBLICACION.md).
 
-**Actualización de publicación autorizada:** el usuario pidió después dejar Supabase Cloud listo, hacer commit y push. Las dos migraciones ya están aplicadas y verificadas en Frankfurt; [evidencia remota](evidence/cu-02/cloud-migration.json). La publicación web se comprueba después del push. Las restricciones de publicación del plan describen la autorización inicial, reemplazada por este pedido posterior; CU-03 sigue fuera de alcance.
+Las dos migraciones están aplicadas y verificadas en Frankfurt; [evidencia remota](evidence/cu-02/cloud-migration.json). El commit de aplicación `2ba1656` fue subido a `origin/main`, desplegado por Vercel y comprobado públicamente. No se usaron cuentas reales ni fixtures remotas. CU-03 sigue fuera de alcance.
 
 ## Recorrido y referencia
 
@@ -78,14 +78,14 @@ El sondeo exitoso del mismo usuario/círculo actualiza permiso sin desmontar edi
 7. Lint/build con `serve-care-local.mjs` (claves pagas vacías), contratos, SQL, CU-01, voice.v1, hospitales y agenda. Scripts nuevos rechazan destinos remotos por defecto. Fixtures `@example.invalid`, ningún reset ni API paga.
 8. Actualizar plan/ESTADO/índices, registrar migraciones y pruebas reales, publicar galería y límites locales. CU-03 y posteriores permanecen pendientes.
 
-Activación futura: instalar ambas migraciones CU-02 (esquema y contrato generado) antes de desplegar app, probar permisos/Storage en ese entorno mediante autorización separada. Retirar UI no revoca membresías ni borra historia. No se autoriza esa publicación en esta sesión.
+Activación ejecutada por autorización posterior: se instalaron ambas migraciones CU-02 (esquema y contrato generado) antes de publicar la aplicación. Se comprobaron permisos y bucket privado en Cloud y las rutas públicas del despliegue. Retirar UI no revoca membresías ni borra historia. No hubo reset ni cambios de cuentas/datos clínicos preexistentes.
 
 ## Implementación y cierre local
 
 | Parte | Implementación real |
 |---|---|
 | Contratos y calendario | `lib/care/instructions.ts`; contrato SQL generado por `scripts/generate-care-instruction-contracts.mjs`. Datos desconocidos nullable, transcripción literal y fin inclusivo comprobados. |
-| Esquema y permisos | `202610140001_care_instructions.sql` y `202610140002_care_instruction_contracts.sql`, aditivas. Solo instaladas en Supabase local habitual `batagris`, API 55321 / Postgres 55322. Historial cotejado con los archivos finales; [registro](evidence/cu-02/migrations.json). CU-01 sin modificaciones retroactivas. |
+| Esquema y permisos | `202610140001_care_instructions.sql` y `202610140002_care_instruction_contracts.sql`, aditivas. Instaladas en Supabase local habitual `batagris`, API 55321 / Postgres 55322, y posteriormente en Cloud Frankfurt. Historial cotejado con los archivos finales; [registro local](evidence/cu-02/migrations.json) y [Cloud](evidence/cu-02/cloud-migration.json). CU-01 sin modificaciones retroactivas. |
 | API | `lib/care/instruction-server.ts`, `lib/care/request-origin.ts` y rutas bajo `app/api/care/circles/[circleId]/instructions/`. JSON acotado a 64 KiB; comprobación de origen en mutaciones; sesión ordinaria y autorización repetida. |
 | Archivos | `lib/care/attachment-validation.ts`: `sharp` decodifica JPEG/PNG (hasta 24 megapíxeles); `pdf-lib` parsea PDF (hasta 100 páginas) y rechaza cifrado/acciones activas. MIME, extensión, firma, tamaño y hash cotejados. Sin interpretación clínica. |
 | UI | `instruction-editor.tsx`, `instruction-summary.tsx`, `instructions-panel.tsx`, `care.css`; portal existente conserva el editor ante sondeos exitosos y lo bloquea/oculta ante permiso incierto. |
@@ -99,4 +99,4 @@ La suite de navegador aprobó 10 grupos integrales y 18 estados axe sin infracci
 
 Decisiones concretadas durante implementación: una reserva admite reintentar el mismo archivo inmutable; como máximo 20 reservas vigentes por cuenta/círculo. Storage solo concede lectura de bytes autenticada, no creación de URLs firmadas ni listado de objetos. La limpieza usa las operaciones reales `delete` y `delete_many` de Storage. Un fallo transitorio de descarga devuelve error recuperable; si se perdió permiso, el resultado es el genérico de acceso no disponible. El contraste del texto rosa se ajustó a `#9D315A`; los controles tienen al menos 44 px y el formulario pasa a una columna en 320 px. Son adaptaciones verificadas, no nuevos módulos.
 
-Pendientes concretos fuera de esta aceptación local: publicación autorizada con ambas migraciones; verificación asistida con lector de pantalla real y dispositivos móviles físicos; política operativa de purga global si se necesita eliminar físicamente pendientes de círculos que nunca vuelven a tener miembros activos. Actualmente vencen y quedan inaccesibles; su limpieza física es oportunista. No se promete antivirus ni verdad clínica de la transcripción. **CU-03 a CU-09 siguen pendientes.**
+La publicación está completada. Límites de verificación y operación: no se usó lector de pantalla real ni dispositivos móviles físicos; la eliminación física global de pendientes de círculos sin miembros activos requeriría su propia política operativa. Actualmente vencen y quedan inaccesibles; su limpieza física es oportunista. No se promete antivirus ni verdad clínica de la transcripción. El recorrido autenticado integral se probó localmente; en Cloud se verificaron esquema, permisos, integridad y acceso público sin usar cuentas reales. **CU-03 a CU-09 siguen pendientes.**
