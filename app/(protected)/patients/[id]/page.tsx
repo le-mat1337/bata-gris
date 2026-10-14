@@ -39,6 +39,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         <PatientEditor patient={patient} />
       </section>
       <section id="historial" className="space-y-4">
+        <Link className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-primary underline" href={`/patients/${id}/care-summaries`}>Resúmenes del cuidado</Link>
         <h2 className="tone-patient block-heading text-2xl font-semibold">Historial de este paciente</h2>
         <p className="text-sm text-muted-foreground">
           Consultas confirmadas y borradores pendientes, ordenados por fecha.

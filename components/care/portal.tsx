@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { CareInstructions } from "./instructions-panel"
+import { CareNewsPanel } from "./news-panel"
+import { CareSummariesPanel } from "./summaries-panel"
 import { Heart, House, BriefcaseBusiness } from "lucide-react"
 import {
   carePatientSummarySchema,
@@ -278,6 +280,12 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
                       enabled={verified}
                       onDenied={denied}
                     />
+                    <nav className="care-actions" aria-label="Preparación de consulta">
+                      <a className="care-btn care-btn-outline" href="#novedades">Observaciones y preguntas</a>
+                      <a className="care-btn care-btn-outline" href="#resumen">Preparar consulta</a>
+                    </nav>
+                    <CareNewsPanel key={`news:${view.session.profile?.userId}:${view.patient.circleId}`} patient={view.patient} enabled={verified} onDenied={denied}/>
+                    <CareSummariesPanel key={`summaries:${view.session.profile?.userId}:${view.patient.circleId}`} patient={view.patient} enabled={verified} onDenied={denied}/>
                   </>
                 ) : (
                   <>
@@ -341,6 +349,8 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
             Ir al trabajo
           </a>
         )}
+        {patient && <a href="#novedades" aria-label="Ir a novedades">Novedades</a>}
+        {patient && <a href="#resumen" aria-label="Ir al resumen">Resumen</a>}
       </nav>
     </div>
   )

@@ -1,6 +1,14 @@
-# CU-04 — Inicio de una nueva sesión
+# CU-04 — Continuidad y traspaso histórico
 
-Traspaso preparado el 14 de octubre de 2026, sobre **CU-03 publicado**, commit de aplicación `d182a6961d16c487953c1de785b59c9c87476975`. **CU-04 sigue pendiente**: este documento prepara su definición e implementación, no agrega novedades, resumen ni acceso médico al contenido del círculo. El [estado vigente](ESTADO.md) y la [publicación de CU-03](evidence/cu-03/PUBLICACION.md) identifican el cierre y su evidencia. Revalidar siempre el repositorio y Cloud; las referencias históricas no indican retroceder.
+**Estado vigente al cierre local del 14/10/2026:** CU-04 está implementado y probado en la aplicación y Supabase habituales locales. El [plan y cierre](CU-04_NOVEDADES_RESUMEN.md), los [contratos](evidence/cu-04/CONTRATOS.md), la [evidencia y reproducción](evidence/cu-04/README.md) y [ESTADO.md](ESTADO.md) reemplazan el pedido de implementación de abajo. No volver a implementarlo desde este traspaso ni retroceder a los commits de CU-03.
+
+Tres migraciones aditivas `202610140005/006/007` aplicadas exclusivamente a Postgres local 55322, historial cotejado. No hubo migraciones remotas, push ni despliegue. CU-01/CU-02/CU-03 continúan publicados; CU-05 a CU-09 permanecen pendientes. Una futura publicación CU-04 requiere autorización explícita y aplicar las tres migraciones antes del frontend; no se debe interpretar la publicación CU-03 como autorización.
+
+Se mantienen los límites de CU-03. La novedad no cambia check-ins; preparación no comparte; publicación usa una versión guardada exacta y una autorización administrativa vigente. Retirar fuente, retirar publicación y revocar destinatario son operaciones distintas. Los avisos al médico solo reflejan cambios en fuentes incorporadas, sin acceso al diario completo. La salida del publicador del círculo no retira automáticamente publicaciones; otro miembro activo puede retirarlas y administración puede revocar al destinatario.
+
+## Traspaso previo a la implementación (histórico)
+
+Traspaso preparado el 14 de octubre de 2026, sobre **CU-03 publicado**, commit de aplicación `d182a6961d16c487953c1de785b59c9c87476975`. **En ese momento CU-04 estaba pendiente**: este traspaso preparaba su definición e implementación, no agrega novedades, resumen ni acceso médico al contenido del círculo. El [estado vigente](ESTADO.md) y la [publicación de CU-03](evidence/cu-03/PUBLICACION.md) identifican el cierre y su evidencia. Revalidar siempre el repositorio y Cloud; las referencias históricas no indican retroceder.
 
 ## Punto de partida
 

@@ -14,6 +14,7 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog"
 import type { CareAdminPatient, CareAdminDetail, CareCommand, CareRole } from "@/lib/care/contracts"
+import { CareRecipientManagement } from "@/components/care/recipient-management"
 const states: Record<string, string> = {
   pending: "Pendiente",
   accepted: "Aceptada",
@@ -256,6 +257,7 @@ export function CareManagement({ hospitals }: { hospitals: { id: string; name: s
             </p>
             <p className="break-all text-xs">Ficha: {detail.patient.id}</p>
           </header>
+          <CareRecipientManagement key={detail.patient.id} patientId={detail.patient.id}/>
           <form
             key={detail.patient.id}
             className="space-y-3 rounded-xl border p-4"

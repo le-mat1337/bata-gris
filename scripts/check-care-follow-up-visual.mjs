@@ -11,7 +11,7 @@ assert.equal(settings.API_URL, "http://127.0.0.1:55321")
 const base = process.env.CARE_BASE || "http://127.0.0.1:3125"
 assert(["127.0.0.1", "localhost"].includes(new URL(base).hostname))
 const f = JSON.parse(fs.readFileSync("/tmp/cu03-fixtures.json", "utf8"))
-const out = "docs/cuidador/evidence/cu-03/implementation",
+const out = process.env.CARE_EVIDENCE_OUT || "docs/cuidador/evidence/cu-03/implementation",
   report = []
 const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",

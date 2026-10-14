@@ -21,3 +21,9 @@ Datos desconocidos permanecen desconocidos: «dos veces por día» no significa 
 ## Seguimiento — CU-03
 
 CU-03 distingue indicación recibida, organización familiar, ocasión prevista y declaración de resultado. Realizada/no realizada no son comprobación física ni validación clínica; sin registro no significa no realizada. No se inventan horas para momentos ni recurrencias a partir de texto. Frecuencias estructuradas se conservan, duración finita no se extiende por suspensión y condiciones no informadas no generan obligaciones. Las correcciones preservan versiones/autoría y el pasado de CU-02; los indicadores explicitan período y denominador y no se llaman adherencia clínica. Sin recordatorios ni recomendaciones para compensar dosis. [Plan y evidencia](cuidador/CU-03_SEGUIMIENTO.md); [publicación autorizada](cuidador/evidence/cu-03/PUBLICACION.md).
+
+## Novedades y resúmenes — CU-04, implementación local
+
+Los relatos, preguntas y estados de resolución son declaraciones del círculo. La fecha del hecho, la escritura y la corrección conservan significados distintos; desconocer una fecha no la convierte en hoy. «Sin novedades registradas» no significa ausencia de síntomas. Notas y marcas contradictorias conservan sus fuentes, sin inferir diagnóstico, gravedad, urgencia, causalidad ni recomendaciones.
+
+El resumen determinista conserva versiones CU-02/CU-03 y fechas inclusivas por calendario local de cada programación. Suma ocasiones, separa sin registro/pendientes/canceladas y excluye canceladas y condiciones no declaradas del denominador. Una indicación sin organización no es incumplimiento. Pantalla, texto y PDF identifican aportes de pacientes/cuidadores; ninguna publicación acredita revisión profesional, modifica consultas confirmadas ni entra en `voice.v1`. [Plan, límites y pruebas](cuidador/CU-04_NOVEDADES_RESUMEN.md).

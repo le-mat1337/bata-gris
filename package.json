@@ -19,7 +19,10 @@
     "voice:worker": "node scripts/serve-voice-worker.mjs",
     "test:care:follow-up": "node scripts/check-care-follow-up.mjs",
     "test:care:follow-up:sql": "node scripts/check-care-follow-up-sql.mjs",
-    "test:care:follow-up:browser": "node scripts/check-care-follow-up-browser.mjs"
+    "test:care:follow-up:browser": "node scripts/check-care-follow-up-browser.mjs",
+    "test:care:summaries": "node scripts/check-care-summaries.mjs",
+    "test:care:summaries:sql": "node scripts/check-care-summaries-sql.mjs",
+    "test:care:summaries:browser": "node scripts/check-care-summaries-browser.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "1.3.23",

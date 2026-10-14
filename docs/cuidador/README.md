@@ -2,7 +2,7 @@
 
 Este paquete define la incorporación de pacientes y cuidadores al proyecto actual. La primera prioridad es dar continuidad a las indicaciones entre consultas; la segunda es compartir el cuidado y preservar un espacio personal de bienestar.
 
-**Estado al 14 de octubre de 2026:** CU-00 está documentado; CU-01 y CU-02 están implementados y publicados. CU-02 incorpora carga manual revisada, historial, mantenimiento y adjuntos privados, con pruebas integrales locales, dos migraciones verificadas en Supabase Cloud y comprobación pública del despliegue Vercel. Su publicación fue autorizada expresamente después de la aceptación local. [Estado, evidencia y recorrido](ESTADO.md). CU-03 también está **implementado y publicado**, con aceptación local, sus migraciones verificadas en Cloud y comprobación pública de Vercel: [plan](CU-03_SEGUIMIENTO.md) y [evidencia](evidence/cu-03/README.md). La [publicación CU-03](evidence/cu-03/PUBLICACION.md) registra su cierre. CU-04 y posteriores siguen pendientes; [traspaso para nueva sesión](CU-04_CONTINUIDAD.md). El flujo médico vigente sigue siendo [voice.v1](../ux/VOICE_CONSULTATION.md).
+**Estado al 14 de octubre de 2026:** CU-00 está documentado; CU-01 y CU-02 están implementados y publicados. CU-02 incorpora carga manual revisada, historial, mantenimiento y adjuntos privados, con pruebas integrales locales, dos migraciones verificadas en Supabase Cloud y comprobación pública del despliegue Vercel. Su publicación fue autorizada expresamente después de la aceptación local. [Estado, evidencia y recorrido](ESTADO.md). CU-03 también está **implementado y publicado**, con aceptación local, sus migraciones verificadas en Cloud y comprobación pública de Vercel: [plan](CU-03_SEGUIMIENTO.md) y [evidencia](evidence/cu-03/README.md). La [publicación CU-03](evidence/cu-03/PUBLICACION.md) registra su cierre. CU-04 está implementado y probado **solo localmente**, sin migraciones Cloud ni despliegue: [plan y cierre](CU-04_NOVEDADES_RESUMEN.md), [evidencia](evidence/cu-04/README.md) y [continuidad](CU-04_CONTINUIDAD.md). CU-05 y posteriores siguen pendientes. El flujo médico vigente sigue siendo [voice.v1](../ux/VOICE_CONSULTATION.md).
 
 ## Orden de lectura
 
@@ -10,7 +10,8 @@ Este paquete define la incorporación de pacientes y cuidadores al proyecto actu
 2. [CU-01 Plan de acceso y vinculación](CU-01_ACCESO.md): primera entrega de software, decisiones técnicas, contratos y pruebas.
 3. [CU-02 Indicaciones y tratamiento](CU-02_INDICACIONES.md): plan, implementación manual revisada, permisos, archivos y pruebas locales.
 4. [CU-03 Seguimiento](CU-03_SEGUIMIENTO.md): organización explícita, ocasiones, declaraciones corregibles y reglas temporales; aceptación local y publicación autorizada.
-5. [Estado y continuidad del trabajo](ESTADO.md): qué está terminado, qué falta y qué ejecutar a continuación.
+5. [CU-04 Novedades y resumen](CU-04_NOVEDADES_RESUMEN.md): diario compartido, períodos reales, versiones revisadas, acceso médico explícito y exportaciones.
+6. [Estado y continuidad del trabajo](ESTADO.md): qué está terminado, qué falta y qué ejecutar a continuación.
 
 El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la referencia principal y obligatoria de UI/UX del módulo de cuidado: cada segmento debe reproducir su apariencia, navegación e interacciones en el alcance que implementa. El PDF `/home/mat/Work/Bata_Gris_resumen.pdf` complementa el contexto de producto. Se utilizarán la aplicación, Supabase Auth, base de datos y despliegue de este repositorio. No se conectará el Supabase separado ni el Netlify del prototipo, ni se copiarán sus datos, secretos o código monolítico.
 
@@ -45,13 +46,13 @@ El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la refere
 
 La relación entre varias cuentas y un paciente se prepara en CU-01 para autorizar accesos. La distribución de tareas y la vista de otros integrantes corresponden a CU-08.
 
-CU-01 a CU-04 permitirán verificar gradualmente la organización manual. No representan por sí solos el producto completo para personas que necesitan voz ni un sistema de notificaciones. Esa aceptación requiere CU-05 y CU-06. CU-07 completará la entrega directa desde el documento médico; CU-04 aportará el retorno de información del cuidado al ámbito médico autorizado.
+CU-01 a CU-04 permitirán verificar gradualmente la organización manual. No representan por sí solos el producto completo para personas que necesitan voz ni un sistema de notificaciones. Esa aceptación requiere CU-05 y CU-06. CU-07 completará la entrega directa desde el documento médico; CU-04 aporta el retorno de información del cuidado al ámbito médico autorizado.
 
 ## Contenido mínimo de cada plan
 
 Cada plan fija recorrido, alcance y exclusiones, correspondencia con las pantallas e interacciones del HTML, cambios en datos e interfaces, permisos, estados vacíos, errores, concurrencia, pruebas y activación. La aceptación incluye comparación de UI/UX con el prototipo y explicación de las diferencias necesarias. Las migraciones son aditivas y la prueba local usa datos ficticios. Los despliegues y sus comprobaciones se registran por separado.
 
-Los planes de CU-04 en adelante se detallarán cuando corresponda. La tabla anterior fija su orden y propósito, no constituye una autorización para ejecutarlos juntos ni una especificación técnica completa de esas etapas.
+Los planes de CU-05 en adelante se detallarán cuando corresponda. La tabla anterior fija su orden y propósito, no constituye una autorización para ejecutarlos juntos ni una especificación técnica completa de esas etapas.
 
 ## Ampliaciones posteriores
 

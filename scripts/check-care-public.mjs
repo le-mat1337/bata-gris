@@ -18,11 +18,15 @@ assert(
 )
 const output =
   process.env.CARE_PUBLIC_OUTPUT ||
-  (cloud ? "docs/cuidador/evidence/cu-03/production" : "/tmp/cu03-public-local")
+  (cloud ? "docs/cuidador/evidence/cu-04/production" : "/tmp/cu04-public-local")
 fs.mkdirSync(output, { recursive: true })
 const id = "94000000-0000-4000-8000-000000000099"
 const instructions = `/api/care/circles/${id}/instructions`
 const followUp = `/api/care/circles/${id}/follow-up`
+const news = `/api/care/circles/${id}/news`
+const summaries = `/api/care/circles/${id}/summaries`
+const medical = `/api/patients/${id}/care-summaries`
+const recipients = `/api/admin/care/patients/${id}/recipients`
 const results = [],
   errors = [],
   external = []
@@ -67,18 +71,30 @@ try {
     followUp,
     `${followUp}?schedule=${id}&from=2026-10-14&to=2026-10-14`,
     `${followUp}?operation=${id}`,
+    news,
+    `${news}?id=${id}`,
+    `${news}?operation=${id}`,
+    summaries,
+    `${summaries}?id=${id}&preview=true`,
+    `${summaries}?operation=${id}`,
+    `${summaries}?id=${id}&format=text`,
+    `${summaries}?id=${id}&format=pdf`,
+    medical,
+    `${medical}?publication=${id}`,
+    `${medical}?publication=${id}&format=text`,
+    `${medical}?publication=${id}&format=pdf`,
     "/api/patients",
     "/api/scheduling",
   ]) {
     const response = await context.request.get(base + route, { maxRedirects: 0 })
     assert.equal(response.status(), 401, route)
-    if (route.startsWith("/api/care/")) {
+    if (route.startsWith("/api/care/") || route.startsWith(medical)) {
       assert.match(response.headers()["cache-control"], /no-store/)
       assert.match(response.headers()["cache-control"], /private/)
     }
     results.push({ test: `GET ${route}`, status: response.status() })
   }
-  for (const route of [instructions, `${instructions}/attachments/${id}`, followUp]) {
+  for (const route of [instructions, `${instructions}/attachments/${id}`, followUp, news, summaries]) {
     const response = await context.request.post(base + route, {
       data: {},
       headers: { origin: base },
@@ -88,6 +104,16 @@ try {
     assert.match(response.headers()["cache-control"], /no-store/)
     results.push({ test: `anonymous POST ${route}`, status: response.status(), dataWritten: false })
   }
+  for (const method of ["get", "post"]) {
+    const response = await context.request[method](base + recipients, {
+      ...(method === "post" ? { data: {}, headers: { origin: base } } : {}),
+      maxRedirects: 0,
+    })
+    assert.equal(response.status(), 404, `${method} admin recipient`)
+    assert.match(response.headers()["cache-control"], /private/)
+    assert.match(response.headers()["cache-control"], /no-store/)
+    results.push({ test: `anonymous ${method.toUpperCase()} ${recipients}`, status: response.status(), dataWritten: false })
+  }
   for (const route of ["/cuidado", `/cuidado/${id}`]) {
     const response = await context.request.get(base + route, { maxRedirects: 0 })
     assert.equal(response.status(), 307)
@@ -96,6 +122,11 @@ try {
     assert.equal(location.searchParams.get("care"), "1")
     results.push({ test: `login required: ${route}`, status: response.status() })
   }
+  const medicalPage = await context.request.get(`${base}/patients/${id}/care-summaries`, { maxRedirects: 0 })
+  assert.equal(medicalPage.status(), 307)
+  assert.equal(new URL(medicalPage.headers().location, base).pathname, "/login")
+  assert.match(medicalPage.headers()["cache-control"], /no-store/)
+  results.push({ test: "medical summary page requires login", status: medicalPage.status() })
   assert.deepEqual(errors, [])
   assert.deepEqual(external, [])
   fs.writeFileSync(
@@ -109,14 +140,14 @@ try {
         browserErrors: errors,
         unexpectedExternalOrigins: external,
         limits:
-          "Authenticated CU-01/CU-02/CU-03 workflows, concurrent declarations and real attachments were tested locally, not against real Cloud accounts.",
+          "Authenticated CU-01/CU-02/CU-03/CU-04 workflows, concurrent declarations, publication/revocation and real PDF downloads were tested locally, not against real Cloud accounts.",
       },
       null,
       2,
     ) + "\n",
   )
   console.log(
-    "PASS: ingreso público, fuentes locales, portal protegido y GET/POST de CU-02/CU-03 sin sesión denegados; no-store, sin errores de navegador ni servicios externos.",
+    "PASS: ingreso, fuentes locales, portal/ficha protegidos; CU-01/CU-02/CU-03/CU-04 y exportaciones sin sesión denegados; administración 404, no-store, sin errores ni servicios externos.",
   )
 } finally {
   await browser.close()

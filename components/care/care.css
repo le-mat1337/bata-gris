@@ -1,3 +1,4 @@
+@import "./summary.css";
 @font-face {
   font-family: CareDM;
   src: url("/care/fonts/dm-sans-300.ttf") format("truetype");
@@ -871,3 +872,39 @@
 .care-follow-summary progress::-webkit-progress-bar { background: #dcd5e8; }
 .care-follow-summary progress::-webkit-progress-value { background: #6353BE; border-radius: 4px; }
 .care-follow-summary progress::-moz-progress-bar { background: #6353BE; border-radius: 4px; }
+
+/* CU-04 diary: the original's category chips, white cards and lavender fields. */
+.care-news,.care-summaries { margin-top:28px; min-width:0; scroll-margin-top:24px; }
+.care-section-heading { font-family:CareSyne,sans-serif; font-size:1.4rem; margin:0 0 10px; }
+.care-news .care-card,.care-summaries .care-card { padding:14px; border-radius:12px; margin:12px 0; }
+.care-news-form fieldset,.care-summary-form fieldset { display:grid; gap:12px; min-width:0; }
+.care-news label,.care-summaries label { display:block; font-size:.9375rem; line-height:1.5; }
+.care-news input:not([type=checkbox]),.care-news select,.care-news textarea,
+.care-summaries input:not([type=checkbox]),.care-summaries select,.care-summaries textarea { display:block; min-height:44px; width:100%; min-width:0; padding:11px 13px; margin-top:5px; background:#f5f2fa; color:#211a2e; border:1px solid rgba(20,15,35,.14); border-radius:8px; font:inherit; }
+.care-news textarea,.care-summaries textarea { resize:vertical; }
+.care-news-form,.care-summary-form { background:#f0ecf7; }
+.care-news-tags { display:flex; flex-wrap:wrap; gap:7px; margin:10px 0; }
+.care-news-tag { display:inline-block; padding:7px 10px; border-radius:7px; background:#efebf7; color:#59479e; font-size:.85rem; border:1px solid transparent; }
+button.care-news-tag { min-height:44px; }
+button.care-news-tag[aria-pressed=true] { border:2px solid currentColor; font-weight:500; }
+.tag-symptom { background:#f5e2eb; color:#963453; }
+.tag-behavior,.tag-difficulty { background:#f6ecd9; color:#77530c; }
+.tag-positive { background:#e2f0e7; color:#256542; }
+.tag-question { background:#eee7fa; color:#60459a; }
+.care-literal { white-space:pre-wrap; overflow-wrap:anywhere; display:block; line-height:1.55; margin:9px 0; }
+.care-news-filters { margin:18px 0; padding:14px; border-radius:12px; border:1px solid var(--care-border); display:grid; gap:10px; }
+.care-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.care-news .care-check,.care-summaries .care-check { display:flex; align-items:flex-start; gap:10px; padding:10px 0; }
+.care-check input[type=checkbox] { flex-shrink:0; width:22px; height:22px; margin-top:2px; }
+.care-news-choice { border-bottom:1px solid var(--care-border); }
+.care-summary-list-item { display:block; text-align:left; width:100%; min-height:44px; padding:12px 0; border-bottom:1px solid var(--care-border); }
+.care-summary-list-item span { display:block; font-size:.85rem; color:var(--care-muted); margin-top:4px; }
+.care-summary-publication { padding:12px 0; border-bottom:1px solid var(--care-border); }
+.care-share-dialog { max-width:min(680px,calc(100vw - 24px)); max-height:90dvh; overflow-y:auto; font-family:CareDM,sans-serif; }
+.care-share-dialog .care-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.care-news button:focus-visible,.care-summaries button:focus-visible,.care-summary-document summary:focus-visible { outline:3px solid #6353be; outline-offset:3px; }
+@media(max-width:360px) { .care-form-grid { grid-template-columns:1fr; } .care-nav>a { font-size:11px; padding:6px 3px; } }
+.care-btn.care-btn-outline { background:transparent !important; color:var(--care-muted) !important; border:1px solid rgba(20,15,35,.18) !important; box-shadow:none; }
+.care-actions { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+.care-actions > .care-btn { flex:1 1 130px; width:auto; }
+@media(max-width:679px) { .care-nav { gap:4px; } .care-nav>a { padding:4px 6px; } }

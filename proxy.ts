@@ -11,6 +11,7 @@ export async function proxy(request: NextRequest) {
     /^\/(cuidado|admin\/cuidado|api\/(admin\/)?care|invite\/care|reset-password\/care)(\/|$)/.test(
       request.nextUrl.pathname,
     ) ||
+    /^\/(api\/)?patients\/[^/]+\/care-summaries$/.test(request.nextUrl.pathname) ||
     request.nextUrl.pathname === "/login"
   ) {
     response.headers.set("Cache-Control", "private, no-store")
