@@ -1,8 +1,8 @@
 # CU-04 — Novedades y resumen del período
 
-Plan escrito antes del código el 14/10/2026. Repositorio revalidado con árbol limpio sobre el cierre CU-03; no se retrocede a commits históricos. Alcance autorizado: implementación y aceptación local exclusivamente. Sin migraciones remotas, push, cuentas reales, proveedores pagos ni mensajes. CU-05 a CU-09 continúan pendientes.
+Plan escrito antes del código el 14/10/2026. Repositorio revalidado con árbol limpio sobre el cierre CU-03; no se retrocede a commits históricos. Alcance inicial autorizado: implementación y aceptación local exclusivamente. La autorización posterior de migraciones Cloud, commit y push amplió ese límite únicamente para publicar CU-04; ver [publicación](evidence/cu-04/PUBLICACION.md). Sin cuentas reales, proveedores pagos ni mensajes. CU-05 a CU-09 continúan pendientes.
 
-**Cierre:** implementado y aceptado localmente el 14/10/2026. No publicado. [Evidencia, comandos y recorrido](evidence/cu-04/README.md), [contratos efectivos](evidence/cu-04/CONTRATOS.md), [correspondencia visual](evidence/cu-04/CORRESPONDENCIA.md).
+**Cierre:** implementado, aceptado localmente y publicado el 14/10/2026. Tres migraciones Cloud verificadas, commit `bbecb06`, Vercel READY y comprobación pública aprobada. [Publicación](evidence/cu-04/PUBLICACION.md); [próxima sesión CU-05](CU-05_CONTINUIDAD.md). [Evidencia, comandos y recorrido](evidence/cu-04/README.md), [contratos efectivos](evidence/cu-04/CONTRATOS.md), [correspondencia visual](evidence/cu-04/CORRESPONDENCIA.md).
 
 ## Recorridos y referencia
 
@@ -61,17 +61,17 @@ Portal conserva formularios/foco en sondeo exitoso de 15 s; incertidumbre oculta
 
 Contratos/generadores, SQL con rollback y reloj controlado privado, navegador Chromium con Supabase Auth/Postgres local real. Cubrir historias, precisión, tardíos, enlaces ajenos, texto inerte, respuesta perdida/conflictos; períodos 28/29/30/31/93 días y >100 programaciones, cierres/DST/múltiples zonas, retiradas/condiciones/cero, snapshot estable y selección; permisos por roles/círculos/hospitales/cuentas, JWT revocado, nueva autorización; copia fallida y PDF descargado coherente; foco/teclado/modales/sondeo/respuestas tardías a 320/390/1440. Diferenciar fallos inyectados, emulación y axe de proveedor caído/dispositivo/lector reales.
 
-Ejecutar lint/build local sin claves pagas; regresiones CU-01/02/03, contratos/SQL voice.v1, hospitales y agenda en carpetas CU-04 nuevas. No sobrescribir evidencia histórica. Migraciones aditivas propias aplicadas solo a Supabase local habitual, sin reset. Activación remota futura requiere autorización separada y migraciones antes de frontend. El cierre y límites comprobados se registran abajo y en la evidencia; la aceptación incluye los cuatro recorridos completos.
+Ejecutar lint/build local sin claves pagas; regresiones CU-01/02/03, contratos/SQL voice.v1, hospitales y agenda en carpetas CU-04 nuevas. No sobrescribir evidencia histórica. El plan inicial aplicó migraciones aditivas solo a Supabase local habitual, sin reset. Después se recibió autorización separada y se aplicaron las tres migraciones Cloud antes de publicar el frontend; ver la evidencia de publicación. El cierre y límites comprobados se registran abajo y en la evidencia; la aceptación incluye los cuatro recorridos completos.
 
 ## Implementación efectiva y cierre local
 
 Se agregaron `lib/care/news.ts`, `summaries.ts`, `summary-presentation.ts`, `summary-server.ts`, el renderer `lib/reports/care-summary-pdf.tsx`, paneles compartidos de novedades/resumen, administración de destinatarios y lectura médica. Integración en portal actual, `/admin/cuidado` y enlace real desde `/patients/[id]` hacia `/patients/[id]/care-summaries`. Las rutas y nueve tablas/RPC/grants se detallan en [CONTRATOS.md](evidence/cu-04/CONTRATOS.md).
 
-Tres migraciones nuevas, exclusivamente locales: `202610140005_care_summaries.sql`, `202610140006_care_summary_contracts.sql` y `202610140007_care_summary_provenance.sql`. Esta última limita `hasChanges/affected` médicos a las novedades, indicaciones y ocasiones incorporadas y agrega fechas inclusivas a la lista médica. No revela cambios de notas excluidas. Archivos publicados CU-01/CU-02/CU-03 intactos. [Huellas y entorno](evidence/cu-04/migrations.json).
+Tres migraciones nuevas, aplicadas localmente y después en Cloud con autorización expresa: `202610140005_care_summaries.sql`, `202610140006_care_summary_contracts.sql` y `202610140007_care_summary_provenance.sql`. Esta última limita `hasChanges/affected` médicos a las novedades, indicaciones y ocasiones incorporadas y agrega fechas inclusivas a la lista médica. No revela cambios de notas excluidas. Archivos publicados CU-01/CU-02/CU-03 intactos. [Huellas y entorno](evidence/cu-04/migrations.json).
 
 | Condición de cierre | Evidencia obtenida |
 |---|---|
-| Novedades persistentes, aisladas y corregibles | SQL + dos cuentas reales; autor inicial, revisiones, retiro/historia desde UI y respuesta perdida tras commit. |
+| Novedades persistentes, aisladas y corregibles | SQL + dos cuentas ficticias en Auth local real; autor inicial, revisiones, retiro/historia desde UI y respuesta perdida tras commit. |
 | Resumen completo por paciente/fechas | 103 programaciones, 93 días, 9.486 ocasiones sin duplicar/truncar; meses calendario, siete días frente a doce entradas y límites que abortan. |
 | Consumo correcto CU-02/CU-03 | Fuente/versiones antiguas, cierres, horarios/momentos, DST, datos tardíos, condiciones y retiradas; sin otro motor de recurrencia. |
 | Revisión/publicación exacta | Selección de IDs y snapshot inmutable del servidor; modal sin publicación implícita, nueva versión relacionada/sustitución, cambios posteriores sin reescritura. |
@@ -82,4 +82,4 @@ Tres migraciones nuevas, exclusivamente locales: `202610140005_care_summaries.sq
 
 [Pruebas ejecutadas y límites](evidence/cu-04/README.md): contratos/generados, SQL con rollback/reloj privado, siete grupos de navegador, cinco complementarios y concurrencia real; lint con cero errores/diez advertencias previas y build/TypeScript; regresiones CU-01/CU-02/CU-03, voice.v1, hospitales y agenda aprobadas. La evidencia distingue servidor/DB/PDF reales de errores de red/Clipboard y fixture inválida inyectados. No se afirma prueba con lector real ni dispositivo físico.
 
-La aplicación local se deja en `http://127.0.0.1:3125`, con credenciales ficticias privadas en `/tmp/cu04-fixtures.json`. Publicación remota, dispositivos/lectores reales y CU-05 a CU-09 no forman parte del cierre. Permanecen los límites de 93 días/volumen, vista previa de 24 horas, imposibilidad de recuperar copias descargadas y reglas temporales CU-03. CU-05 a CU-09 y la purga global CU-02 continúan pendientes. No hubo IA, correo, WhatsApp, push, chat ni cambios de agenda/consultas.
+La aplicación local se deja en `http://127.0.0.1:3125`, con credenciales ficticias privadas en `/tmp/cu04-fixtures.json`. La publicación remota posterior quedó verificada por separado. Dispositivos/lectores reales y CU-05 a CU-09 no forman parte de la aceptación local. Permanecen los límites de 93 días/volumen, vista previa de 24 horas, imposibilidad de recuperar copias descargadas y reglas temporales CU-03. CU-05 a CU-09 y la purga global CU-02 continúan pendientes. No hubo IA, correo, WhatsApp, push, chat ni cambios de agenda/consultas.

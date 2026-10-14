@@ -23,6 +23,6 @@ Los filtros textuales y el prompt no prueban seguridad clínica. Los campos libr
 
 [CU-02](cuidador/CU-02_INDICACIONES.md) no usa IA, OCR, dictado ni extracción de mensajes. Conserva texto recibido y estructuración manual revisada por el integrante, con procedencia `manual_family`. No completa dosis, frecuencia, horarios, fechas ni profesional desconocidos. Pegar texto no lo transforma en instrucciones del sistema. La revisión familiar confirma fidelidad de la carga; no es publicación médica verificada ni validación clínica. La futura integración desde consultas pertenece a CU-07.
 
-## Novedades y resumen determinista — CU-04, implementación local
+## Novedades y resumen determinista — CU-04 publicado
 
 [CU-04](cuidador/CU-04_NOVEDADES_RESUMEN.md) funciona sin IA. Los datos se componen y comprueban en PostgreSQL; no se aceptan documentos arbitrarios del navegador. No se agrega el diario ni las publicaciones a prompts, antecedentes automáticos o documentos `voice.v1`. Texto de salud se representa como texto inerte. Seleccionar novedades no altera indicadores; revisiones posteriores producen otra versión y no reescriben lo compartido. Sin resumen generativo, inferencias clínicas ni respuestas médicas automáticas.

@@ -237,7 +237,7 @@ El aviso administrativo no equivale a notificación externa.
 
 CU-03 agrega programaciones y declaraciones de ocasiones exclusivamente bajo la autorización de CU-01/CU-02, sin permisos sobre documentos médicos ni adjuntos. Las tablas nuevas tienen RLS y carecen de acceso directo para roles de aplicación; solo RPC acotadas con sesión ordinaria. Los cierres se coordinan mediante trigger en revisiones CU-02 y bloqueo de círculo. Actor/fechas técnicas provienen del servidor; historia inmutable y recibos sin notas de salud, con acción/identificadores/huella. Contratos estrictos, origen/cuerpo acotados, respuestas no-store y contexto descartado al revocar/salir/cambiar paciente. La generación se valida en PostgreSQL; no se aceptan ocasiones arbitrarias del cliente. [Pruebas locales](cuidador/evidence/cu-03/README.md). [Publicación autorizada y comprobaciones Cloud](cuidador/evidence/cu-03/PUBLICACION.md). Sin cambios en la purga de respaldos.
 
-## Resúmenes dirigidos — CU-04, implementación local
+## Resúmenes dirigidos — CU-04 publicado
 
 Nueve tablas nuevas con RLS y sin grants directos de aplicación, revisiones/eventos inmutables y recibos de acción/IDs/huella sin texto de salud. Se usa sesión ordinaria para diario, composición, versiones, publicaciones y exportaciones. La excepción administrativa conserva el guard vigente y se limita a identidad/autorizaciones; no tiene RPC de contenido. Las políticas y helpers privados CU-01/CU-02/CU-03 no se abren al personal médico.
 
