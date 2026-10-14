@@ -1,10 +1,19 @@
+/* eslint-disable @next/next/no-html-link-for-pages -- Full navigation clears in-memory state when crossing care contexts. */
 "use client"
 
 import { ListMemoryProvider } from "@/components/patients/list-memory"
 import { NewConsultationProvider } from "@/components/consultations/new-consultation-dialog"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BarChart3, ClipboardList, Home, LogOut, UserRound, ShieldCheck, CalendarDays } from "lucide-react"
+import {
+  BarChart3,
+  ClipboardList,
+  Home,
+  LogOut,
+  UserRound,
+  ShieldCheck,
+  CalendarDays,
+} from "lucide-react"
 import { BrandMark } from "@/components/layout/brand-mark"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,9 +29,24 @@ import { cn } from "@/lib/utils"
 const destinations = [
   { href: "/", label: "Inicio", tone: "tone-home", icon: Home },
   { href: "/schedule", label: "Agenda", tone: "tone-home", icon: CalendarDays },
-  { href: "/patients", label: "Pacientes", tone: "tone-patient", icon: UserRound },
-  { href: "/consultations", label: "Consultas", tone: "tone-brand", icon: ClipboardList },
-  { href: "/metrics", label: "Métricas", tone: "tone-analysis", icon: BarChart3 },
+  {
+    href: "/patients",
+    label: "Pacientes",
+    tone: "tone-patient",
+    icon: UserRound,
+  },
+  {
+    href: "/consultations",
+    label: "Consultas",
+    tone: "tone-brand",
+    icon: ClipboardList,
+  },
+  {
+    href: "/metrics",
+    label: "Métricas",
+    tone: "tone-analysis",
+    icon: BarChart3,
+  },
 ]
 
 export function AppShell({
@@ -31,16 +55,21 @@ export function AppShell({
   isAdmin,
   role = "doctor",
   hospitalName,
+  hasCare = false,
 }: {
   children: React.ReactNode
   doctor: { name: string; license_number: string }
   isAdmin: boolean
   role?: "doctor" | "secretary"
   hospitalName?: string
+  hasCare?: boolean
 }) {
   const pathname = usePathname()
   const inConsultation = pathname.startsWith("/consultations/")
-  const visibleDestinations = role === "secretary" ? destinations.filter(d => ["/schedule", "/patients"].includes(d.href)) : destinations
+  const visibleDestinations =
+    role === "secretary"
+      ? destinations.filter((d) => ["/schedule", "/patients"].includes(d.href))
+      : destinations
   const navigation = visibleDestinations.map(({ href, label, tone, icon: Icon }) => {
     const active = href === "/" ? pathname === href : pathname.startsWith(href)
     return (
@@ -91,6 +120,13 @@ export function AppShell({
                     </span>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  {hasCare && (
+                    <DropdownMenuItem asChild>
+                      <a href="/cuidado" className="min-h-11">
+                        Mi cuidado
+                      </a>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem asChild>
                     <Link href="/profile" className="min-h-11">
                       Mi perfil
@@ -127,9 +163,14 @@ export function AppShell({
               )}
             >
               {children}
-              <p className={cn("mx-auto max-w-5xl px-4 text-muted-foreground", inConsultation ? "shrink-0 py-1 text-[11px] leading-snug" : "py-6 text-sm")}>
-                Prototipo: solo casos ficticios. Toda salida de IA es orientativa y requiere validación
-                médica.
+              <p
+                className={cn(
+                  "mx-auto max-w-5xl px-4 text-muted-foreground",
+                  inConsultation ? "shrink-0 py-1 text-[11px] leading-snug" : "py-6 text-sm",
+                )}
+              >
+                Prototipo: solo casos ficticios. Toda salida de IA es orientativa y requiere
+                validación médica.
               </p>
             </main>
           </div>

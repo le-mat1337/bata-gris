@@ -5,13 +5,81 @@ import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { BrandMark } from "@/components/layout/brand-mark"
 import { signIn } from "./actions"
+import { CareAccessFrame } from "@/components/care/access-frame"
+import { careInviteReturn } from "@/lib/care/contracts"
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; message?: string }>
+  searchParams: Promise<{
+    error?: string
+    message?: string
+    care?: string
+    next?: string
+  }>
 }) {
-  const { error, message } = await searchParams
+  const { error, message, care, next: rawNext } = await searchParams
+  const next = careInviteReturn(rawNext)
+  if (care === "1" || next)
+    return (
+      <CareAccessFrame
+        title="Ingresá"
+        description="Tu espacio para acompañar el cuidado."
+        back={next ?? "/login"}
+      >
+        <form action={signIn}>
+          <input type="hidden" name="care" value="1" />
+          {next && <input type="hidden" name="next" value={next} />}
+          <div className="care-field">
+            <label htmlFor="email">Tu email</label>
+            <Input
+              className="care-input"
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              maxLength={320}
+              required
+            />
+          </div>
+          <div className="care-field">
+            <label htmlFor="password">Contraseña</label>
+            <Input
+              className="care-input"
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              minLength={8}
+              maxLength={128}
+              required
+            />
+          </div>
+          <Button className="care-btn">Ingresar →</Button>
+          {error && (
+            <p className="care-alert" role="alert">
+              {error}
+            </p>
+          )}
+          {message && (
+            <p className="care-alert" role="status">
+              {message}
+            </p>
+          )}
+        </form>
+        <p className="care-note">
+          Si olvidaste tu contraseña, contactá a administración para recibir un enlace de
+          recuperación.
+        </p>
+        {next ? (
+          <p className="care-toggle">
+            ¿Todavía no tenés cuenta? <a href={next}>Creála con tu invitación</a>
+          </p>
+        ) : (
+          <p className="care-note">El acceso se habilita por invitación de administración.</p>
+        )}
+      </CareAccessFrame>
+    )
 
   return (
     <main className="flex min-h-screen items-center justify-center auth-surface p-4">
@@ -57,6 +125,11 @@ export default async function LoginPage({
               </Button>
             </div>
           </form>
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            <a href="/login?care=1" className="underline">
+              Acceso de pacientes y cuidadores
+            </a>
+          </p>
           <p className="mt-4 text-center text-xs text-muted-foreground">
             ¿No tenés cuenta? El registro es por invitación: pedile el enlace al administrador.
           </p>

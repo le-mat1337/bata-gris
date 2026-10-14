@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import type { EmailOtpType } from "@supabase/supabase-js"
 import { createClient } from "@/lib/supabase/server"
+import { loginDestination } from "@/lib/care/destination"
 
 /**
  * Destino del link de confirmación de email de Supabase Auth
@@ -14,13 +15,25 @@ export async function GET(request: NextRequest) {
 
   if (tokenHash && type) {
     const supabase = await createClient()
-    const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
-    if (!error) {
-      return NextResponse.redirect(new URL("/profile", request.url))
+    const { data, error } = await supabase.auth.verifyOtp({
+      type,
+      token_hash: tokenHash,
+    })
+    if (!error && data.user) {
+      return new NextResponse(null, {
+        status: 303,
+        headers: {
+          Location: await loginDestination(supabase, data.user, searchParams.get("next")),
+          "Cache-Control": "private, no-store",
+        },
+      })
     }
   }
 
   return NextResponse.redirect(
-    new URL("/login?error=" + encodeURIComponent("No se pudo confirmar el email. Intentá de nuevo."), request.url),
+    new URL(
+      "/login?error=" + encodeURIComponent("No se pudo confirmar el email. Intentá de nuevo."),
+      request.url,
+    ),
   )
 }

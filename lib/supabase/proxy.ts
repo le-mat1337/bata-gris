@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { loginDestination } from "@/lib/care/destination"
 
 /**
  * Refresca la sesión de Supabase en cada request (patrón oficial de
@@ -39,6 +40,7 @@ export async function updateSession(request: NextRequest) {
   // puede provocar deslogueos aleatorios (ver docs de @supabase/ssr).
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser()
 
   const path = request.nextUrl.pathname
@@ -51,20 +53,44 @@ export async function updateSession(request: NextRequest) {
     path.startsWith("/reset-password")
 
   if (!user && !isPublic) {
+    if (authError && (!authError.status || authError.status >= 500)) {
+      return NextResponse.json(
+        { error: "No pudimos comprobar la sesión. Reintentá." },
+        { status: 503, headers: { "Cache-Control": "private, no-store" } },
+      )
+    }
+    if (path.startsWith("/api/admin/care"))
+      return NextResponse.json(
+        { error: "No disponible" },
+        { status: 404, headers: { "Cache-Control": "private, no-store" } },
+      )
     if (path.startsWith("/api")) {
       return NextResponse.json({ error: "No autenticado" }, { status: 401 })
     }
     const url = request.nextUrl.clone()
     url.pathname = "/login"
-    url.search = ""
+    url.search = path.startsWith("/cuidado") ? "?care=1" : ""
     return NextResponse.redirect(url)
   }
 
   if (user && path.startsWith("/login")) {
     const url = request.nextUrl.clone()
-    url.pathname = "/"
+    try {
+      url.pathname = await loginDestination(
+        supabase,
+        user,
+        request.nextUrl.searchParams.get("next"),
+      )
+    } catch {
+      return new NextResponse("No pudimos comprobar tu cuenta. Reintentá.", {
+        status: 503,
+        headers: { "Cache-Control": "private, no-store" },
+      })
+    }
     url.search = ""
-    return NextResponse.redirect(url)
+    const response = NextResponse.redirect(url)
+    supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie))
+    return response
   }
 
   // Devolver SIEMPRE supabaseResponse (con sus cookies) para mantener

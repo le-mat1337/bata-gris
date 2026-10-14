@@ -22,6 +22,9 @@ import { createClient as createSupabaseClient, type SupabaseClient } from "@supa
  *
  * Importadores legítimos: lib/admin/* (server-only), app/invite/[token]/actions.ts
  * y bootstrap de perfil en app/profile/actions.ts, exclusivamente tras requireAdmin().
+ * CU-01: lib/care/admin.ts verifica usuario/admin antes de cada operación. La
+ * provisión de invitaciones/reset de cuidado usa tokens hash y RPC service-only;
+ * nunca se importa desde las lecturas personales /api/care/*.
  */
 export function createAdminClient(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL

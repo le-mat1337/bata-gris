@@ -1,5 +1,7 @@
+/* eslint-disable @next/next/no-html-link-for-pages -- Full navigation clears state between care and work. */
 import Link from "next/link"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { createClient } from "@/lib/supabase/server"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { UITone } from "@/lib/ui-tones"
 import { Badge } from "@/components/ui/badge"
@@ -106,6 +108,7 @@ export default async function AdminPage({
   ])
   const usageOverview = summarizeUsageOverview(usageRows)
   const cleanup = await getPartialReviewCleanupHealth()
+  const careProfile = await (await createClient()).from("care_profiles").select("user_id").maybeSingle()
 
   return (
     <main className="tone-account min-h-screen bg-background">
@@ -119,7 +122,11 @@ export default async function AdminPage({
           </p>
         </header>
 
-      <Button asChild variant="outline"><Link href="/admin/hospitals">Hospitales y personal</Link></Button>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline"><Link href="/admin/hospitals">Hospitales y personal</Link></Button>
+        <Button asChild variant="outline"><Link href="/admin/cuidado">Accesos de cuidado</Link></Button>
+        {careProfile.data && <Button asChild variant="outline"><a href="/cuidado">Mi cuidado</a></Button>}
+      </div>
       <Card className="account-card">
         <CardHeader><CardTitle>Limpieza de revisiones pendientes</CardTitle></CardHeader>
         <CardContent>

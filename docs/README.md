@@ -1,5 +1,12 @@
 # Documentación de BataGris
 
+## Contratos y planes vigentes
+
+- [Consulta por voz](ux/VOICE_CONSULTATION.md): contrato activo `voice.v1`, junto con el README raíz y el código vigente.
+- [Integración de pacientes y cuidadores](cuidador/README.md): CU-00 documentado y CU-01 implementado, con pruebas locales y migración instalada en Supabase Cloud. CU-02 y las siguientes entregas permanecen pendientes.
+
+El índice general que sigue contiene antecedentes de etapas previas. No usar sus descripciones de flujos anteriores como capacidades actuales sin contrastarlas con los contratos y el código vigentes.
+
 ## Qué es BataGris
 
 BataGris es un sistema de **consulta médica asistida por IA** para consultorios. Capta la voz de la consulta (médico + paciente), la transcribe, estructura los datos clínicos y usa IA para generar salidas **orientativas**: score de triage, pautas de alarma, diagnósticos diferenciales sugeridos, preguntas faltantes, estudios sugeridos y resumen clínico estructurado.

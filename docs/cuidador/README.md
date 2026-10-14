@@ -1,0 +1,58 @@
+# Integración del cuidado cotidiano en BataGris
+
+Este paquete define la incorporación de pacientes y cuidadores al proyecto actual. La primera prioridad es dar continuidad a las indicaciones entre consultas; la segunda es compartir el cuidado y preservar un espacio personal de bienestar.
+
+**Estado al 14 de octubre de 2026:** CU-00 está documentado y CU-01 está implementado y verificado localmente; su migración está aplicada y verificada en Supabase Cloud. [Estado, evidencia y recorrido](ESTADO.md). CU-02 y los segmentos posteriores siguen pendientes. El flujo médico vigente sigue siendo [voice.v1](../ux/VOICE_CONSULTATION.md).
+
+## Orden de lectura
+
+1. [CU-00 Definición de producto](CU-00_PRODUCTO.md): objetivos, actores, permisos, recorridos y relación con el producto médico.
+2. [CU-01 Plan de acceso y vinculación](CU-01_ACCESO.md): primera entrega de software, decisiones técnicas, contratos y pruebas.
+3. [Estado y continuidad del trabajo](ESTADO.md): qué está terminado, qué falta y qué ejecutar a continuación.
+
+El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la referencia principal y obligatoria de UI/UX del módulo de cuidado: cada segmento debe reproducir su apariencia, navegación e interacciones en el alcance que implementa. El PDF `/home/mat/Work/Bata_Gris_resumen.pdf` complementa el contexto de producto. Se utilizarán la aplicación, Supabase Auth, base de datos y despliegue de este repositorio. No se conectará el Supabase separado ni el Netlify del prototipo, ni se copiarán sus datos, secretos o código monolítico.
+
+## Decisiones acordadas
+
+| Tema | Decisión |
+|---|---|
+| Usuarios | Pacientes y cuidadores tienen cuentas propias. Una persona puede cumplir ambas funciones en distintos vínculos. |
+| Entrada inicial | Invitación vinculada a una ficha de paciente existente en BataGris. Sin alta autónoma de pacientes desde el módulo. |
+| Gestión de acceso | Solo administración habilita o revoca los vínculos inicialmente. |
+| Carga familiar | Una indicación recibida del profesional puede organizarse después de que la persona revise su carga. |
+| Procedencia | Carga familiar y confirmación profesional dentro de BataGris se distinguen explícitamente. |
+| Prioridades | Primero continuidad del cuidado; después distribución de responsabilidades y bienestar privado. |
+| Inclusión | Voz para cargar y escuchar, lenguaje sencillo y adaptación por país. |
+| UI/UX del cuidado | Replicar el HTML de la CEO por segmentos, con comparación visual y de interacciones en móvil y escritorio. Las adaptaciones por permisos y alcance se documentan. |
+| Forma de entrega | Cada segmento tiene alcance, plan y verificación propios. No se implementan etapas futuras para completar una pantalla. |
+
+## Secuencia de entregas
+
+| Segmento | Alcance | Dependencias | Condición principal de terminación |
+|---|---|---|---|
+| CU-00 | Definición del módulo y su integración. | Contexto de producto y revisión de `voice.v1`. | Actores, límites y significado de los datos documentados. |
+| CU-01 | Cuentas, invitaciones, vínculo y revocación. | CU-00. | Paciente y cuidador acceden únicamente a sus vínculos autorizados. |
+| CU-02 | Indicaciones y tratamiento mediante carga manual revisada, pauta y fuente. | CU-01. | La carga conserva procedencia y puede corregirse sin modificar documentos médicos. |
+| CU-03 | Ocasiones de cumplimiento y organización diaria. | CU-02. | Cada ocasión se distingue; falta de registro no se convierte en incumplimiento. |
+| CU-04 | Novedades y resumen del período para el médico. | CU-03. | Resumen por paciente y fechas reales, con datos declarados separados de hallazgos médicos. |
+| CU-05 | Foto, voz de entrada y salida, revisión y comprensión. | CU-04 como recorrido a completar. | Las acciones centrales se pueden realizar y revisar con asistencia hablada. |
+| CU-06 | Recordatorios efectivos y preferencias. | CU-03 y recorrido accesible de CU-05. | Avisos programados, cancelación al cambiar la pauta y fallos de entrega comprobados. |
+| CU-07 | Publicación desde consulta confirmada hacia el cuidado. | CU-02 a CU-06 y `voice.v1`. | Se conserva profesional, fuente y revisión, sin sustituir silenciosamente registros pasados. |
+| CU-08 | Responsabilidades, colaboración y relevos. | CU-01 a CU-07. | Dos integrantes coordinan acciones con autoría y sin duplicar el cumplimiento. |
+| CU-09 | Bienestar personal del cuidador. | CU-01 y separación de información de CU-00. | Las notas y check-ins personales no son accesibles por pertenecer al círculo. |
+
+La relación entre varias cuentas y un paciente se prepara en CU-01 para autorizar accesos. La distribución de tareas y la vista de otros integrantes corresponden a CU-08.
+
+CU-01 a CU-04 permitirán verificar gradualmente la organización manual. No representan por sí solos el producto completo para personas que necesitan voz ni un sistema de notificaciones. Esa aceptación requiere CU-05 y CU-06. CU-07 completará la entrega directa desde el documento médico; CU-04 aportará el retorno de información del cuidado al ámbito médico autorizado.
+
+## Contenido mínimo de cada plan
+
+Cada plan fija recorrido, alcance y exclusiones, correspondencia con las pantallas e interacciones del HTML, cambios en datos e interfaces, permisos, estados vacíos, errores, concurrencia, pruebas y activación. La aceptación incluye comparación de UI/UX con el prototipo y explicación de las diferencias necesarias. Las migraciones son aditivas y la prueba local usa datos ficticios. Los despliegues y sus comprobaciones se registran por separado.
+
+Los planes de CU-02 en adelante se detallarán cuando corresponda. La tabla anterior fija su orden y propósito, no constituye una autorización para ejecutarlos juntos ni una especificación técnica completa de esas etapas.
+
+## Ampliaciones posteriores
+
+Gastos y reintegros, comunidad abierta, recursos y actividades, asistencia humana, recorridos por enfermedad, planes comerciales y relación con la agenda institucional quedan fuera del primer programa. Su presencia en el HTML no les otorga la misma prioridad que al circuito central.
+
+La agenda institucional actual mantiene su comportamiento. Registrar un pendiente de cuidado no reserva un turno. La futura vinculación de agendas necesitará su propio plan.

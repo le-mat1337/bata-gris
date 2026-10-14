@@ -41,3 +41,7 @@ psql postgresql://postgres:postgres@127.0.0.1:55322/postgres -X -v ON_ERROR_STOP
 [UI y antecedentes seleccionables](docs/ux/evidence/voice-context/README.md) · [Contrato y operación](docs/ux/VOICE_CONSULTATION.md) · [Evidencia y límites](docs/ux/evidence/voice/README.md) · [Guardrails](docs/AI_GUARDRAILS.md) · [Seguridad](docs/SECURITY_AND_PRIVACY.md).
 
 Los documentos y scripts de etapas UX anteriores son históricos. No describen el circuito vigente ni son pruebas de aceptación de `voice.v1`.
+
+## Integración de pacientes y cuidadores
+
+El [plan incremental de cuidado](docs/cuidador/README.md) incorpora continuidad entre consultas y colaboración familiar dentro de este proyecto. CU-01 está implementado y verificado localmente: invitaciones administrativas a fichas existentes, cuentas nuevas o existentes, portal con datos mínimos, revocación y recuperación de contraseña. Su migración fue aplicada y verificada en Supabase Cloud el 14 de octubre de 2026. El [estado de la entrega](docs/cuidador/ESTADO.md) registra instalación, pruebas, comparación con el HTML y recorrido local. CU-02 queda pendiente. Se mantienen la aplicación y Supabase actuales, sin utilizar el despliegue separado del prototipo.

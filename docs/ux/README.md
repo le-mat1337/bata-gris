@@ -2,6 +2,8 @@
 
 Desde el rediseño `voice.v1`, consultar [VOICE_CONSULTATION.md](VOICE_CONSULTATION.md) y [su evidencia](evidence/voice/README.md). Los planes UX anteriores, continuidad y registro único que siguen abajo son históricos; no se exige retrocompatibilidad.
 
+La [integración de pacientes y cuidadores](../cuidador/README.md) tiene su propio programa CU-00 a CU-09. CU-01 está implementado y verificado localmente, con su migración instalada en Supabase Cloud. CU-02 sigue pendiente. No confundirlo con la continuidad clínica histórica descrita más abajo.
+
 La identidad visual vigente es la **opción C, índigo y lavanda**, con una identidad común para todo el producto y colores propios para estados y prioridades. [Guía de color](VISUAL_COLORS.md) · [Evidencia de implementación](evidence/indigo/README.md).
 
 La [comparación de tres alternativas](evidence/color-directions/index.html) documenta la elección del usuario y conserva la referencia anterior como evidencia histórica.

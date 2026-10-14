@@ -7,6 +7,8 @@
     "dev": "next dev --webpack",
     "lint": "eslint .",
     "start": "next start",
+    "test:care": "node scripts/check-care-access.mjs",
+    "test:care:browser": "node scripts/check-care-access-browser.mjs",
     "test:voice": "node scripts/check-voice.mjs",
     "test:voice:profiles": "node scripts/check-voice-profiles.mjs",
     "eval:voice": "node scripts/evaluate-voice-analysis.mjs",

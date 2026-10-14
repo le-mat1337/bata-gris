@@ -3,10 +3,12 @@
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
+import { careInviteReturn } from "@/lib/care/contracts"
+import { loginDestination } from "@/lib/care/destination"
 
 const credentialsSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
+  email: z.string().trim().toLowerCase().email().max(320),
+  password: z.string().min(8).max(128),
 })
 
 function parseCredentials(formData: FormData) {
@@ -17,22 +19,25 @@ function parseCredentials(formData: FormData) {
 }
 
 // Errores genéricos hacia el usuario: nunca detalles internos ni datos de la cuenta.
-const GENERIC_ERROR = "Credenciales inválidas o error de autenticación. Verificá email y contraseña."
+const GENERIC_ERROR =
+  "Credenciales inválidas o error de autenticación. Verificá email y contraseña."
 
 export async function signIn(formData: FormData) {
+  const next = careInviteReturn(formData.get("next"))
+  const suffix = `${next ? `&next=${encodeURIComponent(next)}` : ""}${formData.get("care") === "1" ? "&care=1" : ""}`
   const parsed = parseCredentials(formData)
   if (!parsed.success) {
-    redirect(`/login?error=${encodeURIComponent(GENERIC_ERROR)}`)
+    redirect(`/login?error=${encodeURIComponent(GENERIC_ERROR)}${suffix}`)
   }
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword(parsed.data)
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data)
 
   if (error) {
-    redirect(`/login?error=${encodeURIComponent(GENERIC_ERROR)}`)
+    redirect(`/login?error=${encodeURIComponent(GENERIC_ERROR)}${suffix}`)
   }
 
-  redirect("/")
+  redirect(await loginDestination(supabase, data.user!, next))
 }
 
 // El registro público está DESHABILITADO (signup cerrado). El alta de médicos ocurre
