@@ -5,6 +5,8 @@ import {
   type InstructionContent,
   type InstructionRevision,
 } from "@/lib/care/instructions"
+import { instructionSpeech } from "@/lib/care/assistance-presentation"
+import { CareReader } from "./care-reader"
 
 export const stateLabels = {
   active: "Vigente",
@@ -39,6 +41,7 @@ export function InstructionSummary({
   return (
     <div className="care-instruction-summary">
       <h4>{instructionTitle(content)}</h4>
+      <CareReader label="Escuchar indicación y faltantes" sections={instructionSpeech(content)} />
       {m && <p className="care-regimen">{regimen(content)}</p>}
       <dl>
         <div>

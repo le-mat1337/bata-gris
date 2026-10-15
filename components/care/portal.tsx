@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client"
 import { CareInstructions } from "./instructions-panel"
 import { CareNewsPanel } from "./news-panel"
 import { CareSummariesPanel } from "./summaries-panel"
+import { CareAssistanceProvider } from "./assistance-provider"
 import { Heart, House, BriefcaseBusiness } from "lucide-react"
 import {
   carePatientSummarySchema,
@@ -240,7 +241,7 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
                 </nav>
                 <p className="care-selector-hint">Tocá un círculo para ver esa persona</p>
                 {view.patient ? (
-                  <>
+                  <CareAssistanceProvider key={`${view.session.profile?.userId}:${view.patient.circleId}`} circle={view.patient.circleId} enabled={verified} onDenied={denied}>
                     <a className="care-back" href="/cuidado">
                       ← Volver a mis pacientes
                     </a>
@@ -286,7 +287,7 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
                     </nav>
                     <CareNewsPanel key={`news:${view.session.profile?.userId}:${view.patient.circleId}`} patient={view.patient} enabled={verified} onDenied={denied}/>
                     <CareSummariesPanel key={`summaries:${view.session.profile?.userId}:${view.patient.circleId}`} patient={view.patient} enabled={verified} onDenied={denied}/>
-                  </>
+                  </CareAssistanceProvider>
                 ) : (
                   <>
                     <h2 className="care-label">Mis pacientes</h2>

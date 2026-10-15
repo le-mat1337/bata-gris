@@ -1,5 +1,9 @@
 # Seguridad clínica del MVP
 
+La asistencia familiar CU-05 está implementada localmente y no publicada. Extraer o transcribir no valida una indicación ni autoriza organizarla, marcar cumplimiento o compartirla. Revisión expresa de paciente, texto recibido, negaciones, cantidad/unidad, pauta, fuente y faltantes; cada elemento del lote se confirma por separado. No reconstruir recetas ilegibles ni modificar tratamiento. El origen continúa siendo familiar y la procedencia identifica ayuda por foto/voz/texto; CU-07 permanece pendiente.
+
+La lectura es fiel y segmentada: explicación del producto separada del contenido recibido. No simplificación terapéutica ni resumen alternativo. Fecha desconocida permanece desconocida; fechas relativas muestran referencia de servidor, zona y fecha absoluta para confirmar. Los resultados se declaran desde una ocasión concreta y conservan CU-03; un relato no implica cumplimiento. La comprobación local de CU-05 usa proveedores y síntesis simulados, no acredita reconocimiento clínico ni voz real en dispositivo. [Alcance y evidencia](cuidador/evidence/cu-05/README.md).
+
 BataGris prepara un documento de consulta desde audio y antecedentes. El profesional revisa y edita el resultado completo antes de **Finalizar consulta**. Guardar no convierte una hipótesis presuntiva en diagnóstico confirmado. El registro manual sigue disponible si no hay micrófono, audio recuperable o generación exitosa.
 
 La prioridad es una aproximación de cinco niveles inspirada en Manchester: 1 rojo/inmediata, 2 naranja/muy urgente, 3 amarillo/urgente, 4 verde/menos urgente, 5 azul/no urgente. También admite información insuficiente. No implementa discriminadores, certificación ni el protocolo Manchester formal. Los tiempos de referencia se muestran solo en ayuda y no indican cuánto puede esperar un paciente.

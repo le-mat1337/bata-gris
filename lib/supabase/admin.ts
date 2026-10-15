@@ -24,7 +24,10 @@ import { createClient as createSupabaseClient, type SupabaseClient } from "@supa
  * y bootstrap de perfil en app/profile/actions.ts, exclusivamente tras requireAdmin().
  * CU-01: lib/care/admin.ts verifica usuario/admin antes de cada operación. La
  * provisión de invitaciones/reset de cuidado usa tokens hash y RPC service-only;
- * nunca se importa desde las lecturas personales /api/care/*.
+ * nunca se usa para lecturas personales de contenido /api/care/*.
+ * CU-05: assistance-server.ts autentica con sesión ordinaria y solo reserva/completa
+ * operaciones de asistencia con care_assist_begin/complete (actor/lease acotados,
+ * permiso revalidado en DB). No lee tablas ni consultas con este cliente.
  */
 export function createAdminClient(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL

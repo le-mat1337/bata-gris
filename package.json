@@ -22,7 +22,11 @@
     "test:care:follow-up:browser": "node scripts/check-care-follow-up-browser.mjs",
     "test:care:summaries": "node scripts/check-care-summaries.mjs",
     "test:care:summaries:sql": "node scripts/check-care-summaries-sql.mjs",
-    "test:care:summaries:browser": "node scripts/check-care-summaries-browser.mjs"
+    "test:care:summaries:browser": "node scripts/check-care-summaries-browser.mjs",
+    "test:care:assistance": "node scripts/check-care-assistance.mjs",
+    "test:care:assistance:sql": "node scripts/check-care-assistance-sql.mjs",
+    "test:care:assistance:browser": "node scripts/check-care-assistance-browser.mjs",
+    "test:care:assistance:edges": "node scripts/check-care-assistance-edges.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "1.3.23",

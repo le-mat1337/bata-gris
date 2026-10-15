@@ -20,13 +20,20 @@ import {
 } from "@/lib/care/instructions"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { actionLabels, InstructionSummary } from "./instruction-summary"
+import type { AssistReference } from "@/lib/care/assistance"
+import { CareFieldGuide, type GuidedField } from "./field-guide"
+import { CareReader, CareMessageAudio } from "./care-reader"
 
 export type EditorTarget = {
   kind: InstructionContent["kind"]
   record?: CareInstruction
   action: InstructionCommand["action"]
+  id?: string
+  initial?: InstructionContent
+  evidence?: AssistReference[]
+  backup?: File
 }
-type Pending = { command: InstructionCommand; file: File | null }
+type Pending = { command: InstructionCommand; file: File | null; evidence: AssistReference[] }
 type Props = {
   target: EditorTarget
   patient: CarePatientSummary
@@ -44,11 +51,11 @@ export function InstructionEditor({
   onDenied,
 }: Props) {
   const [content, setContent] = useState<InstructionContent>(
-    () => target.record?.current.content ?? emptyContent(target.kind),
+    () => target.initial ?? target.record?.current.content ?? emptyContent(target.kind),
   )
   const [version, setVersion] = useState(target.record?.current.version ?? 0)
   const [attachment, setAttachment] = useState(target.record?.current.attachment ?? null)
-  const [file, setFile] = useState<File | null>(null),
+  const [file, setFile] = useState<File | null>(target.backup ?? null),
     [reason, setReason] = useState("")
   const [review, setReview] = useState(false),
     [checked, setChecked] = useState(false)
@@ -66,7 +73,8 @@ export function InstructionEditor({
   const heading = useRef<HTMLHeadingElement>(null),
     first = useRef<HTMLInputElement>(null),
     firstText = useRef<HTMLTextAreaElement>(null)
-  const [id] = useState(() => target.record?.id ?? crypto.randomUUID())
+  const [id] = useState(() => target.id ?? target.record?.id ?? crypto.randomUUID())
+  const [evidence, setEvidence] = useState<AssistReference[]>(target.evidence ?? [])
   const base = `/api/care/circles/${patient.circleId}/instructions`
   const editingContent = target.action === "create" || target.action === "correct"
   useEffect(() => {
@@ -193,10 +201,10 @@ export function InstructionEditor({
           throw Error()
         }
       }
-      const res = await request(base, {
-        method: "POST",
+      const res = await request(value.evidence.length ? `/api/care/circles/${patient.circleId}/assistance` : base, {
+        method: value.evidence.length ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(value.command),
+        body: JSON.stringify(value.evidence.length ? { target: "instruction", command: value.command, evidence: value.evidence } : value.command),
       })
       if (res.ok) {
         instructionReceiptSchema.parse(await res.json())
@@ -258,11 +266,29 @@ export function InstructionEditor({
   }
   function confirm() {
     if (!checked || !enabled || running.current || pending.current) return
-    pending.current = { command: makeCommand(), file }
+    pending.current = { command: makeCommand(), file, evidence }
     void send(pending.current)
   }
   const m = content.medication,
     locked = !enabled || phase !== "editing" || Boolean(conflict)
+  const fields: GuidedField[] = editingContent ? [
+    {id:"receivedText",label:"Texto recibido",value:content.receivedText || "",set:v=>field("receivedText",v),max:8000,required:!m},
+    ...(m ? [
+      {id:"name",label:"Nombre del medicamento",value:m.name,set:(v:string)=>med("name",v),max:200,required:true},
+      {id:"dose",label:"Dosis o cantidad",value:m.dose || "",set:(v:string)=>med("dose",v),max:200},
+      {id:"unit",label:"Unidad",value:m.unit || "",set:(v:string)=>med("unit",v),max:100},
+      {id:"frequency",label:"Frecuencia recibida",value:m.frequency || "",set:(v:string)=>setContent(c=>({...c,medication:{...c.medication!,frequency:(v || null) as typeof m.frequency,customFrequency:v === "custom" ? c.medication!.customFrequency : null}})),options:[{value:"",label:"No informada"},...Object.entries(frequencies).map(([value,label])=>({value,label}))],help:"Dos veces al día no significa cada doce horas."},
+      ...(m.frequency === "custom" ? [{id:"customFrequency",label:"Frecuencia personalizada literal",value:m.customFrequency || "",set:(v:string)=>med("customFrequency",v),max:500}] : []),
+      {id:"moment",label:"Momento o condiciones",value:m.moment || "",set:(v:string)=>med("moment",v),max:500,help:"Mañana y noche no fija horas."},
+      {id:"startDate",label:"Inicio recibido",value:m.startDate || "",set:(v:string)=>dates("startDate",v),type:"date" as const,help:"Si no sabés cuándo empezó, dejalo vacío. No es la fecha de carga."},
+      {id:"durationDays",label:"Cantidad de días",value:String(m.durationDays ?? ""),set:(v:string)=>dates("durationDays",v),type:"number" as const},
+      {id:"endDate",label:"Fin recibido",value:m.endDate || "",set:(v:string)=>dates("endDate",v),type:"date" as const},
+      {id:"note",label:"Nota compartida",value:content.note || "",set:(v:string)=>field("note",v),max:2000},
+    ] : []),
+    {id:"source",label:"Fuente declarada",value:content.source || "",set:v=>field("source",v),max:500},
+    {id:"professional",label:"Profesional declarado",value:content.professional || "",set:v=>field("professional",v),max:200},
+    {id:"indicationDate",label:"Fecha de la indicación",value:content.indicationDate || "",set:v=>field("indicationDate",v),type:"date"},
+  ] : [{id:"reason",label:"Motivo declarado del cambio",value:reason,set:setReason,max:1000,required:true}]
   return (
     <section
       className="care-card care-instruction-form"
@@ -288,6 +314,9 @@ export function InstructionEditor({
       <p className="care-note">
         Para <strong>{patient.name}</strong> · {patient.hospitalName}
       </p>
+      <CareReader label="Escuchar paciente y acción" sections={[{title:"Revisión de la carga",lines:[`Para ${patient.name}. Hospital: ${patient.hospitalName}.`,actionLabels[target.action],"Revisar no guarda. Confirmar guardará esta revisión familiar y la compartirá con integrantes autorizados del círculo."]}]} enabled={enabled}/>
+      {!review && !conflict && <CareFieldGuide form="instruction" draftId={id} fields={fields} revisionKey={JSON.stringify({content,reason,version})} disabled={locked} onEvidence={r=>setEvidence(v=>[...v.filter(x=>x.operationId!==r.operationId),r])}/>}
+      <CareMessageAudio text={error}/>
       {error && (
         <p role="alert" className="care-alert">
           {error}
@@ -370,7 +399,7 @@ export function InstructionEditor({
                 {attachment && !file && " · Se conserva el archivo guardado"}
               </p>
               <p className="care-alert">
-                Carga manual de paciente/cuidador. Esta revisión confirma lo que transcribiste; no
+                Carga familiar{evidence.length ? " asistida" : " manual"}. Esta revisión confirma lo que incorporaste; no
                 es una validación médica dentro de BataGris.
               </p>
               <label className="care-review-check">

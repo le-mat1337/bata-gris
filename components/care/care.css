@@ -908,3 +908,41 @@ button.care-news-tag[aria-pressed=true] { border:2px solid currentColor; font-we
 .care-actions { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
 .care-actions > .care-btn { flex:1 1 130px; width:auto; }
 @media(max-width:679px) { .care-nav { gap:4px; } .care-nav>a { padding:4px 6px; } }
+/* CU-05 extends the original lavender forms, local typefaces and touch controls. */
+.care-assistance-settings, .care-field-guide, .care-reader {
+  border: 1px solid var(--care-border, #d6cfe3);
+  border-radius: 8px;
+  padding: 10px;
+  margin: 10px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.care-assistance-settings, .care-field-guide { background: #f0ecf7; }
+.care-reader { background: #fbfafd; font-size: .88em; }
+.care-reader summary, .care-field-guide summary, .care-assistance-settings summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: list-item;
+  align-content: center;
+  color: #53429f;
+}
+.care-reader label, .care-field-guide label, .care-assistance-settings label { display: grid; gap: 6px; margin: 10px 0; }
+.care-reader select, .care-field-guide select, .care-assistance-settings select, .care-field-guide input[type="date"] { max-width: 100%; width: 100%; min-width: 0; min-height: 44px; border-radius: 8px; padding: 8px; background: #fff; color: #211a2e; border: 1px solid #bfb3d4; }
+.care-audio-actions, .care-guide-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.care-audio-actions button, .care-guide-options button { min-height: 44px; min-width: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.care-guide-options [aria-pressed="true"] { border: 2px solid #6353be; background: #e8e1f5; }
+.care-spoken { border-left: 3px solid #6353be; background: #f0ecf7; padding: 10px; margin-top: 8px; }
+.care-spoken p { white-space: pre-wrap; }
+.care-assist-review { border: 1px solid #9c88bf; padding: 12px; border-radius: 8px; margin: 12px 0; background: #fff; }
+.care-photo-preview { display: block; max-width: 100%; max-height: 400px; height: auto; object-fit: contain; margin: 10px auto; image-orientation: from-image; }
+.care-instruction-form figure { margin: 10px 0; }
+.care-instruction-form figcaption { font-size: .85em; }
+.care-intake-items { padding-left: 20px; }
+.care-intake-items > li { padding: 10px; margin: 12px 0; background: #fff; border: 1px solid #d6cfe3; border-radius: 12px; }
+.care-dictation { padding-top: 8px; border-top: 1px solid #d6cfe3; }
+.care-field-guide > fieldset { min-width: 0; }
+.care-assist-intake > label { display: grid; gap: 8px; margin: 12px 0; min-width: 0; }
+.care-assist-intake > label > input[type=file], .care-assist-intake > label > textarea { width: 100%; min-width: 0; max-width: 100%; font: inherit; }
+.care-assist-intake > label > textarea { padding: 12px; border: 1px solid var(--care-border); border-radius: 8px; background: #fff; }
+.care-assist-intake input[type=file]::file-selector-button { max-width: 100%; white-space: normal; min-height: 44px; font: inherit; }
+@media (max-width: 359px) { .care-audio-actions > button, .care-guide-options > button { flex: 1 1 100%; } }

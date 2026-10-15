@@ -9,7 +9,7 @@ const { chromium } = await import(
 )
 const f = JSON.parse(fs.readFileSync("/tmp/cu04-fixtures.json"))
 const base = "http://127.0.0.1:3125",
-  out = "docs/cuidador/evidence/cu-04/visual"
+  out = process.env.CARE_EVIDENCE_OUT || "docs/cuidador/evidence/cu-04/visual"
 fs.mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",

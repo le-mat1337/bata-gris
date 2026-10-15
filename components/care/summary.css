@@ -44,3 +44,11 @@
   border: 1px solid #c7c4d0;
   padding: 12px;
 }
+.medical-care-summary .care-reader { border:1px solid #d6cfe3; border-radius:8px; padding:12px; margin:12px 0; background:#fbfafd; overflow-wrap:anywhere; min-width:0; }
+.medical-care-summary .care-reader button,.medical-care-summary .care-reader select,.medical-care-summary .care-reader summary { min-height:44px; }
+.medical-care-summary .care-reader button { padding:8px 12px; border:1px solid #c8bfd5; border-radius:8px; max-width:100%; }
+.medical-care-summary .care-reader button:disabled { opacity:.6; }
+.medical-care-summary .care-audio-actions { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.medical-care-summary .care-reader label { display:grid; gap:6px; margin:10px 0; }
+.medical-care-summary .care-reader select { width:100%; min-width:0; max-width:100%; background:white; border:1px solid #c8bfd5; }
+.medical-care-summary .care-spoken { border-left:3px solid #6353be; background:#f0ecf7; padding:10px; white-space:pre-wrap; }

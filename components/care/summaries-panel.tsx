@@ -12,6 +12,9 @@ import {
 } from "@/lib/care/summaries"
 import { CareSummaryViewer } from "./summary-viewer"
 import { CareRequestError, useCareIO } from "./use-care-io"
+import { CareReader, CareMessageAudio } from "./care-reader"
+import { CareFieldGuide, type GuidedField } from "./field-guide"
+import { newsSpeech } from "@/lib/care/assistance-presentation"
 import {
   Dialog,
   DialogContent,
@@ -39,6 +42,7 @@ export function CareSummariesPanel({
     zone: "America/Argentina/Tucuman",
     olderQuestions: true,
   })
+  const [periodDraft] = useState(()=>crypto.randomUUID())
   const [selected, setSelected] = useState<string[]>([]),
     [previous, setPrevious] = useState<string | null>(null),
     [recipient, setRecipient] = useState("")
@@ -143,6 +147,15 @@ export function CareSummariesPanel({
         }
       : record
   const chosen = list?.recipients.find((r) => r.id === recipient)
+  const periodFields:GuidedField[]=[
+    {id:"preset",label:"Período del resumen",value:period.preset,required:true,set:v=>{setPeriod(p=>({...p,preset:v as SummaryPeriod["preset"],from:null,to:null}));setPrevious(null)},options:[{value:"seven",label:"Últimos siete días"},{value:"thirty",label:"Últimos treinta días"},{value:"previous_month",label:"Mes anterior completo"},{value:"custom",label:"Período personalizado"}]},
+    ...(period.preset==="custom"?[
+      {id:"from",label:"Desde, inclusive",value:period.from || "",set:(v:string)=>setPeriod(p=>({...p,from:v || null})),type:"date" as const,required:true},
+      {id:"to",label:"Hasta, inclusive",value:period.to || "",set:(v:string)=>setPeriod(p=>({...p,to:v || null})),type:"date" as const,required:true},
+    ]:[]),
+    {id:"zone",label:"Zona de referencia del período",value:period.zone,set:v=>setPeriod(p=>({...p,zone:v})),required:true,options:[{value:"America/Argentina/Tucuman",label:"Argentina · Tucumán"},{value:"America/Mexico_City",label:"México · Ciudad de México"},{value:"Europe/Madrid",label:"España · Madrid"},{value:"UTC",label:"UTC"}]},
+    {id:"olderQuestions",label:"Preguntas pendientes anteriores",value:period.olderQuestions?"yes":"no",set:v=>setPeriod(p=>({...p,olderQuestions:v==="yes"})),required:true,options:[{value:"yes",label:"Incluir pendientes anteriores"},{value:"no",label:"Solo el período elegido"}]},
+  ]
   return (
     <section
       className="care-summaries"
@@ -168,6 +181,8 @@ export function CareSummariesPanel({
         }}
       >
         <fieldset disabled={disabled}>
+          <CareFieldGuide form="summary" draftId={periodDraft} fields={periodFields} revisionKey={JSON.stringify(period)} zone={period.zone} disabled={disabled}/>
+          <CareReader label="Escuchar período y pasos" enabled={!disabled} sections={[{title:"Preparar consulta",lines:[`${patient.name}. ${patient.hospitalName}.`,`Período elegido: ${periodFields[0].options?.find(o=>o.value===period.preset)?.label}. ${period.preset==="custom"?`Desde ${period.from || "Sin elegir"} hasta ${period.to || "Sin elegir"}, inclusive.`:"El servidor mostrará las fechas inclusivas concretas al preparar la vista previa."}`,`Zona: ${period.zone}.`,"Preparar no guarda una versión ni comparte. Después revisás la selección, guardás una versión y confirmás por separado Compartir en BataGris."]}]}/>
           <label>
             Período
             <select
@@ -253,6 +268,7 @@ export function CareSummariesPanel({
           {message}
         </p>
       )}
+      <CareMessageAudio text={message}/>
       {uncertain && (
         <button
           className="care-btn care-btn-outline"
@@ -269,6 +285,7 @@ export function CareSummariesPanel({
             Las indicaciones, ocasiones e indicadores se incluyen completos.
             Excluir una nota no cambia esas cifras.
           </p>
+          <CareReader label="Escuchar novedades y selección" enabled={!disabled} sections={record.document.news.map(n=>({title:`${selected.includes(n.id)?"Incluida":"Excluida"}: ${newsCategories[n.current.content.category]}`,lines:newsSpeech(n.current.content).flatMap(s=>s.lines)}))}/>
           {record.document.news.map((n) => (
             <label className="care-check care-news-choice" key={n.id}>
               <input
@@ -344,6 +361,7 @@ export function CareSummariesPanel({
       {record && record.version > 0 && (
         <div className="care-card">
           <h3>Versión {record.version} guardada</h3>
+          <CareReader label="Escuchar versión y destinatario" enabled={!disabled} sections={[{title:"Compartir una versión concreta",lines:[`Versión ${record.version}. Del ${record.document.period.from} al ${record.document.period.to}, inclusive.`,`Destinatario: ${chosen?.name || "Todavía no elegido"}.`,"Compartir requiere otra confirmación. No envía mensajes ni acredita lectura médica.",...(list?.recipients.map(r=>`Destinatario habilitado: ${r.name}`) || [])]}]}/>
           <label>
             Destinatario habilitado por administración
             <select
@@ -547,6 +565,7 @@ export function CareSummariesPanel({
               .
             </DialogDescription>
           </DialogHeader>
+          <CareReader label="Escuchar confirmación de publicación" enabled={enabled && modal} sections={[{title:"Confirmación de publicación",lines:[`${patient.name}. ${patient.hospitalName}. Versión ${record?.version}.`,`Del ${record?.document.period.from} al ${record?.document.period.to}, inclusive. Destinatario: ${chosen?.name}.`,"Confirmar publicación comparte esta versión revisada en BataGris. No significa que el médico la haya leído."]}]}/>
           <p>
             Se comparte exactamente la versión revisada, con su corte{" "}
             {record?.document.cutoff}. No se envían mensajes ni se acredita

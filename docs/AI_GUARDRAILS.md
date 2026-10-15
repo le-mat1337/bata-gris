@@ -1,5 +1,7 @@
 # Guardrails de IA — voice.v1
 
+CU-05 agrega asistencia de cuidado en un dominio separado, implementado localmente y aún no publicado. Sus reglas al final no habilitan al cuidador a usar las APIs de consulta médica.
+
 Vigentes para el circuito de consulta por voz. Sustituyen las restricciones de los recorridos anteriores; ver [contrato](ux/VOICE_CONSULTATION.md).
 
 1. La IA propone un documento editable; el médico confirma una vez. Puede cerrar manualmente sin IA.
@@ -26,3 +28,11 @@ Los filtros textuales y el prompt no prueban seguridad clínica. Los campos libr
 ## Novedades y resumen determinista — CU-04 publicado
 
 [CU-04](cuidador/CU-04_NOVEDADES_RESUMEN.md) funciona sin IA. Los datos se componen y comprueban en PostgreSQL; no se aceptan documentos arbitrarios del navegador. No se agrega el diario ni las publicaciones a prompts, antecedentes automáticos o documentos `voice.v1`. Texto de salud se representa como texto inerte. Seleccionar novedades no altera indicadores; revisiones posteriores producen otra versión y no reescriben lo compartido. Sin resumen generativo, inferencias clínicas ni respuestas médicas automáticas.
+
+## Asistencia de cuidado — CU-05 local
+
+Foto/transcripción/estructuración solo proponen un borrador privado. No ejecutan herramientas ni guardan indicaciones, resultados o publicaciones. Contrato `care-assist.v1`, prompt versionado, salida estricta y revisión explícita por elemento/campo. Instrucciones en imágenes/textos/voz son datos inertes; «confirmar» dentro de un relato no autoriza acciones. No se identifica paciente/hablante ni se completan medicamentos, cantidades, unidades, vía, pauta, fechas o profesional por inferencia. Datos ilegibles/ambiguos se conservan señalados. El prompt y los mocks no prueban exactitud clínica; la revisión humana sigue siendo necesaria.
+
+Mantener dos veces al día distinto de cada doce horas, media tableta distinta de una, 0,5 distinto de 5 y «no se realizó» distinto de «se realizó». Fechas relativas requieren servidor, zona explícita y confirmación absoluta. Una fecha desconocida no se transforma en hoy. El seguimiento se organiza por otra confirmación CU-03; una nota nunca declara cumplimiento. Sin diagnóstico, gravedad, urgencia, causalidad, dosis compensatorias ni recomendaciones.
+
+El resumen sigue sin generación: audio desde `summarySections`, sin recalcular ni simplificar fuentes/cifras/fechas. Regionalización solo de mensajes de interfaz. Origen familiar y procedencia de asistencia se distinguen; no validación médica CU-07. No se incorpora cuidado a prompts `voice.v1`. Las pruebas pagas exigen autorización específica y el runner normal no habilita claves heredadas. [Plan y evidencia](cuidador/CU-05_FOTO_VOZ_COMPRENSION.md), [proveedores](cuidador/evidence/cu-05/PROVEEDORES.md).

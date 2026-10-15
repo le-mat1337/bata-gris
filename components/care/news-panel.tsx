@@ -23,6 +23,12 @@ import {
 } from "@/lib/care/follow-up"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { CareRequestError, useCareIO } from "./use-care-io"
+import type { AssistReference } from "@/lib/care/assistance"
+import { newsSpeech } from "@/lib/care/assistance-presentation"
+import { CareReader, CareMessageAudio } from "./care-reader"
+import { CareFieldGuide, type GuidedField } from "./field-guide"
+import { useCareAssistance } from "./assistance-provider"
+import { CareProvenance } from "./provenance"
 export function CareNewsPanel({
   patient,
   enabled,
@@ -34,6 +40,8 @@ export function CareNewsPanel({
 }) {
   const base = `/api/care/circles/${patient.circleId}`,
     io = useCareIO(base, enabled, onDenied)
+  const assistance = useCareAssistance()
+  const [evidence,setEvidence] = useState<AssistReference[]>([]), [reviewed,setReviewed] = useState(false)
   const [items, setItems] = useState<CareNews[]>([]),
     [next, setNext] = useState<string | null>(null),
     [loaded, setLoaded] = useState(false)
@@ -90,6 +98,7 @@ export function CareNewsPanel({
     wasEditing.current = Boolean(editorId)
   }, [editorId, withdraw]) // focus only when opening, never on polling
   async function open(n?: CareNews) {
+    setEvidence([]);setReviewed(false)
     setMessage("")
     setDetail(null)
     setReason("")
@@ -129,6 +138,7 @@ export function CareNewsPanel({
     }
   }
   function change(values: Partial<NewsContent>) {
+    setReviewed(false)
     setEditor((e) =>
       e ? { ...e, content: { ...e.content, ...values } } : null,
     )
@@ -140,7 +150,11 @@ export function CareNewsPanel({
     setUncertain(command)
     setMessage("")
     try {
-      await io("/news", command)
+      if (evidence.length && assistance) {
+        const response=await assistance.request("",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({target:"news",command,evidence})})
+        const data=await response.json()
+        if(!response.ok) throw new CareRequestError(data.error,response.status)
+      } else await io("/news", command)
       setUncertain(null)
       setEditor(null)
       setWithdraw(false)
@@ -173,6 +187,16 @@ export function CareNewsPanel({
   }
   const c = editor?.content,
     disabled = !enabled || busy || Boolean(uncertain)
+  const guide: GuidedField[] = c ? [
+    {id:"text",label:"Relato o pregunta",value:c.text,set:v=>change({text:v}),max:4000,required:true},
+    {id:"category",label:"Categoría declarada",value:c.category,set:v=>change({category:v as NewsContent["category"],questionState:v==="question"?"pending":null}),options:Object.entries(newsCategories).map(([value,label])=>({value,label})),required:true},
+    {id:"precision",label:"Cuándo ocurrió",value:c.precision,set:v=>change({precision:v as NewsContent["precision"],date:null,at:null,zone:null}),options:[{value:"unknown",label:"No conozco la fecha"},{value:"day",label:"Conozco solo el día"},{value:"instant",label:"Conozco fecha y hora con zona"}],required:true},
+    {id:"date",label:"Día del hecho",value:c.date || "",set:v=>change({date:v || null,precision:v?"day":"unknown",at:null,zone:v?(c.zone || "America/Argentina/Tucuman"):null}),type:"date",help:"Una fecha relativa se resuelve con reloj del servidor y zona explícita, y se confirma antes de aplicar."},
+    {id:"zone",label:"Zona del hecho y de fechas relativas",value:c.zone || "America/Argentina/Tucuman",set:v=>change({zone:v || null}),options:[{value:"America/Argentina/Tucuman",label:"Argentina · Tucumán"},{value:"America/Mexico_City",label:"México · Ciudad de México"},{value:"Europe/Madrid",label:"España · Madrid"},{value:"UTC",label:"UTC"}]},
+    ...(c.precision==="instant"?[{id:"at",label:"Instante con offset",value:c.at || "",set:(v:string)=>change({at:v || null}),help:"Fecha ISO con hora y offset explícito. Si no lo conocés, elegí solo el día."}]:[]),
+    ...(c.category==="question"?[{id:"questionState",label:"Estado de la pregunta",value:c.questionState || "pending",set:(v:string)=>change({questionState:v as "pending"|"resolved"}),options:[{value:"pending",label:"Pendiente"},{value:"resolved",label:"Resuelta según declaración"}],required:true}]:[]),
+    ...(editor?.version?[{id:"reason",label:"Motivo del cambio",value:reason,set:(v:string)=>{setReason(v);setReviewed(false)},max:1000,required:true}]:[]),
+  ] : []
   return (
     <section
       className="care-news"
@@ -199,6 +223,7 @@ export function CareNewsPanel({
           {message}
         </p>
       )}
+      <CareMessageAudio text={message}/>
       {uncertain && (
         <button
           className="care-btn care-btn-outline"
@@ -213,6 +238,7 @@ export function CareNewsPanel({
           className="care-news-form care-card"
           onSubmit={(e) => {
             e.preventDefault()
+            if (evidence.length && !reviewed) return
             void send({
               operationId: crypto.randomUUID(),
               newsId: editor.id,
@@ -235,6 +261,8 @@ export function CareNewsPanel({
                 : "¿Qué observaste?"}
           </h3>
           <fieldset disabled={disabled}>
+            <CareFieldGuide form="news" draftId={editor.id} fields={withdraw ? guide.filter(f=>f.id==="reason") : guide} revisionKey={JSON.stringify({editor,reason})} zone={c.zone || "America/Argentina/Tucuman"} disabled={disabled} onEvidence={r=>setEvidence(v=>[...v.filter(x=>x.operationId!==r.operationId),r])}/>
+            <CareReader label="Escuchar novedad antes de guardar" sections={[{title:"Paciente y acción",lines:[`${patient.name}. ${patient.hospitalName}.`,withdraw?"Retirar la novedad conserva su historia.":"Guardar comparte esta novedad con el círculo; no notifica al médico."]},...newsSpeech(c),...(reason?[{title:"Motivo del cambio",lines:[reason]}]:[])]} enabled={!disabled}/>
             {!withdraw && (
               <>
                 <div
@@ -500,7 +528,7 @@ export function CareNewsPanel({
                   ref={reasonField}
                   required
                   value={reason}
-                  onChange={(e) => setReason(e.target.value)}
+                  onChange={(e) => { setReason(e.target.value); setReviewed(false) }}
                   maxLength={1000}
                   rows={2}
                 />
@@ -513,7 +541,8 @@ export function CareNewsPanel({
               </p>
             )}
             <div className="care-actions">
-              <button className="care-btn">
+              {evidence.length>0 && <label className="care-review-check"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/>Revisé el paciente, el relato, la categoría y la fecha antes de guardar.</label>}
+              <button className="care-btn" disabled={evidence.length>0 && !reviewed}>
                 {withdraw ? "Confirmar retiro" : "Guardar novedad"}
               </button>
               <button
@@ -610,6 +639,7 @@ export function CareNewsPanel({
               {newsCategories[n.current.content.category]}
             </span>
             <p className="care-literal">{n.current.content.text}</p>
+            <CareReader label="Escuchar novedad" sections={newsSpeech(n.current.content)} enabled={enabled}/>
             <p className="care-note">{newsWhen(n.current.content)}</p>
             <p className="care-note">
               Escribió {n.creator.name} · {n.creator.at}. Versión{" "}
@@ -667,6 +697,7 @@ export function CareNewsPanel({
       {detail && (
         <section className="care-card" aria-label="Historia de la novedad">
           <h3>Historia de la novedad</h3>
+          <CareProvenance target="news" id={detail.id}/>
           {detail.history.map((r) => (
             <div key={r.version}>
               <h4>

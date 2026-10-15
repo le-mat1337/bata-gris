@@ -18,13 +18,14 @@ assert(
 )
 const output =
   process.env.CARE_PUBLIC_OUTPUT ||
-  (cloud ? "docs/cuidador/evidence/cu-04/production" : "/tmp/cu04-public-local")
+  (cloud ? "docs/cuidador/evidence/cu-05/production" : "/tmp/cu05-public-local")
 fs.mkdirSync(output, { recursive: true })
 const id = "94000000-0000-4000-8000-000000000099"
 const instructions = `/api/care/circles/${id}/instructions`
 const followUp = `/api/care/circles/${id}/follow-up`
 const news = `/api/care/circles/${id}/news`
 const summaries = `/api/care/circles/${id}/summaries`
+const assistance = `/api/care/circles/${id}/assistance`
 const medical = `/api/patients/${id}/care-summaries`
 const recipients = `/api/admin/care/patients/${id}/recipients`
 const results = [],
@@ -79,6 +80,11 @@ try {
     `${summaries}?operation=${id}`,
     `${summaries}?id=${id}&format=text`,
     `${summaries}?id=${id}&format=pdf`,
+    assistance,
+    `${assistance}?operation=${id}`,
+    `${assistance}?target=instruction&entity=${id}`,
+    `${assistance}?target=news&entity=${id}`,
+    `${assistance}?target=follow&entity=${id}`,
     medical,
     `${medical}?publication=${id}`,
     `${medical}?publication=${id}&format=text`,
@@ -94,7 +100,7 @@ try {
     }
     results.push({ test: `GET ${route}`, status: response.status() })
   }
-  for (const route of [instructions, `${instructions}/attachments/${id}`, followUp, news, summaries]) {
+  for (const route of [instructions, `${instructions}/attachments/${id}`, followUp, news, summaries, assistance]) {
     const response = await context.request.post(base + route, {
       data: {},
       headers: { origin: base },
@@ -103,6 +109,15 @@ try {
     assert.equal(response.status(), 401, route)
     assert.match(response.headers()["cache-control"], /no-store/)
     results.push({ test: `anonymous POST ${route}`, status: response.status(), dataWritten: false })
+  }
+  for (const [method, route] of [["put", assistance], ["delete", assistance], ["put", "/api/care/preferences"]]) {
+    const response = await context.request[method](base + route, {
+      data: {}, headers: { origin: base }, maxRedirects: 0,
+    })
+    assert.equal(response.status(), 401, route)
+    assert.match(response.headers()["cache-control"], /private/)
+    assert.match(response.headers()["cache-control"], /no-store/)
+    results.push({ test: `anonymous ${method.toUpperCase()} ${route}`, status: response.status(), dataWritten: false })
   }
   for (const method of ["get", "post"]) {
     const response = await context.request[method](base + recipients, {
@@ -140,14 +155,14 @@ try {
         browserErrors: errors,
         unexpectedExternalOrigins: external,
         limits:
-          "Authenticated CU-01/CU-02/CU-03/CU-04 workflows, concurrent declarations, publication/revocation and real PDF downloads were tested locally, not against real Cloud accounts.",
+          "Authenticated CU-01 through CU-05 workflows were tested locally, not against real Cloud accounts. No provider call, microphone capture or speech playback is attempted by this anonymous check.",
       },
       null,
       2,
     ) + "\n",
   )
   console.log(
-    "PASS: ingreso, fuentes locales, portal/ficha protegidos; CU-01/CU-02/CU-03/CU-04 y exportaciones sin sesión denegados; administración 404, no-store, sin errores ni servicios externos.",
+    "PASS: ingreso, fuentes locales, portal/ficha protegidos; CU-01 a CU-05, asistencia/procedencia/preferencias y exportaciones sin sesión denegados; administración 404, no-store, sin errores ni servicios externos.",
   )
 } finally {
   await browser.close()

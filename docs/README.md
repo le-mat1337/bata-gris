@@ -3,7 +3,7 @@
 ## Contratos y planes vigentes
 
 - [Consulta por voz](ux/VOICE_CONSULTATION.md): contrato activo `voice.v1`, junto con el README raíz y el código vigente.
-- [Integración de pacientes y cuidadores](cuidador/README.md): CU-01/CU-02/CU-03 publicados. [CU-04](cuidador/CU-04_NOVEDADES_RESUMEN.md) implementado y publicado, con aceptación local y Cloud verificado: diario compartido, resumen por período, versiones y acceso médico dirigido. [Contratos CU-04](cuidador/evidence/cu-04/CONTRATOS.md), [evidencia](cuidador/evidence/cu-04/README.md), [publicación](cuidador/evidence/cu-04/PUBLICACION.md). [Inicio de CU-05](cuidador/CU-05_CONTINUIDAD.md); CU-05 y posteriores pendientes.
+- [Integración de pacientes y cuidadores](cuidador/README.md): CU-01/CU-02/CU-03 publicados. [CU-04](cuidador/CU-04_NOVEDADES_RESUMEN.md) implementado y publicado, con aceptación local y Cloud verificado: diario compartido, resumen por período, versiones y acceso médico dirigido. [Contratos CU-04](cuidador/evidence/cu-04/CONTRATOS.md), [evidencia](cuidador/evidence/cu-04/README.md), [publicación](cuidador/evidence/cu-04/PUBLICACION.md). [CU-05](cuidador/CU-05_FOTO_VOZ_COMPRENSION.md) implementado localmente, sin publicación y con prueba externa ejecutada, foto pendiente de aceptación y voz física pendiente: [evidencia y límites](cuidador/evidence/cu-05/README.md). CU-06 y posteriores pendientes.
 
 El índice general que sigue contiene antecedentes de etapas previas. No usar sus descripciones de flujos anteriores como capacidades actuales sin contrastarlas con los contratos y el código vigentes.
 

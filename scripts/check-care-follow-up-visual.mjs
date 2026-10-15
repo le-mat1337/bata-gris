@@ -78,6 +78,10 @@ try {
     "Organizar seguimiento",
   )
   await page.keyboard.press("Tab")
+  assert.equal(await page.evaluate(() => document.activeElement?.tagName), "SUMMARY")
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Completar y revisar con voz")
+  await page.keyboard.press("Enter")
+  await page.keyboard.press("Tab")
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), "SELECT")
   await page.getByRole("button", { name: "Cancelar organización", exact: true }).focus()
   await page.keyboard.press("Enter")

@@ -11,6 +11,9 @@ import {
 } from "@/lib/care/instructions"
 import { CareFollowUp } from "./follow-up-panel"
 import { InstructionEditor, type EditorTarget } from "./instruction-editor"
+import { CareInstructionIntake } from "./instruction-intake"
+import { CareMessageAudio } from "./care-reader"
+import { CareProvenance } from "./provenance"
 import {
   actionLabels,
   calendar,
@@ -35,6 +38,7 @@ export function CareInstructions({
     [notice, setNotice] = useState("")
   const [editor, setEditor] = useState<EditorTarget | null>(null),
     [detail, setDetail] = useState<InstructionDetail | null>(null)
+  const [intake,setIntake] = useState(false)
   const [detailError, setDetailError] = useState(""),
     [opening, setOpening] = useState<string | null>(null)
   const [archived, setArchived] = useState(false),
@@ -180,6 +184,9 @@ export function CareInstructions({
         Cargá lo que recibiste del profesional y revisalo antes de guardar. Lo comparten los
         integrantes autorizados de este cuidado.
       </p>
+      <CareMessageAudio text={notice || error}/>
+      {!editor && !intake && <button type="button" className="care-btn care-btn-secondary" disabled={!enabled} onClick={()=>setIntake(true)}>+ Incorporar por foto, voz o texto</button>}
+      {intake && <CareInstructionIntake patient={patient} enabled={enabled} onDenied={onDenied} onSaved={()=>void readList()} onClose={()=>setIntake(false)}/>}
       {notice && (
         <p className="care-alert care-enabled" role="status">
           {notice}
@@ -200,7 +207,7 @@ export function CareInstructions({
           }}
         />
       )}
-      {!editor && (
+      {!editor && !intake && (
         <>
           <div className="care-record-tools">
             <label>
@@ -302,7 +309,7 @@ export function CareInstructions({
                                 {regimen(record.current.content)}
                               </p>
                               <p className="care-note">
-                                {stateLabels[record.current.state]} · Carga manual revisada
+                                {stateLabels[record.current.state]} · Carga familiar revisada
                               </p>
                               <p className="care-note">
                                 Profesional declarado:{" "}
@@ -405,10 +412,11 @@ export function CareInstructions({
                 Detalle e historia
               </h3>
               <p className="care-note">
-                {stateLabels[detail.current.state]} · Carga manual de paciente/cuidador. Sin
+                {stateLabels[detail.current.state]} · Carga familiar de paciente/cuidador. Sin
                 validación médica dentro de BataGris.
               </p>
               <InstructionSummary content={detail.current.content} revision={detail.current} />
+              <CareProvenance target="instruction" id={detail.id}/>
               {attachment(detail.current)}
               <p className="care-note">
                 Creó {detail.creator.name} · {timestamp(detail.creator.at)}. Revisó{" "}

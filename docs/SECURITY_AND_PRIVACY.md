@@ -1,5 +1,19 @@
 # Seguridad y privacidad — consulta por voz
 
+## Asistencia de cuidado CU-05 — vigente localmente, sin publicar
+
+Contrato separado `care-assist.v1`. No habilita acceso a consultas `voice.v1`. Cada petición lleva sesión, círculo autorizado, operación y contexto de formulario/borrador/campo. Actor real del servidor; mismo origen, límites de cuerpo y respuesta privada no-store. Dos RPC privilegiadas acotadas reservan/finalizan trabajos, revalidando cuenta/hospital/membresía y lease. Lectura/incorporación usan sesión ordinaria. No endpoint privilegiado general, no cola médica, no acceso administrativo o médico implícito a borradores/originales.
+
+Originales de foto/audio solo en memoria/tránsito de asistencia. Resultados temporales privados del autor vencen en 30 min; cron cada minuto elimina JSON vencido o revocado, y una cancelación confirmada lo elimina inmediatamente. Si la cancelación no llega al servidor, el cliente descarta el contexto y el plazo máximo sigue vigente; no se promete deshacer un procesamiento ya enviado. Vencimiento de acceso y limpieza física son distintos. Borradores no aparecen en tratamiento, diario ni resumen antes de confirmar. Procedencia seleccionada y corrección se guardan atómicamente con CU-02/CU-03/CU-04; son inmutables y solo accesibles al círculo. La proyección médica CU-04 no recibe originales ni metadatos de asistencia. Reautorización no revive trabajos de la membresía anterior.
+
+Una foto puede conservarse expresamente como respaldo CU-02 de un elemento, con sus bytes, permisos e historia originales. PDF continúa como respaldo sin extracción. No se implementó purga global de adjuntos, ni se promete borrado instantáneo de backups/WAL. Nada de salud en localStorage/sessionStorage/IndexedDB/caché offline, ninguna cola persistente de audio; object URLs, pistas y síntesis se cancelan al abandonar el contexto. Sondeo exitoso preserva formularios, permiso incierto bloquea contenido y detiene audio. Auditoría técnica sin archivos, salud, transcripciones ni cuerpos del proveedor.
+
+OpenAI se activa solo mediante `CARE_ASSIST_ENABLED` y clave dedicada `CARE_OPENAI_API_KEY`; no hereda la clave clínica. Procesa únicamente la entrada elegida, que puede contener identificadores. `store:false` no significa retención cero ni anonimización. Tratamiento, fuentes oficiales, cuotas y validación externa pendiente en [PROVEEDORES.md](cuidador/evidence/cu-05/PROVEEDORES.md). Voz de salida solo con voz española que el navegador declara local, sin promesa de funcionamiento offline universal ni fallback remoto silencioso. Preferencia es-AR/es-MX/es-ES aislada por cuenta en servidor; no es país del paciente ni zona de pauta.
+
+Las suites locales no consumen API paga y usan exclusivamente fixtures. Las tandas externas posteriores fueron autorizadas por separado: cuatro llamadas y una comprobación adicional de foto, con imágenes/audio ficticios, sin datos reales; [hallazgos y límites](cuidador/evidence/cu-05/PRUEBA_EXTERNA.md). Ambos cupos están agotados. El runner normal vacía claves; el doble se habilita explícitamente, bloquea red externa y se identifica en UI. Su éxito no valida proveedor, micrófono físico ni reproducción audible. [Contratos y evidencia CU-05](cuidador/evidence/cu-05/README.md).
+
+## Consulta médica vigente y antecedentes históricos
+
 El contrato vigente `voice.v1` reemplaza las reglas anteriores sobre no persistir audio/transcripción y revisión por etapas. El archivo histórico de abajo documenta decisiones previas; no configura el flujo activo.
 
 - API clínica bajo sesión, RLS y médico activo. El cliente no elige `doctor_id`. Consultas, pacientes e historial se aíslan por profesional.

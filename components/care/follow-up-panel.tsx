@@ -17,6 +17,11 @@ import {
   type Occasion,
 } from "@/lib/care/follow-up"
 import { InstructionSummary, instructionTitle } from "./instruction-summary"
+import { CareReader, CareMessageAudio } from "./care-reader"
+import { CareFieldGuide, type GuidedField } from "./field-guide"
+import { useCareAssistance } from "./assistance-provider"
+import type { AssistReference } from "@/lib/care/assistance"
+import { CareProvenance } from "./provenance"
 const followTimestamp = (value: string, zone: string) =>
   new Date(value).toLocaleString("es-AR", {
     timeZone: zone,
@@ -73,6 +78,8 @@ export function CareFollowUp({
   onDenied: () => void
   instructions: CareInstruction[]
 }) {
+  const assistance=useCareAssistance()
+  const [evidence,setEvidence]=useState<AssistReference[]>([]),[organizeId,setOrganizeId]=useState(()=>crypto.randomUUID())
   const [schedules, setSchedules] = useState<Schedule[]>([]),
     [selected, setSelected] = useState("")
   const [loadedRange, setLoadedRange] = useState<{ schedule: string; day: string } | null>(null)
@@ -231,10 +238,15 @@ export function CareFollowUp({
     setNotice("")
     setPending(command)
     try {
-      let data = reconcile
-        ? await request(`${base}?operation=${command.operationId}`)
-        : await request(base, command)
-      if (data.pending) data = await request(base, command)
+      const save=async()=>{
+        if(!evidence.length || !assistance) return request(base,command)
+        const response=await assistance.request("",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({target:"follow",command,evidence})})
+        const data=await response.json()
+        if(!response.ok) throw Object.assign(Error(data.error),{status:response.status})
+        return data
+      }
+      let data = reconcile ? await request(`${base}?operation=${command.operationId}`) : await save()
+      if (data.pending) data = await save()
       followReceiptSchema.parse(data)
       if (!alive.current) return
       sequence.current++
@@ -270,6 +282,7 @@ export function CareFollowUp({
     }
     const command = {
       ...emptyCommand(),
+      scheduleId:organizeId,
       instructionId: source.id,
       sourceVersion: source.current.version,
       expectedVersion: schedules.filter((s) => s.instructionId === source.id).length,
@@ -292,6 +305,7 @@ export function CareFollowUp({
   }
   function record(o: Occasion | null) {
     if (!schedule) return
+    setEvidence([])
     const cmd = {
       ...emptyCommand(),
       action: o ? ("record" as const) : ("condition" as const),
@@ -317,6 +331,38 @@ export function CareFollowUp({
   const counts = occasionCounts(items),
     dayItems = items.filter((o) => o.date === date)
   const locked = !enabled || busy || !!pending
+  function selectInstruction(id:string) {
+    setInstruction(id);setModeChosen(false);setEvidence([])
+    const i=instructions.find(x=>x.id===id)
+    setConfig({...initialConfig(),end:i?.current.content.medication?.endDate || null})
+  }
+  function selectMode(value:string) {
+    const mode=value as ScheduleConfig["mode"]
+    setModeChosen(true);setConfig(c=>({...c,mode,slots:["interval","conditional"].includes(mode)?[]:[{label:"Ocasión 1",time:null}],weekdays:[],hours:mode==="interval"?8:null,anchor:null}))
+  }
+  const organizationFields:GuidedField[]=[
+    {id:"instruction",label:"Indicación revisada",value:instruction,set:selectInstruction,required:true,options:instructions.filter(i=>i.current.state==="active").map(i=>({value:i.id,label:`${instructionTitle(i.current.content)} · versión ${i.current.version}`}))},
+    ...(source?[
+      {id:"zone",label:"Zona horaria de organización",value:config.zone,set:(v:string)=>setConfig({...config,zone:v}),required:true,options:[{value:"America/Argentina/Tucuman",label:"Argentina · Tucumán"},{value:"America/Mexico_City",label:"México · Ciudad de México"},{value:"Europe/Madrid",label:"España · Madrid"},{value:"UTC",label:"UTC"}]},
+      {id:"start",label:"Inicio del seguimiento",value:config.start,set:(v:string)=>setConfig({...config,start:v}),type:"date" as const,required:true,help:"Elegí explícitamente cuándo comienza esta organización. No reemplaza un inicio de tratamiento desconocido."},
+      {id:"end",label:"Finalización inclusiva",value:config.end || "",set:(v:string)=>setConfig({...config,end:v || null}),type:"date" as const},
+      {id:"mode",label:"Cómo organizar la pauta",value:modeChosen?config.mode:"",set:selectMode,required:true,options:[{value:"once",label:"Una ocasión puntual"},{value:"daily",label:"Ocasiones por día"},{value:"weekly",label:"Días de la semana"},{value:"interval",label:"Intervalo de horas"},{value:"conditional",label:"Cuando ocurre una condición"}],help:"Los horarios elegidos son organización familiar; no cambian la pauta recibida."},
+      ...(["daily","weekly"].includes(config.mode)?[{id:"slots",label:"Cantidad de ocasiones por día",value:String(config.slots.length),set:(v:string)=>setConfig({...config,slots:Array.from({length:Number(v)},(_,i)=>config.slots[i] || {label:`Ocasión ${i+1}`,time:null})}),required:true,options:[1,2,3].map(n=>({value:String(n),label:`${n} por día`}))}]:[]),
+      ...config.slots.flatMap((s,i)=>[
+        {id:`slot.${i}.label`,label:`Momento u orden ${i+1}`,value:s.label,set:(v:string)=>setConfig({...config,slots:config.slots.map((slot,j)=>j===i?{...slot,label:v}:slot)}),max:80,required:true},
+        {id:`slot.${i}.time`,label:`Hora de la ocasión ${i+1}`,value:s.time || "",set:(v:string)=>setConfig({...config,slots:config.slots.map((slot,j)=>j===i?{...slot,time:v || null}:slot)}),type:"time" as const,help:"Si solo se conoce mañana o noche, dejá la hora vacía. Podés dictar ocho dos puntos treinta como 08:30."},
+      ]),
+      ...(config.mode==="interval"?[
+        {id:"hours",label:"Intervalo en horas",value:String(config.hours || ""),set:(v:string)=>setConfig({...config,hours:v?Number(v):null}),type:"number" as const,required:true},
+        {id:"anchor",label:"Ancla con offset explícito",value:config.anchor || "",set:(v:string)=>setConfig({...config,anchor:v || null}),help:"Usá fecha y hora ISO con offset. No se asigna una hora por la cantidad de tomas."},
+      ]:[]),
+    ]:[]),
+  ]
+  const resultFields:GuidedField[]=draft && !organize ? [
+    {id:"outcome",label:"Resultado declarado",value:draft.outcome || "withdraw",required:true,set:v=>{setConfirmed(false);setDraft({...draft,outcome:v==="withdraw"?null:v as "done"|"not_done",precision:v==="withdraw"?null:"day",date:v==="withdraw"?null:draft.date || date,at:null})},options:[{value:"done",label:"Realizada, según declaración"},{value:"not_done",label:"No realizada, según declaración"},...(draft.expectedVersion>0?[{value:"withdraw",label:"Retirar marca y conservar historia"}]:[])],help:"No se decide a partir de una nota. Elegí una declaración para esta única ocasión."},
+    ...(draft.outcome?[{id:"date",label:"Día declarado",value:draft.date || "",set:(v:string)=>{setConfirmed(false);setDraft({...draft,date:v || null,precision:"day",at:null})},type:"date" as const,required:true}]:[]),
+    {id:"note",label:"Motivo o nota de esta ocasión",value:draft.note || "",set:v=>{setConfirmed(false);setDraft({...draft,note:v || null})},max:1000},
+  ]:[]
   return (
     <section className="care-follow" id="seguimiento" aria-label="Seguimiento cotidiano">
       <h2 ref={sectionHeading} tabIndex={-1} className="care-label">
@@ -326,6 +372,7 @@ export function CareFollowUp({
         Organización y resultados declarados por pacientes y cuidadores. No comprueban cumplimiento
         clínico.
       </p>
+      <CareMessageAudio text={error || notice}/>
       {error && (
         <p className="care-alert" role="alert">
           {error}{" "}
@@ -372,6 +419,7 @@ export function CareFollowUp({
             className="care-btn care-btn-secondary"
             onClick={() => {
               setOrganize(true)
+              setOrganizeId(crypto.randomUUID());setEvidence([])
               setInstruction("")
               setModeChosen(false)
               setConfig(initialConfig())
@@ -391,6 +439,7 @@ export function CareFollowUp({
             </p>
             {!preview && (
               <>
+                <CareFieldGuide form="follow" draftId={organizeId} fields={organizationFields} revisionKey={JSON.stringify({instruction,config})} zone={config.zone} disabled={locked} onEvidence={r=>setEvidence(v=>[...v.filter(x=>x.operationId!==r.operationId),r])}/>
                 <label>
                   Indicación revisada
                   <select
@@ -617,6 +666,7 @@ export function CareFollowUp({
             )}
             {preview && draft && (
               <>
+                <CareReader label="Escuchar organización y vista previa" enabled={!locked} sections={[{title:"Organización familiar a confirmar",lines:[`${patient.name}. ${patient.hospitalName}. Indicación versión ${draft.sourceVersion}.`,`Pauta recibida: ${source ? regimen(source.current.content):"No informada"}`,`Inicio de seguimiento: ${config.start}. Fin inclusivo: ${config.end || "Desconocido"}. Zona: ${config.zone}.`,"Los momentos y horas son elecciones para organizarse. No cambian la pauta recibida."]},{title:"Próximas ocasiones calculadas por el servidor",lines:preview.length?preview.map(o=>`${o.date}. ${o.label}. ${o.at || "Sin hora"}. ${o.anomaly?"Cancelada por hora ambigua o inexistente":""}`):["Sin ocasiones periódicas en estos siete días."]}]}/>
                 <h4>Revisión antes de activar · versión {draft.sourceVersion}</h4>
                 {source && (
                   <InstructionSummary content={source.current.content} revision={source.current} />
@@ -807,6 +857,7 @@ export function CareFollowUp({
                   )}
                   {dayItems.map((o) => (
                     <article className="care-card care-follow-occasion" key={o.key}>
+                      <CareReader label="Escuchar ocasión y resultado" enabled={enabled && ready} sections={[{title:"Ocasión del paciente",lines:[`${patient.name}. ${instructionTitle(schedule.source.content)}. Pauta: ${regimen(schedule.source.content)}.`,`Fecha prevista ${o.date}. ${o.label}. Zona ${schedule.config.zone}. ${o.at || "Sin hora conocida"}.`,occasionState(o,schedule.config.zone,now),...o.history.map(h=>`Versión ${h.version}. ${h.outcome===null?"Marca retirada":h.outcome==="done"?"Realizada declarada":"No realizada declarada"}. Día declarado ${h.date || "No informado"}. ${h.at || "Sin hora declarada"}. ${h.note || "Sin nota"}. Registró ${h.name} el ${h.recordedAt}.`)]}]}/>
                       <div className="care-follow-head">
                         <span className="care-occasion-mark" aria-hidden="true">
                           {o.cancelled
@@ -888,6 +939,9 @@ export function CareFollowUp({
         )}
         {draft && !organize && schedule && (
           <div className="care-instruction-form" role="region" aria-label="Declarar lo ocurrido">
+            <CareFieldGuide form="follow" draftId={schedule.id} fields={resultFields} revisionKey={JSON.stringify(draft)} zone={schedule.config.zone} disabled={locked} onEvidence={r=>setEvidence(v=>[...v.filter(x=>x.operationId!==r.operationId),r])}/>
+            <CareReader label="Escuchar declaración antes de guardar" enabled={!locked} sections={[{title:"Declaración a confirmar",lines:[`${patient.name}. ${instructionTitle(schedule.source.content)}. Pauta: ${regimen(schedule.source.content)}.`,`Ocasión: ${items.find(o=>o.key===draft.key)?.label || "Condición declarada"}. Fecha prevista: ${items.find(o=>o.key===draft.key)?.date || draft.date}. Zona: ${schedule.config.zone}.`,`Resultado: ${draft.outcome===null?"Retirar marca":draft.outcome==="done"?"Realizada, según declaración":"No realizada, según declaración"}. Fecha declarada: ${draft.date || "No informada"}. ${draft.at || "No se informa hora"}.`,draft.note || "Sin nota.","Confirmar guarda solo esta ocasión. Una nota no declara cumplimiento."]}]}/>
+            {draft.expectedVersion>0 && <CareProvenance target="follow" id={schedule.id} occasionKey={draft.key}/>}
             <h3 ref={editorHeading} tabIndex={-1}>
               {draft.expectedVersion ? "Corregir o retirar declaración" : "Registrar lo ocurrido"}
             </h3>

@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { SummaryRecord } from "@/lib/care/summaries"
 import { summarySections, summaryText } from "@/lib/care/summary-presentation"
+import { CareReader, CareMessageAudio } from "./care-reader"
 export function CareSummaryViewer({
   record,
   exportUrl,
@@ -87,6 +88,7 @@ export function CareSummaryViewer({
   }
   return (
     <div className="care-summary-document">
+      <CareReader label="Escuchar resumen por secciones" sections={summarySections(record)} enabled={enabled}/>
       {record.hasChanges && (
         <p className="care-alert" role="status">
           {medical
@@ -123,6 +125,7 @@ export function CareSummaryViewer({
         </div>
       )}
       {message && <p role="status">{message}</p>}
+      <CareMessageAudio text={message}/>
       {fallback && (
         <textarea
           aria-label="Resumen para copiar manualmente"
