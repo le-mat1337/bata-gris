@@ -1,6 +1,6 @@
 # Seguridad y privacidad — consulta por voz
 
-## Asistencia de cuidado CU-05 — vigente localmente, sin publicar
+## Asistencia de cuidado CU-05 — código publicado, proveedor remoto deshabilitado
 
 Contrato separado `care-assist.v1`. No habilita acceso a consultas `voice.v1`. Cada petición lleva sesión, círculo autorizado, operación y contexto de formulario/borrador/campo. Actor real del servidor; mismo origen, límites de cuerpo y respuesta privada no-store. Dos RPC privilegiadas acotadas reservan/finalizan trabajos, revalidando cuenta/hospital/membresía y lease. Lectura/incorporación usan sesión ordinaria. No endpoint privilegiado general, no cola médica, no acceso administrativo o médico implícito a borradores/originales.
 
@@ -10,7 +10,7 @@ Una foto puede conservarse expresamente como respaldo CU-02 de un elemento, con 
 
 OpenAI se activa solo mediante `CARE_ASSIST_ENABLED` y clave dedicada `CARE_OPENAI_API_KEY`; no hereda la clave clínica. Procesa únicamente la entrada elegida, que puede contener identificadores. `store:false` no significa retención cero ni anonimización. Tratamiento, fuentes oficiales, cuotas y validación externa pendiente en [PROVEEDORES.md](cuidador/evidence/cu-05/PROVEEDORES.md). Voz de salida solo con voz española que el navegador declara local, sin promesa de funcionamiento offline universal ni fallback remoto silencioso. Preferencia es-AR/es-MX/es-ES aislada por cuenta en servidor; no es país del paciente ni zona de pauta.
 
-Las suites locales no consumen API paga y usan exclusivamente fixtures. Las tandas externas posteriores fueron autorizadas por separado: cuatro llamadas y una comprobación adicional de foto, con imágenes/audio ficticios, sin datos reales; [hallazgos y límites](cuidador/evidence/cu-05/PRUEBA_EXTERNA.md). Ambos cupos están agotados. El runner normal vacía claves; el doble se habilita explícitamente, bloquea red externa y se identifica en UI. Su éxito no valida proveedor, micrófono físico ni reproducción audible. [Contratos y evidencia CU-05](cuidador/evidence/cu-05/README.md).
+Las suites locales no consumen API paga y usan exclusivamente fixtures. Las tandas externas posteriores fueron autorizadas por separado: cuatro llamadas y una comprobación adicional de foto, con imágenes/audio ficticios, sin datos reales; [hallazgos y límites](cuidador/evidence/cu-05/PRUEBA_EXTERNA.md). Ambos cupos están agotados. El runner normal vacía claves; el doble se habilita explícitamente, bloquea red externa y se identifica en UI. Su éxito no valida proveedor, micrófono físico ni reproducción audible. [Contratos y evidencia CU-05](cuidador/evidence/cu-05/README.md). [Publicación autorizada](cuidador/evidence/cu-05/PUBLICACION.md): migraciones Cloud, cron, permisos y preservación de datos verificados, sin habilitar el proveedor ni usar cuentas reales.
 
 ## Consulta médica vigente y antecedentes históricos
 

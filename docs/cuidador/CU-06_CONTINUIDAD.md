@@ -1,6 +1,6 @@
 # CU-06 — Inicio de una nueva sesión
 
-Traspaso de CU-05 preparado por pedido del usuario: «aplica migraciones, comitea y pushea. Cerremos CU-05 y dejemos todo listo para CU-06». El cierre y los identificadores de publicación están en [PUBLICACION CU-05](evidence/cu-05/PUBLICACION.md). Revalidar siempre `git status`, instrucciones y estado remoto; no retroceder a los commits históricos. **CU-06 no está implementado. Este documento prepara su sesión; no activa avisos ni define un proveedor de notificaciones.**
+Traspaso de CU-05 preparado el 15 de octubre de 2026 por pedido del usuario: «aplica migraciones, comitea y pushea. Cerremos CU-05 y dejemos todo listo para CU-06». Código de aplicación `6886492`, migraciones Cloud verificadas y Vercel READY con 43 controles públicos aprobados. El cierre documental posterior y los identificadores de publicación están en [PUBLICACION CU-05](evidence/cu-05/PUBLICACION.md). Revalidar siempre `git status`, instrucciones y estado remoto; no retroceder a los commits históricos. **CU-06 no está implementado. Este documento prepara su sesión; no activa avisos ni define un proveedor de notificaciones.**
 
 ## Base que recibe CU-06
 

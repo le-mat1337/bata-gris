@@ -1,6 +1,6 @@
 # Guardrails de IA — voice.v1
 
-CU-05 agrega asistencia de cuidado en un dominio separado, implementado localmente y aún no publicado. Sus reglas al final no habilitan al cuidador a usar las APIs de consulta médica.
+CU-05 agrega asistencia de cuidado en un dominio separado, publicado con su proveedor remoto deshabilitado y límites de aceptación registrados. Sus reglas al final no habilitan al cuidador a usar las APIs de consulta médica.
 
 Vigentes para el circuito de consulta por voz. Sustituyen las restricciones de los recorridos anteriores; ver [contrato](ux/VOICE_CONSULTATION.md).
 
