@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { professionalSourceSchema, deliveryStateSchema } from "./deliveries"
 
 export const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024
 export const attachmentTypes = ["image/jpeg", "image/png", "application/pdf"] as const
@@ -186,7 +187,7 @@ export const attachmentSchema = z
     size: z.number(),
   })
   .strict()
-export const instructionRevisionSchema = z
+export const familyInstructionRevisionSchema = z
   .object({
     version: z.number().int(),
     content: instructionContentSchema,
@@ -198,12 +199,20 @@ export const instructionRevisionSchema = z
     attachment: attachmentSchema.nullable(),
   })
   .strict()
+// Commands retain CU-02's 8,000-character limit. Only persisted professional
+// projections admit voice.v1's complete 12,000-character fields.
+export const instructionRevisionSchema = familyInstructionRevisionSchema.extend({
+  content: instructionContentSchema.extend({ receivedText: z.string().max(12000).nullable() }).strict(),
+  professionalSource: professionalSourceSchema.optional(),
+  familyNote: z.object({ text: z.string().max(2000), author: authorSchema }).strict().nullable().optional(),
+}).strict()
 export const instructionSchema = z
   .object({
     id: z.string().uuid(),
     circleId: z.string().uuid(),
-    origin: z.literal("manual_family"),
+    origin: z.enum(["manual_family", "professional_delivery"]),
     creator: authorSchema,
+    deliveryStatus: deliveryStateSchema.optional(),
     current: instructionRevisionSchema,
   })
   .strict()

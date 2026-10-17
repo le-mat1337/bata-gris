@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { careAuthorSchema, careDay, newsSchema } from "./news"
 import { instructionRevisionSchema } from "./instructions"
+import { deliveryStateSchema } from "./deliveries"
 import {
   occasionSchema,
   scheduleConfigSchema,
@@ -73,7 +74,7 @@ export type RecipientCommand = z.infer<typeof recipientCommandSchema>
 const includedNews = newsSchema
   .extend({ section: z.enum(["period", "unknown", "older_question"]) })
   .strict()
-export const summaryDocumentSchema = z
+const summaryDocumentBaseSchema = z
   .object({
     contract: z.literal("care-summary.v1"),
     patient: z
@@ -145,6 +146,12 @@ export const summaryDocumentSchema = z
       .strict(),
   })
   .strict()
+export const summaryDocumentSchema = z.union([
+  summaryDocumentBaseSchema,
+  summaryDocumentBaseSchema.extend({ contract: z.literal("care-summary.v2"), deliveries: z.array(z.object({
+    instructionId: id, publicationId: id, itemId: id, status: deliveryStateSchema,
+  }).strict()) }).strict(),
+])
 export type SummaryDocument = z.infer<typeof summaryDocumentSchema>
 export const summaryRecordSchema = z
   .object({

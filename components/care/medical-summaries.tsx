@@ -115,7 +115,7 @@ export function MedicalCareSummaries({ patientId }: { patientId: string }) {
   return (
     <section className="medical-care-summary space-y-4 rounded-xl border bg-white p-4">
       <p>
-        Información aportada por pacientes/cuidadores. Su lectura no modifica
+        Resúmenes preparados por pacientes/cuidadores, con las fuentes identificadas en cada versión. Su lectura no modifica
         consultas ni la convierte en documento clínico confirmado.
       </p>
       {!verified && (

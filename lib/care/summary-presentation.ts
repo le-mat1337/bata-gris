@@ -6,9 +6,18 @@ import {
   type InstructionRevision,
 } from "./instructions"
 import { occasionState } from "./follow-up"
+import { deliveryLabels, type ProfessionalSource } from "./deliveries"
 export const CARE_SUMMARY_NOTICE =
   "Información aportada por pacientes/cuidadores. No es un documento clínico confirmado ni un diagnóstico, examen físico o hallazgo profesional."
 export type SummarySection = { title: string; lines: string[] }
+export function professionalLines(p: ProfessionalSource): string[] {
+  return [
+    `Procedencia profesional verificada: ${p.professional.name} · ${deliveryLabels[p.field]}`,
+    `Consulta ${p.consultationId} · revisión confirmada ${p.revision} · registro del encuentro ${p.encounterAt} · confirmación ${p.confirmedAt}`,
+    `Publicación ${p.publicationId} · elemento ${p.itemId} · publicada ${p.publishedAt}`,
+    `Incorporó ${p.incorporatedBy.name} el ${p.incorporatedBy.at}. La organización y los resultados son declaraciones del círculo.`,
+  ]
+}
 const states = {
   active: "Registrada activa",
   suspended: "Suspensión declarada",
@@ -18,6 +27,7 @@ function revision(r: InstructionRevision): string[] {
   const c = r.content,
     m = c.medication
   return [
+    ...(r.professionalSource ? professionalLines(r.professionalSource) : ["Carga familiar revisada; profesional declarado sin autoría verificada."]),
     `Versión ${r.version} · ${states[r.state]} · ${r.reviewer.name} · registrada ${r.reviewer.at}`,
     m ? `${m.name} · ${regimen(c)}` : c.receivedText || "Texto no informado",
     ...(m
@@ -26,7 +36,8 @@ function revision(r: InstructionRevision): string[] {
           `Inicio declarado: ${m.startDate ?? "No informado"} · Fin: ${m.endDate ?? "No informado"} · Días: ${m.durationDays ?? "No informados"}`,
         ]
       : []),
-    `Fuente declarada: ${c.source ?? "No informada"} · Profesional declarado: ${c.professional ?? "No informado"} · Fecha de indicación: ${c.indicationDate ?? "No informada"}`,
+    `${r.professionalSource ? "Fuente publicada" : "Fuente declarada"}: ${c.source ?? "No informada"} · ${r.professionalSource ? "Profesional publicador" : "Profesional declarado"}: ${c.professional ?? "No informado"} · Fecha de indicación: ${c.indicationDate ?? "No informada"}`,
+    ...(r.familyNote ? [`Nota familiar de ${r.familyNote.author.name} · ${r.familyNote.author.at}: ${r.familyNote.text}`] : []),
     ...(c.note ? [`Nota compartida: ${c.note}`] : []),
     ...(r.reason ? [`Motivo declarado: ${r.reason}`] : []),
     `Datos faltantes: ${missingInformation(c).join(", ") || "Ninguno de los campos previstos"}`,
@@ -40,7 +51,7 @@ export function summarySections(r: SummaryRecord): SummarySection[] {
     {
       title: "Resumen del cuidado",
       lines: [
-        CARE_SUMMARY_NOTICE,
+        d.contract === "care-summary.v2" ? "Resumen preparado por pacientes/cuidadores. Distingue textos publicados por profesionales, aportes familiares, organización revisada y resultados declarados. No es un documento clínico confirmado." : CARE_SUMMARY_NOTICE,
         `${d.patient.name} · ${d.patient.hospitalName}`,
         `Del ${d.period.from} al ${d.period.to}, inclusive. Zona de referencia: ${d.period.zone}.`,
         `Versión ${r.version || "en vista previa"} · Corte y generación: ${d.cutoff}`,
@@ -93,6 +104,8 @@ export function summarySections(r: SummaryRecord): SummarySection[] {
       ]),
     },
   ]
+  if (d.contract === "care-summary.v2") sections.push({ title: "Estado de fuentes profesionales al corte", lines: d.deliveries.map(x =>
+    `Indicación ${x.instructionId} · publicación ${x.publicationId} · elemento ${x.itemId}: ${x.status.state === "available" ? "Disponible" : x.status.state === "withdrawn" ? "Retirada" : "Reemplazada"}${x.status.at ? ` desde ${x.status.at}` : ""}${x.status.reason ? ` · ${x.status.reason}` : ""}. Retirar una fuente no es una orden de suspensión clínica.`) })
   const groups = [
     ["period", "Novedades y preguntas del período"],
     ["unknown", "Registradas en este período, fecha del hecho desconocida"],
