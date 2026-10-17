@@ -1,4 +1,5 @@
 "use client"
+import { deliveryLabels } from "@/lib/care/deliveries"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { regimen, type CareInstruction } from "@/lib/care/instructions"
@@ -344,13 +345,14 @@ export function CareFollowUp({
     const mode=value as ScheduleConfig["mode"]
     setModeChosen(true);setConfig(c=>({...c,mode,slots:["interval","conditional"].includes(mode)?[]:[{label:"Ocasión 1",time:null}],weekdays:[],hours:mode==="interval"?8:null,anchor:null}))
   }
+  const allowedModes = source?.current.professionalSource?.field === "alarms" ? ["conditional"] : source?.current.professionalSource?.field === "followUp" ? ["once", "conditional"] : ["once", "daily", "weekly", "interval", "conditional"]
   const organizationFields:GuidedField[]=[
-    {id:"instruction",label:"Indicación revisada",value:instruction,set:selectInstruction,required:true,options:instructions.filter(i=>i.current.state==="active").map(i=>({value:i.id,label:`${instructionTitle(i.current.content)} · versión ${i.current.version}`}))},
+    {id:"instruction",label:"Indicación revisada",value:instruction,set:selectInstruction,required:true,options:instructions.filter(i=>i.current.state==="active" && (!i.deliveryStatus || i.deliveryStatus.state==="available")).map(i=>({value:i.id,label:`${(i.current.professionalSource ? deliveryLabels[i.current.professionalSource.field] : instructionTitle(i.current.content))} · versión ${i.current.version}`}))},
     ...(source?[
       {id:"zone",label:"Zona horaria de organización",value:config.zone,set:(v:string)=>setConfig({...config,zone:v}),required:true,options:[{value:"America/Argentina/Tucuman",label:"Argentina · Tucumán"},{value:"America/Mexico_City",label:"México · Ciudad de México"},{value:"Europe/Madrid",label:"España · Madrid"},{value:"UTC",label:"UTC"}]},
       {id:"start",label:"Inicio del seguimiento",value:config.start,set:(v:string)=>setConfig({...config,start:v}),type:"date" as const,required:true,help:"Elegí explícitamente cuándo comienza esta organización. No reemplaza un inicio de tratamiento desconocido."},
       {id:"end",label:"Finalización inclusiva",value:config.end || "",set:(v:string)=>setConfig({...config,end:v || null}),type:"date" as const},
-      {id:"mode",label:"Cómo organizar la pauta",value:modeChosen?config.mode:"",set:selectMode,required:true,options:[{value:"once",label:"Una ocasión puntual"},{value:"daily",label:"Ocasiones por día"},{value:"weekly",label:"Días de la semana"},{value:"interval",label:"Intervalo de horas"},{value:"conditional",label:"Cuando ocurre una condición"}],help:"Los horarios elegidos son organización familiar; no cambian la pauta recibida."},
+      {id:"mode",label:"Cómo organizar la pauta",value:modeChosen?config.mode:"",set:selectMode,required:true,options:[{value:"once",label:"Una ocasión puntual"},{value:"daily",label:"Ocasiones por día"},{value:"weekly",label:"Días de la semana"},{value:"interval",label:"Intervalo de horas"},{value:"conditional",label:"Cuando ocurre una condición"}].filter(o=>allowedModes.includes(o.value)),help:"Los horarios elegidos son organización familiar; no cambian la pauta recibida."},
       ...(["daily","weekly"].includes(config.mode)?[{id:"slots",label:"Cantidad de ocasiones por día",value:String(config.slots.length),set:(v:string)=>setConfig({...config,slots:Array.from({length:Number(v)},(_,i)=>config.slots[i] || {label:`Ocasión ${i+1}`,time:null})}),required:true,options:[1,2,3].map(n=>({value:String(n),label:`${n} por día`}))}]:[]),
       ...config.slots.flatMap((s,i)=>[
         {id:`slot.${i}.label`,label:`Momento u orden ${i+1}`,value:s.label,set:(v:string)=>setConfig({...config,slots:config.slots.map((slot,j)=>j===i?{...slot,label:v}:slot)}),max:80,required:true},
@@ -461,10 +463,10 @@ export function CareFollowUp({
                   >
                     <option value="">Elegí una indicación</option>
                     {instructions
-                      .filter((i) => i.current.state === "active")
+                      .filter((i) => i.current.state === "active" && (!i.deliveryStatus || i.deliveryStatus.state === "available"))
                       .map((i) => (
                         <option key={i.id} value={i.id}>
-                          {instructionTitle(i.current.content)} · v{i.current.version}
+                          {(i.current.professionalSource ? deliveryLabels[i.current.professionalSource.field] : instructionTitle(i.current.content))} · v{i.current.version}
                         </option>
                       ))}
                   </select>
@@ -532,10 +534,10 @@ export function CareFollowUp({
                         <option value="" disabled>
                           Elegí cómo organizarla
                         </option>
-                        <option value="once">Una ocasión puntual</option>
-                        <option value="daily">Una, dos o tres ocasiones por día</option>
-                        <option value="weekly">Días específicos de la semana</option>
-                        <option value="interval">Intervalo de horas transcurridas</option>
+                        <option value="once" disabled={!allowedModes.includes("once")}>Una ocasión puntual</option>
+                        <option value="daily" disabled={!allowedModes.includes("daily")}>Una, dos o tres ocasiones por día</option>
+                        <option value="weekly" disabled={!allowedModes.includes("weekly")}>Días específicos de la semana</option>
+                        <option value="interval" disabled={!allowedModes.includes("interval")}>Intervalo de horas transcurridas</option>
                         <option value="conditional">Cuando ocurre una condición</option>
                       </select>
                     </label>

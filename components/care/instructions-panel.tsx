@@ -9,6 +9,9 @@ import {
   type InstructionDetail,
   type InstructionRevision,
 } from "@/lib/care/instructions"
+import { deliveryLabels } from "@/lib/care/deliveries"
+import { CareDeliveries } from "./deliveries-panel"
+import { ProfessionalNote } from "./professional-source"
 import { CareFollowUp } from "./follow-up-panel"
 import { InstructionEditor, type EditorTarget } from "./instruction-editor"
 import { CareInstructionIntake } from "./instruction-intake"
@@ -176,6 +179,7 @@ export function CareInstructions({
   const filtered = records?.filter((r) => (r.current.state === "archived") === archived)
   return (
     <section className="care-instructions" aria-label="Indicaciones y tratamiento">
+      <CareDeliveries patient={patient} enabled={enabled} onDenied={onDenied} onIncorporated={()=>void readList()} />
       <CareFollowUp patient={patient} enabled={enabled} onDenied={onDenied} instructions={records ?? []} />
       <h2 ref={title} tabIndex={-1} className="care-label">
         Indicaciones y tratamiento
@@ -304,15 +308,15 @@ export function CareInstructions({
                               {record.current.state === "suspended" ? "⏸" : med ? "💊" : "📋"}
                             </span>
                             <div>
-                              <h4>{instructionTitle(record.current.content)}</h4>
+                              <h4>{record.current.professionalSource ? deliveryLabels[record.current.professionalSource.field] : instructionTitle(record.current.content)}</h4>
                               <p className="care-regimen care-literal">
                                 {regimen(record.current.content)}
                               </p>
                               <p className="care-note">
-                                {stateLabels[record.current.state]} · Carga familiar revisada
+                                {stateLabels[record.current.state]} · {record.origin === "professional_delivery" ? "Procedencia profesional verificada" : "Carga familiar revisada"}
                               </p>
                               <p className="care-note">
-                                Profesional declarado:{" "}
+                                {record.origin === "professional_delivery" ? "Publicó" : "Profesional declarado"}:{" "}
                                 {record.current.content.professional || "No informado"}
                               </p>
                               <p className="care-note">
@@ -324,6 +328,7 @@ export function CareInstructions({
                               </p>
                             </div>
                           </div>
+                          {record.deliveryStatus && record.deliveryStatus.state !== "available" && <p className="care-alert">Fuente {record.deliveryStatus.state === "withdrawn" ? "retirada" : "reemplazada"}. Automatización detenida; no indica suspender el tratamiento. Revisá las entregas.</p>}
                           {record.current.content.note && (
                             <div className="care-med-note">
                               <small>Nota compartida · {record.current.noteAuthor?.name}</small>
@@ -343,14 +348,7 @@ export function CareInstructions({
                             </button>
                             {record.current.state !== "archived" && (
                               <>
-                                <button
-                                  className="care-small-button"
-                                  onClick={(e) =>
-                                    edit({ kind, record, action: "correct" }, e.currentTarget)
-                                  }
-                                >
-                                  Corregir
-                                </button>
+                                {record.origin === "manual_family" && <button className="care-small-button" onClick={(e) => edit({ kind, record, action: "correct" }, e.currentTarget)}>Corregir</button>}
                                 <button
                                   className="care-small-button care-state-button"
                                   onClick={(e) =>
@@ -412,11 +410,10 @@ export function CareInstructions({
                 Detalle e historia
               </h3>
               <p className="care-note">
-                {stateLabels[detail.current.state]} · Carga familiar de paciente/cuidador. Sin
-                validación médica dentro de BataGris.
+                {stateLabels[detail.current.state]} · {detail.origin === "professional_delivery" ? "Original profesional protegido. Notas, organización y resultados son aportes del círculo." : "Carga familiar de paciente/cuidador. Sin validación médica dentro de BataGris."}
               </p>
               <InstructionSummary content={detail.current.content} revision={detail.current} />
-              <CareProvenance target="instruction" id={detail.id}/>
+              {detail.origin === "professional_delivery" ? <ProfessionalNote key={`${detail.id}:${detail.current.version}`} circleId={patient.circleId} instructionId={detail.id} revision={detail.current} enabled={enabled} onDenied={onDenied} onSaved={()=>{void readDetail(detail.id);void readList()}}/> : <CareProvenance target="instruction" id={detail.id}/>}
               {attachment(detail.current)}
               <p className="care-note">
                 Creó {detail.creator.name} · {timestamp(detail.creator.at)}. Revisó{" "}

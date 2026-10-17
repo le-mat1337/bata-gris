@@ -6,6 +6,7 @@ import {
   type InstructionRevision,
 } from "@/lib/care/instructions"
 import { instructionSpeech } from "@/lib/care/assistance-presentation"
+import { ProfessionalSource } from "./professional-source"
 import { CareReader } from "./care-reader"
 
 export const stateLabels = {
@@ -41,6 +42,7 @@ export function InstructionSummary({
   return (
     <div className="care-instruction-summary">
       <h4>{instructionTitle(content)}</h4>
+      {revision?.professionalSource && <ProfessionalSource revision={revision}/>}
       <CareReader label="Escuchar indicación y faltantes" sections={instructionSpeech(content)} />
       {m && <p className="care-regimen">{regimen(content)}</p>}
       <dl>
@@ -90,7 +92,7 @@ export function InstructionSummary({
           </>
         )}
         <div>
-          <dt>Fuente declarada</dt>
+          <dt>{revision?.professionalSource ? "Fuente publicada" : "Fuente declarada"}</dt>
           <dd className="care-literal">{content.source || "No informada"}</dd>
         </div>
         <div>
@@ -98,7 +100,7 @@ export function InstructionSummary({
           <dd>{calendar(content.indicationDate)}</dd>
         </div>
         <div>
-          <dt>Profesional declarado</dt>
+          <dt>{revision?.professionalSource ? "Profesional publicador" : "Profesional declarado"}</dt>
           <dd>{content.professional || "No informado"}</dd>
         </div>
       </dl>

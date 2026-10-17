@@ -131,6 +131,7 @@ export function VoiceWorkspace({ id, patient: initialPatient }: { id: string; pa
       </section>}
 
     </>}
+    {record.revisions.length > 0 && <Link href={`/consultations/${id}/care-deliveries`} className="inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium">Entregar al cuidado · publicaciones</Link>}
     <ConsultationScheduling id={id} patientId={patient.id} confirmed={!!record.final} />
     {record.revisions.some(s => s.revision !== record.final?.revision) && <details className="rounded-xl border p-4"><summary className="cursor-pointer font-medium">Versiones confirmadas anteriores</summary>{record.revisions.filter(s => s.revision !== record.final?.revision).map(s => <details key={s.revision} className="mt-3"><summary className="cursor-pointer">Versión {s.revision} · {new Date(s.confirmedAt).toLocaleString("es-AR")}</summary><SavedDocument snapshot={s} /></details>)}</details>}
     </div>

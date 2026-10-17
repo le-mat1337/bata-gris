@@ -48,6 +48,7 @@ export function reminderReply(data: {status: number; code?: string} | null, erro
     operation_conflict: "Este pedido ya se usó con otros datos.", missing_time: "Elegí los dispositivos y una hora de aviso para cada momento sin hora.",
     subscription_conflict: "Esta suscripción no se puede vincular. Quitá la suscripción del navegador y activá una nueva.",
     device_limit: "Podés vincular hasta cinco dispositivos. Quitá uno para agregar otro.", selection_limit: "Se alcanzó el límite de doscientas organizaciones por cuenta.",
+    source_invalidated: "La fuente profesional fue retirada o reemplazada. Revisá una nueva organización antes de elegir avisos.",
     instruction_closed: "La organización ya no está vigente. Revisá el seguimiento.", dispatch_disabled: "El canal de avisos no está disponible en este entorno.",
   }
   return privateJson({code:data.code,error:data.status===404?"Acceso no disponible":messages[data.code||""]||"Revisá los datos del pedido."},data.status)

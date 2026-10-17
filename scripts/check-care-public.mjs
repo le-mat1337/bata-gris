@@ -27,6 +27,8 @@ const news = `/api/care/circles/${id}/news`
 const summaries = `/api/care/circles/${id}/summaries`
 const assistance = `/api/care/circles/${id}/assistance`
 const reminders = `/api/care/circles/${id}/reminders`
+const deliveries = `/api/care/circles/${id}/deliveries`
+const medicalDeliveries = `/api/consultations/${id}/care-deliveries`
 const medical = `/api/patients/${id}/care-summaries`
 const recipients = `/api/admin/care/patients/${id}/recipients`
 const results = [],
@@ -87,6 +89,10 @@ try {
     `${assistance}?target=news&entity=${id}`,
     `${assistance}?target=follow&entity=${id}`,
     reminders,
+    deliveries,
+    `${deliveries}?operation=${id}`,
+    medicalDeliveries,
+    `${medicalDeliveries}?operation=${id}`,
     medical,
     `${medical}?publication=${id}`,
     `${medical}?publication=${id}&format=text`,
@@ -96,13 +102,13 @@ try {
   ]) {
     const response = await context.request.get(base + route, { maxRedirects: 0 })
     assert.equal(response.status(), 401, route)
-    if (route.startsWith("/api/care/") || route.startsWith(medical)) {
+    if (route.startsWith("/api/care/") || route.startsWith(medical) || route.startsWith(medicalDeliveries)) {
       assert.match(response.headers()["cache-control"], /no-store/)
       assert.match(response.headers()["cache-control"], /private/)
     }
     results.push({ test: `GET ${route}`, status: response.status() })
   }
-  for (const route of [instructions, `${instructions}/attachments/${id}`, followUp, news, summaries, assistance, reminders, "/api/care/devices", `/api/care/reminders/${id}`, "/api/care/reminder-worker"]) {
+  for (const route of [instructions, `${instructions}/attachments/${id}`, followUp, news, summaries, assistance, reminders, deliveries, medicalDeliveries, "/api/care/devices", `/api/care/reminders/${id}`, "/api/care/reminder-worker"]) {
     const response = await context.request.post(base + route, {
       data: {},
       headers: { origin: base },
@@ -158,6 +164,11 @@ try {
   assert.equal(new URL(medicalPage.headers().location, base).pathname, "/login")
   assert.match(medicalPage.headers()["cache-control"], /no-store/)
   results.push({ test: "medical summary page requires login", status: medicalPage.status() })
+  const deliveryPage = await context.request.get(`${base}/consultations/${id}/care-deliveries`, { maxRedirects: 0 })
+  assert.equal(deliveryPage.status(), 307)
+  assert.equal(new URL(deliveryPage.headers().location, base).pathname, "/login")
+  assert.match(deliveryPage.headers()["cache-control"], /no-store/)
+  results.push({ test: "medical delivery page requires login", status: deliveryPage.status() })
   assert.deepEqual(errors, [])
   assert.deepEqual(external, [])
   fs.writeFileSync(
@@ -178,7 +189,7 @@ try {
     ) + "\n",
   )
   console.log(
-    "PASS: ingreso, fuentes locales, portal/ficha protegidos; CU-01 a CU-06, preferencias, dispositivos, worker y exportaciones sin sesión denegados; recursos estáticos de push y retorno autenticado acotado; administración 404, no-store, sin errores ni servicios externos.",
+    "PASS: ingreso, fuentes locales, portal/ficha protegidos; CU-01 a CU-07, entregas, preferencias, dispositivos, worker y exportaciones sin sesión denegados; recursos estáticos de push y retorno autenticado acotado; administración 404, no-store, sin errores ni servicios externos.",
   )
 } finally {
   await browser.close()

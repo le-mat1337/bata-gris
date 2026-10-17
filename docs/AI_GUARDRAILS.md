@@ -40,3 +40,7 @@ El resumen sigue sin generación: audio desde `summarySections`, sin recalcular 
 ## Recordatorios — CU-06
 
 Programación determinista con el motor PostgreSQL CU-03. Sin IA, resumen generativo, inferencias clínicas ni incorporación de cuidado a prompts `voice.v1`. Reutiliza únicamente idioma/lectura local de CU-05; no habilita su proveedor remoto ni reescribe la pauta recibida. La notificación nunca reproduce salud automáticamente. Las pruebas locales de asistencia usan un doble explícito; no resuelven la aceptación pendiente de foto o voz física. [CU-06](cuidador/CU-06_RECORDATORIOS.md).
+
+## CU-07 · selección determinista sin proveedor nuevo
+
+La entrega usa exclusivamente campos explícitos de revisiones confirmadas `voice.v1` obtenidas en servidor. No comparte `medicationOptions` ni referencias, borradores, audio o documento completo. No transforma texto libre en dosis/horarios mediante IA. La revisión familiar y las notas mantienen su origen; los wrappers CU-05 no pueden corregir originales profesionales protegidos. No se incorporan diario, resúmenes o avisos del círculo a prompts médicos. Proveedores CU-05 y despacho CU-06 permanecen deshabilitados según sus cierres; CU-07 no consume llamadas pagas. [Contrato](cuidador/evidence/cu-07/CONTRATOS.md).

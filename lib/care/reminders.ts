@@ -42,6 +42,7 @@ export const reminderStates = {
 export const reminderReasons: Record<string, string> = {
   preference_changed: "Cambió tu preferencia", account_paused: "Avisos personales en pausa", patient_paused: "Avisos de este paciente en pausa",
   selection_disabled: "Organización desactivada", device_removed: "Dispositivo desvinculado", subscription_expired: "Suscripción vencida: volver a vincular",
+  source_invalidated: "Fuente profesional retirada o reemplazada. Avisos detenidos; revisá la organización. No indica suspender el tratamiento.",
   access_revoked: "Acceso no disponible", instruction_closed: "La indicación o su organización cambiaron", occasion_cancelled: "Ocasión cancelada",
   result_recorded: "La ocasión tiene un resultado declarado", expired: "Pasó la ventana de quince minutos", quota: "Límite diario de avisos alcanzado",
   lease_lost: "El proceso se interrumpió; no se puede comprobar el envío", network_unknown: "No se pudo comprobar la respuesta del servicio",

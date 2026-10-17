@@ -35,3 +35,9 @@ El resumen determinista conserva versiones CU-02/CU-03 y fechas inclusivas por c
 ## Recordatorios personales — CU-06
 
 Un aviso deriva de una ocasión CU-03 y una elección personal revisada. Hora personal de aviso no es hora indicada por un profesional. No se infieren frecuencias, condiciones, calendarios preventivos ni obligaciones clínicas. Abrir, cerrar, recibir, no recibir o fallar no escribe declaraciones ni prueba cumplimiento. `done`, `not_done` y retirada conservan significado/historia; CU-04 mantiene el mismo denominador. Sin consejos para tomar, repetir, suspender o compensar dosis, alarmas clínicas, insistencia ni escalamiento al médico. Canal no puntual ni garantizado. [Plan y límites](cuidador/CU-06_RECORDATORIOS.md).
+
+## CU-07 · alcance de una entrega
+
+Confirmar una consulta, publicar una selección, incorporar al cuidado y declarar un resultado son acciones distintas. Se conservan los textos profesionales completos, condiciones, negaciones y unidades; no se infieren dosis, fechas o frecuencias. Opciones farmacológicas de IA y contenido no seleccionado quedan fuera. La incorporación usa una indicación general protegida, con organización familiar explícita CU-03; alarmas solo condicionales y seguimiento sin reserva real de agenda. Una nota, suspensión o archivo familiar no se presenta como decisión médica nueva.
+
+Retirar contenido compartido no indica suspender clínicamente medicación. Sí invalida la fuente para nuevas organizaciones y avisos; se conserva historia y se pide revisión. Los resúmenes nuevos identifican fuentes profesionales y aportes familiares, pero permanecen documentos del círculo sin confirmación clínica. [Plan efectivo CU-07](cuidador/CU-07_ENTREGA_MEDICA.md).

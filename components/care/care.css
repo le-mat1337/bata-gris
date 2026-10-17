@@ -961,3 +961,14 @@ button.care-news-tag[aria-pressed=true] { border:2px solid currentColor; font-we
 .care-reminder-review li { margin-bottom: 10px; }
 .care-logout-error { position: fixed; inset: auto 12px 12px; z-index: 9999; background: #fff; color: #211a2e; border: 2px solid #534ab7; padding: 18px; border-radius: 12px; max-width: 600px; margin: auto; }
 .care-logout-error button { min-height: 44px; text-decoration: underline; padding: 8px; }
+
+/* CU-07: original summary card and explicit imported-item review. */
+.care-deliveries { margin: 18px 0; }
+.care-delivery-card { margin: 10px 0; border-color: rgba(196,83,126,.3); background: rgba(196,83,126,.06); }
+.care-delivery-card summary { min-height: 44px; cursor: pointer; font-weight: 500; }
+.care-delivery-item { margin: 12px 0; border-top: 1px solid var(--care-border); padding-top: 10px; }
+.care-delivery-select { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 0; }
+.care-delivery-select input { flex-shrink: 0; width: 22px; height: 22px; }
+.care-delivery-dialog { max-height: 85dvh; overflow-y: auto; width: calc(100% - 24px); }
+.care-delivery-reference { overflow-wrap: anywhere; }
+.care-delivery-dialog .care-card { min-width: 0; }

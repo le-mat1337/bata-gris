@@ -53,5 +53,6 @@ for(const locale of ["es-MX","es-ES"])assert.match(r.reminderCopy("guide",locale
 assert.match(r.reminderCopy("guide","es-AR"),/Elegí.*querés/)
 assert(!Object.values(r.reminderStates).some(v=>/entregado|leído|mostrado/i.test(v)))
 pass("Locale uses existing preference; technical states never claim delivery or reading")
-fs.mkdirSync("docs/cuidador/evidence/cu-06/unit",{recursive:true})
-fs.writeFileSync("docs/cuidador/evidence/cu-06/unit/results.json",JSON.stringify({results,real:["VAPID encryption/decryption","contracts"],simulated:["HTTP provider responses","push events","notification presentation"],external:false},null,2)+"\n")
+const out=process.env.CARE_EVIDENCE_OUT || "docs/cuidador/evidence/cu-06/unit"
+fs.mkdirSync(out,{recursive:true})
+fs.writeFileSync(`${out}/results.json`,JSON.stringify({results,real:["VAPID encryption/decryption","contracts"],simulated:["HTTP provider responses","push events","notification presentation"],external:false},null,2)+"\n")

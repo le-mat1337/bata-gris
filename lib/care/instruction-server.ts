@@ -73,6 +73,9 @@ export async function parseInstructionCommand(request: Request) {
   return parsed.data
 }
 const messages: Record<string, string> = {
+  protected_source: "El texto profesional está protegido. Podés agregar una nota familiar separada.",
+  source_invalidated: "La fuente fue retirada o reemplazada. Revisá la nueva entrega antes de organizar. Esto no indica suspender el tratamiento.",
+  conditional_source: "Las pautas de alarma requieren una organización condicional. El seguimiento admite puntual o condicional, sin reservar un turno.",
   version_conflict: "Otra persona guardó cambios. Compará las versiones antes de continuar.",
   operation_conflict: "Esta operación ya se usó para otra carga.",
   archived: "El registro fue archivado. Podés consultar su historia.",
