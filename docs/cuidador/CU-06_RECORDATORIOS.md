@@ -93,3 +93,7 @@ Implementado en esta sesión con seis migraciones aditivas `202610160001`–`006
 [Evidencia y alcance de cada prueba](evidence/cu-06/README.md), [contratos](evidence/cu-06/CONTRATOS.md), [operación](evidence/cu-06/OPERACION.md), [correspondencia visual](evidence/cu-06/CORRESPONDENCIA.md). Estado: **implementación local comprobada; entrega real pendiente**. No se publicaron cambios ni se migró Cloud, no se creó una suscripción real ni se consumieron APIs pagas. [Prueba externa concreta preparada](evidence/cu-06/PRUEBA_EXTERNA.md); [traspaso futuro CU-07](CU-07_CONTINUIDAD.md).
 
 El cron periódico real local pasó con la interfaz cerrada: una ocasión futura produjo un intento y aceptación durable del sumidero cifrado, sin escrituras de cuidado. Se comprobaron el orden configuración → trabajos del cron y la omisión de dispositivos ocupados durante mantenimiento. Al finalizar se apagó el despacho de prueba y se dejó la app normal sin proveedores activos.
+
+## Publicación autorizada después de la implementación
+
+El usuario autorizó posteriormente commit, migraciones Cloud, push y preparación de CU-07. Se publicó `3d3e98a`, se aplicaron y verificaron las seis migraciones en el Supabase existente y Vercel quedó READY con 55 controles públicos aprobados. El despacho y CU-05 remoto permanecen deshabilitados; entrega externa/física pendiente. [Registro de publicación](evidence/cu-06/PUBLICACION.md), [traspaso CU-07](CU-07_CONTINUIDAD.md). El corte local de las secciones anteriores y sus archivos de evidencia se conserva como antecedente.
