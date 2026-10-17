@@ -1,0 +1,15 @@
+{
+  "id": "/cuidado",
+  "name": "BataGris · Mi cuidado",
+  "short_name": "BataGris",
+  "lang": "es-AR",
+  "start_url": "/cuidado",
+  "scope": "/cuidado",
+  "display": "standalone",
+  "background_color": "#FBFAFD",
+  "theme_color": "#534AB7",
+  "icons": [
+    { "src": "/care/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/care/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

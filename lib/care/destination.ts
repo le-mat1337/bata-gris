@@ -1,5 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js"
-import { careInviteReturn } from "./contracts"
+import { careLoginReturn } from "./contracts"
 
 // Normal session client, shared by login, proxy and account navigation.
 export async function accountDestinations(client: SupabaseClient, user: User) {
@@ -36,5 +36,5 @@ export async function accountDestinations(client: SupabaseClient, user: User) {
   }
 }
 export async function loginDestination(client: SupabaseClient, user: User, next?: unknown) {
-  return careInviteReturn(next) ?? (await accountDestinations(client, user)).destination
+  return careLoginReturn(next) ?? (await accountDestinations(client, user)).destination
 }

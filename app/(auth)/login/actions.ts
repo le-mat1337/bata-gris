@@ -3,8 +3,9 @@
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
-import { careInviteReturn } from "@/lib/care/contracts"
+import { careLoginReturn } from "@/lib/care/contracts"
 import { loginDestination } from "@/lib/care/destination"
+import { unbindBrowser } from "@/lib/care/reminder-server"
 
 const credentialsSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(320),
@@ -23,7 +24,7 @@ const GENERIC_ERROR =
   "Credenciales inválidas o error de autenticación. Verificá email y contraseña."
 
 export async function signIn(formData: FormData) {
-  const next = careInviteReturn(formData.get("next"))
+  const next = careLoginReturn(formData.get("next"))
   const suffix = `${next ? `&next=${encodeURIComponent(next)}` : ""}${formData.get("care") === "1" ? "&care=1" : ""}`
   const parsed = parseCredentials(formData)
   if (!parsed.success) {
@@ -37,6 +38,10 @@ export async function signIn(formData: FormData) {
     redirect(`/login?error=${encodeURIComponent(GENERIC_ERROR)}${suffix}`)
   }
 
+  try { await unbindBrowser(data.user!.id) } catch {
+      await supabase.auth.signOut({scope:"local"})
+    redirect(`/login?error=${encodeURIComponent("No pudimos comprobar los avisos de este navegador. Reintentá con conexión.")}${suffix}`)
+  }
   redirect(await loginDestination(supabase, data.user!, next))
 }
 

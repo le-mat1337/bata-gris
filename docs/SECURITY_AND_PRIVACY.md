@@ -1,5 +1,15 @@
 # Seguridad y privacidad — consulta por voz
 
+## Recordatorios CU-06 — implementación local, canal externo pendiente
+
+Suscripción personal voluntaria, cuenta/paciente/organización/dispositivo separados del permiso del SO. Web Push solo genérico: versión, IDs opacos de aviso/dispositivo, vencimiento e idioma; ningún nombre, pauta, medicamento, nota, foto, token o documento. Los servicios push observan metadatos de red y manejan payload cifrado. Endpoints/keys son capacidades secretas: validación HTTPS/allowlist sin redirecciones, punto ECDH válido, cookie aleatoria HttpOnly y exclusividad transaccional impiden reutilizar asociaciones registradas de otros navegadores/cuentas. No fingerprinting. La posesión técnica de una suscripción no acredita identidad física; abrir siempre exige sesión y autorización.
+
+Tablas/RPC/cola y secreto de worker propios, sin heredar permisos médicos. RLS y grants mínimos; no listados de otros integrantes ni supervisión familiar. Worker admite únicamente `{}` autenticado; revalida membresía exacta, cuenta/hospital, preferencia/dispositivo y ocasión inmediatamente antes de autorizar un envío durable. Una revocación previa lo bloquea; la posterior puede encontrar un aviso en tránsito. HTTP 201 no significa presentación o lectura. Recibos, intentos y cancelaciones no cambian la salud.
+
+SW `/care-sw.js` sin fetch/cache/offline: IndexedDB solo ID opaco de dispositivo. Cookie técnica solo secreto aleatorio de instalación; suscripción nativa gestionada por navegador. Logout explícito desactiva esta instalación local y remota, preserva otros dispositivos y comunica falta de confirmación si la red/servicio falla. Cambio de cuenta no transfiere preferencias; volver a vincular exige revisión. Sesión expirada o pestaña cerrada no equivalen a logout; abrir contenido sigue requiriendo ingreso. Retorno permitido únicamente `/cuidado/avisos/<uuid>` además de invitaciones existentes.
+
+Claves de suscripciones eliminadas al invalidar/desvincular, nombre sustituido a 30 días, metadatos terminales/intentado/eventos/recibos/revisiones 90 días con limpieza acotada; sin promesa de purga instantánea de backups o mensajes externos. [Contratos](cuidador/evidence/cu-06/CONTRATOS.md), [retención y operación](cuidador/evidence/cu-06/OPERACION.md), [evidencia local y prueba externa pendiente](cuidador/evidence/cu-06/README.md). No se habilitó un proveedor remoto ni se usó información real en esta entrega.
+
 ## Asistencia de cuidado CU-05 — código publicado, proveedor remoto deshabilitado
 
 Contrato separado `care-assist.v1`. No habilita acceso a consultas `voice.v1`. Cada petición lleva sesión, círculo autorizado, operación y contexto de formulario/borrador/campo. Actor real del servidor; mismo origen, límites de cuerpo y respuesta privada no-store. Dos RPC privilegiadas acotadas reservan/finalizan trabajos, revalidando cuenta/hospital/membresía y lease. Lectura/incorporación usan sesión ordinaria. No endpoint privilegiado general, no cola médica, no acceso administrativo o médico implícito a borradores/originales.

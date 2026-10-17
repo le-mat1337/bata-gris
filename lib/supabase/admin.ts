@@ -28,6 +28,9 @@ import { createClient as createSupabaseClient, type SupabaseClient } from "@supa
  * CU-05: assistance-server.ts autentica con sesión ordinaria y solo reserva/completa
  * operaciones de asistencia con care_assist_begin/complete (actor/lease acotados,
  * permiso revalidado en DB). No lee tablas ni consultas con este cliente.
+ * CU-06: reminder-server y worker usan únicamente RPC de asociación de navegador
+ * y claim/authorize/finish de avisos; sesión/origen o credencial propia antes de llamar.
+ * Sin lecturas privilegiadas de salud ni cola clínica reutilizada.
  */
 export function createAdminClient(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL

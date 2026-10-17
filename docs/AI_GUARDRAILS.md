@@ -36,3 +36,7 @@ Foto/transcripción/estructuración solo proponen un borrador privado. No ejecut
 Mantener dos veces al día distinto de cada doce horas, media tableta distinta de una, 0,5 distinto de 5 y «no se realizó» distinto de «se realizó». Fechas relativas requieren servidor, zona explícita y confirmación absoluta. Una fecha desconocida no se transforma en hoy. El seguimiento se organiza por otra confirmación CU-03; una nota nunca declara cumplimiento. Sin diagnóstico, gravedad, urgencia, causalidad, dosis compensatorias ni recomendaciones.
 
 El resumen sigue sin generación: audio desde `summarySections`, sin recalcular ni simplificar fuentes/cifras/fechas. Regionalización solo de mensajes de interfaz. Origen familiar y procedencia de asistencia se distinguen; no validación médica CU-07. No se incorpora cuidado a prompts `voice.v1`. Las pruebas pagas exigen autorización específica y el runner normal no habilita claves heredadas. [Plan y evidencia](cuidador/CU-05_FOTO_VOZ_COMPRENSION.md), [proveedores](cuidador/evidence/cu-05/PROVEEDORES.md).
+
+## Recordatorios — CU-06
+
+Programación determinista con el motor PostgreSQL CU-03. Sin IA, resumen generativo, inferencias clínicas ni incorporación de cuidado a prompts `voice.v1`. Reutiliza únicamente idioma/lectura local de CU-05; no habilita su proveedor remoto ni reescribe la pauta recibida. La notificación nunca reproduce salud automáticamente. Las pruebas locales de asistencia usan un doble explícito; no resuelven la aceptación pendiente de foto o voz física. [CU-06](cuidador/CU-06_RECORDATORIOS.md).

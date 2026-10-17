@@ -1,11 +1,13 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Full navigation clears in-memory state when crossing care contexts. */
 "use client"
-import { useCallback, useEffect, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { CareInstructions } from "./instructions-panel"
 import { CareNewsPanel } from "./news-panel"
 import { CareSummariesPanel } from "./summaries-panel"
 import { CareAssistanceProvider } from "./assistance-provider"
+import { CareReminders } from "./reminders-panel"
+import { ReminderOpening } from "./reminder-opening"
 import { Heart, House, BriefcaseBusiness } from "lucide-react"
 import {
   carePatientSummarySchema,
@@ -42,10 +44,11 @@ function palette(p: CarePatientSummary, index: number): CSSProperties {
   } as CSSProperties
 }
 type View = { session: CareSession; patient: CarePatientSummary | null } | null
-export function CarePortal({ circleId, work }: { circleId?: string; work: string | null }) {
+export function CarePortal({ circleId, work, noticeId }: { circleId?: string; work: string | null; noticeId?: string }) {
   const [view, setView] = useState<View>(null),
     [error, setError] = useState("")
   const [retry, setRetry] = useState(0)
+  const leaving=useRef(false)
   const [verified, setVerified] = useState(false)
   const denied = useCallback(() => {
     setVerified(false)
@@ -62,7 +65,7 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
     }
     let account: string | null = null
     async function verify(background = false) {
-      if (document.visibilityState === "hidden") return
+      if (leaving.current || document.visibilityState === "hidden") return
       sequence++
       controller?.abort()
       if (!background) setVerified(false)
@@ -77,10 +80,10 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
             cache: "no-store",
             signal: requestController.signal,
           })
-          if (sequence !== current) throw Error("Contexto anterior")
+          if (leaving.current || sequence !== current) throw Error("Contexto anterior")
           if (res.status === 401) {
             setView(null)
-            window.location.replace("/login?care=1")
+            window.location.replace(`/login?care=1${noticeId?`&next=${encodeURIComponent(`/cuidado/avisos/${noticeId}`)}`:""}`)
             throw Error("Sesión no disponible")
           }
           if (res.status === 404 && circleId) {
@@ -96,7 +99,7 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
           read("/api/care/session"),
           circleId ? read(`/api/care/circles/${circleId}`) : Promise.resolve(null),
         ])
-        if (sequence === current) {
+        if (!leaving.current && sequence === current) {
           const parsed = careSessionSchema.parse(session)
           const selected = patient ? carePatientSummarySchema.parse(patient) : null
           if (
@@ -115,7 +118,7 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
           setVerified(true)
         }
       } catch {
-        if (sequence === current) {
+        if (!leaving.current && sequence === current) {
           setVerified(false)
           setError("No pudimos comprobar tu acceso. Reintentá cuando tengas conexión.")
         }
@@ -159,7 +162,7 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
       window.removeEventListener("pagehide", hide)
       document.removeEventListener("visibilitychange", visibility)
     }
-  }, [circleId, retry])
+  }, [circleId, retry, noticeId])
   const patients = verified ? (view?.session.patients ?? []) : [],
     patient = verified ? view?.patient : null
   const style = patient
@@ -187,7 +190,7 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
             <AlertDialogHeader>
               <AlertDialogTitle>Cerrar sesión</AlertDialogTitle>
               <AlertDialogDescription>
-                La próxima vez que entres vas a necesitar tu email y contraseña.
+                La próxima vez que entres vas a necesitar tu email y contraseña. Se desactivarán los avisos de esta cuenta en este navegador. Los otros dispositivos conservan sus preferencias. Un aviso ya en tránsito puede aparecer.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -200,7 +203,7 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-        <form hidden id="care-logout" action="/logout" method="post" onSubmit={() => setView(null)}>
+        <form hidden id="care-logout" action="/logout" method="post" onSubmit={() => {leaving.current=true;setVerified(false);setView(null)}}>
           <input type="hidden" name="care" value="1" />
         </form>
       </header>
@@ -275,12 +278,15 @@ export function CarePortal({ circleId, work }: { circleId?: string; work: string
                         Para revisar tus vínculos, contactá a administración.
                       </p>
                     </section>
+                    {noticeId&&<ReminderOpening id={noticeId} enabled={verified} onDenied={denied}/>}
+                    <a className="care-btn care-btn-outline" href="#recordatorios">Mis recordatorios</a>
                     <CareInstructions
                       key={`${view.session.profile?.userId}:${view.patient.circleId}`}
                       patient={view.patient}
                       enabled={verified}
                       onDenied={denied}
                     />
+                    <CareReminders patient={view.patient} enabled={verified} onDenied={denied}/>
                     <nav className="care-actions" aria-label="Preparación de consulta">
                       <a className="care-btn care-btn-outline" href="#novedades">Observaciones y preguntas</a>
                       <a className="care-btn care-btn-outline" href="#resumen">Preparar consulta</a>

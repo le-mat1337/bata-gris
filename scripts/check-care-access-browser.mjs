@@ -513,7 +513,7 @@ try {
     }),
   )
   await cp.evaluate(() => window.dispatchEvent(new Event("focus")))
-  await cp.locator('.care-alert[role="alert"]').waitFor()
+  await cp.locator('.care-alert[role="alert"]').filter({hasText:'No pudimos comprobar tu acceso.'}).waitFor()
   for (const node of await cp.getByText("Alex Prueba", { exact: true }).all())
     assert.equal(await node.isVisible(), false, "Unverified content must be hidden")
   await snapshot(cp, "network-error-1440")

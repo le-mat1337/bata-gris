@@ -6,7 +6,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { BrandMark } from "@/components/layout/brand-mark"
 import { signIn } from "./actions"
 import { CareAccessFrame } from "@/components/care/access-frame"
-import { careInviteReturn } from "@/lib/care/contracts"
+import { careInviteReturn, careLoginReturn } from "@/lib/care/contracts"
 
 export default async function LoginPage({
   searchParams,
@@ -19,7 +19,7 @@ export default async function LoginPage({
   }>
 }) {
   const { error, message, care, next: rawNext } = await searchParams
-  const next = careInviteReturn(rawNext)
+  const next = careLoginReturn(rawNext)
   if (care === "1" || next)
     return (
       <CareAccessFrame
@@ -71,9 +71,9 @@ export default async function LoginPage({
           Si olvidaste tu contraseña, contactá a administración para recibir un enlace de
           recuperación.
         </p>
-        {next ? (
+        {careInviteReturn(next) ? (
           <p className="care-toggle">
-            ¿Todavía no tenés cuenta? <a href={next}>Creála con tu invitación</a>
+            ¿Todavía no tenés cuenta? <a href={next!}>Creála con tu invitación</a>
           </p>
         ) : (
           <p className="care-note">El acceso se habilita por invitación de administración.</p>

@@ -102,6 +102,11 @@ export function careInviteReturn(value: unknown): string | null {
     ? value
     : null
 }
+// A notice reference is only navigation. The destination checks account and membership again.
+export function careNoticeReturn(value: unknown): string | null {
+  return typeof value === "string" && /^\/cuidado\/avisos\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : null
+}
+export function careLoginReturn(value: unknown) { return careInviteReturn(value) ?? careNoticeReturn(value) }
 
 export type CareAdminPatient = {
   id: string

@@ -6,7 +6,8 @@ import {createClient} from "@supabase/supabase-js"
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || "/home/mat/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.mjs")
 const s=JSON.parse(fs.readFileSync("/tmp/batagris-supabase-status.json","utf8")),f=JSON.parse(fs.readFileSync("/tmp/cu05-fixtures.json","utf8"))
 assert.equal(s.API_URL,"http://127.0.0.1:55321")
-const base="http://127.0.0.1:3125",out="docs/cuidador/evidence/cu-05/edges",api=`${base}/api/care/circles/${f.circleA}/assistance`
+const base=process.env.CARE_BASE||"http://127.0.0.1:3125",out=process.env.CARE_EVIDENCE_OUT||"docs/cuidador/evidence/cu-05/edges",api=`${base}/api/care/circles/${f.circleA}/assistance`
+assert(["http://127.0.0.1:3125","http://127.0.0.1:3126"].includes(base))
 fs.mkdirSync(out,{recursive:true})
 const results=[],pass=name=>{results.push(name);console.log("PASS",name);fs.writeFileSync(`${out}/results.json`,JSON.stringify(results,null,2)+"\n")}
 const scenario=value=>fs.writeFileSync("/tmp/cu05-provider-scenario.json",JSON.stringify(value))
@@ -33,10 +34,12 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms))
 async function providerStarted(n){for(let i=0;i<100;i++){if(count()>n)return;await wait(30)}throw Error("Provider did not start")}
 try{
   scenario({});await login()
-  const disabledApi=api.replace(":3125",":3126")
+  const disabledBase=process.env.CARE_DISABLED_BASE||"http://127.0.0.1:3126"
+  assert(["http://127.0.0.1:3125","http://127.0.0.1:3126"].includes(disabledBase))
+  const disabledApi=api.replace(base,disabledBase)
   assert.equal((await data(await ctx.request.get(disabledApi))).enabled,false)
-  await data(await ctx.request.post(disabledApi,{headers:{Origin:"http://127.0.0.1:3126"},data:input()}),503)
-  await page.goto(`http://127.0.0.1:3126/cuidado/${f.circleA}`)
+  await data(await ctx.request.post(disabledApi,{headers:{Origin:disabledBase},data:input()}),503)
+  await page.goto(`${disabledBase}/cuidado/${f.circleA}`)
   await page.getByRole("button",{name:"+ Incorporar por foto, voz o texto",exact:true}).click()
   const unavailable=page.getByRole("region",{name:"Incorporar por foto, voz o texto",exact:true})
   assert(await unavailable.getByRole("button",{name:/Empezar a dictar/}).isDisabled())
@@ -112,7 +115,7 @@ try{
   assert.ifError(revoked.error);assert.equal(revoked.data.status,200)
   await data(await response,404);await data(await ctx.request.get(`${api}?operation=${late.operationId}`),404)
   pass("Successful polling preserves focused edit; real same-JWT revocation while processor runs denies result and never writes content")
-  assert(!/cero coma cinco|Medicación Ficticia|Relato ficticio/.test(fs.readFileSync("docs/cuidador/evidence/cu-05/logs/server.log","utf8")))
+  assert(!/cero coma cinco|Medicación Ficticia|Relato ficticio/.test(fs.readFileSync(process.env.CARE_ASSIST_SERVER_LOG||"docs/cuidador/evidence/cu-05/logs/server.log","utf8")))
   pass("Server logs contain no fictional health bodies/transcripts or provider payloads")
 }catch(error){await page.screenshot({path:`${out}/failure.png`,fullPage:true});fs.writeFileSync(`${out}/failure.txt`,await page.locator("body").innerText());throw error}
 finally{scenario({});await ctx.close();await browser.close()}

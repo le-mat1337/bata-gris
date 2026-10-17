@@ -946,3 +946,18 @@ button.care-news-tag[aria-pressed=true] { border:2px solid currentColor; font-we
 .care-assist-intake > label > textarea { padding: 12px; border: 1px solid var(--care-border); border-radius: 8px; background: #fff; }
 .care-assist-intake input[type=file]::file-selector-button { max-width: 100%; white-space: normal; min-height: 44px; font: inherit; }
 @media (max-width: 359px) { .care-audio-actions > button, .care-guide-options > button { flex: 1 1 100%; } }
+.care-reminders { margin: 22px 0; scroll-margin-top: 20px; }
+.care-reminders summary { min-height: 44px; cursor: pointer; padding: 10px 4px; font-weight: 500; }
+.care-reminders .care-accordion { border-radius: 12px; background: #f0ecfa; padding: 10px 14px; border: 1px solid rgba(83,74,183,.18); }
+.care-reminders .care-card, .care-reminders .care-form { margin: 12px 0; }
+.care-reminders h3 { font-weight: 600; margin: 12px 0 8px; }
+.care-reminders label, .care-reminders select, .care-reminders input { max-width: 100%; min-width: 0; }
+.care-reminders select { width: 100%; }
+.care-reminders .care-check, .care-reminder-review .care-check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 8px 0; }
+.care-reminder-device { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; border-top: 1px solid #ded8ed; padding: 10px 0; overflow-wrap: anywhere; }
+.care-reminder-job { border-top: 1px solid #ded8ed; margin-top: 12px; padding: 12px 0; overflow-wrap: anywhere; }
+.care-reminder-review { max-height: 85dvh; overflow-y: auto; }
+.care-reminder-review ul { padding-left: 20px; }
+.care-reminder-review li { margin-bottom: 10px; }
+.care-logout-error { position: fixed; inset: auto 12px 12px; z-index: 9999; background: #fff; color: #211a2e; border: 2px solid #534ab7; padding: 18px; border-radius: 12px; max-width: 600px; margin: auto; }
+.care-logout-error button { min-height: 44px; text-decoration: underline; padding: 8px; }

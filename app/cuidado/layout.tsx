@@ -6,6 +6,9 @@ export const dynamic = "force-dynamic"
 export const metadata = {
   title: "Mi cuidado · BataGris",
   robots: { index: false, follow: false },
+  manifest: "/care.webmanifest",
+  appleWebApp: { capable: true, title: "BataGris" },
+  icons: { apple: "/care/icon-192.png" },
 }
 export default async function CareLayout({ children }: { children: ReactNode }) {
   const client = await createClient()

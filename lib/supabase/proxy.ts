@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { loginDestination } from "@/lib/care/destination"
+import { careNoticeReturn } from "@/lib/care/contracts"
 
 /**
  * Refresca la sesión de Supabase en cada request (patrón oficial de
@@ -15,6 +16,8 @@ import { loginDestination } from "@/lib/care/destination"
  * el service role ni se confía en parámetros del cliente.
  */
 export async function updateSession(request: NextRequest) {
+  // Exact static resources; the worker route authenticates its own dedicated credential.
+  if (["/care-sw.js", "/care.webmanifest", "/api/care/reminder-worker"].includes(request.nextUrl.pathname)) return NextResponse.next({ request })
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -69,7 +72,8 @@ export async function updateSession(request: NextRequest) {
     }
     const url = request.nextUrl.clone()
     url.pathname = "/login"
-    url.search = path.startsWith("/cuidado") ? "?care=1" : ""
+    const notice = careNoticeReturn(path)
+    url.search = notice ? `?care=1&next=${encodeURIComponent(notice)}` : path.startsWith("/cuidado") ? "?care=1" : ""
     return NextResponse.redirect(url)
   }
 

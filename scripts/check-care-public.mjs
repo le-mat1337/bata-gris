@@ -26,6 +26,7 @@ const followUp = `/api/care/circles/${id}/follow-up`
 const news = `/api/care/circles/${id}/news`
 const summaries = `/api/care/circles/${id}/summaries`
 const assistance = `/api/care/circles/${id}/assistance`
+const reminders = `/api/care/circles/${id}/reminders`
 const medical = `/api/patients/${id}/care-summaries`
 const recipients = `/api/admin/care/patients/${id}/recipients`
 const results = [],
@@ -85,6 +86,7 @@ try {
     `${assistance}?target=instruction&entity=${id}`,
     `${assistance}?target=news&entity=${id}`,
     `${assistance}?target=follow&entity=${id}`,
+    reminders,
     medical,
     `${medical}?publication=${id}`,
     `${medical}?publication=${id}&format=text`,
@@ -100,7 +102,7 @@ try {
     }
     results.push({ test: `GET ${route}`, status: response.status() })
   }
-  for (const route of [instructions, `${instructions}/attachments/${id}`, followUp, news, summaries, assistance]) {
+  for (const route of [instructions, `${instructions}/attachments/${id}`, followUp, news, summaries, assistance, reminders, "/api/care/devices", `/api/care/reminders/${id}`, "/api/care/reminder-worker"]) {
     const response = await context.request.post(base + route, {
       data: {},
       headers: { origin: base },
@@ -110,7 +112,7 @@ try {
     assert.match(response.headers()["cache-control"], /no-store/)
     results.push({ test: `anonymous POST ${route}`, status: response.status(), dataWritten: false })
   }
-  for (const [method, route] of [["put", assistance], ["delete", assistance], ["put", "/api/care/preferences"]]) {
+  for (const [method, route] of [["put", assistance], ["delete", assistance], ["put", "/api/care/preferences"], ["put", reminders], ["put", "/api/care/devices"]]) {
     const response = await context.request[method](base + route, {
       data: {}, headers: { origin: base }, maxRedirects: 0,
     })
@@ -119,6 +121,20 @@ try {
     assert.match(response.headers()["cache-control"], /no-store/)
     results.push({ test: `anonymous ${method.toUpperCase()} ${route}`, status: response.status(), dataWritten: false })
   }
+  for (const [route, type] of [["/care-sw.js", /javascript/], ["/care.webmanifest", /manifest\+json|application\/json/], ["/care/icon-192.png", /image\/png/], ["/care/icon-512.png", /image\/png/]]) {
+    const response = await context.request.get(base + route, { maxRedirects: 0 })
+    assert.equal(response.status(), 200, route)
+    assert.match(response.headers()["content-type"], type)
+    if (route === "/care-sw.js") assert.match(response.headers()["cache-control"], /no-store/)
+    results.push({ test: `public static notification resource: ${route}`, status: response.status(), subscriptionCreated: false })
+  }
+  const noticePath = `/cuidado/avisos/${id}`
+  const notice = await context.request.get(base + noticePath, { maxRedirects: 0 })
+  assert.equal(notice.status(), 307)
+  const noticeLogin = new URL(notice.headers().location, base)
+  assert.equal(noticeLogin.pathname, "/login")
+  assert.equal(noticeLogin.searchParams.get("next"), noticePath)
+  results.push({ test: "notification opening requires login with bounded return", status: notice.status() })
   for (const method of ["get", "post"]) {
     const response = await context.request[method](base + recipients, {
       ...(method === "post" ? { data: {}, headers: { origin: base } } : {}),
@@ -155,14 +171,14 @@ try {
         browserErrors: errors,
         unexpectedExternalOrigins: external,
         limits:
-          "Authenticated CU-01 through CU-05 workflows were tested locally, not against real Cloud accounts. No provider call, microphone capture or speech playback is attempted by this anonymous check.",
+          "Authenticated CU-01 through CU-06 workflows were tested locally, not against real Cloud accounts. No provider call, push registration, microphone capture or speech playback is attempted by this anonymous check.",
       },
       null,
       2,
     ) + "\n",
   )
   console.log(
-    "PASS: ingreso, fuentes locales, portal/ficha protegidos; CU-01 a CU-05, asistencia/procedencia/preferencias y exportaciones sin sesión denegados; administración 404, no-store, sin errores ni servicios externos.",
+    "PASS: ingreso, fuentes locales, portal/ficha protegidos; CU-01 a CU-06, preferencias, dispositivos, worker y exportaciones sin sesión denegados; recursos estáticos de push y retorno autenticado acotado; administración 404, no-store, sin errores ni servicios externos.",
   )
 } finally {
   await browser.close()

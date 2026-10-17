@@ -18,6 +18,12 @@ const env = {
   CARE_OPENAI_API_KEY: "",
   CARE_ASSIST_ENABLED: "0",
   CARE_ASSIST_TEST_MODE: "0",
+  CARE_PUSH_ENABLED: "0",
+  CARE_PUSH_PUBLIC_KEY: "",
+  CARE_PUSH_PRIVATE_KEY: "",
+  CARE_PUSH_SUBJECT: "",
+  CARE_PUSH_WORKER_SECRET: "",
+  CARE_PUSH_TEST_MODE: "0",
   WHO_ICD_CLIENT_ID: "",
   WHO_ICD_CLIENT_SECRET: "",
   BATAGRIS_ADMIN_EMAILS: "",
@@ -25,6 +31,13 @@ const env = {
 // Only this explicit test invocation installs a network-blocking provider double.
 // Never accepts a caller's key or NODE_OPTIONS. Ordinary build/start stays disabled.
 env.NODE_OPTIONS = ""
+if (process.argv.includes("--push-fixture")) {
+  assert.equal(mode, "start")
+  assert(!process.argv.includes("--assist-fixture"))
+  const push=JSON.parse(fs.readFileSync("/tmp/cu06-push-config.json","utf8"))
+  Object.assign(env,{CARE_PUSH_ENABLED:"1",CARE_PUSH_PUBLIC_KEY:push.publicKey,CARE_PUSH_PRIVATE_KEY:push.privateKey,CARE_PUSH_SUBJECT:"mailto:cu06@example.invalid",CARE_PUSH_WORKER_SECRET:push.workerSecret,CARE_PUSH_TEST_MODE:"1"})
+  env.NODE_OPTIONS=`--import=${path.resolve("scripts/fixtures/care-push-transport.mjs")}`
+}
 if (process.argv.includes("--assist-fixture")) {
   assert.equal(mode, "start")
   env.CARE_OPENAI_API_KEY = "cu05-local-double-not-a-key"

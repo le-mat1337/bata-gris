@@ -171,7 +171,11 @@ export function CareFollowUp({
       if (!alive.current || seq !== listSequence.current) return
       setSchedules(all)
       setError("")
-      if (!selected && all.length) setSelected(all.find((s) => !s.closedAt)?.id || all[0].id)
+      if (!selected && all.length) {
+        const q=new URLSearchParams(window.location.search), target=all.find(s=>s.id===q.get("schedule")), day=q.get("date")
+        setSelected(target?.id||all.find((s) => !s.closedAt)?.id || all[0].id)
+        if(target&&day&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&!Number.isNaN(Date.parse(day))){setDate(day);setTodayMode(false)}
+      }
     } catch (e) {
       if (alive.current && seq === listSequence.current) {
         setItems([])
@@ -365,6 +369,7 @@ export function CareFollowUp({
   ]:[]
   return (
     <section className="care-follow" id="seguimiento" aria-label="Seguimiento cotidiano">
+      <a className="care-back" href="#recordatorios">Configurar mis recordatorios personales</a>
       <h2 ref={sectionHeading} tabIndex={-1} className="care-label">
         Hábitos de seguimiento
       </h2>

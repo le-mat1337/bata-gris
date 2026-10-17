@@ -35,7 +35,7 @@ export function useCareIO(
     }
   }, [enabled])
   return useCallback(
-    async (query = "", body?: unknown) => {
+    async (query = "", body?: unknown, method = "POST") => {
       if (!alive.current || !allowed.current)
         throw new CareRequestError("Esperá a que se compruebe el acceso.", 0)
       const generation = epoch.current,
@@ -44,7 +44,7 @@ export function useCareIO(
       const timeout = setTimeout(() => c.abort(), 30000)
       try {
         const r = await fetch(base + query, {
-          method: body ? "POST" : "GET",
+          method: body ? method : "GET",
           headers: body ? { "Content-Type": "application/json" } : undefined,
           body: body ? JSON.stringify(body) : undefined,
           cache: "no-store",
