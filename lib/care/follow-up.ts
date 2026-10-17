@@ -65,6 +65,7 @@ export const occasionSchema = z
     date: z.string(),
     label: z.string(),
     at: z.string().nullable(),
+    coordination: z.array(z.object({ member: z.string().uuid(), name: z.string(), acceptedAt: z.string(), since: z.string(), until: z.string() }).strict()).optional(),
     anomaly: z.boolean(),
     cancelled: z.boolean(),
     version: z.number().int(),
