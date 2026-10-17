@@ -7,7 +7,7 @@ import {createClient} from '@supabase/supabase-js'
 import {load} from './lib/load-ts.mjs'
 const config=JSON.parse(fs.readFileSync('/tmp/batagris-supabase-status.json','utf8')),f=JSON.parse(fs.readFileSync(process.env.CU07_FIXTURE || '/tmp/cu07-fixtures.json','utf8'))
 assert.equal(config.API_URL,'http://127.0.0.1:55321')
-const out='docs/cuidador/evidence/cu-07/engine';fs.mkdirSync(out,{recursive:true})
+const out=process.env.CARE_EVIDENCE_OUT||'docs/cuidador/evidence/cu-07/engine';fs.mkdirSync(out,{recursive:true})
 const results=[],pass=name=>{results.push(name);console.log('PASS',name);fs.writeFileSync(`${out}/results.json`,JSON.stringify({results,auth:'real local',postgres:'real local',external:false},null,2)+'\n')}
 const q=v=>"'"+String(v).replaceAll("'","''")+"'",sql=s=>{const r=spawnSync('psql',['postgresql://postgres:postgres@127.0.0.1:55322/postgres','-X','-qAt','-v','ON_ERROR_STOP=1'],{input:s,encoding:'utf8'});if(r.status!==0){fs.writeFileSync('/tmp/cu07-sql-error.txt',r.stderr,{mode:0o600});throw Error('SQL failed; private diagnostic /tmp/cu07-sql-error.txt')}return r.stdout.trim()}
 const clients={}

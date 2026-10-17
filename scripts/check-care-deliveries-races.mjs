@@ -9,7 +9,7 @@ import {load} from './lib/load-ts.mjs'
 const s=JSON.parse(fs.readFileSync('/tmp/batagris-supabase-status.json','utf8')),f=JSON.parse(fs.readFileSync(process.env.CU07_FIXTURE || '/tmp/cu07-fixtures.json','utf8'))
 assert.equal(s.API_URL,'http://127.0.0.1:55321')
 const db='postgresql://postgres:postgres@127.0.0.1:55322/postgres',q=x=>"'"+String(x).replaceAll("'","''")+"'",j=x=>q(JSON.stringify(x))+'::jsonb'
-const out='docs/cuidador/evidence/cu-07/races';fs.mkdirSync(out,{recursive:true});const results=[]
+const out=process.env.CARE_EVIDENCE_OUT||'docs/cuidador/evidence/cu-07/races';fs.mkdirSync(out,{recursive:true});const results=[]
 const pass=name=>{results.push(name);console.log('PASS',name);fs.writeFileSync(`${out}/results.json`,JSON.stringify({results,locks:'real PostgreSQL',auth:'real local',push:'DB authorization only; synthetic subscription, no sends',external:false},null,2)+'\n')}
 function sql(text){const r=spawnSync('psql',[db,'-XqAt','-v','ON_ERROR_STOP=1'],{input:text,encoding:'utf8'});assert.equal(r.status,0,r.stderr);return r.stdout.trim()}
 async function connection(){const child=spawn('psql',[db,'-XqAt','-v','ON_ERROR_STOP=1'],{stdio:['pipe','pipe','pipe']});let buffer='',pending=null,errors='';child.stdout.on('data',b=>{buffer+=b; if(pending&&buffer.includes(pending.marker)){const p=pending;pending=null;const text=buffer.slice(0,buffer.indexOf(p.marker)).trim();buffer=buffer.slice(buffer.indexOf(p.marker)+p.marker.length).trimStart();clearTimeout(p.timeout);p.resolve(text)}});child.stderr.on('data',b=>errors+=b);child.on('exit',()=>pending?.reject(Error(errors||'psql exited')))

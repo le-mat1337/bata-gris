@@ -972,3 +972,15 @@ button.care-news-tag[aria-pressed=true] { border:2px solid currentColor; font-we
 .care-delivery-dialog { max-height: 85dvh; overflow-y: auto; width: calc(100% - 24px); }
 .care-delivery-reference { overflow-wrap: anywhere; }
 .care-delivery-dialog .care-card { min-width: 0; }
+
+/* CU-08: original cards, lavender forms and reviewed sharing modal. */
+.care-coordination { margin: 16px 0; overflow-wrap: anywhere; }
+.care-coordination ul { padding-left: 20px; }
+.care-coordination li { margin: 10px 0; }
+.care-modal-overlay { position: fixed; inset: 0; z-index: 100; background: rgb(20 15 35 / 65%); }
+.care-coordination-modal { position: fixed; z-index: 101; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto; overflow-wrap: anywhere; border-radius: 16px; padding: 20px; background: #fff; color: #231b35; font-family: CareDM, sans-serif; }
+.care-coordination-modal h2 { font-family: CareSyne, sans-serif; }
+.care-coordination-modal p { margin: 12px 0; }
+.care-coordination-modal label { display: block; margin: 12px 0; }
+.care-coordination-modal select, .care-coordination-modal input { display: block; width: 100%; min-width: 0; min-height: 44px; border: 1px solid #bdb3cd; border-radius: 10px; padding: 10px; background: #f5f2fa; }
+.care-coordination-modal :focus-visible { outline: 2px solid #9d315a; outline-offset: 3px; }

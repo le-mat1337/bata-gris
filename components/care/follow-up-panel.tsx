@@ -1,4 +1,5 @@
 "use client"
+import { CareCoordination } from "./coordination-panel"
 import { deliveryLabels } from "@/lib/care/deliveries"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
@@ -755,6 +756,7 @@ export function CareFollowUp({
             </label>
             {schedule && (
               <>
+                <CareCoordination key={schedule.id} patient={patient} enabled={enabled} onDenied={onDenied} schedule={schedule}/>
                 <p className="care-note">
                   {schedule.config.zone} · Organización de {schedule.name}.{" "}
                   {schedule.closedAt &&
@@ -864,7 +866,7 @@ export function CareFollowUp({
                   )}
                   {dayItems.map((o) => (
                     <article className="care-card care-follow-occasion" key={o.key}>
-                      <CareReader label="Escuchar ocasión y resultado" enabled={enabled && ready} sections={[{title:"Ocasión del paciente",lines:[`${patient.name}. ${instructionTitle(schedule.source.content)}. Pauta: ${regimen(schedule.source.content)}.`,`Fecha prevista ${o.date}. ${o.label}. Zona ${schedule.config.zone}. ${o.at || "Sin hora conocida"}.`,occasionState(o,schedule.config.zone,now),...o.history.map(h=>`Versión ${h.version}. ${h.outcome===null?"Marca retirada":h.outcome==="done"?"Realizada declarada":"No realizada declarada"}. Día declarado ${h.date || "No informado"}. ${h.at || "Sin hora declarada"}. ${h.note || "Sin nota"}. Registró ${h.name} el ${h.recordedAt}.`)]}]}/>
+                      <CareReader label="Escuchar ocasión y resultado" enabled={enabled && ready} sections={[{title:"Ocasión del paciente",lines:[`${patient.name}. ${instructionTitle(schedule.source.content)}. Pauta: ${regimen(schedule.source.content)}.`,`Fecha prevista ${o.date}. ${o.label}. Zona ${schedule.config.zone}. ${o.at || "Sin hora conocida"}.`,occasionState(o,schedule.config.zone,now),...(o.coordination?.map(p=>`Coordinación aceptada por ${p.name}, desde ${p.since} hasta ${p.until}. Sin hora prevista no se atribuye el día completo.`)||[]),...o.history.map(h=>`Versión ${h.version}. ${h.outcome===null?"Marca retirada":h.outcome==="done"?"Realizada declarada":"No realizada declarada"}. Día declarado ${h.date || "No informado"}. ${h.at || "Sin hora declarada"}. ${h.note || "Sin nota"}. Registró ${h.name} el ${h.recordedAt}.`)]}]}/>
                       <div className="care-follow-head">
                         <span className="care-occasion-mark" aria-hidden="true">
                           {o.cancelled
@@ -880,6 +882,14 @@ export function CareFollowUp({
                           <p>{occasionState(o, schedule.config.zone, now)}</p>
                         </div>
                       </div>
+                      {o.coordination && <div className="care-note">
+                        <strong>Coordinación de esta ocasión</strong>
+                        {!o.coordination.length ? <p>Sin responsabilidad aceptada para ese momento. No implica incumplimiento.</p> : <>
+                          {!o.at && <p>Sin hora prevista: estos tramos se superponen con parte del día, no atribuyen el día completo.</p>}
+                          {o.coordination.map(p=><p key={p.member+p.since}>Se ocupa: {p.name} · vínculo {p.member.slice(0,8)}. Desde {followTimestamp(p.since,schedule.config.zone)} hasta {followTimestamp(p.until,schedule.config.zone)} (fin exclusivo).</p>)}
+                        </>}
+                        <p>La persona que registra puede ser otra. Esto no demuestra quién realizó físicamente la acción.</p>
+                      </div>}
                       {o.anomaly && (
                         <p className="care-alert">
                           Hora local ambigua o inexistente. Se requiere organización explícita; no
@@ -888,7 +898,7 @@ export function CareFollowUp({
                       )}
                       {o.history[0] && (
                         <p className="care-note">
-                          {o.history[0].name} · cargó{" "}
+                          Registró {o.history[0].name} · cargó{" "}
                           {followTimestamp(o.history[0].recordedAt, schedule.config.zone)} ·{" "}
                           {o.history[0].outcome
                             ? `declaró ${o.history[0].date}${o.history[0].at ? ` · ${followTimestamp(o.history[0].at, schedule.config.zone)}` : " (solo día)"}`

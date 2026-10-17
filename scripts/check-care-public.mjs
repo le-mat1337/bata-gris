@@ -27,6 +27,7 @@ const news = `/api/care/circles/${id}/news`
 const summaries = `/api/care/circles/${id}/summaries`
 const assistance = `/api/care/circles/${id}/assistance`
 const reminders = `/api/care/circles/${id}/reminders`
+const coordination = `/api/care/circles/${id}/coordination`
 const deliveries = `/api/care/circles/${id}/deliveries`
 const medicalDeliveries = `/api/consultations/${id}/care-deliveries`
 const medical = `/api/patients/${id}/care-summaries`
@@ -89,6 +90,9 @@ try {
     `${assistance}?target=news&entity=${id}`,
     `${assistance}?target=follow&entity=${id}`,
     reminders,
+    coordination,
+    `${coordination}?schedule=${id}`,
+    `${coordination}?operation=${id}`,
     deliveries,
     `${deliveries}?operation=${id}`,
     medicalDeliveries,
@@ -108,7 +112,7 @@ try {
     }
     results.push({ test: `GET ${route}`, status: response.status() })
   }
-  for (const route of [instructions, `${instructions}/attachments/${id}`, followUp, news, summaries, assistance, reminders, deliveries, medicalDeliveries, "/api/care/devices", `/api/care/reminders/${id}`, "/api/care/reminder-worker"]) {
+  for (const route of [instructions, `${instructions}/attachments/${id}`, followUp, news, summaries, assistance, reminders, coordination, deliveries, medicalDeliveries, "/api/care/devices", `/api/care/reminders/${id}`, "/api/care/reminder-worker"]) {
     const response = await context.request.post(base + route, {
       data: {},
       headers: { origin: base },
@@ -182,14 +186,14 @@ try {
         browserErrors: errors,
         unexpectedExternalOrigins: external,
         limits:
-          "Authenticated CU-01 through CU-07 workflows were tested locally, not against real Cloud accounts. No provider call, push registration, microphone capture or speech playback is attempted by this anonymous check.",
+          "Authenticated CU-01 through CU-08 workflows were tested locally, not against real Cloud accounts. No provider call, push registration, microphone capture or speech playback is attempted by this anonymous check.",
       },
       null,
       2,
     ) + "\n",
   )
   console.log(
-    "PASS: ingreso, fuentes locales, portal/ficha protegidos; CU-01 a CU-07, entregas, preferencias, dispositivos, worker y exportaciones sin sesión denegados; recursos estáticos de push y retorno autenticado acotado; administración 404, no-store, sin errores ni servicios externos.",
+    "PASS: ingreso, fuentes locales, portal/ficha protegidos; CU-01 a CU-08, coordinación, entregas, preferencias, dispositivos, worker y exportaciones sin sesión denegados; recursos estáticos de push y retorno autenticado acotado; administración 404, no-store, sin errores ni servicios externos.",
   )
 } finally {
   await browser.close()

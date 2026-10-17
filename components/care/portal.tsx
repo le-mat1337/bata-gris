@@ -2,6 +2,7 @@
 "use client"
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
 import { createClient } from "@/lib/supabase/client"
+import { CareCoordination } from "./coordination-panel"
 import { CareInstructions } from "./instructions-panel"
 import { CareNewsPanel } from "./news-panel"
 import { CareSummariesPanel } from "./summaries-panel"
@@ -280,6 +281,7 @@ export function CarePortal({ circleId, work, noticeId }: { circleId?: string; wo
                     </section>
                     {noticeId&&<ReminderOpening id={noticeId} enabled={verified} onDenied={denied}/>}
                     <a className="care-btn care-btn-outline" href="#recordatorios">Mis recordatorios</a>
+                    <CareCoordination key={`circle:${view.session.profile?.userId}:${view.patient.circleId}`} patient={view.patient} enabled={verified} onDenied={denied}/>
                     <CareInstructions
                       key={`${view.session.profile?.userId}:${view.patient.circleId}`}
                       patient={view.patient}
