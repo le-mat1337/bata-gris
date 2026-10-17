@@ -2,6 +2,8 @@
 
 Preparado el 17/10/2026. **CU-08 y CU-09 no están implementados.** El pedido de cierre autoriza publicar CU-07 y preparar este traspaso, no construir CU-08. Antes de empezar otra sesión, revalidar rama, HEAD, cambios ajenos, ESTADO y [publicación efectiva CU-07](evidence/cu-07/PUBLICACION.md); los identificadores históricos de este documento no sustituyen esa comprobación.
 
+CU-07 quedó publicado: compatibilidad `25ec991` → siete migraciones Cloud `202610170001`–`007` → aplicación `0f54469`, Vercel READY y 62 controles públicos aprobados. Supabase `mvqonjpsxzrxevtgpgjv` sin migraciones pendientes. [PUBLICACION](evidence/cu-07/PUBLICACION.md) conserva evidencia y referencia al código; revalidar el HEAD documental posterior al retomar. Proveedores de asistencia y avisos siguen apagados.
+
 ## Base a preservar
 
 CU-01 administra cuentas propias, vínculos por paciente, permisos y revocación. Solo administración habilita o revoca acceso. Un círculo corresponde a una ficha; contactos o nombres de familiares no equivalen a cuentas autorizadas. Una nueva responsabilidad nunca crea una cuenta, un vínculo ni permiso clínico.

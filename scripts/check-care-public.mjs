@@ -182,7 +182,7 @@ try {
         browserErrors: errors,
         unexpectedExternalOrigins: external,
         limits:
-          "Authenticated CU-01 through CU-06 workflows were tested locally, not against real Cloud accounts. No provider call, push registration, microphone capture or speech playback is attempted by this anonymous check.",
+          "Authenticated CU-01 through CU-07 workflows were tested locally, not against real Cloud accounts. No provider call, push registration, microphone capture or speech playback is attempted by this anonymous check.",
       },
       null,
       2,

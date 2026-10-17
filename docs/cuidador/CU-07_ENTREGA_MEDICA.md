@@ -1,6 +1,6 @@
 # CU-07 — Entrega desde consultas médicas confirmadas
 
-Plan previo a la implementación, 17/10/2026. Base revalidada: `main`, `6809fdb02e4293d7cfa6fbf83fc41d3dd20f7d07`, árbol limpio, sin AGENTS.md aplicable. Se contrastaron los planes efectivos CU-01–06, sus cierres y el flujo vigente `voice.v1`. Autorización: código, migraciones aditivas y pruebas **locales**. Sin Cloud, push, despliegue, reset, cuentas reales, comunicaciones ni APIs pagas.
+Plan previo a la implementación, 17/10/2026. Base revalidada: `main`, `6809fdb02e4293d7cfa6fbf83fc41d3dd20f7d07`, árbol limpio, sin AGENTS.md aplicable. Se contrastaron los planes efectivos CU-01–06, sus cierres y el flujo vigente `voice.v1`. Autorización inicial: código, migraciones aditivas y pruebas **locales**, sin Cloud ni despliegue. El pedido posterior autorizó commit, migraciones y push/publicación: [registro de publicación](evidence/cu-07/PUBLICACION.md). Permanecen excluidos reset, cuentas reales de prueba, comunicaciones y APIs pagas.
 
 ## Alcance y decisiones centrales
 
@@ -94,7 +94,7 @@ Médico conserva patrones del workspace, con revisión y confirmación opcionale
 6. Lint, build/TypeScript, generadores/contratos y SQL/regresiones CU-01–06, voice.v1, hospitales/agenda según rutas compartidas. Inspeccionar suites y aislar toda evidencia nueva en `evidence/cu-07/`.
 7. Evidencia de correspondencia, capturas, contratos, permisos, operación, recuperación y límites; actualizar ESTADO y preparar CU-08 sin implementarlo.
 
-Runner `scripts/serve-care-local.mjs`, app 3125, API 55321/DB 55322 revalidados. Proveedores normales apagados. Dobles locales de push/asistencia solo donde la prueba lo exige y señalizados. La prueba local no acredita entrega física, foto real ni voz nativa. Al cerrar queda app normal y despacho deshabilitado. Publicación/migración Cloud son trabajo posterior con autorización propia.
+Runner `scripts/serve-care-local.mjs`, app 3125, API 55321/DB 55322 revalidados. Proveedores normales apagados. Dobles locales de push/asistencia solo donde la prueba lo exige y señalizados. La prueba local no acredita entrega física, foto real ni voz nativa. Al cerrar queda app normal y despacho deshabilitado. La publicación/migración Cloud se realizó después con autorización expresa, según [PUBLICACION](evidence/cu-07/PUBLICACION.md).
 
 ## Resultado
 
@@ -104,4 +104,4 @@ Once grupos de motor con Auth/Postgres reales y cinco de carreras aprobados. Cir
 
 Build/TypeScript aprobado y lint sin errores (10 advertencias preexistentes). 23 grupos de contratos/generadores/SQL/voice/hospitales y siete suites de regresión de navegador/agenda aprobados. Prototipo aislado y comparación de ambos recorridos a 320/390/1440. Cinco grupos de aceptación navegada aprobados, 13 controles visuales/axe sin infracciones detectadas y 55 controles anónimos locales. [Evidencia y resultados definitivos](evidence/cu-07/README.md), [contratos](evidence/cu-07/CONTRATOS.md), [correspondencia](evidence/cu-07/CORRESPONDENCIA.md), [operación y recorrido local](evidence/cu-07/OPERACION.md).
 
-No publicado: sin migraciones Cloud, push Git ni despliegue. Aplicación local en 3125 con proveedores y despacho normales deshabilitados. Continúan pendientes externos de CU-05 y recepción física CU-06; no se consumieron llamadas pagas. Se preparó [CU-08_CONTINUIDAD.md](CU-08_CONTINUIDAD.md) sin implementar responsabilidades ni CU-09.
+Publicado por autorización posterior: lectores compatibles v1/v2 antes de la migración, siete migraciones Cloud verificadas, código completo `0f54469` en origin/main y Vercel READY. Se conservaron huellas de 95 tablas anteriores; 62 controles anónimos locales y 62 de producción aprobados, incluidas las rutas médicas nuevas protegidas por no-store en el proxy. [Publicación, commits y verificación Cloud](evidence/cu-07/PUBLICACION.md). Aplicación local en 3125 y producción con proveedores/dispatch deshabilitados. Continúan pendientes externos de CU-05 y recepción física CU-06; no se consumieron llamadas pagas. [CU-08_CONTINUIDAD.md](CU-08_CONTINUIDAD.md) incluye el pedido para iniciar la próxima etapa, sin implementar responsabilidades ni CU-09.

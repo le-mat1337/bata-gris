@@ -23,7 +23,7 @@ Los filtros textuales y el prompt no prueban seguridad clínica. Los campos libr
 
 ## Carga manual de cuidado — CU-02
 
-[CU-02](cuidador/CU-02_INDICACIONES.md) no usa IA, OCR, dictado ni extracción de mensajes. Conserva texto recibido y estructuración manual revisada por el integrante, con procedencia `manual_family`. No completa dosis, frecuencia, horarios, fechas ni profesional desconocidos. Pegar texto no lo transforma en instrucciones del sistema. La revisión familiar confirma fidelidad de la carga; no es publicación médica verificada ni validación clínica. La futura integración desde consultas pertenece a CU-07.
+[CU-02](cuidador/CU-02_INDICACIONES.md) no usa IA, OCR, dictado ni extracción de mensajes. Conserva texto recibido y estructuración manual revisada por el integrante, con procedencia `manual_family`. No completa dosis, frecuencia, horarios, fechas ni profesional desconocidos. Pegar texto no lo transforma en instrucciones del sistema. La revisión familiar confirma fidelidad de la carga; no es publicación médica verificada ni validación clínica. La entrega profesional verificada se implementa separadamente en [CU-07](cuidador/CU-07_ENTREGA_MEDICA.md), sin reclasificar cargas familiares.
 
 ## Novedades y resumen determinista — CU-04 publicado
 
