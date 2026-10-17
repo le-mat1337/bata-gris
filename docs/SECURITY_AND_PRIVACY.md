@@ -275,7 +275,7 @@ La publicación médico→círculo tiene autorización propia: sesión habilitad
 
 La incorporación conserva procedencia protegida; notas y acciones familiares tienen autoría separada. Retirada/reemplazo detienen nuevas organizaciones y autorización final de avisos sin borrar el pasado. La entrega no concede acceso inverso al diario: sigue exigiendo autorización y publicación dirigida CU-04. [Contratos y permisos](cuidador/evidence/cu-07/CONTRATOS.md), [estado de pruebas y publicación](cuidador/evidence/cu-07/README.md). [Publicación autorizada y verificación Cloud](cuidador/evidence/cu-07/PUBLICACION.md), sin activación de proveedores ni aceptación física implícita.
 
-## CU-08 · coordinación local, sin publicación
+## CU-08 · coordinación publicada
 
 Responsabilidades y relevos usan membresías exactas del círculo; asignar no concede acceso y nadie acepta por otra cuenta. El directorio expone solo vínculo, nombre, rol de cuidado y disponibilidad, sin correos, autorizaciones administrativas, motivos de bloqueo, dispositivos ni otros pacientes. Administración/secretaría y el rol médico no reciben permisos nuevos. Una nueva membresía no hereda compromisos revocados; rehabilitar cuenta/hospital tampoco los revive.
 
