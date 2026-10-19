@@ -1,11 +1,12 @@
 "use client"
+import { careDateTime } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { medicalDeliveriesSchema, deliveryReceiptSchema, deliveryLabels, type MedicalDeliveries, type MedicalDeliveryCommand, type Delivery } from "@/lib/care/deliveries"
 import { useCareIO } from "@/components/care/use-care-io"
-const dateLabel=(value:string|null)=>value?new Date(value).toLocaleString("es-AR"):"No informada"
+const dateLabel=(value:string|null)=>value?careDateTime(value):"No informada"
 export function MedicalDeliveriesPanel({id}:{id:string}) {
  const base=`/api/consultations/${id}/care-deliveries`
  const [data,setData]=useState<MedicalDeliveries|null>(null),[verified,setVerified]=useState(false),[retry,setRetry]=useState(0)
@@ -66,7 +67,7 @@ export function MedicalDeliveriesPanel({id}:{id:string}) {
    </section>}
    <h2 className="text-xl font-semibold">Publicaciones persistidas</h2>
    {data?.deliveries.length===0&&<p>Sin publicaciones.</p>}
-   {data?.deliveries.map(d=><details key={d.id} className="rounded-xl border bg-white p-4"><summary className="min-h-11 cursor-pointer">Revisión {d.revision} · {d.professional.name} · publicada {new Date(d.publishedAt).toLocaleString("es-AR")}</summary><p className="text-sm break-words">Referencia {d.id} · confirmación {dateLabel(d.confirmedAt)}</p>{d.items.map(i=><section key={i.id} className="my-3"><h3 className="font-semibold">{deliveryLabels[i.field]} · {i.status.state==="available"?"Compartida":i.status.state==="withdrawn"?"Retirada":"Reemplazada"}</h3><p className="whitespace-pre-wrap break-words text-sm">{i.text}</p>{i.replacesItemId&&<p className="text-sm break-words">Reemplaza el elemento {i.replacesItemId}</p>}</section>)}{d.items.some(i=>i.status.state==="available")&&<Button variant="outline" disabled={busy||!!pending} onClick={()=>{setWithdraw(d);setReason("");setError("")}}>Retirar publicación</Button>}</details>)}
+   {data?.deliveries.map(d=><details key={d.id} className="rounded-xl border bg-white p-4"><summary className="min-h-11 cursor-pointer">Revisión {d.revision} · {d.professional.name} · publicada {careDateTime(d.publishedAt)}</summary><p className="text-sm break-words">Referencia {d.id} · confirmación {dateLabel(d.confirmedAt)}</p>{d.items.map(i=><section key={i.id} className="my-3"><h3 className="font-semibold">{deliveryLabels[i.field]} · {i.status.state==="available"?"Compartida":i.status.state==="withdrawn"?"Retirada":"Reemplazada"}</h3><p className="whitespace-pre-wrap break-words text-sm">{i.text}</p>{i.replacesItemId&&<p className="text-sm break-words">Reemplaza el elemento {i.replacesItemId}</p>}</section>)}{d.items.some(i=>i.status.state==="available")&&<Button variant="outline" disabled={busy||!!pending} onClick={()=>{setWithdraw(d);setReason("");setError("")}}>Retirar publicación</Button>}</details>)}
   </div>
   <Dialog open={verified&&(review||!!withdraw)} onOpenChange={open=>{if(!open&&!busy){setReview(false);setWithdraw(null)}}}><DialogContent className="max-h-[85dvh] max-w-2xl overflow-y-auto"><DialogTitle>{withdraw?"Retirar publicación":"Publicar selección revisada"}</DialogTitle><DialogDescription>{data?.patient.name} · {data?.patient.hospitalName}. Confirmar registra esta acción.</DialogDescription>
    {withdraw?<><p>Retirar bloquea nuevas incorporaciones y detiene automatizaciones de estas fuentes. Conserva lo ya incorporado y los resultados. No indica suspender un tratamiento ni recupera mensajes en tránsito.</p><label>Motivo de retirada<textarea className="mt-2 w-full rounded border p-2" maxLength={1000} value={reason} disabled={busy||!!pending} onChange={e=>setReason(e.target.value)}/></label></>:draft&&<>

@@ -1,4 +1,5 @@
 "use client"
+import { careDateTime } from "@/lib/care/datetime"
 import { documentLabel, type ExtendedPatient } from "@/lib/patients/presentation"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
@@ -244,7 +245,7 @@ export function RegistryList({
                       {CONSULTATION_PRESENTATION[row.status]?.label || row.status}
                     </Badge>
                     <span className="text-sm">
-                      {new Date(row.created_at).toLocaleString("es-AR")}
+                      {careDateTime(row.created_at)}
                     </span>
                     {row.follow_up_required && <Badge variant="outline">Seguimiento</Badge>}
                     {row.interconsultation_decision === "pending" && (

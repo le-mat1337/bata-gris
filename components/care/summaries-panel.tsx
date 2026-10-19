@@ -1,4 +1,5 @@
 "use client"
+import { careDate, careDateTime } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { newsCategories, newsWhen } from "@/lib/care/news"
@@ -405,7 +406,7 @@ export function CareSummariesPanel({
                   )
                   .map((p) => (
                     <option key={p.id} value={p.id}>
-                      Versión {p.version} · {p.at}
+                      Versión {p.version} · {careDateTime(p.at)}
                     </option>
                   ))}
               </select>
@@ -451,9 +452,9 @@ export function CareSummariesPanel({
               )
             }}
           >
-            Versión {s.version} · {s.from} a {s.to}
+            Versión {s.version} · {careDate(s.from)} a {careDate(s.to)}
             <span>
-              {s.name} · {s.at}
+              {s.name} · {careDateTime(s.at)}
             </span>
           </button>
         ))}
@@ -478,7 +479,7 @@ export function CareSummariesPanel({
                   : "Retirada"}
             </p>
             <p className="care-note">
-              Del {p.from} al {p.to}, inclusive · Compartió {p.name} · {p.at}
+              Del {careDate(p.from)} al {careDate(p.to)}, inclusive · Compartió {p.name} · {careDateTime(p.at)}
             </p>
             {p.affected && (
               <p className="care-alert">
@@ -568,7 +569,7 @@ export function CareSummariesPanel({
           <CareReader label="Escuchar confirmación de publicación" enabled={enabled && modal} sections={[{title:"Confirmación de publicación",lines:[`${patient.name}. ${patient.hospitalName}. Versión ${record?.version}.`,`Del ${record?.document.period.from} al ${record?.document.period.to}, inclusive. Destinatario: ${chosen?.name}.`,"Confirmar publicación comparte esta versión revisada en BataGris. No significa que el médico la haya leído."]}]}/>
           <p>
             Se comparte exactamente la versión revisada, con su corte{" "}
-            {record?.document.cutoff}. No se envían mensajes ni se acredita
+            {careDateTime(record?.document.cutoff, record?.document.period.zone)}. No se envían mensajes ni se acredita
             lectura. El acceso continúa si cambia la membresía de quien publica,
             hasta retirar la publicación o revocar la autorización.
           </p>

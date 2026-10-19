@@ -1,4 +1,5 @@
 "use client"
+import { careDateTime } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import type { RecipientCommand } from "@/lib/care/summaries"
@@ -142,7 +143,7 @@ export function CareRecipientManagement({ patientId }: { patientId: string }) {
       {data?.authorizations.map((a) => (
         <article className="rounded-md border p-3" key={a.id}>
           <p>
-            {a.name} · {a.revoked ? "Revocada" : "Habilitada"} · {a.at}
+            {a.name} · {a.revoked ? "Revocada" : "Habilitada"} · {careDateTime(a.at)}
           </p>
           {!a.revoked && (
             <details>

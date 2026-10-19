@@ -7,7 +7,7 @@ import {
 } from "./instructions"
 import { occasionState } from "./follow-up"
 import { deliveryLabels, type ProfessionalSource } from "./deliveries"
-import { careDateTime } from "./datetime"
+import { careDate, careDateTime } from "./datetime"
 export const CARE_SUMMARY_NOTICE =
   "Información aportada por pacientes/cuidadores. No es un documento clínico confirmado ni un diagnóstico, examen físico o hallazgo profesional."
 export type SummarySection = { title: string; lines: string[] }
@@ -35,10 +35,10 @@ function revision(r: InstructionRevision, zone: string): string[] {
     ...(m
       ? [
           `Texto recibido: ${c.receivedText ?? "No informado"}`,
-          `Inicio declarado: ${m.startDate ?? "No informado"} · Fin: ${m.endDate ?? "No informado"} · Días: ${m.durationDays ?? "No informados"}`,
+          `Inicio declarado: ${careDate(m.startDate) || "No informado"} · Fin: ${careDate(m.endDate) || "No informado"} · Días: ${m.durationDays ?? "No informados"}`,
         ]
       : []),
-    `${r.professionalSource ? "Fuente publicada" : "Fuente declarada"}: ${c.source ?? "No informada"} · ${r.professionalSource ? "Profesional publicador" : "Profesional declarado"}: ${c.professional ?? "No informado"} · Fecha de indicación: ${c.indicationDate ?? "No informada"}`,
+    `${r.professionalSource ? "Fuente publicada" : "Fuente declarada"}: ${c.source ?? "No informada"} · ${r.professionalSource ? "Profesional publicador" : "Profesional declarado"}: ${c.professional ?? "No informado"} · Fecha de indicación: ${careDate(c.indicationDate) || "No informada"}`,
     ...(r.familyNote ? [`Nota familiar de ${r.familyNote.author.name} · ${careDateTime(r.familyNote.author.at, zone)}: ${r.familyNote.text}`] : []),
     ...(c.note ? [`Nota compartida: ${c.note}`] : []),
     ...(r.reason ? [`Motivo declarado: ${r.reason}`] : []),
@@ -57,7 +57,7 @@ export function summarySections(r: SummaryRecord): SummarySection[] {
       lines: [
         d.contract === "care-summary.v2" ? "Resumen preparado por pacientes/cuidadores. Distingue textos publicados por profesionales, aportes familiares, organización revisada y resultados declarados. No es un documento clínico confirmado." : CARE_SUMMARY_NOTICE,
         `${d.patient.name} · ${d.patient.hospitalName}`,
-        `Del ${d.period.from} al ${d.period.to}, inclusive. Zona de referencia: ${d.period.zone}.`,
+        `Del ${careDate(d.period.from)} al ${careDate(d.period.to)}, inclusive. Zona de referencia: ${d.period.zone}.`,
         `Versión ${r.version || "en vista previa"} · Corte y generación: ${at(d.cutoff)}`,
         `Preparó: ${d.preparedBy.name} · ${at(d.preparedBy.at)}`,
         `Identificador: ${r.id}${r.previousId ? ` · Versión anterior: ${r.previousId}` : ""}`,
@@ -144,10 +144,10 @@ export function summarySections(r: SummaryRecord): SummarySection[] {
       ...(s.closedAt ? [`Cierre: ${at(s.closedAt)} · ${s.reason}`] : []),
       ...revision(s.source, s.config.zone),
       ...s.occasions.flatMap((o) => [
-        `${o.date} · ${o.label} · ${s.config.zone}${o.at ? ` · ${careDateTime(o.at, s.config.zone)}` : " · sin hora"} · ${occasionState(o, s.config.zone, new Date(d.cutoff))}${o.anomaly ? " · anomalía de calendario" : ""} · ocasión ${o.key}`,
+        `${careDate(o.date)} · ${o.label} · ${s.config.zone}${o.at ? ` · ${careDateTime(o.at, s.config.zone)}` : " · sin hora"} · ${occasionState(o, s.config.zone, new Date(d.cutoff))}${o.anomaly ? " · anomalía de calendario" : ""} · ocasión ${o.key}`,
         ...o.history.map(
           (h, j) =>
-            `${j === 0 ? "Resultado vigente" : "Antecedente"} v${h.version}: ${h.outcome === null ? "Retirado" : h.outcome === "done" ? "Realizada declarada" : "No realizada declarada"} · Hecho declarado: ${h.precision === "instant" ? careDateTime(h.at, s.config.zone) : (h.date ?? "No informado")} · Registró ${h.name} el ${careDateTime(h.recordedAt, s.config.zone)}${h.note ? ` · Nota: ${h.note}` : ""}`,
+            `${j === 0 ? "Resultado vigente" : "Antecedente"} v${h.version}: ${h.outcome === null ? "Retirado" : h.outcome === "done" ? "Realizada declarada" : "No realizada declarada"} · Hecho declarado: ${h.precision === "instant" ? careDateTime(h.at, s.config.zone) : (careDate(h.date) || "No informado")} · Registró ${h.name} el ${careDateTime(h.recordedAt, s.config.zone)}${h.note ? ` · Nota: ${h.note}` : ""}`,
         ),
       ]),
       ...(!s.occasions.length

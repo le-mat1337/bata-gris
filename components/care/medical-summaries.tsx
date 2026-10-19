@@ -1,4 +1,5 @@
 "use client"
+import { careDateTime } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import {
@@ -139,7 +140,7 @@ export function MedicalCareSummaries({ patientId }: { patientId: string }) {
               Del {p.from} al {p.to}, inclusive
             </p>
             <p>
-              Versión {p.version} · Compartió {p.name} el {p.at}
+              Versión {p.version} · Compartió {p.name} el {careDateTime(p.at)}
             </p>
             <p>
               {p.state === "active"

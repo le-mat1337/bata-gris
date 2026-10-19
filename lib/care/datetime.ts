@@ -13,3 +13,8 @@ export function careDateTime(value: string | null | undefined, zone?: string, lo
     return plain(new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(date))
   }
 }
+// Calendar days (YYYY-MM-DD) carry no instant: shown as day/month/year and never shifted by a zone.
+export function careDate(day: string | null | undefined): string {
+  if (!day) return ""
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day.split("-").reverse().join("/") : day
+}
