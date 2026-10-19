@@ -1,11 +1,11 @@
 "use client"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { speechParts } from "@/lib/care/assistance"
+import { speechParts, type CareLocale } from "@/lib/care/assistance"
 import type { SummarySection } from "@/lib/care/summary-presentation"
 import { useCareAssistance } from "./assistance-provider"
 import { claimCareAudio } from "./care-audio"
-export function CareReader({ sections, label = "Escuchar", enabled = true }: { sections: SummarySection[]; label?: string; enabled?: boolean }) {
-  const assistance = useCareAssistance(), locale = assistance?.locale || "es-AR", allowed = enabled && (assistance?.enabled ?? true)
+export function CareReader({ sections, label = "Escuchar", enabled = true, locale: personalLocale }: { sections: SummarySection[]; label?: string; enabled?: boolean; locale?: CareLocale }) {
+  const assistance = useCareAssistance(), locale = personalLocale || assistance?.locale || "es-AR", allowed = enabled && (assistance?.enabled ?? true)
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]), [section, setSection] = useState(0), [part, setPart] = useState(0), [count, setCount] = useState(0)
   const [state, setState] = useState<"idle"|"reading"|"paused"|"ended"|"error">("idle"), [message, setMessage] = useState(""), [spoken, setSpoken] = useState(""), [rate, setRate] = useState(1)
   const seq = useRef(0), release = useRef<(() => void) | null>(null), timer = useRef<ReturnType<typeof setTimeout> | null>(null), utterance = useRef<SpeechSynthesisUtterance | null>(null)

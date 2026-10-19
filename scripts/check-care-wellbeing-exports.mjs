@@ -1,0 +1,15 @@
+import {assert,fs,f,context,command,make,randomUUID,report} from './lib/care-wellbeing-local.mjs'
+import {spawnSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'/home/mat/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.mjs'),base='http://127.0.0.1:3125',out='docs/cuidador/evidence/cu-09/exports',pass=report('exports'),browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']})
+const sessions={};async function login(key){const ctx=await browser.newContext({serviceWorkers:'block'});await ctx.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());const p=await ctx.newPage();p.setDefaultTimeout(20000);await p.goto(base+'/login?care=1');await p.getByLabel('Tu email',{exact:true}).fill(f.accounts[key].email);await p.getByLabel('Contraseña',{exact:true}).fill(f.accounts[key].password);await p.getByRole('button',{name:'Ingresar →',exact:true}).click();await p.waitForURL(u=>u.pathname!='/login');sessions[key]=ctx;return ctx}
+try{
+ for(const key of ['owner','doctor','admin'])await login(key)
+ const paths={owner:`/api/care/circles/${f.circleA}/summaries?id=${f.summary}`,doctor:`/api/patients/${f.patientA}/care-summaries?publication=${f.returnPublication}`,admin:`/api/admin/care/patients/${f.patientA}`}
+ async function capture(suffix){const result={};for(const [key,path] of Object.entries(paths)){const r=await sessions[key].request.get(base+path);assert.equal(r.status(),200);assert(r.headers()['cache-control'].includes('no-store'));result[key]=await r.json();if(key!=='admin'){const pdf=await sessions[key].request.get(base+path+'&format=pdf');assert.equal(pdf.status(),200);fs.writeFileSync(`${out}/${key}-${suffix}.pdf`,await pdf.body());assert.equal(spawnSync('pdftotext',[`${out}/${key}-${suffix}.pdf`,`${out}/${key}-${suffix}.txt`]).status,0);result[key+'Text']=fs.readFileSync(`${out}/${key}-${suffix}.txt`,'utf8')}}return result}
+ const before=await capture('before'),c=await context(),marker='CU09_PDF_ISOLATION_'+randomUUID(),n=make(c,'note',{text:marker});assert.equal((await command(n)).status,200)
+ const active=await capture('active');assert.deepEqual(active,before);assert(!JSON.stringify(active).includes(marker));assert.equal((await command({action:'delete',id:n.id,expectedVersion:1,operationId:randomUUID(),reviewed:true})).status,200)
+ const after=await capture('after');assert.deepEqual(after,before)
+ fs.writeFileSync(out+'/comparison.json',JSON.stringify({marker,results:Object.fromEntries(Object.entries(before).map(([key,value])=>[key,{sha256:createHash('sha256').update(JSON.stringify(value)).digest('hex'),activeEqual:true,afterEqual:true}])),auth:'real browser ordinary sessions',pdf:'real renderer + pdftotext',admin:'real ordinary admin API projection; no private flags/counts/timestamps',external:false},null,2)+'\n')
+ pass('Real circle and medical PDFs/text and ordinary administration API unchanged before/during/after private note, including metadata; no private marker in exports or administrative profile')
+}finally{await browser.close()}

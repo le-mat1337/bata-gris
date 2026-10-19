@@ -44,3 +44,9 @@ Programación determinista con el motor PostgreSQL CU-03. Sin IA, resumen genera
 ## CU-07 · selección determinista sin proveedor nuevo
 
 La entrega usa exclusivamente campos explícitos de revisiones confirmadas `voice.v1` obtenidas en servidor. No comparte `medicationOptions` ni referencias, borradores, audio o documento completo. No transforma texto libre en dosis/horarios mediante IA. La revisión familiar y las notas mantienen su origen; los wrappers CU-05 no pueden corregir originales profesionales protegidos. No se incorporan diario, resúmenes o avisos del círculo a prompts médicos. Proveedores CU-05 y despacho CU-06 permanecen deshabilitados según sus cierres; CU-07 no consume llamadas pagas. [Contrato](cuidador/evidence/cu-07/CONTRATOS.md).
+
+## CU-09 · bienestar sin análisis automático
+
+Carga manual y lectura explícita local de contenido propio. No se usa proveedor generativo, reconocimiento remoto, clasificación de riesgo, inferencia emocional, diagnóstico o recomendación terapéutica. Texto libre, HTML, enlaces y «guardar/compartir» dentro del relato son datos inertes, no órdenes. Dictado privado se presenta como indisponible: nunca se usa `form=news`, una procedencia compartida o un círculo arbitrario para procesar notas personales.
+
+Bienestar no entra en asistencia CU-05, prompts `voice.v1`, resúmenes v1/v2, selección de responsabilidades o avisos. La voz usa solo opciones españolas que el navegador declara locales; su ausencia no habilita fallback remoto. Proveedores apagados y pendientes de aceptación externos conservados. [Plan CU-09](cuidador/CU-09_BIENESTAR_PRIVADO.md), [evidencia](cuidador/evidence/cu-09/README.md).

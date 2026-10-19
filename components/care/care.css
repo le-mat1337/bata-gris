@@ -984,3 +984,31 @@ button.care-news-tag[aria-pressed=true] { border:2px solid currentColor; font-we
 .care-coordination-modal label { display: block; margin: 12px 0; }
 .care-coordination-modal select, .care-coordination-modal input { display: block; width: 100%; min-width: 0; min-height: 44px; border: 1px solid #bdb3cd; border-radius: 10px; padding: 10px; background: #f5f2fa; }
 .care-coordination-modal :focus-visible { outline: 2px solid #9d315a; outline-offset: 3px; }
+
+/* CU-09: the personal route uses the original wellbeing cards and large options. */
+.care-wellbeing { --care-accent: #9d315a; --care-wash: rgba(196,83,126,.06); }
+.care-wellbeing .care-content > div > * { margin-bottom: 12px; }
+.care-wellbeing .care-card { overflow-wrap: anywhere; }
+.care-wellbeing fieldset { min-width: 0; }
+.care-wellbeing legend { font-size: .9375rem; font-weight: 500; padding: 0 4px; }
+.wellbeing-question { margin: 12px 0; padding-top: 10px; }
+.wellbeing-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.care-wellbeing .wellbeing-options label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 14px; margin: 0; border: 1px solid var(--care-border); border-radius: 8px; background: #f3f0f8; color: var(--care-muted); font-size: 1.0625rem; cursor: pointer; }
+.care-wellbeing .wellbeing-options label.selected { border-color: #b23d68; background: rgba(196,83,126,.12); color: #9d315a; }
+.care-wellbeing .wellbeing-options input { width: 16px; height: 16px; min-height: 16px; margin: 0; accent-color: #9d315a; }
+.care-wellbeing .wellbeing-activity { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--care-border); }
+.care-wellbeing input:not([type=radio]), .care-wellbeing select, .care-wellbeing textarea { display: block; width: 100%; max-width: 100%; min-width: 0; padding: 11px 13px; border: 1px solid var(--care-border); border-radius: 8px; background: #f5f2fa; color: var(--care-text); font: inherit; margin: 5px 0 10px; min-height: 44px; }
+.care-wellbeing textarea { resize: vertical; }
+.wellbeing-note-form, .wellbeing-intro { background: #f5f2fa; }
+.wellbeing-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 6px; margin: 12px 0; }
+.wellbeing-day { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; border: 1px solid var(--care-border); border-radius: 8px; padding: 10px 4px; font-size: .8125rem; }
+.wellbeing-day .care-small-button { max-width: 100%; padding: 8px 4px; font-size: .75rem; }
+.wellbeing-note, .wellbeing-history-item { padding: 14px 0; border-bottom: 1px solid var(--care-border); }
+.care-wellbeing summary { cursor: pointer; min-height: 44px; padding: 10px 0; }
+.wellbeing-review { max-height: 85dvh; overflow-y: auto; overflow-wrap: anywhere; }
+.wellbeing-review .care-literal { white-space: pre-wrap; overflow-wrap: anywhere; }
+.care-wellbeing .care-actions { flex-wrap: wrap; }
+@media(max-width: 600px) { .wellbeing-days { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+/* Private dialogs are portaled outside the concealed panel, including exit animations. */
+html[data-wellbeing-access="blocked"] .wellbeing-review { display: none !important; visibility: hidden !important; pointer-events: none !important; transition: none !important; animation: none !important; }

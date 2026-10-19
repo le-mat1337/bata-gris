@@ -1,0 +1,8 @@
+import {assert,f,sql,q,command,context,make,load,randomUUID,report} from './lib/care-wellbeing-local.mjs'
+const pass=report('unicode'),ctx=await context(),{wellbeingCommandSchema}=load('lib/care/wellbeing.ts')
+// Only the deliberately invalid CU09 test entry produced before the fix; remove through its author's real RPC.
+const badIds=JSON.parse(sql(`select coalesce(jsonb_agg(jsonb_build_object('id',id,'version',version)),'[]') from public.care_wellbeing_entries where owner_id=${q(f.accounts.owner.id)} and deleted_at is null and content->>'text'=repeat('🟣',2001)`))
+for(const row of badIds)assert.equal((await command({action:'delete',id:row.id,expectedVersion:row.version,operationId:randomUUID(),reviewed:true})).status,200)
+for(const size of [2000,2001,4000]){const body=make(ctx,'note',{text:'🟣'.repeat(size)}),valid=size===2000;assert.equal(wellbeingCommandSchema.safeParse(body).success,valid);const r=await command(body);assert.equal(r.status,valid?200:400);if(valid)assert.equal((await command({action:'delete',id:body.id,expectedVersion:1,operationId:randomUUID(),reviewed:true})).status,200)}
+for(const size of [150,151]){const body={action:'checkin_correct',id:randomUUID(),operationId:randomUUID(),expectedVersion:1,reviewed:true,content:{sleep:'good',feeling:'good',ownTime:'yes',overwhelmed:'no',activity:'🟣'.repeat(size)}};assert.equal(wellbeingCommandSchema.safeParse(body).success,size===150);assert.equal((await command(body)).status,size===150?404:400)}
+pass('API/Zod and PostgreSQL direct RPC agree on UTF-16 limits for non-BMP notes/activities; valid emoji note persists/deletes; invalid text never creates unreadable records')

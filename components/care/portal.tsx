@@ -226,6 +226,11 @@ export function CarePortal({ circleId, work, noticeId }: { circleId?: string; wo
         )}
         {view && (
           <div hidden={!verified} inert={!verified}>
+            {view.session.profile && <section className="care-card">
+              <h2 className="care-label">Tu espacio personal</h2>
+              <p className="care-note">Cómo estás vos y tus notas privadas, independientemente de la persona que cuidás.</p>
+              <a className="care-btn care-btn-outline" href="/cuidado/bienestar">Abrir tu espacio</a>
+            </section>}
             {view.session.patients.length > 0 ? (
               <>
                 <nav className="care-selector" aria-label="Elegir paciente">
@@ -336,6 +341,7 @@ export function CarePortal({ circleId, work, noticeId }: { circleId?: string; wo
           <House aria-hidden="true" />
           Mi cuidado
         </a>
+        {verified && view?.session.profile && <a href="/cuidado/bienestar"><Heart aria-hidden="true" />Tu espacio</a>}
         {patients.length > 0 && (
           <div className="care-nav-circles" aria-label="Cambiar paciente">
             {patients.map((p, index) => (
