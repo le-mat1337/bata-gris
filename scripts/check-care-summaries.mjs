@@ -99,3 +99,43 @@ assert(
 console.log(
   "CU-04 strict contracts, inert text, no browser clock/document/actor, inclusive presets and calendar months: PASS",
 )
+// HAL-09: shared summary projection (screen, copy, PDF) never shows raw ISO/UTC timestamps.
+{
+  const { summarySections, summaryText } = load("lib/care/summary-presentation.ts")
+  const at = "2026-10-19T17:25:51.434368+00:00"
+  const news = {
+    id,
+    section: "period",
+    creator: { name: "QA", at },
+    current: {
+      version: 1,
+      author: { name: "QA", at },
+      content: { category: "symptom", text: "Mareo", precision: "instant", date: "2026-10-19", at: "2026-10-19T10:00:00-03:00", zone: "America/Argentina/Tucuman", questionState: null, instructionId: null },
+    },
+  }
+  const record = {
+    id,
+    version: 1,
+    previousId: null,
+    document: {
+      contract: "care-summary.v2",
+      patient: { name: "QA", hospitalName: "QA" },
+      period: { from: "2026-10-13", to: "2026-10-19", zone: "America/Argentina/Tucuman" },
+      cutoff: at,
+      preparedBy: { name: "QA", at },
+      selection: { included: 1, eligible: 1, excluded: 0 },
+      counts: { applicable: 0, done: 0, notDone: 0, missing: 0, pending: 0, cancelled: 0, cancelledWithResult: 0 },
+      instructions: [],
+      deliveries: [{ instructionId: id, publicationId: id, itemId: id, status: { state: "withdrawn", at, reason: "QA" } }],
+      news: [news],
+      schedules: [],
+    },
+  }
+  const text = summaryText(record)
+  assert(!/\d{4}-\d\d-\d\dT\d\d:\d\d/.test(text), "No raw ISO timestamps in summary text")
+  assert.match(text, /19\/10\/26, 2:25\sp\.\sm\./, "Cutoff in reference zone with day period")
+  assert.match(text, /19\/10\/26, 10:00\sa\.\sm\. · America\/Argentina\/Tucuman/, "Instant news in its zone")
+  assert(!/m\.\./.test(text), "No double period after a. m./p. m.")
+  assert.equal(summarySections(record).length > 3, true)
+  console.log("HAL-09 summary projection: zoned human timestamps, no raw ISO: PASS")
+}

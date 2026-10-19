@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { careDateTime } from "./datetime"
 export const newsCategories = {
   symptom: "Síntoma o cambio",
   behavior: "Conducta",
@@ -94,5 +95,5 @@ export function newsWhen(c: NewsContent) {
     ? "Fecha del hecho desconocida"
     : c.precision === "day"
       ? `${c.date} · solo día${c.zone ? ` · ${c.zone}` : ""}`
-      : `${c.date} · ${c.at} · ${c.zone}`
+      : `${careDateTime(c.at, c.zone ?? undefined)} · ${c.zone}`
 }

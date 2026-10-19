@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import type { CareAdminPatient, CareAdminDetail, CareCommand, CareRole } from "@/lib/care/contracts"
 import { CareRecipientManagement } from "@/components/care/recipient-management"
+import { careDateTime } from "@/lib/care/datetime"
 const states: Record<string, string> = {
   pending: "Pendiente",
   accepted: "Aceptada",
@@ -24,7 +25,7 @@ const states: Record<string, string> = {
   failed: "Fallida",
   used: "Usada",
 }
-const date = (value: string) => new Date(value).toLocaleString("es-AR")
+const date = (value: string) => careDateTime(value)
 export function CareManagement({ hospitals }: { hospitals: { id: string; name: string }[] }) {
   const [hospitalId, setHospital] = useState(""),
     [query, setQuery] = useState("")
