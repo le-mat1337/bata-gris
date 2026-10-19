@@ -67,8 +67,9 @@ export function CareReader({ sections, label = "Escuchar", enabled = true, local
       <button type="button" className="care-small-button" disabled={!allowed || !voice} onClick={() => play(0)}><span aria-hidden="true">🔊</span> {label}</button>
       {(state === "reading" || state === "paused") && <>
         <button type="button" className="care-small-button" disabled={!allowed} onClick={() => {
-          if (state === "reading") { window.speechSynthesis.pause(); if (timer.current) clearTimeout(timer.current); setState("paused") }
-          else { window.speechSynthesis.resume(); setState("reading"); timer.current = setTimeout(() => { stop(); setMessage("La lectura se detuvo. Podés repetir esta parte.") }, 60000) }
+          // Chrome Android ignores speechSynthesis.pause(): pausing really stops and keeps the place.
+          if (state === "reading") { cancel(); setState("paused"); setMessage("Lectura en pausa. Continuar repite esta parte desde el principio.") }
+          else play(section, part)
         }}>{state === "reading" ? "Pausar lectura" : "Continuar lectura"}</button>
         <button type="button" className="care-small-button" onClick={stop}>Detener lectura</button>
       </>}
