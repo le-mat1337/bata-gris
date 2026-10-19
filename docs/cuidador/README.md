@@ -31,7 +31,7 @@ El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la refere
 | Procedencia | Carga familiar y confirmación profesional dentro de BataGris se distinguen explícitamente. |
 | Prioridades | Primero continuidad del cuidado; después distribución de responsabilidades y bienestar privado. |
 | Inclusión | Voz para cargar y escuchar, lenguaje sencillo y adaptación por país. |
-| UI/UX del cuidado | Replicar el HTML de la CEO por segmentos, con comparación visual y de interacciones en móvil y escritorio. Las adaptaciones por permisos y alcance se documentan. |
+| UI/UX del cuidado | **Desde el 19/10/2026: igual al HTML de la CEO, con móvil/PWA como vista principal**, incluidas imágenes, pantallas comerciales y comunitarias con sus datos de ejemplo. Colores exactos salvo textos por debajo de 3:1; revisiones como confirmación breve dentro del formulario. Ver [auditoría](evidence/fidelidad-ui/INFORME.md) e [implementación](evidence/fidelidad-ui/IMPLEMENTACION.md). |
 | Forma de entrega | Cada segmento tiene alcance, plan y verificación propios. No se implementan etapas futuras para completar una pantalla. |
 
 ## Secuencia de entregas

@@ -43,25 +43,9 @@
   --care-rose: #b23d68;
   --care-grad: linear-gradient(135deg, #c4537e, #7b6fd4);
   --care-border: rgba(20, 15, 35, 0.1);
-  font-family: CareDM, sans-serif;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: normal;
-  color: var(--care-text);
-  background: var(--care-bg);
-  min-height: 100dvh;
   color-scheme: light;
-}
-.care-frame {
-  min-height: 100dvh;
-  max-width: 430px;
-  margin: 0 auto;
-  background: var(--care-bg);
-}
-.care-frame:before {
-  content: "";
-  display: block;
-  height: 3px;
-  background: var(--care-grad);
 }
 .care-root button,
 .care-root input {
@@ -161,7 +145,7 @@
   font-weight: 500 !important;
   line-height: normal;
   white-space: normal !important;
-  background: linear-gradient(135deg, #b7436f, #6b5bc4) !important;
+  background: linear-gradient(135deg, #c4537e, #7b6fd4) !important;
   color: #fff !important;
   box-shadow: 0 6px 20px rgba(196, 83, 126, 0.28);
   text-decoration: none !important;
@@ -522,40 +506,8 @@
     flex-wrap: wrap;
   }
 }
-.care-topbar {
-  padding: 18px 18px 6px;
-  border-bottom: 3px solid var(--care-accent, rgba(20, 15, 35, 0.25));
-  background: linear-gradient(180deg, var(--care-wash, rgba(20, 15, 35, 0.03)), transparent);
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: flex-start;
-}
-.care-title {
-  font-family: CareSyne, sans-serif;
-  font-size: 1.625em;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  margin-top: 2px;
-  overflow-wrap: anywhere;
-  color: var(--care-accent, #211a2e);
-}
-.care-topbar .care-sub {
-  font-size: 0.8125em;
-  margin-top: 1px;
-}
-.care-exit {
-  flex-shrink: 0;
-  background: #fff;
-  border: 1px solid rgba(196, 83, 126, 0.3);
-  border-radius: 22px;
-  color: var(--care-rose);
-  min-height: 44px;
-  padding: 6px 12px;
-  font-size: 0.8125em;
-  cursor: pointer;
-}
+
+
 .care-content {
   padding: 14px 18px 100px;
   max-width: 1100px;
@@ -769,43 +721,11 @@
   min-height: 44px;
 }
 .care-dialog button[type="submit"] {
-  background: linear-gradient(135deg, #b7436f, #6b5bc4);
+  background: linear-gradient(135deg, #c4537e, #7b6fd4);
   color: #fff;
   border: none;
 }
-@media (min-width: 600px) and (max-width: 679px) {
-  .care-root {
-    font-size: 16.64px;
-    background: radial-gradient(ellipse at 30% 50%, rgba(83, 74, 183, 0.18), #f5f3fa 60%);
-    padding-top: 16px;
-  }
-  .care-frame {
-    min-height: calc(100dvh - 16px);
-    border-radius: 28px 28px 0 0;
-    overflow: hidden;
-    box-shadow:
-      0 0 0 1px rgba(20, 15, 35, 0.07),
-      0 20px 60px rgba(0, 0, 0, 0.6);
-  }
-}
 @media (min-width: 680px) {
-  .care-root {
-    font-size: 17.92px;
-  }
-  .care-frame {
-    max-width: none;
-  }
-  .care-portal {
-    margin-left: 104px;
-  }
-  .care-topbar {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 22px 20px 8px;
-  }
-  .care-content {
-    padding: 14px 24px 60px;
-  }
   .care-nav {
     top: 0;
     left: 0;
@@ -829,15 +749,6 @@
   }
   .care-detail dl {
     grid-template-columns: 1fr 1fr;
-  }
-}
-@media (min-width: 1500px) {
-  .care-root {
-    font-size: 19.2px;
-  }
-  .care-topbar,
-  .care-content {
-    max-width: 1180px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1012,3 +923,38 @@ button.care-news-tag[aria-pressed=true] { border:2px solid currentColor; font-we
 
 /* Private dialogs are portaled outside the concealed panel, including exit animations. */
 html[data-wellbeing-access="blocked"] .wellbeing-review { display: none !important; visibility: hidden !important; pointer-events: none !important; transition: none !important; animation: none !important; }
+
+/* Acceso (sc-auth): mensajes, notas y alternancia como #auth-msg y #auth-toggle-txt del HTML. */
+.care-access .care-field { margin-bottom: 10px; }
+.care-access .care-field label { font-size: 1rem; color: var(--muted); margin-bottom: 4px; }
+.care-access .care-btn { font-size: 1.0625rem !important; padding: 14px !important; margin-top: 6px; min-height: 0; }
+.care-access .care-alert { font-size: 0.8125rem; color: var(--rose-t); margin-top: 8px; text-align: center; background: none; border: 0; padding: 0; }
+.care-access .care-alert.care-enabled { color: var(--green-t); }
+.care-access .care-note { font-size: 0.8125rem; color: var(--muted); text-align: center; margin: 12px 0 0; line-height: 1.5; }
+.care-access .care-sub { font-size: 1rem; color: var(--muted); text-align: center; }
+.care-access .care-toggle { text-align: center; margin-top: 18px; font-size: 0.875rem; color: var(--muted); }
+.care-access .care-toggle a { color: var(--purple-t); text-decoration: underline; margin-left: 4px; }
+
+/* /admin/cuidado con la piel de sc-admin-codigos: las piezas Tailwind de la gestión toman tarjetas,
+   campos y botones del prototipo sin cambiar su lógica. */
+.admin-care .rounded-xl.border { background: #fff; border: 1px solid var(--border) !important; border-radius: var(--r) !important; box-shadow: var(--sh); }
+.admin-care .bg-slate-50, .admin-care .bg-green-50 { background: #f0ecf7 !important; }
+.admin-care h2, .admin-care h3 { font-family: var(--fh); font-size: 0.6875rem !important; font-weight: 700 !important; letter-spacing: .08em; text-transform: uppercase; color: var(--muted2); }
+.admin-care h4 { font-size: 1rem; font-weight: 500; }
+.admin-care input:not([type=checkbox]):not([type=radio]), .admin-care select, .admin-care textarea { padding: 11px 13px; border-radius: var(--rs) !important; border: 1px solid rgba(20,15,35,.1) !important; background: #f5f2fa !important; color: var(--text); font-size: 1rem; }
+.admin-care button { border-radius: var(--rs); border: 1px solid rgba(20,15,35,.12); background: transparent; color: var(--muted); padding: 10px 14px; font-weight: 500; min-height: 44px; cursor: pointer; }
+.admin-care button[type=submit] { background: var(--grad); color: #fff; border: 0; box-shadow: 0 6px 20px rgba(196,83,126,.28); }
+.admin-care label { color: var(--muted); }
+.admin-care .p-3 { padding: 12px !important; }
+.admin-care .p-4 { padding: 16px !important; }
+.admin-care .px-3 { padding-left: 12px !important; padding-right: 12px !important; }
+.admin-care .space-y-2 > * + * { margin-top: 8px !important; }
+.admin-care .space-y-3 > * + * { margin-top: 12px !important; }
+.admin-care .space-y-6 > * + * { margin-top: 24px !important; }
+.admin-care .mt-1 { margin-top: 4px !important; }
+.admin-care .flex { display: flex; }
+.admin-care .gap-2 { gap: 8px; }
+.admin-care .gap-3 { gap: 12px; }
+.admin-care .text-sm { font-size: 0.875rem; }
+.admin-care .text-xs { font-size: 0.75rem; }
+.admin-care .text-muted-foreground { color: var(--muted); }

@@ -6,7 +6,9 @@ import type { CarePatientSummary } from "@/lib/care/contracts"
 import { useCareIO, CareRequestError } from "./use-care-io"
 import { CareReader, CareMessageAudio } from "./care-reader"
 import { timestamp } from "./instruction-summary"
-export function CareDeliveries({patient,enabled,onDenied,onIncorporated}:{patient:CarePatientSummary;enabled:boolean;onDenied:()=>void;onIncorporated:()=>void}) {
+import { css } from "./proto/css"
+import type { CircleItem } from "@/lib/care/quick-items"
+export function CareDeliveries({patient,enabled,onDenied,onIncorporated,onAddIndication,turnos}:{patient:CarePatientSummary;enabled:boolean;onDenied:()=>void;onIncorporated:()=>void;onAddIndication?:()=>void;turnos?:CircleItem[]|null}) {
   const io=useCareIO(`/api/care/circles/${patient.circleId}/deliveries`,enabled,onDenied)
   const [items,setItems]=useState<Delivery[]|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState("")
   const [review,setReview]=useState<Delivery|null>(null),[selected,setSelected]=useState<string[]>([]),[pending,setPending]=useState<CareDeliveryCommand|null>(null),[busy,setBusy]=useState(false),[rejected,setRejected]=useState(false)
@@ -41,23 +43,56 @@ export function CareDeliveries({patient,enabled,onDenied,onIncorporated}:{patien
     {rejected&&<button className="care-btn care-btn-secondary" onClick={()=>{setPending(null);setReview(null);setSelected([]);setError("");setRejected(false);void load()}}>Descartar selección y consultar entregas</button>}
     <button className="care-btn care-btn-secondary" disabled={busy} onClick={()=>{setReview(null);setSelected([])}}>Cerrar revisión</button>
   </>
-  return <section id="entregas" className="care-deliveries" aria-label="Resumen del médico">
-    <h2 className="care-label">Resumen del médico</h2>
-    <p className="care-note">Textos publicados desde consultas confirmadas. La publicación no acredita lectura ni cumplimiento.</p>
-    {notice&&<p role="status" className="care-alert care-enabled">{notice}</p>}
-    <CareMessageAudio text={notice||error}/>
-    {!review&&error&&<p role="alert" className="care-alert">{error}</p>}
-    <button className="care-small-button" disabled={!enabled} onClick={()=>{setError("");void load()}}>Actualizar entregas</button>
-    {items?.length===0&&<div className="care-card care-delivery-card"><h3>Sin publicaciones del profesional</h3><p className="care-note">Una consulta confirmada aparece aquí cuando su autor publica una selección para este cuidado.</p></div>}
-    {items?.map((d,index)=><details key={d.id} className="care-card care-delivery-card" open={index===0}>
-      <summary>{index===0?"Última entrega":"Entrega anterior"} · {d.professional.name} · revisión {d.revision}</summary>
-      <p className="care-note">Encuentro registrado: {timestamp(d.encounterAt)}<br/>Confirmación: {timestamp(d.confirmedAt)}<br/>Publicación: {timestamp(d.publishedAt)}</p>
-      {d.items.map(i=><div key={i.id} className="care-delivery-item"><strong>{deliveryLabels[i.field]}</strong><p className="care-note">{i.status.state==="withdrawn"?"Retirada":i.status.state==="replaced"?"Reemplazada · nueva versión disponible":i.incorporation?"Incorporada al cuidado":"Nueva · pendiente de incorporar"}</p>{i.status.state!=="available"&&<p className="care-note">Automatización detenida. No es una orden de suspender el tratamiento.</p>}</div>)}
-      <button className="care-btn care-btn-secondary" disabled={!enabled||busy||!!pending} onClick={()=>{setReview(d);setSelected([]);setError("")}}>Revisar entrega</button>
-      <p className="care-note care-delivery-reference">Referencia: {d.id} · consulta {d.consultationId}</p>
-    </details>)}
-    {pending&&!review&&<button className="care-btn" disabled={!enabled||busy} onClick={()=>void save(pending,true)}>Comprobar incorporación pendiente</button>}
-    {pending&&!review&&rejected&&<button className="care-btn care-btn-secondary" onClick={()=>{setPending(null);setSelected([]);setError("");setRejected(false);void load()}}>Descartar selección y consultar entregas</button>}
-    <Dialog open={!!review&&enabled} onOpenChange={open=>{if(!open&&!busy)setReview(null)}}><DialogContent className="care-dialog care-delivery-dialog"><DialogTitle>Revisar e incorporar indicaciones</DialogTitle><DialogDescription>Selección compartida para el cuidado de {patient.name}.</DialogDescription>{content}</DialogContent></Dialog>
-  </section>
+  // renderResumenMedico (8704): rótulo «última consulta», tarjeta rosa y consultas anteriores plegables.
+  const date=(v:string)=>new Date(v).toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"})
+  const state=(i:Delivery["items"][number])=>i.status.state==="withdrawn"?"Retirada por el médico":i.status.state==="replaced"?"Reemplazada · hay una versión nueva":i.incorporation?"Incorporada al cuidado":"Indicación médica · tocá revisar para incorporarla"
+  const itemRow=(i:Delivery["items"][number])=><div className="li" key={i.id}>
+    <div className="li-ico" style={css(`background:${i.incorporation?"rgba(60,180,100,.18)":"var(--rose-l)"}`)} aria-hidden="true">{i.incorporation?"✓":i.field==="followUp"?"📅":i.field==="alarms"?"⚠️":"📋"}</div>
+    <div className="li-body"><div className="li-title care-literal" style={css("margin:0")}>{i.text??deliveryLabels[i.field]}</div><div className="li-sub">{deliveryLabels[i.field]} · {state(i)}</div></div>
+  </div>
+  const [latest,...older]=items??[]
+  // Sin entregas del médico, renderResumenMedico (8704) arma «Última consulta» con los turnos cargados.
+  const hoy=new Date().toLocaleDateString("en-CA"),str=(v:unknown)=>typeof v==="string"?v:"",dmy=(v:string)=>v?v.split("-").reverse().join("/"):"sin fecha"
+  const ts=[...(turnos??[])].sort((a,b)=>b.creator.at.localeCompare(a.creator.at))
+  const proxima=[...(turnos??[])].filter(t=>str(t.data.fecha)>=hoy&&str(t.data.fecha)).sort((a,b)=>str(a.data.fecha).localeCompare(str(b.data.fecha)))[0]
+  const proximaRow=proxima&&<div className="li"><div className="li-ico" style={css("background:rgba(184,131,42,.15)")} aria-hidden="true">📅</div><div className="li-body"><div className="li-title">Próxima cita</div><div className="li-sub">{str(proxima.data.medico)||"Médico"} · {dmy(str(proxima.data.fecha))}{proxima.data.hora?` · ${str(proxima.data.hora)}hs`:""}</div></div></div>
+  // Separa por «;», saltos de línea o «, »/«. » (no rompe «0,5 mg»).
+  const split=(t:string)=>t.split(/(?:[;\n]|,\s|\.\s)+/).map(x=>x.trim()).filter(Boolean)
+  const turnoItems=(t:CircleItem)=>split(str(t.data.indicaciones)).map((x,i)=><div className="li" key={i}><div className="li-ico" style={css("background:var(--rose-l)")} aria-hidden="true">📋</div><div className="li-body"><div className="li-title">{x}</div><div className="li-sub">Indicación médica</div></div></div>)
+  return <>
+    <div className="slabel" id="resumen-medico-label">{items&&items.length?`últimas consultas · ${items.length} registrada${items.length>1?"s":""}`:ts.length?`últimas consultas · ${ts.length} registrada${ts.length>1?"s":""}`:"última consulta"}</div>
+    <div id="resumen-medico-card" aria-label="Resumen del médico">
+      <CareMessageAudio text={notice||error}/>
+      {notice&&<div className="abar a-green" role="status" style={css("margin-bottom:8px")}><div><div className="as">{notice}</div></div></div>}
+      {!review&&error&&<div className="abar a-rose" role="alert" style={css("margin-bottom:8px")}><div><div className="as">{error} <button type="button" onClick={()=>{setError("");void load()}} style={css("background:none;border:none;color:var(--rose-t);text-decoration:underline;cursor:pointer")}>reintentar</button></div></div></div>}
+      {items&&!latest&&ts.length>0&&<><div className="card c-rose">
+        <div style={css("display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px")}><span style={css("font-size:1rem;font-weight:500;color:var(--rose-t)")}>Última consulta</span><span className="pill-r">{str(ts[0].data.medico)||"consulta"} · {dmy(str(ts[0].data.fecha))}</span></div>
+        {turnoItems(ts[0])}{!str(ts[0].data.indicaciones)&&!proximaRow&&<div style={css("font-size:0.8125rem;color:var(--muted)")}>Sin indicaciones en esta consulta.</div>}{proximaRow}
+      </div>
+      {ts.slice(1,3).map(t=><details key={t.id} style={css("background:rgba(20,15,35,.03);border:1px solid rgba(20,15,35,.07);border-radius:8px;margin-top:8px;overflow:hidden")}>
+        <summary style={css("padding:10px 12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none")}><div><span style={css("font-size:0.9375rem;font-weight:500;color:rgba(20,15,35,.55)")}>{str(t.data.medico)||"Consulta"}</span><span style={css("font-size:0.75rem;color:var(--muted);margin-left:8px")}>{dmy(str(t.data.fecha))}</span></div><span style={css("font-size:0.75rem;color:var(--muted)")}>ver ▾</span></summary>
+        <div style={css("padding:0 4px 8px")}>{str(t.data.indicaciones)?turnoItems(t):<div style={css("padding:8px 12px;font-size:0.8125rem;color:var(--muted)")}>Sin indicaciones registradas</div>}</div>
+      </details>)}</>}
+      {items&&!latest&&ts.length===0&&<div className="card c-rose"><div style={css("display:flex;justify-content:space-between;align-items:center;margin-bottom:10px")}><span style={css("font-size:1rem;font-weight:500;color:var(--rose-t)")}>Resumen del médico</span></div><div style={css("font-size:0.8125rem;color:var(--muted);margin-bottom:10px")}>Todavía no hay consultas compartidas. Cuando el médico comparta las indicaciones de una consulta, van a aparecer acá.</div><a className="btn b-out" href="#acc-indicaciones" onClick={onAddIndication} style={css("padding:9px;font-size:0.8125rem;display:block;text-align:center;text-decoration:none")}>+ agregar indicación</a></div>}
+      {latest&&<div className="card c-rose">
+        <div style={css("display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px")}>
+          <span style={css("font-size:1rem;font-weight:500;color:var(--rose-t)")}>Última consulta</span>
+          <span className="pill-r">{latest.professional.name} · {date(latest.encounterAt)}</span>
+        </div>
+        {latest.items.length?latest.items.map(itemRow):<div style={css("font-size:0.8125rem;color:var(--muted)")}>Sin indicaciones en esta consulta.</div>}
+        {proximaRow}
+        {latest.items.some(i=>!i.incorporation&&i.status.state==="available")&&<button type="button" className="btn b-out" disabled={!enabled||busy||!!pending} onClick={()=>{setReview(latest);setSelected([]);setError("")}} style={css("padding:9px;font-size:0.8125rem;margin-top:10px")}>Revisar e incorporar al cuidado</button>}
+        <details style={css("margin-top:8px;font-size:0.75rem;color:var(--muted)")}><summary style={css("cursor:pointer;color:var(--muted2)")}>ver detalle</summary><div style={css("margin-top:6px;line-height:1.5")}>Publicó {latest.professional.name} · revisión {latest.revision}<br/>Encuentro: {timestamp(latest.encounterAt)} · Confirmación: {timestamp(latest.confirmedAt)} · Publicación: {timestamp(latest.publishedAt)}<br/>La publicación no acredita lectura ni cumplimiento.</div></details>
+      </div>}
+      {older.map(d=><details key={d.id} style={css("background:rgba(20,15,35,.03);border:1px solid rgba(20,15,35,.07);border-radius:8px;margin-top:8px;overflow:hidden")}>
+        <summary style={css("padding:10px 12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none")}><div><span style={css("font-size:0.9375rem;font-weight:500;color:rgba(20,15,35,.55)")}>{d.professional.name}</span><span style={css("font-size:0.75rem;color:var(--muted);margin-left:8px")}>{date(d.encounterAt)}</span></div><span style={css("font-size:0.75rem;color:var(--muted)")}>ver ▾</span></summary>
+        <div style={css("padding:0 4px 8px")}>{d.items.length?d.items.map(itemRow):<div style={css("padding:8px 12px;font-size:0.8125rem;color:var(--muted)")}>Sin indicaciones registradas</div>}
+          {d.items.some(i=>!i.incorporation&&i.status.state==="available")&&<button type="button" className="btn b-out" disabled={!enabled||busy||!!pending} onClick={()=>{setReview(d);setSelected([]);setError("")}} style={css("padding:9px;font-size:0.8125rem;margin-top:8px")}>Revisar e incorporar al cuidado</button>}
+        </div>
+      </details>)}
+      {pending&&!review&&<button type="button" className="btn b-grad" style={css("font-size:0.9375rem;margin-top:8px")} disabled={!enabled||busy} onClick={()=>void save(pending,true)}>Comprobar incorporación pendiente</button>}
+      {pending&&!review&&rejected&&<button type="button" className="btn b-out" style={css("font-size:0.9375rem")} onClick={()=>{setPending(null);setSelected([]);setError("");setRejected(false);void load()}}>Descartar selección</button>}
+      <Dialog open={!!review&&enabled} onOpenChange={open=>{if(!open&&!busy)setReview(null)}}><DialogContent className="care-dialog care-delivery-dialog"><DialogTitle>Revisar e incorporar indicaciones</DialogTitle><DialogDescription>Selección compartida para el cuidado de {patient.name}.</DialogDescription>{content}</DialogContent></Dialog>
+    </div>
+  </>
 }

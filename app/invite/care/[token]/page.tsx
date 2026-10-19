@@ -1,3 +1,4 @@
+import type { Viewport } from "next"
 import { createClient } from "@/lib/supabase/server"
 import { careInvitation, maskCareEmail } from "@/lib/care/invitations"
 import { CareAccessFrame } from "@/components/care/access-frame"
@@ -5,9 +6,11 @@ import { CareAcceptForm, CarePasswordForm } from "@/components/care/password-for
 import { createCareAccount, acceptCareAccount } from "./actions"
 export const dynamic = "force-dynamic"
 export const metadata = {
-  title: "Tu acceso de cuidado · BataGris",
+  title: "Bata Gris",
   referrer: "no-referrer",
+  icons: { icon: [{ url: "/care/brand/favicon.png", type: "image/png" }], apple: "/care/brand/apple-touch-icon.png" },
 }
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FBFAFD" }
 export default async function CareInvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   let invitation
@@ -40,11 +43,16 @@ export default async function CareInvitePage({ params }: { params: Promise<{ tok
   return (
     <CareAccessFrame
       title={user ? "Tu invitación" : "Creá tu cuenta"}
-      description="Tu espacio para acompañar el cuidado."
+      description="Así podés entrar de nuevo si cambiás de celular."
     >
       <div className="care-field">
-        <label>Correo destinatario</label>
-        <p className="care-input">{maskCareEmail(invitation.email)}</p>
+        <label htmlFor="auth-codigo">Código de invitación</label>
+        <input className="care-input" id="auth-codigo" type="password" value={token} readOnly aria-describedby="auth-codigo-help" />
+        <span id="auth-codigo-help" className="proto-sr">Es el código de tu enlace de invitación.</span>
+      </div>
+      <div className="care-field">
+        <label htmlFor="auth-email">Tu email</label>
+        <input className="care-input" id="auth-email" value={maskCareEmail(invitation.email)} readOnly />
       </div>
       {user ? (
         <>
@@ -70,7 +78,7 @@ export default async function CareInvitePage({ params }: { params: Promise<{ tok
             <CarePasswordForm mode="signup" action={createCareAccount.bind(null, token)} />
           )}
           <p className="care-toggle">
-            ¿Ya tenés cuenta? <a href={`/login?care=1&next=${encodeURIComponent(next)}`}>Ingresá</a>
+            ¿Ya tenés cuenta?<a href={`/login?care=1&next=${encodeURIComponent(next)}`}>Ingresá</a>
           </p>
           <p className="care-note">
             La cuenta se crea con el correo de la invitación. Si necesitás recuperar tu contraseña,

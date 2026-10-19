@@ -1,15 +1,19 @@
 {
   "id": "/cuidado",
-  "name": "BataGris · Mi cuidado",
-  "short_name": "BataGris",
+  "name": "Bata Gris",
+  "short_name": "Bata Gris",
+  "description": "La app que cuida al que cuida.",
   "lang": "es-AR",
   "start_url": "/cuidado",
   "scope": "/cuidado",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#FBFAFD",
-  "theme_color": "#534AB7",
+  "theme_color": "#FBFAFD",
   "icons": [
     { "src": "/care/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/care/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "/care/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/care/brand/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/care/brand/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

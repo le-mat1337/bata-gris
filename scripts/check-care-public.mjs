@@ -52,7 +52,14 @@ try {
   })
   const page = await context.newPage()
   page.on("pageerror", (e) => errors.push(e.message))
-  const login = await page.goto(`${base}/login?care=1`)
+  // Como el prototipo de la CEO, el cuidado empieza en la landing con la mascota.
+  const landing = await page.goto(`${base}/login?care=1`)
+  assert.equal(landing.status(), 200)
+  assert.equal(new URL(page.url()).pathname, "/login/cuidado")
+  await page.getByRole("heading", { name: /La app que cuida/ }).waitFor()
+  assert(await page.locator('img[src="/care/brand/mascota.png"]').evaluate((img) => img.complete && img.naturalWidth > 0))
+  results.push({ test: "care landing with mascot", status: "PASS" })
+  const login = await page.goto(`${base}/login?care=1&modo=ingresar`)
   assert.equal(login.status(), 200)
   await page.getByRole("heading", { name: "Ingresá", exact: true }).waitFor()
   await page.getByLabel("Tu email", { exact: true }).waitFor()
@@ -60,7 +67,7 @@ try {
   await page.evaluate(() => document.fonts.ready)
   assert(
     await page.evaluate(
-      () => document.fonts.check("400 16px CareDM") && document.fonts.check("700 16px CareSyne"),
+      () => document.fonts.check('400 16px "DM Sans"') && document.fonts.check("700 16px Syne"),
     ),
   )
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -68,6 +75,8 @@ try {
   results.push({ test: "care login, local fonts and 390 px", status: "PASS" })
   for (const route of [
     "/api/care/session",
+    "/api/care/profile",
+    `/api/care/circles/${id}/items?kind=turno`,
     `/api/care/circles/${id}`,
     instructions,
     `${instructions}/${id}`,
@@ -131,7 +140,7 @@ try {
     assert.match(response.headers()["cache-control"], /no-store/)
     results.push({ test: `anonymous ${method.toUpperCase()} ${route}`, status: response.status(), dataWritten: false })
   }
-  for (const [route, type] of [["/care-sw.js", /javascript/], ["/care.webmanifest", /manifest\+json|application\/json/], ["/care/icon-192.png", /image\/png/], ["/care/icon-512.png", /image\/png/]]) {
+  for (const [route, type] of [["/care-sw.js", /javascript/], ["/care.webmanifest", /manifest\+json|application\/json/], ["/care/icon-192.png", /image\/png/], ["/care/icon-512.png", /image\/png/], ["/care/brand/favicon.png", /image\/png/], ["/care/brand/mascota.png", /image\/png/]]) {
     const response = await context.request.get(base + route, { maxRedirects: 0 })
     assert.equal(response.status(), 200, route)
     assert.match(response.headers()["content-type"], type)

@@ -6,7 +6,7 @@ type Capabilities = { locale: CareLocale; now: string; enabled: boolean; simulat
 type Assistance = { locale: CareLocale; enabled: boolean; remote: boolean; circle: string; request: (suffix?: string, init?: RequestInit) => Promise<Response>; clock: () => Promise<string> }
 const Context = createContext<Assistance | null>(null)
 export const useCareAssistance = () => useContext(Context)
-export function CareAssistanceProvider({ circle, enabled, onDenied, children }: { circle: string; enabled: boolean; onDenied: () => void; children: ReactNode }) {
+export function CareAssistanceProvider({ circle, enabled, onDenied, children, settings = true }: { circle: string; enabled: boolean; onDenied: () => void; children: ReactNode; settings?: boolean }) {
   const [caps, setCaps] = useState<Capabilities | null>(null), [message, setMessage] = useState("")
   const allowed = useRef(enabled), epoch = useRef(0), controllers = useRef(new Set<AbortController>())
   useLayoutEffect(() => {
@@ -68,7 +68,7 @@ export function CareAssistanceProvider({ circle, enabled, onDenied, children }: 
     finally { controllers.current.delete(controller) }
   }
   return <Context.Provider value={{ circle, enabled, remote: Boolean(caps?.enabled), locale: caps?.locale || "es-AR", request, clock }}>
-    <details className="care-assistance-settings">
+    {settings && <details className="care-assistance-settings">
       <summary>Voz e idioma</summary>
       <label>Cómo preferís escuchar y usar la asistencia
         <select aria-label="Idioma de la asistencia" value={caps?.locale || "es-AR"} disabled={!enabled || !caps} onChange={e => void preference(e.target.value)}>
@@ -78,7 +78,7 @@ export function CareAssistanceProvider({ circle, enabled, onDenied, children }: 
       <p className="care-note">Es una preferencia de tu cuenta. No cambia al paciente, la pauta ni su zona horaria. La lectura usa voces que el navegador declara locales; su disponibilidad depende del dispositivo. No se garantiza uso sin conexión.</p>
       {!caps?.enabled && <p className="care-note">Foto y transcripción no disponibles en este entorno. La carga manual y la lectura compatible siguen disponibles.</p>}
       {message && <p role="status">{message}</p>}
-    </details>
+    </details>}
     {caps?.simulation && <p className="care-alert" role="status">Prueba local: extracción y transcripción simuladas. No es reconocimiento real.</p>}
     {children}
   </Context.Provider>

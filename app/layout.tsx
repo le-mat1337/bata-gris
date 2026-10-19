@@ -7,6 +7,8 @@ import { ReminderSession } from "@/components/care/reminder-session"
 export const metadata: Metadata = {
   title: APP_NAME,
   description: APP_DESCRIPTION,
+  // Favicon del prototipo de la CEO: la mascota de Bata Gris.
+  icons: { icon: [{ url: "/care/brand/favicon.png", type: "image/png" }] },
 }
 
 export default function RootLayout({

@@ -1,3 +1,4 @@
+import type { Viewport } from "next"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { hashInviteToken } from "@/lib/admin/tokens"
 import { careTokenSchema } from "@/lib/care/contracts"
@@ -6,9 +7,11 @@ import { CarePasswordForm } from "@/components/care/password-form"
 import { resetCarePassword } from "./actions"
 export const dynamic = "force-dynamic"
 export const metadata = {
-  title: "Recuperá tu acceso · BataGris",
+  title: "Bata Gris",
   referrer: "no-referrer",
+  icons: { icon: [{ url: "/care/brand/favicon.png", type: "image/png" }], apple: "/care/brand/apple-touch-icon.png" },
 }
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FBFAFD" }
 export default async function CareResetPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   const { data, error } = careTokenSchema.safeParse(token).success

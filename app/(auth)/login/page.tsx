@@ -7,6 +7,11 @@ import { BrandMark } from "@/components/layout/brand-mark"
 import { signIn } from "./actions"
 import { CareAccessFrame } from "@/components/care/access-frame"
 import { careInviteReturn, careLoginReturn } from "@/lib/care/contracts"
+import { redirect } from "next/navigation"
+import type { Viewport } from "next"
+import { CreateAccountToggle } from "@/components/care/proto/landing"
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FBFAFD" }
 
 export default async function LoginPage({
   searchParams,
@@ -16,16 +21,19 @@ export default async function LoginPage({
     message?: string
     care?: string
     next?: string
+    modo?: string
   }>
 }) {
-  const { error, message, care, next: rawNext } = await searchParams
+  const { error, message, care, next: rawNext, modo } = await searchParams
   const next = careLoginReturn(rawNext)
+  // Como el prototipo, el cuidado empieza en la landing; «Ya tengo cuenta · ingresar» trae acá.
+  if (care === "1" && !next && !error && !message && modo !== "ingresar") redirect("/login/cuidado")
   if (care === "1" || next)
     return (
       <CareAccessFrame
         title="Ingresá"
-        description="Tu espacio para acompañar el cuidado."
-        back={next ?? "/login"}
+        description="Así podés entrar de nuevo si cambiás de celular."
+        back={next ?? "/login/cuidado"}
       >
         <form action={signIn}>
           <input type="hidden" name="care" value="1" />
@@ -38,6 +46,8 @@ export default async function LoginPage({
               name="email"
               type="email"
               autoComplete="email"
+              placeholder="tu@mail.com"
+              spellCheck={false}
               maxLength={320}
               required
             />
@@ -50,6 +60,7 @@ export default async function LoginPage({
               name="password"
               type="password"
               autoComplete="current-password"
+              placeholder="Tu contraseña"
               minLength={8}
               maxLength={128}
               required
@@ -67,17 +78,16 @@ export default async function LoginPage({
             </p>
           )}
         </form>
-        <p className="care-note">
-          Si olvidaste tu contraseña, contactá a administración para recibir un enlace de
-          recuperación.
-        </p>
         {careInviteReturn(next) ? (
           <p className="care-toggle">
-            ¿Todavía no tenés cuenta? <a href={next!}>Creála con tu invitación</a>
+            ¿Todavía no tenés cuenta?<a href={next!}>Creála</a>
           </p>
         ) : (
-          <p className="care-note">El acceso se habilita por invitación de administración.</p>
+          <CreateAccountToggle />
         )}
+        <p className="care-note">
+          Si olvidaste tu contraseña, pedile a administración un enlace de recuperación.
+        </p>
       </CareAccessFrame>
     )
 

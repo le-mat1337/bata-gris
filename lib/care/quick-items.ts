@@ -1,0 +1,118 @@
+import { z } from "zod"
+
+// Datos simples del prototipo de la CEO (cuidador.html) que antes vivían en el navegador.
+// Se validan acá y en la base (tamaño y tipo); no tienen significado clínico verificado.
+const t = (max: number) => z.string().trim().max(max)
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+
+export const turnoSchema = z
+  .object({
+    medico: t(200).min(1),
+    especialidad: t(120),
+    fecha: day.nullable(),
+    hora: time.nullable(),
+    realizado: z.boolean().optional(),
+    indicaciones: t(2000).optional(),
+    telefono: t(60).optional(),
+    direccion: t(300).optional(),
+  })
+  .strict()
+export const medicoSchema = z
+  .object({ nombre: t(200).min(1), especialidad: t(120), telefono: t(60), mail: t(320), direccion: t(300) })
+  .strict()
+export const tramiteSchema = z
+  .object({
+    tipo: z.enum(["tramite", "estudio", "control"]),
+    subtipo: t(120),
+    indicacion: t(300),
+    nombre: t(300),
+    fecha: day.nullable(),
+    frecuencia: z.enum(["unico", "semanal", "mensual", "2meses", "6meses", "anual"]),
+    destNom: t(120),
+    destTel: t(60),
+    destMail: t(320),
+    marcas: z.array(day).max(400),
+  })
+  .strict()
+export const gastoSchema = z
+  .object({
+    categoria: z.enum(["medicacion", "estudios", "traslados", "cuidado", "consulta", "tramites", "otro"]),
+    monto: z.number().nonnegative().max(1e10),
+    frecuencia: z.enum(["unico", "mensual", "trimestral"]),
+    descripcion: t(300),
+    telefono: t(60),
+    nota: t(500),
+    fecha: day,
+  })
+  .strict()
+export const coberturaSchema = z.object({ cobertura: t(200).min(1), afiliado: t(120) }).strict()
+// Complementos de registros clínicos existentes: no los modifican ni reemplazan.
+export const sintomaNivelSchema = z.object({ newsId: z.string().uuid(), nivel: z.enum(["leve", "moderado", "grave", "bien"]) }).strict()
+export const notaRolSchema = z.object({ instructionId: z.string().uuid(), rol: z.enum(["paciente", "cuidador"]), texto: t(2000) }).strict()
+export const itemSchemas = { turno: turnoSchema, medico: medicoSchema, tramite: tramiteSchema, gasto: gastoSchema, cobertura: coberturaSchema, sintoma_nivel: sintomaNivelSchema, nota_rol: notaRolSchema } as const
+export type ItemKind = keyof typeof itemSchemas
+export const itemKindSchema = z.enum(["turno", "medico", "tramite", "gasto", "cobertura", "sintoma_nivel", "nota_rol"])
+export type ItemData<K extends ItemKind> = z.infer<(typeof itemSchemas)[K]>
+
+const author = z.object({ id: z.string().uuid(), name: z.string(), at: z.string() }).strict()
+export const circleItemSchema = z
+  .object({ id: z.string().uuid(), kind: itemKindSchema, data: z.record(z.unknown()), version: z.number().int().positive(), creator: author, updater: author })
+  .strict()
+export type CircleItem = z.infer<typeof circleItemSchema>
+export const circleItemsSchema = z.object({ status: z.literal(200), items: z.array(circleItemSchema) }).strict()
+export const itemCommandSchema = z
+  .object({
+    id: z.string().uuid(),
+    kind: itemKindSchema,
+    expectedVersion: z.number().int().min(0).max(2147483646),
+    delete: z.boolean(),
+    data: z.record(z.unknown()).nullable(),
+  })
+  .strict()
+export type ItemCommand = z.infer<typeof itemCommandSchema>
+export function itemProblem(c: ItemCommand): string | null {
+  if (c.delete) return c.expectedVersion > 0 ? null : "Revisá la carga."
+  const parsed = itemSchemas[c.kind].safeParse(c.data)
+  return parsed.success ? null : "Revisá los campos de la carga."
+}
+
+// Perfil personal (sc-registro, sc-bienestar «tu salud también importa», médico de cabecera, test).
+const choice = (max = 60) => t(max).nullable()
+export const personalProfileSchema = z
+  .object({
+    nacimiento: day.nullable().optional(),
+    genero: choice().optional(),
+    pais: choice().optional(),
+    profesion: t(120).optional(),
+    gustos: z.array(t(60)).max(30).optional(),
+    otroGusto: t(200).optional(),
+    cuidadoDividido: z.enum(["si", "no"]).nullable().optional(),
+    salud: z
+      .object({
+        sueno: choice(),
+        enfermedades: z.array(t(60)).max(20),
+        consulta: choice(),
+        presion: choice(),
+        hobbies: z.array(t(60)).max(20),
+        hobbyFrecuencia: choice(),
+        actividades: z.enum(["si", "no"]).nullable(),
+        lectura: z.enum(["si", "no"]).nullable(),
+      })
+      .partial()
+      .strict()
+      .optional(),
+    medicoCabecera: z.object({ nombre: t(200), especialidad: t(120), telefono: t(60), mail: t(320) }).strict().nullable().optional(),
+    ingresos: z.enum(["si", "parcial", "no"]).nullable().optional(),
+    test: z.record(z.enum(["si", "a veces", "no"])).optional(),
+    moods: z.record(z.string().uuid(), z.enum(["😮‍💨", "😔", "😐", "🙂", "😊"])).optional(),
+    compartirGastos: z.object({ nombre: t(120), telefono: t(60), frecuencia: z.enum(["mensual", "semanal", "unico"]) }).strict().nullable().optional(),
+    gastosPropios: z.array(gastoSchema.extend({ id: z.string().uuid() }).strict()).max(500).optional(),
+    turnosPropios: z.array(z.object({ id: z.string().uuid(), medico: t(200).min(1), especialidad: t(120), fecha: day.nullable(), hora: time.nullable() }).strict()).max(200).optional(),
+  })
+  .strict()
+export type PersonalProfile = z.infer<typeof personalProfileSchema>
+export const personalProfileReadSchema = z
+  .object({ status: z.literal(200), data: personalProfileSchema, version: z.number().int().min(0), updatedAt: z.string().nullable() })
+  .strict()
+export const personalProfileCommandSchema = z.object({ expectedVersion: z.number().int().min(0), data: personalProfileSchema }).strict()

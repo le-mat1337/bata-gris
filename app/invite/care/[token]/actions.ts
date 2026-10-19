@@ -57,7 +57,7 @@ export async function createCareAccount(
   } catch {
     /* A lost response never authorizes deleting or replacing an account. */
   }
-  if (accepted) redirect("/cuidado")
+  if (accepted) redirect("/cuidado/perfil?nuevo=1")
   return {
     message:
       "No pudimos completar el alta. Si ya tenés cuenta, ingresá con tu contraseña y aceptá desde este mismo enlace. Si acabás de crearla, probá la contraseña que elegiste.",
@@ -84,7 +84,7 @@ export async function acceptCareAccount(
         "No pudimos confirmar la aceptación. Reintentá con este enlace; tus accesos anteriores se conservan.",
     }
   }
-  if (accepted) redirect("/cuidado")
+  if (accepted) redirect("/cuidado/perfil?nuevo=1")
   return {
     message:
       "No se pudo aceptar con esta cuenta. Comprobá el correo destinatario o contactá a administración.",

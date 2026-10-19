@@ -1,14 +1,26 @@
 import { redirect } from "next/navigation"
 import type { ReactNode } from "react"
+import type { Viewport } from "next"
 import { createClient } from "@/lib/supabase/server"
 import "@/components/care/care.css"
+import "@/components/care/proto.css"
+import { ToastProvider } from "@/components/care/proto/shell"
 export const dynamic = "force-dynamic"
 export const metadata = {
-  title: "Mi cuidado · BataGris",
+  title: "Bata Gris",
   robots: { index: false, follow: false },
   manifest: "/care.webmanifest",
-  appleWebApp: { capable: true, title: "BataGris" },
-  icons: { apple: "/care/icon-192.png" },
+  appleWebApp: { capable: true, title: "Bata Gris", statusBarStyle: "default" as const },
+  icons: {
+    icon: [{ url: "/care/brand/favicon.png", type: "image/png" }],
+    apple: "/care/brand/apple-touch-icon.png",
+  },
+}
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#FBFAFD",
 }
 export default async function CareLayout({ children }: { children: ReactNode }) {
   const client = await createClient()
@@ -18,11 +30,13 @@ export default async function CareLayout({ children }: { children: ReactNode }) 
   if (!user) redirect("/login?care=1")
   return (
     <div className="care-root">
-      <div className="care-frame">
-        <a href="#care-content" className="sr-only focus:not-sr-only">
-          Saltar al contenido
-        </a>
-        {children}
+      <div className="app-frame">
+        <div className="app-shell">
+          <a href="#care-content" className="sr-only focus:not-sr-only">
+            Saltar al contenido
+          </a>
+          <ToastProvider>{children}</ToastProvider>
+        </div>
       </div>
     </div>
   )
