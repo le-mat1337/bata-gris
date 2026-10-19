@@ -133,9 +133,10 @@ console.log(
   }
   const text = summaryText(record)
   assert(!/\d{4}-\d\d-\d\dT\d\d:\d\d/.test(text), "No raw ISO timestamps in summary text")
-  assert.match(text, /19\/10\/26, 2:25\sp\.\sm\./, "Cutoff in reference zone with day period")
-  assert.match(text, /19\/10\/26, 10:00\sa\.\sm\. · America\/Argentina\/Tucuman/, "Instant news in its zone")
+  assert.match(text, /19\/10\/26, 2:25 p\. m\./, "Cutoff in reference zone with day period")
+  assert.match(text, /19\/10\/26, 10:00 a\. m\. · America\/Argentina\/Tucuman/, "Instant news in its zone")
   assert(!/m\.\./.test(text), "No double period after a. m./p. m.")
+  assert(!/[\u00a0\u202f]/.test(text), "Plain spaces, identical in browser and server")
   assert.equal(summarySections(record).length > 3, true)
   console.log("HAL-09 summary projection: zoned human timestamps, no raw ISO: PASS")
 }
