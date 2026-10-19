@@ -122,6 +122,11 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','94000000-0000-4000-8000-000000000020',true);
 select set_config('storage.operation','storage.object.get_authenticated',true);
 do $$begin assert (select count(*) from storage.objects where bucket_id='care-instruction-files')=1,'Member authenticated read';end $$;
+-- Storage >=1.80 resolves authenticated downloads through the info operation first.
+select set_config('storage.operation','storage.object.get_authenticated_info',true);
+do $$begin assert (select count(*) from storage.objects where bucket_id='care-instruction-files')=1,'Member authenticated info';end $$;
+select set_config('storage.operation','object.get_authenticated_info',true);
+do $$begin assert (select count(*) from storage.objects where bucket_id='care-instruction-files')=1,'Unprefixed info operation';end $$;
 select set_config('storage.operation','storage.object.sign',true);
 do $$begin assert (select count(*) from storage.objects where bucket_id='care-instruction-files')=0,'No signed URL capability';end $$;
 reset role;
@@ -136,6 +141,8 @@ do $$declare c uuid:=current_setting('test.c1')::uuid;begin
  assert (select count(*) from storage.objects where bucket_id='care-instruction-files')=0,'No new download';
  assert public.care_instruction_read(current_setting('test.c2')::uuid) is not null,'Other explicit link retained';
 end $$;
+select set_config('storage.operation','storage.object.get_authenticated_info',true);
+do $$begin assert (select count(*) from storage.objects where bucket_id='care-instruction-files')=0,'No info after revocation';end $$;
 reset role;
 update public.hospitals set active=false where id='94000000-0000-4000-8000-000000000001';
 set local role authenticated;
