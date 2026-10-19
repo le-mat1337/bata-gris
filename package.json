@@ -31,7 +31,8 @@
     "test:care:reminders:engine": "node scripts/check-care-reminders-engine.mjs",
     "test:care:reminders:browser": "node scripts/check-care-reminders-browser.mjs",
     "test:care:reminders:cron": "node scripts/check-care-reminders-cron.mjs",
-    "test:care:pdf": "node scripts/check-care-pdf-text.mjs"
+    "test:care:pdf": "node scripts/check-care-pdf-text.mjs",
+    "test:care:photo": "node scripts/check-care-photo-prepare.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "1.3.23",

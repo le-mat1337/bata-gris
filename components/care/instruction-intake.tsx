@@ -1,7 +1,8 @@
 "use client"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
-import { emptyContent, MAX_ATTACHMENT_BYTES, type InstructionContent } from "@/lib/care/instructions"
+import { emptyContent, type InstructionContent } from "@/lib/care/instructions"
+import { preparePhoto, PhotoPrepareError } from "@/lib/care/image-prepare"
 import { assistCopy, assistReadSchema, type AssistRequest, type AssistResult } from "@/lib/care/assistance"
 import { useCareAssistance } from "./assistance-provider"
 import { CareDictation } from "./care-dictation"
@@ -51,22 +52,30 @@ export function CareInstructionIntake({ patient, enabled, onDenied, onSaved, onC
       else {setPhase("error");setMessage("No hay un resultado disponible. Podés descartar e intentar una nueva extracción. El pedido anterior pudo haberse procesado.")}
     } catch { if (alive.current && generation === seq.current) {setPhase("uncertain");setMessage("Resultado incierto. Comprobá este pedido antes de volver a solicitar extracción.")} }
   }
+  // Camera photos usually exceed 3 MB: prepare (scale, orient, re-encode) on the device first.
+  const photoRun = useRef(0)
+  async function choosePhoto(selected: File | null) {
+    invalidate(); setFile(null); setBackup(false)
+    const run = ++photoRun.current
+    if (!selected) return
+    setMessage("Preparando la foto en este dispositivo…")
+    try {
+      const prepared = await preparePhoto(selected)
+      if (!alive.current || run !== photoRun.current) return
+      setMessage(""); setFile(prepared)
+    } catch (e) {
+      if (!alive.current || run !== photoRun.current) return
+      setMessage(e instanceof PhotoPrepareError ? e.message + " PDF sigue disponible como respaldo manual, sin extracción." : "No pudimos preparar la foto. Probá con otra.")
+    }
+  }
   const current = items.find(i => i.id === editing)
   return <section className="care-card care-instruction-form care-assist-intake" aria-label="Incorporar por foto, voz o texto">
     <h3>Incorporar por foto, voz o texto</h3><p>Para <strong>{patient.name}</strong> · {patient.hospitalName}</p>
     <p className="care-note">{assistCopy("consent",locale)} La revisión familiar no es validación médica.</p>
     <CareReader label="Escuchar cómo incorporar" sections={[{title:"Incorporar indicaciones",lines:[`Paciente: ${patient.name}. Hospital: ${patient.hospitalName}.`,assistCopy("consent",locale),"Elegí una foto o dictá el texto recibido. La extracción propone elementos. Cada uno se revisa y confirma por separado. No se activa seguimiento."]}]}/>
     {!result && <>
-      <label>Elegir una foto (JPEG/PNG)<input type="file" accept="image/jpeg,image/png" onChange={e => {
-        invalidate(); const selected=e.target.files?.[0] || null
-        if (selected && (!['image/jpeg','image/png'].includes(selected.type) || selected.size>MAX_ATTACHMENT_BYTES)) {setMessage("Usá JPEG o PNG de hasta 3 MB. HEIC/HEIF requieren exportar o convertir. PDF sigue disponible como respaldo manual, sin extracción.");setFile(null);return}
-        setFile(selected);setBackup(false)
-      }}/></label>
-      <label>Tomar una foto con la cámara<input type="file" accept="image/jpeg,image/png" capture="environment" onChange={e => {
-        invalidate(); const selected=e.target.files?.[0] || null
-        if (selected && (!['image/jpeg','image/png'].includes(selected.type) || selected.size>MAX_ATTACHMENT_BYTES)) {setMessage("Usá JPEG o PNG de hasta 3 MB. HEIC/HEIF requieren exportar o convertir.");setFile(null);return}
-        setFile(selected);setBackup(false)
-      }}/></label>
+      <label>Elegir una foto (JPEG/PNG)<input type="file" accept="image/jpeg,image/png" onChange={e => void choosePhoto(e.target.files?.[0] || null)}/></label>
+      <label>Tomar una foto con la cámara<input type="file" accept="image/jpeg,image/png" capture="environment" onChange={e => void choosePhoto(e.target.files?.[0] || null)}/></label>
       {/* A private object URL must never pass through an image optimization service. */}
       {/* eslint-disable @next/next/no-img-element */}
       {file && <><figure><img className="care-photo-preview" src={url || undefined} alt="Foto seleccionada para revisar antes de extraer"/><figcaption>Comprobá orientación y legibilidad. El original se conserva solo si lo elegís como respaldo de un elemento.</figcaption></figure><button type="button" className="care-small-button" onClick={() => {invalidate();setFile(null)}}>Descartar foto</button><button type="button" className="care-btn" disabled={!enabled || !assist?.remote || phase === "processing" || phase === "uncertain"} onClick={() => void process("image")}>Extraer indicaciones de la foto</button></>}
