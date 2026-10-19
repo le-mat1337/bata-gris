@@ -21,6 +21,7 @@ import {
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { actionLabels, instructionTitle } from "./instruction-summary"
 import { css } from "./proto/css"
+import { preparePhoto, PhotoPrepareError } from "@/lib/care/image-prepare"
 import type { AssistReference } from "@/lib/care/assistance"
 import { CareFieldGuide, type GuidedField } from "./field-guide"
 import { CareReader, CareMessageAudio } from "./care-reader"
@@ -70,6 +71,10 @@ export function InstructionEditor({
   const [error, setError] = useState(""),
     [conflict, setConflict] = useState<InstructionDetail | null>(null)
   const [absent, setAbsent] = useState(false)
+  const [invalid, setInvalid] = useState<string | null>(null)
+  const [preparing, setPreparing] = useState(false)
+  const attachRun = useRef(0)
+  const root = useRef<HTMLDivElement>(null)
   const pending = useRef<Pending | null>(null),
     running = useRef(false),
     alive = useRef(true),
@@ -94,10 +99,38 @@ export function InstructionEditor({
     if (review || conflict || phase === "uncertain") heading.current?.focus()
     else if (phase === "editing") (first.current ?? firstText.current)?.focus()
   }, [review, conflict, phase])
+  // Camera photos usually exceed 3 MB: scale, orient and re-encode them on the device (drops EXIF/GPS).
+  async function chooseAttachment(input: HTMLInputElement, selected: File | null) {
+    const run = ++attachRun.current
+    setFile(null)
+    setError("")
+    if (!selected) return
+    const reject = (message: string) => {
+      setError(message)
+      input.value = ""
+    }
+    if (!attachmentTypes.includes(selected.type as (typeof attachmentTypes)[number])) return reject("Usá una foto JPEG/PNG o PDF de hasta 3 MB.")
+    if (selected.type === "application/pdf") {
+      if (selected.size > MAX_ATTACHMENT_BYTES) return reject("Usá una foto JPEG/PNG o PDF de hasta 3 MB.")
+      setFile(selected)
+      return
+    }
+    setPreparing(true)
+    try {
+      const prepared = await preparePhoto(selected)
+      if (alive.current && run === attachRun.current) setFile(prepared)
+    } catch (e) {
+      if (alive.current && run === attachRun.current) reject(e instanceof PhotoPrepareError ? e.message : "No pudimos preparar la foto. Probá con otra.")
+    } finally {
+      if (alive.current && run === attachRun.current) setPreparing(false)
+    }
+  }
   function field(key: keyof InstructionContent, value: string) {
+    setInvalid(null)
     setContent((c) => ({ ...c, [key]: value === "" ? null : value }))
   }
   function med(key: string, value: unknown) {
+    setInvalid(null)
     setContent((c) => ({
       ...c,
       medication: c.medication
@@ -109,6 +142,7 @@ export function InstructionEditor({
     }))
   }
   function dates(key: "startDate" | "endDate" | "durationDays", value: string) {
+    setInvalid(null)
     setContent((c) => {
       const m = { ...c.medication! }
       if (key === "durationDays") {
@@ -154,11 +188,20 @@ export function InstructionEditor({
   function startReview() {
     const c = makeCommand(),
       parsed = instructionCommandSchema.safeParse(c)
-    const problem = !parsed.success ? "Revisá los campos y sus límites." : commandProblem(c)
+    // The specific rule comes first: the schema alone only knows "out of limits" (HAL-04/05).
+    const problem = commandProblem(c) ?? (!parsed.success ? "Revisá los campos y sus límites." : null)
     if (problem) {
+      const fieldId = problemField(problem)
       setError(problem)
+      setInvalid(fieldId)
+      requestAnimationFrame(() => {
+        const el = fieldId ? root.current?.querySelector<HTMLElement>(`#${fieldId}`) : null
+        if (el) el.focus()
+        else root.current?.querySelector<HTMLElement>("[role=alert]")?.scrollIntoView({ block: "nearest" })
+      })
       return
     }
+    setInvalid(null)
     setError("")
     setReview(true)
   }
@@ -309,6 +352,7 @@ export function InstructionEditor({
     : "display:block;font-size:0.8125rem;color:rgba(20,15,35,.48);margin-bottom:4px"
   return (
     <div
+      ref={root}
       className="card c-dark"
       id={m ? "form-medicamento" : "form-indicacion"}
       style={css("margin-bottom:10px")}
@@ -334,7 +378,7 @@ export function InstructionEditor({
       <CareMessageAudio text={error} />
       {error && (
         <div className="abar a-rose" role="alert" style={css("margin-bottom:10px")}>
-          <div className="as">{error}</div>
+          <div className="as" id={`${id}-error`}>{error}</div>
         </div>
       )}
       {conflict && (
@@ -401,6 +445,8 @@ export function InstructionEditor({
                 ref={first}
                 className="inp"
                 id="med-nombre"
+                aria-invalid={invalid === "med-nombre" || undefined}
+                aria-describedby={invalid === "med-nombre" ? `${id}-error` : undefined}
                 aria-label="Nombre del medicamento"
                 placeholder="Nombre · ej: Enalapril 10mg"
                 maxLength={200}
@@ -454,6 +500,8 @@ export function InstructionEditor({
                 <input
                   className="inp"
                   id="med-frec-custom"
+                aria-invalid={invalid === "med-frec-custom" || undefined}
+                aria-describedby={invalid === "med-frec-custom" ? `${id}-error` : undefined}
                   aria-label="Frecuencia personalizada"
                   placeholder="Personalizar · ej: cada 6 horas, lunes y viernes..."
                   maxLength={500}
@@ -485,13 +533,13 @@ export function InstructionEditor({
                     <label htmlFor="med-desde" style={css("font-size:0.75rem;color:var(--muted)")}>
                       Desde
                     </label>
-                    <input className="inp" id="med-desde" type="date" min="1900-01-01" max="2199-12-31" value={m.startDate ?? ""} onChange={(e) => dates("startDate", e.target.value)} style={css("color:var(--muted)")} />
+                    <input className="inp" id="med-desde" aria-invalid={invalid === "med-desde" || undefined} aria-describedby={invalid === "med-desde" ? `${id}-error` : undefined} type="date" min="1900-01-01" max="2199-12-31" value={m.startDate ?? ""} onChange={(e) => dates("startDate", e.target.value)} style={css("color:var(--muted)")} />
                   </div>
                   <div>
                     <label htmlFor="med-ndias" style={css("font-size:0.75rem;color:var(--muted)")}>
                       Cantidad de días
                     </label>
-                    <input className="inp" id="med-ndias" type="number" min="1" max="36500" placeholder="ej: 10" value={m.durationDays ?? ""} onChange={(e) => dates("durationDays", e.target.value)} style={css("color:var(--muted)")} />
+                    <input className="inp" id="med-ndias" aria-invalid={invalid === "med-ndias" || undefined} aria-describedby={invalid === "med-ndias" ? `${id}-error` : undefined} type="number" min="1" max="36500" placeholder="ej: 10" value={m.durationDays ?? ""} onChange={(e) => dates("durationDays", e.target.value)} style={css("color:var(--muted)")} />
                   </div>
                 </div>
                 <div style={css("display:flex;align-items:center;gap:8px;margin-bottom:6px")}>
@@ -499,7 +547,7 @@ export function InstructionEditor({
                   <div style={css("font-size:0.75rem;color:var(--muted2)")}>o elegí fecha de fin</div>
                   <div style={css("flex:1;height:1px;background:rgba(20,15,35,.06)")} />
                 </div>
-                <input className="inp" id="med-hasta" aria-label="Fecha de fin" type="date" min={m.startDate || "1900-01-01"} max="2199-12-31" value={m.endDate ?? ""} onChange={(e) => dates("endDate", e.target.value)} style={css("color:var(--muted);margin-bottom:4px")} />
+                <input className="inp" id="med-hasta" aria-invalid={invalid === "med-hasta" || undefined} aria-describedby={invalid === "med-hasta" ? `${id}-error` : undefined} aria-label="Fecha de fin" type="date" min={m.startDate || "1900-01-01"} max="2199-12-31" value={m.endDate ?? ""} onChange={(e) => dates("endDate", e.target.value)} style={css("color:var(--muted);margin-bottom:4px")} />
                 <div id="med-duracion-display" style={css("font-size:0.8125rem;color:var(--green-t);min-height:16px;margin-top:4px")}>
                   {m.startDate && m.endDate && m.durationDays && m.endDate >= m.startDate
                     ? `✓ ${m.durationDays} día${m.durationDays === 1 ? "" : "s"} · del ${longDate(m.startDate)} al ${longDate(m.endDate)}`
@@ -543,6 +591,8 @@ export function InstructionEditor({
                 ref={first}
                 className="inp"
                 id="fi-texto"
+                aria-invalid={invalid === "fi-texto" || undefined}
+                aria-describedby={invalid === "fi-texto" ? `${id}-error` : undefined}
                 aria-label="Indicación"
                 placeholder="Ej: Dieta sin sal, reposo, ejercicio..."
                 maxLength={8000}
@@ -553,7 +603,7 @@ export function InstructionEditor({
               <div style={css("margin-bottom:8px")}>
                 <ProfessionalPicker value={content.professional} options={professionals} onChange={(v) => field("professional", v)} placeholder="Médico que la indicó..." other="➕ otro / escribir" inputPlaceholder="Médico que la indicó" id="fi-medico" />
               </div>
-              <input className="inp" id="fi-fecha" aria-label="Fecha de la indicación" type="date" min="1900-01-01" max="2199-12-31" value={content.indicationDate ?? ""} onChange={(e) => field("indicationDate", e.target.value)} style={css("margin-bottom:10px")} />
+              <input className="inp" id="fi-fecha" aria-invalid={invalid === "fi-fecha" || undefined} aria-describedby={invalid === "fi-fecha" ? `${id}-error` : undefined} aria-label="Fecha de la indicación" type="date" min="1900-01-01" max="2199-12-31" value={content.indicationDate ?? ""} onChange={(e) => field("indicationDate", e.target.value)} style={css("margin-bottom:10px")} />
               {target.action === "create" && (
                 <label style={css("display:flex;align-items:center;gap:8px;font-size:0.8125rem;color:var(--muted);margin-bottom:10px;cursor:pointer")}>
                   <input type="checkbox" id="fi-checklist" checked={checklist} onChange={(e) => setChecklist(e.target.checked)} style={css("width:15px;height:15px;accent-color:var(--rose)")} />
@@ -573,18 +623,13 @@ export function InstructionEditor({
                 type="file"
                 accept={attachmentTypes.join(",")}
                 style={css("padding:8px;font-size:0.8125rem")}
-                onChange={(e) => {
-                  const selected = e.target.files?.[0] ?? null
-                  if (selected && (selected.size > MAX_ATTACHMENT_BYTES || !attachmentTypes.includes(selected.type as (typeof attachmentTypes)[number]))) {
-                    setError("Usá una foto JPEG/PNG o PDF de hasta 3 MB.")
-                    e.target.value = ""
-                    setFile(null)
-                    return
-                  }
-                  setFile(selected)
-                  setError("")
-                }}
+                onChange={(e) => void chooseAttachment(e.target, e.target.files?.[0] ?? null)}
               />
+              {preparing && (
+                <div role="status" style={css("margin-top:8px;font-size:0.8125rem;color:var(--muted)")}>
+                  Preparando la foto en este dispositivo…
+                </div>
+              )}
               {(file || attachment) && (
                 <div style={css("margin-top:8px;font-size:0.8125rem;color:var(--muted)")}>
                   📎 {file?.name ?? attachment?.name}{" "}
@@ -666,7 +711,7 @@ export function InstructionEditor({
             </>
           ) : (
             <>
-              <button type="button" className="btn b-grad" style={css("font-size:0.9375rem")} disabled={locked} onClick={startReview}>
+              <button type="button" className="btn b-grad" style={css("font-size:0.9375rem")} disabled={locked || preparing} onClick={startReview}>
                 Guardar
               </button>
               <button type="button" className="btn b-out" style={css("font-size:0.9375rem")} disabled={locked} onClick={onCancel}>
@@ -676,10 +721,27 @@ export function InstructionEditor({
           )}
         </div>
       )}
+      {/* Visible next to the button too; the alert above already announces it. */}
+      {error && !review && !conflict && phase === "editing" && (
+        <p aria-hidden="true" style={css("font-size:0.8125rem;color:var(--rose-t);margin-top:8px")}>
+          {error}
+        </p>
+      )}
     </div>
   )
 }
 
+// The field each validation message refers to, so it can be marked and focused.
+function problemField(problem: string): string | null {
+  if (problem === "Escribí el nombre del medicamento.") return "med-nombre"
+  if (problem === "Revisá la frecuencia personalizada.") return "med-frec-custom"
+  if (problem.startsWith("Revisá las fechas del tratamiento")) return "med-desde"
+  if (problem === "El fin no puede ser anterior al inicio.") return "med-hasta"
+  if (problem === "El inicio, los días y la fecha de fin no coinciden." || problem === "Revisá la cantidad de días del tratamiento." || problem === "Revisá cómo ingresaste la duración.") return "med-ndias"
+  if (problem === "Escribí el texto recibido de la indicación.") return "fi-texto"
+  if (problem.startsWith("Revisá la fecha de la indicación")) return "fi-fecha"
+  return null
+}
 const CHIP =
   "padding:5px 10px;border-radius:6px;font-size:0.8125rem;font-family:inherit;cursor:pointer;background:rgba(20,15,35,.06);border:1px solid rgba(20,15,35,.12);color:var(--muted)"
 // medFrecSel (9681): seleccionado rosa. #e87fb4 queda a 1,8:1; se usa el mismo tono a ≥3:1.
