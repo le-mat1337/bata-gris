@@ -958,3 +958,16 @@ html[data-wellbeing-access="blocked"] .wellbeing-review { display: none !importa
 .admin-care .text-sm { font-size: 0.875rem; }
 .admin-care .text-xs { font-size: 0.75rem; }
 .admin-care .text-muted-foreground { color: var(--muted); }
+
+/* OBS-A4: phone in landscape (side bar with little height). The bar scrolls instead of cutting
+   items, and the summary block that only fits on desktop is left out. Higher specificity than
+   proto.css, which is imported later and also uses !important. */
+@media (min-width: 680px) {
+  .care-root nav.bnav { overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (min-width: 680px) and (max-height: 520px) {
+  .care-root nav.bnav { padding: 8px 0 !important; gap: 0; }
+  .care-root nav.bnav .ni { padding: 6px 4px !important; }
+  .care-root nav.bnav .ni-ico { font-size: 1.25rem !important; }
+  .care-root nav.bnav .bnav-resumen-wrap { display: none !important; }
+}

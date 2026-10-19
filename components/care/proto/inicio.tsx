@@ -70,7 +70,7 @@ function PersonSelector({ people, current, onNotice }: { people: People; current
           const c = famColor(p.colorIndex ?? 0),
             sel = p.circleId === current
           return (
-            <a key={p.circleId} href={`/cuidado/${p.circleId}`} style={css(wrap)} aria-current={sel ? "page" : undefined} aria-label={`${p.name}, ${p.hospitalName}`} onClick={() => remember(p.name)}>
+            <a key={p.circleId} href={`/cuidado/${p.circleId}`} style={css(wrap)} aria-current={sel ? "page" : undefined} aria-label={`${p.name}, ${p.hospitalName}`} onClick={() => remember(p.homonym ? `${p.name} (${p.hospitalName})` : p.name)}>
               <div
                 style={css(
                   `width:76px;height:76px;border-radius:50%;background:${c.bg};border:3px solid ${sel ? c.bottom : "transparent"};display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;padding:4px;box-sizing:border-box;font-size:0.9375rem;font-weight:500;color:${c.bottom};transition:border-color .2s;box-shadow:${sel ? "0 0 0 3px " + c.bg : "none"};overflow:hidden`,
@@ -78,6 +78,10 @@ function PersonSelector({ people, current, onNotice }: { people: People; current
               >
                 {p.name}
               </div>
+              {/* Same name in two hospitals (OBS-20): the hospital tells them apart. */}
+              {p.homonym && (
+                <span style={css("font-size:0.6875rem;color:var(--muted);max-width:88px;text-align:center;margin-top:4px;line-height:1.2;overflow-wrap:anywhere")}>{p.hospitalName}</span>
+              )}
             </a>
           )
         })}

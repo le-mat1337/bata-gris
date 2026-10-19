@@ -219,10 +219,10 @@ export function Bnav({
               className={`bnav-circulo${current === p.circleId ? " on" : ""}`}
               style={{ background: c.bg, color: c.bottom }}
               href={hrefFor(p.circleId)}
-              title={p.name}
+              title={p.homonym ? `${p.name} · ${p.hospitalName}` : p.name}
               aria-label={`${p.name}, ${p.hospitalName}`}
               aria-current={current === p.circleId ? "page" : undefined}
-              onClick={() => remember(p.name)}
+              onClick={() => remember(p.homonym ? `${p.name} (${p.hospitalName})` : p.name)}
             >
               {initial(p.name)}
             </a>
