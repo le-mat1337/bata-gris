@@ -124,8 +124,10 @@ Correcciones surgidas de pruebas: nombres accesibles estables en zona/nota, chec
 
 [Contratos](evidence/cu-09/CONTRATOS.md), [retención/operación/recuperación](evidence/cu-09/OPERACION.md) y [estado del programa](ESTADO.md) actualizados. Demo local y credenciales ficticias privadas en `/tmp/cu09-browser-final.json`; la cuenta owner conserva registro de hoy y notas de prueba, carer no ve su contenido y zero entra sin círculos.
 
-**Cierre CU-00–09:** implementación local del alcance, sin CU-10. CU-09 no se publicó ni se aplicó en Cloud; no hubo push/deploy ni activación externa. Continúan pendientes de aceptación la foto/voz/dispositivos de CU-05, la recepción física de CU-06 y la voz real de navegador/dispositivo. Los dobles locales no acreditan esos servicios. No se declara completo el producto externo.
+**Cierre local del 17/10/2026, CU-00–09:** implementación local del alcance, sin CU-10. CU-09 no se publicó ni se aplicó en Cloud; no hubo push/deploy ni activación externa. Continúan pendientes de aceptación la foto/voz/dispositivos de CU-05, la recepción física de CU-06 y la voz real de navegador/dispositivo. Los dobles locales no acreditan esos servicios. No se declara completo el producto externo.
 
 ## Autorización posterior de publicación
 
 El 19/10/2026 el usuario autorizó commit, migraciones Cloud y push para probar CU-09 en producción. El cierre local anterior conserva su significado histórico. Preparación, verificación y resultado de esta publicación se documentan por separado en [PUBLICACION](evidence/cu-09/PUBLICACION.md), sin activar los servicios externos pendientes.
+
+Publicación completada: `99ee70c` enviado a `origin/main`, cuatro migraciones `013`–`016` verificadas en el Supabase existente, 103 tablas anteriores y permisos conservados, Vercel READY con alias de producción y 76 controles públicos remotos aprobados. [Recorrido autenticado preparado](evidence/cu-09/PRUEBA_PRODUCCION.md); sin cuentas ni fixtures remotas. El programa queda implementado y publicado, con aceptación externa/manual pendiente según lo documentado.
