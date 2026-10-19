@@ -441,3 +441,6 @@ html:has(.care-root) { height:100%; }
 /* Grillas de dos columnas: los campos de fecha no fuerzan su ancho mínimo en 320 px. */
 .care-root .g2 > *, .care-root .g2 .inp { min-width: 0; }
 .care-root input[type="date"].inp, .care-root input[type="time"].inp { min-width: 0; max-width: 100%; }
+/* Barra inferior: con `center` el HTML recorta el primer círculo («Yo») cuando no entran todos y no se puede desplazar
+   hasta él. `safe center` se ve igual cuando entran y alinea al inicio cuando desbordan. */
+.care-root .bnav-circulos { justify-content: safe center; }
