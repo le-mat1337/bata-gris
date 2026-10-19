@@ -18,8 +18,14 @@ export type ReminderSelection = z.infer<typeof reminderSelectionSchema>
 export function allowedPushEndpoint(value: string): boolean {
   try {
     const u = new URL(value)
-    if (u.protocol !== "https:" || u.port || u.username || u.password || u.hash || u.search || value.length > 2048) return false
+    if (u.protocol !== "https:" || u.port || u.username || u.password || u.hash || value.length > 2048) return false
+    // Windows Push Notification Services (Microsoft Edge) keeps its capability in ?token=.
+    if (/^[a-z0-9-]+\.notify\.windows\.com$/.test(u.hostname))
+      return u.pathname === "/w/" && /^\?token=[A-Za-z0-9%_.=+/-]+$/.test(u.search)
+    if (u.search) return false
     if (u.hostname === "fcm.googleapis.com") return /^\/(fcm\/send|wp)\/[A-Za-z0-9_:\-]+$/.test(u.pathname)
+    // Chromium builds without Google API keys subscribe through the legacy GCM host.
+    if (u.hostname === "jmt17.google.com") return /^\/fcm\/send\/[A-Za-z0-9_:\-]+$/.test(u.pathname)
     if (u.hostname === "updates.push.services.mozilla.com") return /^\/wpush\/v[12]\/[A-Za-z0-9_\-=]+$/.test(u.pathname)
     if (/^(?:[a-z0-9-]+\.)*push\.apple\.com$/.test(u.hostname)) return /^\/[A-Za-z0-9_\-/]+$/.test(u.pathname)
     return false

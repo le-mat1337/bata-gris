@@ -91,6 +91,9 @@ do $$ declare t text; f record; begin
   assert has_function_privilege('authenticated',f.signature,'EXECUTE')=(f.proname in ('care_reminder_read','care_reminder_command','care_reminder_preview','care_reminder_open')),f.signature::text;
  end loop;
  assert public.care_reminder_endpoint('https://fcm.googleapis.com/fcm/send/fictitious');
+ assert public.care_reminder_endpoint('https://jmt17.google.com/fcm/send/fict:APA91b_fictional'),'Chromium';
+ assert public.care_reminder_endpoint('https://wns2-par02p.notify.windows.com/w/?token=BQYAAAB%2bFict%2fional%3d'),'Edge WNS';
+ foreach t in array array['https://evil.google.com/fcm/send/x','https://jmt17.google.com/fcm/send/x?redirect=1','https://notify.windows.com/w/?token=x','https://wns2.notify.windows.com.evil.test/w/?token=x','https://wns2.notify.windows.com/w/?token=x&redirect=http://localhost','https://wns2.notify.windows.com/w/'] loop assert not public.care_reminder_endpoint(t),t; end loop;
  foreach t in array array['http://127.0.0.1:3136/send','https://169.254.169.254/latest','https://fcm.googleapis.com.evil.test/fcm/send/x','https://fcm.googleapis.com:8443/fcm/send/x','https://fcm.googleapis.com/fcm/send/x?redirect=http://localhost','https://user@fcm.googleapis.com/fcm/send/x'] loop assert not public.care_reminder_endpoint(t),t; end loop;
  assert public.care_reminder_open(gen_random_uuid()) is null;
 end $$;

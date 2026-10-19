@@ -8,8 +8,8 @@ import ece from "http_ece"
 import {load} from "./lib/load-ts.mjs"
 const r=load("lib/care/reminders.ts"),d=load("lib/care/reminder-dispatch.ts"),c=load("lib/care/contracts.ts")
 const results=[],pass=name=>{results.push(name);console.log("PASS",name)}
-for(const url of ["https://fcm.googleapis.com/fcm/send/fictional","https://updates.push.services.mozilla.com/wpush/v2/fictional","https://web.push.apple.com/fictional"])assert(r.allowedPushEndpoint(url))
-for(const url of ["http://127.0.0.1:3136/push","https://169.254.169.254/latest","https://fcm.googleapis.com.evil.test/fcm/send/x","https://fcm.googleapis.com:8443/fcm/send/x","https://x@fcm.googleapis.com/fcm/send/x","https://fcm.googleapis.com/fcm/send/x?redirect=1","https://[::1]/push"])assert(!r.allowedPushEndpoint(url))
+for(const url of ["https://fcm.googleapis.com/fcm/send/fictional","https://updates.push.services.mozilla.com/wpush/v2/fictional","https://web.push.apple.com/fictional","https://jmt17.google.com/fcm/send/fict:APA91b_fictional","https://wns2-par02p.notify.windows.com/w/?token=BQYAAAB%2bFict%2fional%3d"])assert(r.allowedPushEndpoint(url),url)
+for(const url of ["http://127.0.0.1:3136/push","https://169.254.169.254/latest","https://fcm.googleapis.com.evil.test/fcm/send/x","https://fcm.googleapis.com:8443/fcm/send/x","https://x@fcm.googleapis.com/fcm/send/x","https://fcm.googleapis.com/fcm/send/x?redirect=1","https://[::1]/push","https://evil.google.com/fcm/send/x","https://jmt17.google.com.evil.test/fcm/send/x","https://jmt17.google.com/fcm/send/x?redirect=1","https://notify.windows.com/w/?token=x","https://wns2.notify.windows.com.evil.test/w/?token=x","https://wns2.notify.windows.com/w/?token=x&redirect=http://localhost","https://wns2.notify.windows.com/other/?token=x","https://wns2.notify.windows.com/w/"])assert(!r.allowedPushEndpoint(url),url)
 const id=randomUUID(),command={action:"account",operationId:id,enabled:true,expectedVersion:0}
 assert(r.reminderCommandSchema.safeParse(command).success)
 for(const extra of [{actor:id},{now:"2099-01-01"},{payload:{body:"health"}},{expectedVersion:-1}])assert(!r.reminderCommandSchema.safeParse({...command,...extra}).success)
