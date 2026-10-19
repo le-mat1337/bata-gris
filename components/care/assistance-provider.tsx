@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { careLocale, careLocaleSchema, type CareLocale } from "@/lib/care/assistance"
 import { stopCareAudio } from "./care-audio"
+import { systemPromptActive } from "./system-prompt"
 type Capabilities = { locale: CareLocale; now: string; enabled: boolean; simulation: boolean }
 type Assistance = { locale: CareLocale; enabled: boolean; remote: boolean; circle: string; request: (suffix?: string, init?: RequestInit) => Promise<Response>; clock: () => Promise<string> }
 const Context = createContext<Assistance | null>(null)
@@ -16,7 +17,7 @@ export function CareAssistanceProvider({ circle, enabled, onDenied, children, se
   useEffect(() => {
     const pending = controllers.current
     const stop = () => { epoch.current++; stopCareAudio(); pending.forEach(c => c.abort()) }
-    const hidden = () => { if (document.hidden) stop() }
+    const hidden = () => { if (document.hidden && !systemPromptActive()) stop() }
     document.addEventListener("visibilitychange", hidden)
     window.addEventListener("pagehide", stop)
     return () => { stop(); document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", stop) }

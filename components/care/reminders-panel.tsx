@@ -8,6 +8,7 @@ import { useCareIO, CareRequestError } from "./use-care-io"
 import { CareMessageAudio, CareReader } from "./care-reader"
 import { useCareAssistance } from "./assistance-provider"
 import { applicationServerKey, deviceWorker, pushSupport, setLocalDevice, stopLocalDevice } from "./reminder-device"
+import { withSystemPrompt } from "./system-prompt"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 
 export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSummary;enabled:boolean;onDenied:()=>void}) {
@@ -97,7 +98,7 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
     try{
       if(registration){await register(registration);return}
       // Permission call remains in the explicit click gesture, before any network await.
-      const granted=Notification.permission==="default"?await Notification.requestPermission():Notification.permission
+      const granted=Notification.permission==="default"?await withSystemPrompt(()=>Notification.requestPermission()):Notification.permission
       if(!valid(g))return
       setPermission(granted)
       if(granted!=="granted"){setMessage(reminderCopy("denied",locale));return}
@@ -110,12 +111,21 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
         if(actual && btoa(String.fromCharCode(...new Uint8Array(actual))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_")!==data.publicKey){await stopLocalDevice();sub=null}
       }
       if(!valid(g))return
-      sub ??= await worker.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:applicationServerKey(data.publicKey!)})
+      sub ??= await withSystemPrompt(()=>worker.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:applicationServerKey(data.publicKey!)}))
       if(!valid(g)){await setLocalDevice(null);return}
       const json=sub.toJSON()
       setNative(true)
       await register({operationId:crypto.randomUUID(),consent:true,name:name.trim()||"Mi dispositivo",subscription:{endpoint:sub.endpoint,expirationTime:sub.expirationTime,keys:{p256dh:json.keys!.p256dh,auth:json.keys!.auth}}})
-    }catch(e){if(valid(g))setMessage(`${(e as Error).message || "No pudimos comprobar la vinculación."} El permiso del navegador por sí solo no activa avisos.`)}
+    }catch(e){
+      if(!valid(g))return
+      // A 400 is final (e.g. a push service BataGris does not accept): retrying the same request cannot succeed.
+      if(e instanceof CareRequestError&&e.status===400){
+        setRegistration(null);setNative(false);void stopLocalDevice().catch(()=>{})
+        setMessage("Este navegador no es compatible con los avisos de BataGris. Probá con otro navegador. El permiso del navegador por sí solo no activa avisos.")
+        return
+      }
+      setMessage(`${(e as Error).message || "No pudimos comprobar la vinculación."} El permiso del navegador por sí solo no activa avisos.`)
+    }
     finally{busyRef.current=false;if(live.current)setBusy(false)}
   }
   async function remove(id:string){

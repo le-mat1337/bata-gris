@@ -4,6 +4,7 @@ import { wav } from "@/lib/voice/audio"
 import { ASSIST_SECONDS, assistCopy, assistReadSchema, type AssistContext, type AssistRequest, type AssistResult } from "@/lib/care/assistance"
 import { useCareAssistance } from "./assistance-provider"
 import { claimCareAudio } from "./care-audio"
+import { systemPromptActive, withSystemPrompt } from "./system-prompt"
 import { CareReader, CareMessageAudio } from "./care-reader"
 type Phase = "ready" | "permission" | "recording" | "stopped" | "processing" | "draft" | "uncertain" | "error" | "cancelled" | "expired"
 export function CareDictation({ context, revisionKey, onUse }: { context: AssistContext; revisionKey: string; onUse: (result: AssistResult) => void }) {
@@ -31,7 +32,7 @@ export function CareDictation({ context, revisionKey, onUse }: { context: Assist
     cancel()
   }, [revisionKey, assistance?.enabled]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const hidden = () => { if (document.hidden) { cancel(); setMessage("La captura se descartó al salir de la pestaña. No se reanuda sola.") } }
+    const hidden = () => { if (document.hidden && !systemPromptActive()) { cancel(); setMessage("La captura se descartó al salir de la pestaña. No se reanuda sola.") } }
     document.addEventListener("visibilitychange", hidden)
     return () => document.removeEventListener("visibilitychange", hidden)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,7 +60,7 @@ export function CareDictation({ context, revisionKey, onUse }: { context: Assist
       if (!access.ok) throw Error()
       if (!alive.current || seq.current !== token) return
       if (!navigator.mediaDevices?.getUserMedia || !("AudioWorkletNode" in window)) throw Error()
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }, video: false })
+      stream = await withSystemPrompt(() => navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }, video: false }))
       if (!alive.current || seq.current !== token) { stream.getTracks().forEach(t => t.stop()); return }
       audio = new AudioContext({ sampleRate: 16000 })
       await audio.audioWorklet.addModule("/voice-capture.js")

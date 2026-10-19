@@ -1,6 +1,7 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
+import { SYSTEM_PROMPT_END, systemPromptActive } from "./system-prompt"
 import { carePeople } from "./proto/people"
 import { FloatingPills, Screen, Topbar } from "./proto/shell"
 import { InicioCirculo, InicioYo } from "./proto/inicio"
@@ -96,8 +97,13 @@ export function CarePortal({ circleId, work, noticeId, screen = "inicio", startN
         clearTimeout(timeout)
       }
     }
-    const foreground = () => void verify()
-    const visibility = () => (document.visibilityState === "hidden" ? hide() : foreground())
+    // A permission prompt is not leaving the app: revalidate quietly and keep the view enabled.
+    const foreground = () => void verify(systemPromptActive())
+    const visibility = () => {
+      if (document.visibilityState !== "hidden") foreground()
+      else if (!systemPromptActive()) hide()
+    }
+    const promptEnd = () => void verify(true)
     const offline = () => {
       hide()
       setError("No pudimos comprobar tu acceso. Reintentá cuando tengas conexión.")
@@ -119,6 +125,7 @@ export function CarePortal({ circleId, work, noticeId, screen = "inicio", startN
     window.addEventListener("offline", offline)
     window.addEventListener("pageshow", foreground)
     window.addEventListener("pagehide", hide)
+    window.addEventListener(SYSTEM_PROMPT_END, promptEnd)
     document.addEventListener("visibilitychange", visibility)
     return () => {
       sequence++
@@ -130,6 +137,7 @@ export function CarePortal({ circleId, work, noticeId, screen = "inicio", startN
       window.removeEventListener("offline", offline)
       window.removeEventListener("pageshow", foreground)
       window.removeEventListener("pagehide", hide)
+      window.removeEventListener(SYSTEM_PROMPT_END, promptEnd)
       document.removeEventListener("visibilitychange", visibility)
     }
   }, [circleId, retry, noticeId])
