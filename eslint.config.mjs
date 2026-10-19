@@ -10,13 +10,17 @@ const eslintConfig = defineConfig([
     // Deuda heredada del prototipo v0. Estas reglas quedan en "warn" porque el
     // código que las viola (componentes legacy, page.tsx) se reemplaza en
     // Fases 2-4 (ver docs/NEXT_SESSIONS_PLAN.md). Re-elevar a "error" a
-    // medida que se migre cada pieza.
+    // medida que se migre cada pieza. Acotado a los archivos donde Next carga
+    // los plugins: un .cjs (herramientas de evidencia) no tiene react-hooks.
+    files: ["**/*.{js,jsx,mjs,ts,tsx}"],
     rules: {
       "@typescript-eslint/no-explicit-any": "warn",
       "react-hooks/set-state-in-effect": "warn",
       "react/no-unescaped-entities": "off",
     },
   },
+  // CommonJS tools load modules with require() by design.
+  { files: ["**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },
 ])
 
 export default eslintConfig
