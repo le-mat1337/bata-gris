@@ -15,7 +15,7 @@ export async function resetCarePassword(
   })
   if (!parsed.success)
     return {
-      message: "Usá de 12 a 128 caracteres y confirmá la misma contraseña.",
+      message: "Usá de 12 a 72 caracteres (los acentos, la ñ y los emojis ocupan más) y confirmá la misma contraseña.",
     }
   if (!careTokenSchema.safeParse(token).success) return { message: "Enlace no disponible." }
   const client = createAdminClient(),

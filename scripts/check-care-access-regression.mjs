@@ -102,6 +102,18 @@ try {
     rp = await rc.newPage()
   await rp.goto(base + reset.link)
   await rp.getByText("Cambia la contraseña de toda tu cuenta", { exact: false }).waitFor()
+  // HAL-03: a password Auth cannot hash (>72 bytes) must be refused before claiming the link.
+  const tooLong = "Aa9-".repeat(25)
+  await rp.locator("input[type=password]").evaluateAll((es) => es.forEach((e) => e.removeAttribute("maxlength")))
+  await rp.getByLabel("Nueva contraseña").fill(tooLong)
+  await rp.getByLabel("Confirmá la contraseña").fill(tooLong)
+  await rp.getByRole("button", { name: "Guardar contraseña →" }).click()
+  await rp.getByText("Usá de 12 a 72 caracteres", { exact: false }).waitFor()
+  assert.equal(
+    ok(await svc.from("care_password_resets").select("status").eq("id", reset.id).single()).status,
+    "pending",
+    "Over-long password keeps the recovery link usable",
+  )
   const password = randomBytes(18).toString("hex")
   await rp.getByLabel("Nueva contraseña").fill(password)
   await rp.getByLabel("Confirmá la contraseña").fill(password)

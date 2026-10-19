@@ -36,7 +36,7 @@ export function CarePasswordForm({
               autoComplete="new-password"
               placeholder="Mínimo 12 caracteres"
               minLength={12}
-              maxLength={128}
+              maxLength={72}
               required
               aria-describedby="care-password-help"
             />
@@ -50,12 +50,12 @@ export function CarePasswordForm({
               type="password"
               autoComplete="new-password"
               minLength={12}
-              maxLength={128}
+              maxLength={72}
               required
             />
           </div>
           <p id="care-password-help" className="care-note">
-            Usá entre 12 y 128 caracteres.
+            Usá de 12 a 72 caracteres. Los acentos, la ñ y los emojis ocupan más espacio.
           </p>
           <Button className="care-btn" disabled={pending}>
             {pending

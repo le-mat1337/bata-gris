@@ -62,6 +62,16 @@ assert(
     confirmation: "Contraseña local 123",
   }).success,
 )
+// Supabase Auth (bcrypt) rejects more than 72 UTF-8 bytes: refuse before claiming a token.
+const pair = (p) => c.carePasswordSchema.safeParse({ password: p, confirmation: p })
+assert(pair("a".repeat(72)).success, "72 ASCII bytes")
+assert(!pair("a".repeat(73)).success, "73 ASCII bytes")
+assert(!pair("x".repeat(100)).success, "Previously accepted 100-character password")
+assert(pair("ñ".repeat(36)).success, "36 ñ = 72 bytes")
+assert(!pair("ñ".repeat(37)).success, "37 ñ = 74 bytes")
+assert(!pair("a".repeat(69) + "😀").success, "Emoji counts 4 bytes")
+assert.match(pair("a".repeat(73)).error.issues[0].message, /12 a 72/)
+assert.match(pair("corta").error.issues[0].message, /12 a 72/, "Spanish minimum message")
 const token = t.generateInviteToken(),
   path = "/invite/care/" + token
 assert(c.careTokenSchema.safeParse(token).success)

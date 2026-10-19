@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { passwordSchema } from "@/lib/auth/password-policy"
 
 export const careRoleSchema = z.enum(["patient", "caregiver"])
 export type CareRole = z.infer<typeof careRoleSchema>
@@ -90,8 +91,8 @@ export const careSearchSchema = z
   .strict()
 export const carePasswordSchema = z
   .object({
-    password: z.string().min(12).max(128),
-    confirmation: z.string().min(12).max(128),
+    password: passwordSchema,
+    confirmation: passwordSchema,
   })
   .strict()
   .refine((v) => v.password === v.confirmation, "Las contraseñas deben coincidir.")

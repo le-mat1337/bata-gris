@@ -1,5 +1,6 @@
 "use server"
 
+import { passwordSchema } from "@/lib/auth/password-policy"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { consumePasswordReset } from "@/lib/admin/password-resets"
@@ -18,7 +19,7 @@ const GENERIC_ERROR = "No se pudo actualizar la contraseña. Contactá al admini
 const resetSchema = z
   .object({
     token: z.string().min(1),
-    password: z.string().min(12).max(128),
+    password: passwordSchema,
     confirmPassword: z.string(),
   })
   .refine((d) => d.password === d.confirmPassword, {
@@ -44,7 +45,7 @@ export async function resetPasswordAction(
       status: "error",
       message:
         passwordIssue?.message ??
-        "La contraseña debe tener al menos 12 caracteres y coincidir con la confirmación.",
+        "La contraseña debe tener de 12 a 72 caracteres y coincidir con la confirmación.",
     }
   }
 
