@@ -4,7 +4,7 @@ import { newsCommandSchema } from "./news"
 import { followCommandSchema, dayInZone, shiftDay } from "./follow-up"
 
 export const ASSIST_CONTRACT = "care-assist.v1"
-export const ASSIST_PROMPT = "care-assist.v1.1"
+export const ASSIST_PROMPT = "care-assist.v1.2"
 export const ASSIST_IMAGE_MODEL = "gpt-4.1-mini-2025-04-14"
 export const ASSIST_AUDIO_MODEL = "gpt-4o-mini-transcribe-2025-12-15"
 export const ASSIST_SECONDS = 60

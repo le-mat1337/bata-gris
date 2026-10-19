@@ -73,11 +73,11 @@ export async function processAssistance(input: AssistRequest, bytes: Uint8Array 
         model: ASSIST_AUDIO_MODEL,
         file: await toFile(Buffer.from(bytes), "dictado.wav", { type: "audio/wav" }),
         language: "es", response_format: "json",
-        prompt: `Transcripción literal en español, variante solicitada ${input.locale}. Conservar negaciones, cantidades, unidades y dudas. No completar palabras que no se escuchan.`,
+        prompt: `Transcripción literal en español, variante solicitada ${input.locale}. Dictado de indicaciones médicas recibidas: nombres comerciales o genéricos de medicamentos, dosis con unidades (mg, ml, gotas, comprimidos), frecuencias ("cada 8 horas", "dos veces por día"), momentos del día y duraciones. Conservar negaciones, cantidades, unidades y dudas. No completar ni corregir palabras que no se escuchan.`,
       }, { signal })
       if (!result.text?.trim() || result.text.length > 8000) throw new AssistProcessingError("invalid_output")
       assertTextIntegrity(result.text)
-      return assistResultSchema.parse({ ...base, channel: "voice", model: ASSIST_AUDIO_MODEL, text: result.text, items: [], warnings: ["La transcripción puede equivocarse en números y negaciones. Revisá antes de aplicar."], targets: [] })
+      return assistResultSchema.parse({ ...base, channel: "voice", model: ASSIST_AUDIO_MODEL, text: result.text, items: [], warnings: ["La transcripción puede equivocarse en nombres de medicamentos, números y negaciones. Revisá especialmente el nombre del medicamento antes de aplicar."], targets: [] })
     }
     let image: Buffer | null = null
     if (input.kind === "image") {

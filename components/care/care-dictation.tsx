@@ -125,6 +125,6 @@ export function CareDictation({ context, revisionKey, onUse }: { context: Assist
     {phase === "processing" && <p role="status">Procesando audio. Todavía no está guardado.</p>}
     {phase === "stopped" && <p className="care-note">{assistCopy("consent",locale)} El audio se descarta después del procesamiento; no queda como respaldo.</p>}
     {message && <><p aria-live="polite">{message}</p><CareMessageAudio text={message}/></>}
-    {result && phase === "draft" && <div className="care-assist-review"><h4>Transcripción para revisar</h4><p className="care-literal">{result.text}</p><CareReader label="Escuchar transcripción" sections={[{ title: "Transcripción", lines: [result.text, ...result.warnings] }]}/><button type="button" className="care-btn" onClick={() => { pending.current = null; onUse(result) }}>Usar esta transcripción</button></div>}
+    {result && phase === "draft" && <div className="care-assist-review"><h4>Transcripción para revisar</h4><p className="care-literal">{result.text}</p>{result.warnings.map((w, i) => <p className="care-alert" role="note" key={i}>{w}</p>)}<CareReader label="Escuchar transcripción" sections={[{ title: "Transcripción", lines: [result.text, ...result.warnings] }]}/><button type="button" className="care-btn" onClick={() => { pending.current = null; onUse(result) }}>Usar esta transcripción</button></div>}
   </div>
 }
