@@ -11,6 +11,11 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  // Care summary PDFs load vendored Twemoji images by code point at render time.
+  outputFileTracingIncludes: {
+    "/api/care/circles/[circleId]/summaries": ["./public/care/emoji/72x72/*.png"],
+    "/api/patients/[id]/care-summaries": ["./public/care/emoji/72x72/*.png"],
+  },
 }
 
 export default nextConfig

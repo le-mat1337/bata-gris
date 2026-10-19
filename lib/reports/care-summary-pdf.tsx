@@ -11,9 +11,15 @@ import {
 import path from "node:path"
 import type { SummaryRecord } from "@/lib/care/summaries"
 import { summarySections } from "@/lib/care/summary-presentation"
+import { emojiAsset, pdfSafeText } from "@/lib/reports/pdf-text"
 Font.register({
   family: "CareSummary",
   src: path.join(process.cwd(), "public/care/fonts/dm-sans-400.ttf"),
+})
+// Emojis render from vendored Twemoji PNGs; the builder receives code points with U+FE0F.
+Font.registerEmojiSource({
+  builder: (code) => emojiAsset(code) ?? emojiAsset("2753")!,
+  withVariationSelectors: true,
 })
 const styles = StyleSheet.create({
   page: {
@@ -36,13 +42,29 @@ const styles = StyleSheet.create({
   },
 })
 export function careSummaryPdf(record: SummaryRecord) {
+  let replaced = false
+  const sections = summarySections(record).map((s) => ({
+    title: s.title,
+    lines: s.lines.map((line) => {
+      const safe = pdfSafeText(line)
+      replaced ||= safe.replaced
+      return safe.text
+    }),
+  }))
+  if (replaced)
+    sections.push({
+      title: "Símbolos no representables",
+      lines: [
+        "Algunos símbolos del texto original no se pueden dibujar en este PDF y se marcaron como [emoji] o [?]. La copia de texto del resumen conserva el original.",
+      ],
+    })
   return renderToBuffer(
     <Document
       title="Resumen del cuidado · aportes del círculo"
       author="BataGris"
     >
       <Page size="A4" style={styles.page}>
-        {summarySections(record).map((s) => (
+        {sections.map((s) => (
           <View key={s.title} style={styles.section}>
             <Text style={styles.title} minPresenceAhead={25}>
               {s.title}
