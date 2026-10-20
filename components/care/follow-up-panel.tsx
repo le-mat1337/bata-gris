@@ -281,13 +281,17 @@ export function CareFollowUp({
   }
   async function review() {
     if (!source) return
+    // The alert sits at the top of the panel, far from this button: also focus the field it refers to.
+    const focus = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus())
     if (!modeChosen) {
       setError("Elegí explícitamente cómo organizar el seguimiento.")
+      focus("follow-mode")
       return
     }
     const problem = configProblem(config)
     if (problem) {
       setError(problem)
+      if (problem === "Diferenciá cada ocasión.") focus("follow-slot-0")
       return
     }
     const command = {
@@ -520,6 +524,7 @@ export function CareFollowUp({
                     <label>
                       Organización declarada
                       <select
+                        id="follow-mode"
                         value={modeChosen ? config.mode : ""}
                         onChange={(e) => {
                           setModeChosen(true)
@@ -614,6 +619,7 @@ export function CareFollowUp({
                         <label>
                           Momento u orden {i + 1}
                           <input
+                            id={`follow-slot-${i}`}
                             value={slot.label}
                             onChange={(e) =>
                               setConfig({
@@ -672,6 +678,8 @@ export function CareFollowUp({
                     <button className="care-btn" onClick={() => void review()}>
                       Revisar próximas ocasiones
                     </button>
+                    {/* Visible next to the button too; the alert at the top already announces it (HAL-C06). */}
+                    {error && <p aria-hidden="true" className="care-alert">{error}</p>}
                   </>
                 )}
               </>
@@ -1083,6 +1091,7 @@ export function CareFollowUp({
             >
               Guardar declaración
             </button>
+            {error && <p aria-hidden="true" className="care-alert">{error}</p>}
             {conflict && (
               <p className="care-alert">
                 Otra persona o un cambio de pauta modificó el resultado. Cerrá esta revisión,
