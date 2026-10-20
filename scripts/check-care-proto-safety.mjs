@@ -1,0 +1,144 @@
+// HAL-C02/C03 (second production QA): the reworked care UI keeps CU-03 review rules for habits and
+// exposes CU-04 corrections for observations. Real local Auth/API/Postgres with the CU06 fixtures.
+import fs from "node:fs"
+import assert from "node:assert/strict"
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "/home/mat/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.mjs")
+const s = JSON.parse(fs.readFileSync("/tmp/batagris-supabase-status.json", "utf8")),
+  f = JSON.parse(fs.readFileSync("/tmp/cu06-fixtures.json", "utf8"))
+assert.equal(s.API_URL, "http://127.0.0.1:55321")
+const base = process.env.CARE_BASE || "http://127.0.0.1:3126"
+assert(["http://127.0.0.1:3125", "http://127.0.0.1:3126"].includes(base))
+const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", headless: true, args: ["--no-sandbox"] })
+// The browser sits in Madrid on purpose: shared organizations must not take the device zone.
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "es-AR", timezoneId: "Europe/Madrid" })
+await ctx.route("**/*", (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
+const p = await ctx.newPage()
+p.setDefaultTimeout(20000)
+const pass = (m) => console.log("PASS", m)
+const follow = []
+p.on("request", (r) => {
+  if (r.method() === "POST" && /\/follow-up$/.test(new URL(r.url()).pathname)) follow.push(JSON.parse(r.postData() || "{}"))
+})
+try {
+  await p.goto(`${base}/login?care=1&modo=ingresar`)
+  await p.getByLabel("Tu email", { exact: true }).fill(f.accounts.owner.email)
+  await p.getByLabel("Contraseña", { exact: true }).fill(f.accounts.owner.password)
+  await p.getByRole("button", { name: "Ingresar →" }).click()
+  await p.waitForURL((u) => !u.pathname.startsWith("/login"))
+  const circle = (await (await ctx.request.get(`${base}/api/care/session`)).json()).patients.find((x) => x.role !== "patient").circleId
+  const api = (path) => ctx.request.get(`${base}/api/care/circles/${circle}/${path}`).then((r) => r.json())
+  // The list can trail the screen by a moment after saving; look through every page a few times.
+  const findNews = async (match) => {
+    for (let attempt = 0; attempt < 10; attempt++, await p.waitForTimeout(500))
+      for (let cursor = null, page; ; cursor = page.next) {
+        page = await api(`news${cursor ? `?cursor=${cursor}` : ""}`)
+        const hit = page.items.find(match)
+        if (hit) return hit
+        if (!page.next) break
+      }
+  }
+  await p.goto(`${base}/cuidado/${circle}`)
+  await p.locator("#acc-indicaciones").waitFor()
+
+  // Checklist: unchecked by default; when asked, the organization waits for zone + preview confirmation.
+  const label = `QA indicación ficticia ${crypto.randomUUID().slice(0, 8)}`
+  if (!(await p.getByRole("button", { name: /agregar indicación/ }).isVisible())) await p.locator("#acc-indicaciones").getByRole("button").first().click()
+  await p.getByRole("button", { name: /agregar indicación/ }).click()
+  const form = p.locator("#form-indicacion")
+  await form.locator("#fi-texto").fill(label)
+  assert.equal(await form.locator("#fi-checklist").isChecked(), false)
+  await form.locator("#fi-checklist").check()
+  await form.getByRole("button", { name: "Guardar", exact: true }).click()
+  await form.getByRole("button", { name: "Confirmar" }).click()
+  const organize = p.getByRole("group", { name: "Organizar como checklist diario" })
+  await organize.getByRole("list", { name: "Próximas ocasiones" }).waitFor()
+  assert.equal(await organize.locator("select").inputValue(), "America/Argentina/Tucuman")
+  assert.equal(follow.filter((c) => c.action === "activate").length, 0, "nothing organized before confirming")
+  await organize.getByRole("button", { name: "Confirmar organización" }).click()
+  await organize.waitFor({ state: "detached" })
+  const instruction = (await api("instructions")).instructions.find((r) => r.current.content.receivedText === label)
+  const schedule = (await api("follow-up")).schedules.find((x) => x.instructionId === instruction.id)
+  assert.equal(schedule.config.zone, "America/Argentina/Tucuman")
+  pass("Checklist desmarcado por defecto; organiza solo tras confirmar zona (Tucumán, no la del navegador en Madrid) y ver las ocasiones")
+
+  // Marking today asks first and names the occasion; nothing is declared before «Confirmar».
+  const card = p.locator("#indicaciones-lista > div").filter({ hasText: label })
+  await card.getByRole("button", { name: "marcar hoy" }).click()
+  const confirm = card.getByRole("group", { name: "Confirmar registro" })
+  assert.match(await confirm.innerText(), /¿Registrar «Diaria» de hoy .*solo el día.* según declaración/)
+  assert.equal(follow.filter((c) => c.action === "record").length, 0)
+  await confirm.getByRole("button", { name: "Confirmar" }).click()
+  await card.getByRole("button", { name: "✓ hecho" }).waitFor()
+  await card.getByRole("button", { name: "✓ hecho" }).click()
+  const undo = card.getByRole("group", { name: "Retirar registro" })
+  assert.match(await undo.innerText(), /«Diaria»/)
+  await undo.getByRole("button", { name: "sí, retirar" }).click()
+  await card.getByRole("button", { name: "marcar hoy" }).waitFor()
+  assert.deepEqual(follow.filter((c) => c.action === "record").map((c) => c.outcome), ["done", null])
+  pass("«marcar hoy» y deshacer piden confirmación nombrando la ocasión")
+
+  const habits = await p.locator("#habitos-lista").innerText()
+  assert(!/adherencia|racha|%/i.test(habits), habits)
+  assert.match(habits, /de \d+ ocasiones|con registro/)
+  pass("Hábitos sin «adherencia», «racha» ni porcentajes; cuentan ocasiones con registro")
+
+  // Observations: fact date, correction, resolution, withdrawal and history from «ver detalle».
+  await p.goto(`${base}/cuidado/${circle}/diario`)
+  const text = `QA síntoma ficticio ${crypto.randomUUID().slice(0, 8)}`
+  await p.getByRole("button", { name: /Agregar nueva observación/ }).click()
+  await p.getByRole("button", { name: "síntoma", exact: true }).click()
+  await p.getByPlaceholder("Escribí lo que observaste...").fill(text)
+  await p.getByRole("radio", { name: "ayer" }).click()
+  await p.getByRole("button", { name: "Guardar", exact: true }).click()
+  await p.getByRole("button", { name: "Confirmar", exact: true }).click()
+  await p.getByText(text).waitFor()
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Tucuman" }).format(new Date())
+  const yesterday = new Date(Date.parse(today + "T12:00:00Z") - 86400000).toISOString().slice(0, 10)
+  let saved = await findNews((n) => n.current.content.text === text)
+  assert.equal(saved.current.content.precision, "day")
+  assert.equal(saved.current.content.date, yesterday)
+  pass("«¿Cuándo pasó? · ayer» guarda precisión día con la fecha de ayer")
+
+  const item = p.locator(".card").filter({ hasText: text }).first()
+  await item.locator("summary", { hasText: "ver detalle" }).click()
+  await item.getByRole("button", { name: "corregir" }).click()
+  await item.getByPlaceholder("Escribí lo que observaste...").fill(`${text} corregido`)
+  await item.getByRole("button", { name: "Guardar", exact: true }).click()
+  assert.match(await item.getByRole("alert").first().innerText(), /motivo de la corrección/)
+  await item.getByLabel("Motivo de la corrección").fill("QA el texto tenía un error")
+  await item.getByRole("button", { name: "Guardar", exact: true }).click()
+  await item.getByRole("button", { name: "Confirmar", exact: true }).click()
+  await p.getByText("Observación corregida").first().waitFor()
+  const detail = await api(`news?id=${saved.id}`)
+  assert.equal(detail.current.version, 2)
+  assert.equal(detail.history.length, 2)
+  const fixed = p.locator(".card").filter({ hasText: `${text} corregido` }).first()
+  // «ver detalle» stays open after the correction; open it only if needed.
+  await fixed.locator("details.proto-detail").evaluate((d) => (d.open = true))
+  await fixed.locator("summary", { hasText: "Versiones anteriores" }).click()
+  assert.match(await fixed.innerText(), /versión 2[\s\S]*Versiones anteriores \(1\)[\s\S]*Versión 1 ·/)
+  await fixed.getByRole("button", { name: "retirar" }).click()
+  await fixed.getByRole("button", { name: "Confirmar retiro" }).isDisabled()
+  await fixed.getByLabel("Motivo del retiro").fill("QA cargado por error")
+  await fixed.getByRole("button", { name: "Confirmar retiro" }).click()
+  await p.waitForFunction((t) => !document.body.innerText.includes(t), `${text} corregido`)
+  pass("«ver detalle» corrige (versión 2), muestra la historia y retira con motivo obligatorio")
+
+  const question = `QA pregunta ficticia ${crypto.randomUUID().slice(0, 8)}`
+  await p.getByRole("button", { name: /Agregar nueva observación/ }).click()
+  await p.getByRole("button", { name: "pregunta", exact: true }).click()
+  assert.equal(await p.getByRole("radiogroup", { name: "¿Cuándo pasó?" }).count(), 0)
+  await p.getByPlaceholder("Escribí lo que observaste...").fill(question)
+  await p.getByRole("button", { name: "Guardar", exact: true }).click()
+  await p.getByRole("button", { name: "Confirmar", exact: true }).click()
+  const q = p.locator(".card").filter({ hasText: question }).first()
+  await q.waitFor()
+  await q.locator("summary", { hasText: "ver detalle" }).click()
+  await q.getByRole("button", { name: "marcar resuelta" }).click()
+  assert.match(await q.innerText(), /No es una respuesta médica verificada/)
+  await q.getByRole("button", { name: "Confirmar" }).click()
+  await p.locator(".card").filter({ hasText: question }).filter({ hasText: "resuelta" }).first().waitFor()
+  pass("Pregunta sin fecha del hecho; «marcar resuelta» con aviso de que no es respuesta médica")
+} finally {
+  await browser.close()
+}
