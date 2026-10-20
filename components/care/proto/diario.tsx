@@ -8,7 +8,8 @@ import { CareAssistanceProvider } from "../assistance-provider"
 import { css, famTheme } from "./css"
 import type { CarePerson } from "./people"
 import { Bnav, FloatingPills, Screen, Topbar, useToast, useViendoToast } from "./shell"
-import { NewsCard, NewsForm, useNews, whenText } from "./news"
+import { NewsCard, NewsDetail, NewsForm, useNews, whenText } from "./news"
+import { useInstructions } from "./use-instructions"
 import { usePrivateNotes } from "./own-wellbeing"
 import { usePersonalProfile } from "./profile"
 
@@ -104,6 +105,7 @@ export function Diario({
 
 function DiarioCircle({ patient, enabled, onDenied, startNew, profileName }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void; startNew: boolean; profileName: string | null }) {
   const news = useNews(patient, enabled, onDenied)
+  const instructions = useInstructions(patient, enabled, onDenied)
   const [form, setForm] = useState(startNew)
   const [npForm, setNpForm] = useState(false)
   const [modal, setModal] = useState<"mio" | "familia" | null>(null)
@@ -143,7 +145,7 @@ function DiarioCircle({ patient, enabled, onDenied, startNew, profileName }: { p
       <main className="scroll" id="care-content">
         {form && (
           <div id="d-form" style={css("margin-bottom:13px")}>
-            <NewsForm news={news} onDone={() => setForm(false)} />
+            <NewsForm news={news} instructions={instructions.records} onDone={() => setForm(false)} />
           </div>
         )}
         <div className="slabel">
@@ -161,7 +163,7 @@ function DiarioCircle({ patient, enabled, onDenied, startNew, profileName }: { p
             </div>
           )}
           {week.map((n, i) => (
-            <NewsCard key={n.id} n={n} last={i === week.length - 1} />
+            <NewsCard key={n.id} n={n} last={i === week.length - 1} news={news} instructions={instructions.records} />
           ))}
         </div>
         <div className="g2" style={css("margin-bottom:8px")}>
@@ -193,7 +195,7 @@ function DiarioCircle({ patient, enabled, onDenied, startNew, profileName }: { p
           </div>
           {npForm && (
             <div id="np-form" style={css("padding:12px;border-bottom:1px solid rgba(20,15,35,.05)")}>
-              <NewsForm news={news} fixed="general" title="Nueva nota del familiar" placeholder="Observaciones sobre el familiar · síntomas · cambios · preguntas para el médico..." onDone={() => setNpForm(false)} />
+              <NewsForm news={news} instructions={instructions.records} fixed="general" title="Nueva nota del familiar" placeholder="Observaciones sobre el familiar · síntomas · cambios · preguntas para el médico..." onDone={() => setNpForm(false)} />
             </div>
           )}
           <div id="np-lista" style={css("padding:4px 0")}>
@@ -210,6 +212,7 @@ function DiarioCircle({ patient, enabled, onDenied, startNew, profileName }: { p
                   <div className="care-literal" style={css("font-size:0.9375rem;line-height:1.55;color:rgba(20,15,35,.65);margin:0")}>
                     {n.current.content.text}
                   </div>
+                  <NewsDetail n={n} news={news} instructions={instructions.records} />
                 </div>
               ))
             )}

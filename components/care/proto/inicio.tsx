@@ -22,7 +22,7 @@ import { useInstructions } from "./use-instructions"
 import { useFollow } from "./use-follow"
 import { MedicationAcc, IndicationsAcc } from "./medication"
 import { Habits } from "./habits"
-import { NIVEL_PILL, NewsForm, useNews, whenText, type Nivel } from "./news"
+import { NIVEL_PILL, NewsDetail, NewsForm, useNews, whenText, type Nivel } from "./news"
 import { caregiverScore, useOwnWellbeing, wellbeingSummary, type OwnWellbeing } from "./own-wellbeing"
 import { MedicosAcc, ProximoTurno, TramitesAcc, TurnosAcc, useCircleItems } from "./items"
 import { useOwnTurnos, usePersonalProfile } from "./profile"
@@ -384,18 +384,19 @@ export function InicioCirculo({ patient, person, noticeId, onDenied, ...common }
               {todaySymptoms.map((n) => (
                 <div key={n.id} className="card c-dark" style={css("margin-bottom:8px")}>
                   <div style={css("display:flex;justify-content:space-between;align-items:center;margin-bottom:8px")}>
-                    <span style={css("font-size:0.8125rem;color:var(--muted)")}>{whenText(n).replace(" ", " · ")}hs</span>
+                    <span style={css("font-size:0.8125rem;color:var(--muted)")}>{n.current.content.precision === "day" ? whenText(n) : `${whenText(n).replace(" ", " · ")}hs`}</span>
                     {nivelDe(n.id) && <span className={NIVEL_PILL[nivelDe(n.id)!]}>{nivelDe(n.id)}</span>}
                   </div>
                   <div className="care-literal" style={css("font-size:0.9375rem;color:rgba(20,15,35,.75);line-height:1.5;margin:0")}>
                     {n.current.content.text}
                   </div>
+                  <NewsDetail n={n} news={symptoms} instructions={instructions.records} />
                 </div>
               ))}
             </div>
             {form === "sintoma" ? (
               <div style={css("margin-bottom:8px")}>
-                <NewsForm news={symptoms} fixed="symptom" white={false} title="Registrar síntomas de hoy" placeholder="¿Cómo estuvo hoy? Dolor, cansancio, ánimo, apetito..." levels={(newsId, nivel) => niveles.write(null, { newsId, nivel })} onDone={() => setForm(null)} />
+                <NewsForm news={symptoms} instructions={instructions.records} fixed="symptom" white={false} title="Registrar síntomas de hoy" placeholder="¿Cómo estuvo hoy? Dolor, cansancio, ánimo, apetito..." levels={(newsId, nivel) => niveles.write(null, { newsId, nivel })} onDone={() => setForm(null)} />
               </div>
             ) : (
               <button type="button" className="btn b-out" disabled={!enabled} onClick={() => setForm("sintoma")} style={css("font-size:0.9375rem;margin-bottom:4px")}>
@@ -418,12 +419,13 @@ export function InicioCirculo({ patient, person, noticeId, onDenied, ...common }
                   <div className="care-literal" style={css("font-size:0.9375rem;color:rgba(20,15,35,.75);line-height:1.5;margin:0")}>
                     {n.current.content.text}
                   </div>
+                  <NewsDetail n={n} news={notes} instructions={instructions.records} />
                 </div>
               ))}
             </div>
             {form === "anotacion" ? (
               <div style={css("margin-bottom:8px")}>
-                <NewsForm news={notes} fixed="general" white={false} title="Nueva anotación" placeholder="Algo que querés recordar, preguntar al médico, o simplemente registrar..." onDone={() => setForm(null)} />
+                <NewsForm news={notes} instructions={instructions.records} fixed="general" white={false} title="Nueva anotación" placeholder="Algo que querés recordar, preguntar al médico, o simplemente registrar..." onDone={() => setForm(null)} />
               </div>
             ) : (
               <button type="button" className="btn b-out" disabled={!enabled} onClick={() => setForm("anotacion")} style={css("font-size:0.9375rem;margin-bottom:4px")}>
