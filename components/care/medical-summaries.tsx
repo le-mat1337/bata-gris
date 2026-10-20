@@ -1,5 +1,5 @@
 "use client"
-import { careDateTime } from "@/lib/care/datetime"
+import { careDate, careDateTime } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import {
@@ -137,7 +137,7 @@ export function MedicalCareSummaries({ patientId }: { patientId: string }) {
         {publications.map((p) => (
           <article key={p.id} className="my-3 rounded-lg border p-3">
             <p>
-              Del {p.from} al {p.to}, inclusive
+              Del {careDate(p.from)} al {careDate(p.to)}, inclusive
             </p>
             <p>
               Versión {p.version} · Compartió {p.name} el {careDateTime(p.at)}

@@ -1,5 +1,5 @@
 "use client"
-import { careDate, careDateTime } from "@/lib/care/datetime"
+import { careDate, careDateTime, sentence } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { newsCategories, newsWhen } from "@/lib/care/news"
@@ -561,7 +561,7 @@ export function CareSummariesPanel({
             <DialogTitle>Compartir esta versión en BataGris</DialogTitle>
             <DialogDescription>
               {patient.name} · {patient.hospitalName}. Del{" "}
-              {record?.document.period.from} al {record?.document.period.to},
+              {careDate(record?.document.period.from)} al {careDate(record?.document.period.to)},
               inclusive. Destinatario: {chosen?.name}. Versión {record?.version}
               .
             </DialogDescription>
@@ -569,7 +569,7 @@ export function CareSummariesPanel({
           <CareReader label="Escuchar confirmación de publicación" enabled={enabled && modal} sections={[{title:"Confirmación de publicación",lines:[`${patient.name}. ${patient.hospitalName}. Versión ${record?.version}.`,`Del ${record?.document.period.from} al ${record?.document.period.to}, inclusive. Destinatario: ${chosen?.name}.`,"Confirmar publicación comparte esta versión revisada en BataGris. No significa que el médico la haya leído."]}]}/>
           <p>
             Se comparte exactamente la versión revisada, con su corte{" "}
-            {careDateTime(record?.document.cutoff, record?.document.period.zone)}. No se envían mensajes ni se acredita
+            {sentence(careDateTime(record?.document.cutoff, record?.document.period.zone))} No se envían mensajes ni se acredita
             lectura. El acceso continúa si cambia la membresía de quien publica,
             hasta retirar la publicación o revocar la autorización.
           </p>

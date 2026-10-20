@@ -1,5 +1,5 @@
 "use client"
-import { careDate } from "@/lib/care/datetime"
+import { careDate, sentence } from "@/lib/care/datetime"
 import { CareCoordination } from "./coordination-panel"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
@@ -772,7 +772,7 @@ export function CareFollowUp({
                 <p className="care-note">
                   {schedule.config.zone} · Organización de {schedule.name}.{" "}
                   {schedule.closedAt &&
-                    `${schedule.reason}. Efecto: ${followTimestamp(schedule.closedAt, schedule.config.zone)}. Revisá un nuevo seguimiento para reiniciar.`}
+                    `${schedule.reason}. Efecto: ${sentence(followTimestamp(schedule.closedAt, schedule.config.zone))} Revisá un nuevo seguimiento para reiniciar.`}
                 </p>
                 <details className="care-history">
                   <summary>Pauta de origen · versión {schedule.sourceVersion}</summary>
@@ -878,7 +878,7 @@ export function CareFollowUp({
                   )}
                   {dayItems.map((o) => (
                     <article className="care-card care-follow-occasion" key={o.key}>
-                      <CareReader label="Escuchar ocasión y resultado" enabled={enabled && ready} sections={[{title:"Ocasión del paciente",lines:[`${patient.name}. ${instructionTitle(schedule.source.content)}. Pauta: ${regimen(schedule.source.content)}.`,`Fecha prevista ${careDate(o.date)}. ${o.label}. Zona ${schedule.config.zone}. ${o.at ? followTimestamp(o.at, schedule.config.zone) : "Sin hora conocida"}.`,occasionState(o,schedule.config.zone,now),...(o.coordination?.map(p=>`Coordinación aceptada por ${p.name}, desde ${followTimestamp(p.since, schedule.config.zone)} hasta ${followTimestamp(p.until, schedule.config.zone)}. Sin hora prevista no se atribuye el día completo.`)||[]),...o.history.map(h=>`Versión ${h.version}. ${h.outcome===null?"Marca retirada":h.outcome==="done"?"Realizada declarada":"No realizada declarada"}. Día declarado ${careDate(h.date) || "No informado"}. ${h.at ? followTimestamp(h.at, schedule.config.zone) : "Sin hora declarada"}. ${h.note || "Sin nota"}. Registró ${h.name} el ${followTimestamp(h.recordedAt, schedule.config.zone)}.`)]}]}/>
+                      <CareReader label="Escuchar ocasión y resultado" enabled={enabled && ready} sections={[{title:"Ocasión del paciente",lines:[`${patient.name}. ${instructionTitle(schedule.source.content)}. Pauta: ${regimen(schedule.source.content)}.`,`Fecha prevista ${careDate(o.date)}. ${o.label}. Zona ${schedule.config.zone}. ${o.at ? followTimestamp(o.at, schedule.config.zone) : "Sin hora conocida"}.`,occasionState(o,schedule.config.zone,now),...(o.coordination?.map(p=>`Coordinación aceptada por ${p.name}, desde ${followTimestamp(p.since, schedule.config.zone)} hasta ${sentence(followTimestamp(p.until, schedule.config.zone))} Sin hora prevista no se atribuye el día completo.`)||[]),...o.history.map(h=>`Versión ${h.version}. ${h.outcome===null?"Marca retirada":h.outcome==="done"?"Realizada declarada":"No realizada declarada"}. Día declarado ${careDate(h.date) || "No informado"}. ${h.at ? followTimestamp(h.at, schedule.config.zone) : "Sin hora declarada"}. ${h.note || "Sin nota"}. Registró ${h.name} el ${sentence(followTimestamp(h.recordedAt, schedule.config.zone))}`)]}]}/>
                       <div className="care-follow-head">
                         <span className="care-occasion-mark" aria-hidden="true">
                           {o.cancelled

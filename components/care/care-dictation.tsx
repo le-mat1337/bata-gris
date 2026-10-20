@@ -32,7 +32,8 @@ export function CareDictation({ context, revisionKey, onUse }: { context: Assist
     cancel()
   }, [revisionKey, assistance?.enabled]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const hidden = () => { if (document.hidden && !systemPromptActive()) { cancel(); setMessage("La captura se descartó al salir de la pestaña. No se reanuda sola.") } }
+    // Only an actual capture is discarded and announced; an idle dictation has nothing to lose (OBS-C09).
+    const hidden = () => { if (document.hidden && !systemPromptActive()) { const capturing = ["permission", "recording", "stopped"].includes(currentPhase.current); cancel(); if (capturing) setMessage("La captura se descartó al salir de la pestaña. No se reanuda sola.") } }
     document.addEventListener("visibilitychange", hidden)
     return () => document.removeEventListener("visibilitychange", hidden)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps

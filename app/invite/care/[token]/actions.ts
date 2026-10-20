@@ -84,7 +84,11 @@ export async function acceptCareAccount(
         "No pudimos confirmar la aceptación. Reintentá con este enlace; tus accesos anteriores se conservan.",
     }
   }
-  if (accepted) redirect("/cuidado/perfil?nuevo=1")
+  if (accepted) {
+    // A returning account (reinvited after a revocation) already did the profile onboarding.
+    const { data } = await client.rpc("care_personal_profile_read")
+    redirect((data as { version?: number } | null)?.version ? "/cuidado" : "/cuidado/perfil?nuevo=1")
+  }
   return {
     message:
       "No se pudo aceptar con esta cuenta. Comprobá el correo destinatario o contactá a administración.",

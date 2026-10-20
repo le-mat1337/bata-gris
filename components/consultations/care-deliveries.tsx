@@ -1,5 +1,5 @@
 "use client"
-import { careDateTime } from "@/lib/care/datetime"
+import { careDateTime, sentence } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
@@ -61,7 +61,7 @@ export function MedicalDeliveriesPanel({id}:{id:string}) {
    {error&&!draft&&!withdraw&&<p role="alert">{error}</p>}
    {pending&&!draft&&!withdraw&&<Button disabled={busy} onClick={()=>void send(pending,true)}>Comprobar operación pendiente</Button>}
    {draft&&<section className="space-y-4 rounded-xl border bg-white p-4">
-    <h2 className="font-semibold">Seleccionar contenido · revisión {draft.revision}</h2><p className="text-sm">Confirmada {dateLabel(draft.confirmedAt)}. Cada campo se comparte completo, hasta 12.000 caracteres. Las opciones farmacológicas de IA y el resto del documento quedan excluidos.</p>
+    <h2 className="font-semibold">Seleccionar contenido · revisión {draft.revision}</h2><p className="text-sm">Confirmada {sentence(dateLabel(draft.confirmedAt))} Cada campo se comparte completo, hasta 12.000 caracteres. Las opciones farmacológicas de IA y el resto del documento quedan excluidos.</p>
     {draft.fields.map(f=><label key={f.field} className="block rounded-lg border p-3"><span className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={selected.includes(f.field)} disabled={busy||!!pending} onChange={e=>{setSelected(s=>e.target.checked?[...s,f.field]:s.filter(x=>x!==f.field));setReview(false)}}/>{deliveryLabels[f.field]}</span><span className="block whitespace-pre-wrap break-words text-sm">{f.text}</span></label>)}
     <Button disabled={!selected.length||busy||!!pending} onClick={()=>setReview(true)}>Revisar selección para publicar</Button><Button variant="outline" disabled={busy} onClick={()=>{setDraft(null);setReview(false)}}>Cerrar preparación</Button>
    </section>}

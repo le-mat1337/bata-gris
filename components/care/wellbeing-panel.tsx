@@ -1,5 +1,5 @@
 "use client"
-import { careDateTime } from "@/lib/care/datetime"
+import { careDateTime, sentence } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { CareReader } from "./care-reader"
@@ -185,7 +185,7 @@ export function WellbeingPanel({ context, enabled, onDenied, onContext }: { cont
         <p className="care-note">{detail.entry.day} · {detail.entry.zone} · versión {detail.entry.version}</p>
         {wellbeingSections(detail.entry).flatMap(s => s.lines).map((line, i) => <p className="care-literal" key={i}>{line}</p>)}
         <CareReader label="Escuchar registro guardado" enabled={enabled} locale={locale} sections={wellbeingSections(detail.entry)} />
-        <p className="care-note">Creado: {careDateTime(detail.entry.createdAt, detail.entry.zone, locale)}. Último guardado: {careDateTime(detail.entry.updatedAt, detail.entry.zone, locale)}.</p>
+        <p className="care-note">Creado: {sentence(careDateTime(detail.entry.createdAt, detail.entry.zone, locale))} Último guardado: {sentence(careDateTime(detail.entry.updatedAt, detail.entry.zone, locale))}</p>
         <div className="care-actions"><button className="care-btn care-btn-outline" disabled={locked || Boolean(draft)} onClick={() => begin(detail.entry.kind, detail.entry.day, detail.entry)}>Corregir registro</button><button className="care-small-button" disabled={locked || Boolean(draft)} onClick={e => { stopCareAudio(); reviewTrigger.current = e.currentTarget; setReview({ action: "delete", operationId: crypto.randomUUID(), id: detail.entry.id, expectedVersion: detail.entry.version, reviewed: true }) }}>Eliminar contenido</button><button className="care-small-button" onClick={() => { stopCareAudio(); setSelected(null); setDetail(null) }}>Cerrar detalle</button></div>
         <details><summary>Historia de cambios</summary><p className="care-note">Solo fechas, acciones y versiones. El contenido reemplazado no se conserva. Solo tu cuenta puede consultar esta historia.</p>{detail.history.map(h => <p key={h.version}>Versión {h.version} · {actionLabels[h.action]} · {careDateTime(h.at, detail.entry.zone, locale)}</p>)}{detail.next && <button className="care-small-button" onClick={async () => {
           try { const result = wellbeingDetailSchema.parse(await io(`?view=detail&id=${detail.entry.id}&beforeVersion=${detail.next}`)); setDetail(d => d?.entry.id === result.entry.id ? { ...result, history: [...d.history, ...result.history.filter(h => !d.history.some(old => old.version === h.version))] } : d) } catch { setMessage("No pudimos consultar más historia.") }

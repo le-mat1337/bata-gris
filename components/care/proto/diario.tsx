@@ -90,7 +90,7 @@ export function Diario({
       <FloatingPills work={work} logoutForm={logoutForm} />
       <Topbar logo="bata gris · diario" title="Observaciones" sub="próx. consulta · sin turno cargado" />
       {patient ? (
-        <CareAssistanceProvider circle={patient.circleId} enabled={enabled} onDenied={onDenied} settings={false}>
+        <CareAssistanceProvider circle={patient.circleId} enabled={enabled} onDenied={onDenied}>
           <DiarioCircle patient={patient} enabled={enabled} onDenied={onDenied} startNew={startNew} profileName={profileName} />
         </CareAssistanceProvider>
       ) : (

@@ -253,7 +253,7 @@ function DoctorSummary({ href }: { href: string }) {
           resumen para el médico
         </div>
         <a href={href} style={css("background:rgba(13,148,136,.12);border:1px solid rgba(13,148,136,.3);border-radius:8px;padding:5px 10px;font-size:0.75rem;color:#0F766E;cursor:pointer;font-family:inherit;text-decoration:none")}>
-          🤖 Generar con IA
+          📝 Preparar resumen para la consulta
         </a>
       </div>
     </div>
@@ -344,7 +344,7 @@ export function InicioCirculo({ patient, person, noticeId, onDenied, ...common }
   const theme = famTheme(esYo ? null : person.colorIndex)
   const accent = esYo ? "var(--text)" : famColor(person.colorIndex ?? 0).bottom
   const name = profileName ? firstName(profileName) : ""
-  const others = people.familiares.map((p) => p.name)
+  const others = people.familiares.map((p) => (p.homonym ? `${p.name} (${p.hospitalName})` : p.name))
   const title = esYo ? (name ? `Hola, ${name}` : "Hola, vos") : `Info de ${patient.name}`
   const sub = esYo ? (others.length ? `cuidando a ${others.join(" y ")}` : "tu espacio") : `perfil de cuidado${person.homonym ? ` · ${patient.hospitalName}` : ""}`
   const diario = esYo ? "/cuidado/diario" : `/cuidado/${patient.circleId}/diario`
@@ -454,7 +454,7 @@ export function InicioYo({ ...common }: Common) {
   const turnos = useOwnTurnos(profile)
   const [acc, toggle] = useAccState("yo")
   const name = profileName ? firstName(profileName) : ""
-  const others = people.familiares.map((p) => p.name)
+  const others = people.familiares.map((p) => (p.homonym ? `${p.name} (${p.hospitalName})` : p.name))
   return (
     <Frame
       people={people}

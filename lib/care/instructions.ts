@@ -165,8 +165,7 @@ export function regimen(c: InstructionContent): string {
   const m = c.medication
   return m
     ? [
-        m.dose,
-        m.unit,
+        [m.dose, m.unit].filter(Boolean).join(" "),
         m.frequency === "custom"
           ? m.customFrequency
           : m.frequency

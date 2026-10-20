@@ -1,4 +1,5 @@
 "use client"
+import { sentence } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
 import * as Dialog from "@radix-ui/react-dialog"
 import type { CarePatientSummary } from "@/lib/care/contracts"
@@ -64,7 +65,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule}:Props) {
   finally{if(live.current)setBusy(false)}
  }
  if(!enabled)return null
- const reviewLines=review&&schedule?[patient.name+" · "+patient.hospitalName,coordinationActionLabels[review.action],`Fuente exacta v${schedule.sourceVersion}. Zona ${schedule.config.zone}.`,review.target?`Destinatario: ${memberLabel(review.target)}`:"Acción de tu propia cuenta.",`Organización desde ${schedule.config.start}${schedule.config.end?` hasta ${schedule.config.end} inclusive`:"; fin no informado"}. ${schedule.closedAt?`Cierre previsto: ${stamp(schedule.closedAt,schedule.config.zone)}.`:""}`,
+ const reviewLines=review&&schedule?[patient.name+" · "+patient.hospitalName,coordinationActionLabels[review.action],`Fuente exacta v${schedule.sourceVersion}. Zona ${schedule.config.zone}.`,review.target?`Destinatario: ${memberLabel(review.target)}`:"Acción de tu propia cuenta.",`Organización desde ${schedule.config.start}${schedule.config.end?` hasta ${schedule.config.end} inclusive`:"; fin no informado"}. ${schedule.closedAt?`Cierre previsto: ${sentence(stamp(schedule.closedAt,schedule.config.zone))}`:""}`,
     review.through?`Hasta el ${review.through} inclusive, o el cierre efectivo si ocurre antes. Comienza al aceptar; nunca antes del inicio de la organización.`:
     review.action==="resign"?"Al confirmar quedará sin responsable y terminará el relevo pendiente.":
     ["reject","cancel"].includes(review.action)?"La propuesta terminará. Si hay un responsable aceptado, conserva su compromiso hasta el fin de su vigencia.":
@@ -85,8 +86,8 @@ export function CareCoordination({patient,enabled,onDenied,schedule}:Props) {
     <a className="care-btn care-btn-outline" href="#seguimiento">Repartir acciones en Hábitos de seguimiento</a>
    </>}
    {schedule&&state&&<>
-    <p>{holder?`Se ocupa ${memberLabel(holder.member)}. Aceptó ${stamp(holder.acceptedAt,schedule.config.zone)}. Vigencia desde ${stamp(holder.since,schedule.config.zone)} hasta ${stamp(holder.until,schedule.config.zone)} (fin exclusivo).`:"Sin responsable."}</p>
-    {proposal&&<p className="care-alert">{proposal.handover?"Relevo pendiente":"Propuesto"} a {memberLabel(proposal.target)}. {proposal.target===self?.id?"Pendiente de tu aceptación.":"Todavía no aceptó."} {holder?`${holder.name} sigue a cargo mientras espera, hasta el fin de su vigencia.`:"Nadie aceptó todavía."} El compromiso propuesto termina {stamp(proposal.until,schedule.config.zone)} (fin exclusivo). La propuesta vence {stamp(proposal.expires,schedule.config.zone)}.</p>}
+    <p>{holder?`Se ocupa ${memberLabel(holder.member)}. Aceptó ${sentence(stamp(holder.acceptedAt,schedule.config.zone))} Vigencia desde ${stamp(holder.since,schedule.config.zone)} hasta ${stamp(holder.until,schedule.config.zone)} (fin exclusivo).`:"Sin responsable."}</p>
+    {proposal&&<p className="care-alert">{proposal.handover?"Relevo pendiente":"Propuesto"} a {memberLabel(proposal.target)}. {proposal.target===self?.id?"Pendiente de tu aceptación.":"Todavía no aceptó."} {holder?`${holder.name} sigue a cargo mientras espera, hasta el fin de su vigencia.`:"Nadie aceptó todavía."} El compromiso propuesto termina {stamp(proposal.until,schedule.config.zone)} (fin exclusivo). La propuesta vence {sentence(stamp(proposal.expires,schedule.config.zone))}</p>}
     {state.reason&&<p className="care-alert">{state.reason}</p>}
     <p className="care-note">Responsabilidad por organización, desde la aceptación. No acredita realización ni lectura completa. Para un día sin hora, no se atribuye retrospectivamente el día entero. {schedule.config.mode==="conditional"&&"Coordina esta pauta condicional; no genera obligaciones periódicas."}</p>
     <CareReader sections={[{title:"Coordinación",lines:[scope]}]} label="Escuchar coordinación" enabled={enabled}/>
@@ -97,7 +98,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule}:Props) {
      {proposal?.proposer===self?.id&&<button className="care-btn care-btn-outline" onClick={()=>open("cancel")}>Cancelar propuesta</button>}
     </div>
     <details><summary>Historia de coordinación</summary><p>Compromisos y cambios, no prueba de quién realizó físicamente una acción. El responsable actual no se asigna al pasado. Los períodos terminan también al renunciar, aceptar un relevo, perder acceso o cerrarse la fuente.</p>
-     {history.map(e=><article key={e.version} className="care-alert"><strong>{coordinationLabels[e.action]} · v{e.version}</strong><p>{e.name} · vínculo {e.actor.slice(0,8)} · {stamp(e.at,schedule.config.zone)}</p>{e.holder&&<p>Aceptado por {e.holder.name} desde {stamp(e.holder.since,schedule.config.zone)}, fin efectivo {stamp(e.effectiveUntil||e.holder.until,schedule.config.zone)} (exclusivo).</p>}{e.proposal&&<p>Propuesto a {e.proposal.name}; vencimiento {stamp(e.proposal.expires,schedule.config.zone)}. No implica aceptación.</p>}</article>)}
+     {history.map(e=><article key={e.version} className="care-alert"><strong>{coordinationLabels[e.action]} · v{e.version}</strong><p>{e.name} · vínculo {e.actor.slice(0,8)} · {stamp(e.at,schedule.config.zone)}</p>{e.holder&&<p>Aceptado por {e.holder.name} desde {stamp(e.holder.since,schedule.config.zone)}, fin efectivo {stamp(e.effectiveUntil||e.holder.until,schedule.config.zone)} (exclusivo).</p>}{e.proposal&&<p>Propuesto a {e.proposal.name}; vencimiento {sentence(stamp(e.proposal.expires,schedule.config.zone))} No implica aceptación.</p>}</article>)}
      {!data.history.length&&<p>Todavía no hay transiciones.</p>}
      {before!==null&&<><p>Hay transiciones anteriores por cargar.</p><button className="care-btn care-btn-outline" onClick={async()=>{try{const d=coordinationReadSchema.parse(await io(query+`&before=${before}`));setOlder(v=>[...new Map([...v,...d.history].map(e=>[e.version,e])).values()])}catch(e){setError((e as Error).message)}}}>Ver historia anterior</button></>}
     </details>

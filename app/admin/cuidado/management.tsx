@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import type { CareAdminPatient, CareAdminDetail, CareCommand, CareRole } from "@/lib/care/contracts"
 import { CareRecipientManagement } from "@/components/care/recipient-management"
-import { careDateTime } from "@/lib/care/datetime"
+import { careDate, careDateTime } from "@/lib/care/datetime"
 const states: Record<string, string> = {
   pending: "Pendiente",
   accepted: "Aceptada",
@@ -236,7 +236,7 @@ export function CareManagement({ hospitals }: { hospitals: { id: string; name: s
               <strong>{p.full_name}</strong>
               <span className="block text-sm">
                 {p.document_type ?? "Documento"} {p.document_country ?? ""}:{" "}
-                {p.dni ?? "No informado"} · Nacimiento: {p.birth_date ?? "No informado"}
+                {p.dni ?? "No informado"} · Nacimiento: {p.birth_date ? careDate(p.birth_date) : "No informado"}
               </span>
               <span className="block break-all text-xs text-muted-foreground">ID: {p.id}</span>
             </button>
@@ -254,7 +254,7 @@ export function CareManagement({ hospitals }: { hospitals: { id: string; name: s
             <h2 className="text-xl font-semibold">{detail.patient.full_name}</h2>
             <p>
               Documento: {detail.patient.dni ?? "No informado"} · Nacimiento:{" "}
-              {detail.patient.birth_date ?? "No informado"}
+              {detail.patient.birth_date ? careDate(detail.patient.birth_date) : "No informado"}
             </p>
             <p className="break-all text-xs">Ficha: {detail.patient.id}</p>
           </header>

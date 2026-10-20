@@ -208,9 +208,10 @@ export function Bienestar({ context, enabled, profile, onContext }: { context: W
       </div>
     </div>
   )
-  const lvl = (v: number, a: string, b: string, c: string) => (v < 30 ? a : v < 60 ? b : c)
-  const col = (v: number) => (v < 30 ? "var(--rose-t)" : v < 60 ? AMBER : "var(--green-t)")
-  const fill = (v: number) => (v < 30 ? "var(--rose)" : v < 60 ? "#B8832A" : "#3CA064")
+  // Sueño: regular=60, bien=90; ánimo: bien=70. El corte en 65 nombra cada respuesta como se eligió.
+  const lvl = (v: number, a: string, b: string, c: string) => (v < 30 ? a : v < 65 ? b : c)
+  const col = (v: number) => (v < 30 ? "var(--rose-t)" : v < 65 ? AMBER : "var(--green-t)")
+  const fill = (v: number) => (v < 30 ? "var(--rose)" : v < 65 ? "#B8832A" : "#3CA064")
   const red = profile.data?.cuidadoDividido
   // «tu semana»: barras por día con el puntaje del check-in de ese día (sin datos, barra vacía).
   const week = today

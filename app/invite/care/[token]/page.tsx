@@ -77,6 +77,11 @@ export default async function CareInvitePage({ params }: { params: Promise<{ tok
           {invitation.status === "pending" && (
             <CarePasswordForm mode="signup" action={createCareAccount.bind(null, token)} />
           )}
+          {invitation.status === "accepted" && (
+            <p className="care-alert" role="status">
+              Esta invitación ya fue aceptada. Ingresá con tu cuenta para entrar a tu espacio de cuidado.
+            </p>
+          )}
           <p className="care-toggle">
             ¿Ya tenés cuenta?<a href={`/login?care=1&next=${encodeURIComponent(next)}`}>Ingresá</a>
           </p>

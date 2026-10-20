@@ -335,8 +335,13 @@ function IndicationCard({ record, habit, patient, state, follow, enabled, onDeni
           />
         ))}
         <span className="proto-sr">{habit ? `${habit.week.filter((d) => d.done).length} de los últimos 7 días registrados como hechos` : "Sin seguimiento diario"}</span>
+        {(c.state === "active" || c.state === "suspended") && (
+          <button type="button" disabled={!enabled} onClick={() => onEdit({ kind: "general", record, action: c.state === "suspended" ? "resume" : "suspend" })} style={css(`margin-left:auto;${c.state === "suspended" ? PILL_RESUME : PILL_PAUSE}`)}>
+            {c.state === "suspended" ? "reanudar" : "pausar"}
+          </button>
+        )}
         {c.state !== "archived" && (
-          <button type="button" aria-label={`Sacar ${text}`} disabled={!enabled} onClick={() => onEdit({ kind: "general", record, action: "archive" })} style={css("margin-left:auto;background:none;border:none;color:var(--muted2);font-size:0.9375rem;cursor:pointer")}>
+          <button type="button" aria-label={`Sacar ${text}`} disabled={!enabled} onClick={() => onEdit({ kind: "general", record, action: "archive" })} style={css("margin-left:6px;background:none;border:none;color:var(--muted2);font-size:0.9375rem;cursor:pointer")}>
             ✕
           </button>
         )}
@@ -420,7 +425,7 @@ export function IndicationsAcc({
       )}
       {!intake && (
         <button type="button" className="btn b-out" disabled={!enabled} onClick={() => setIntake(true)} style={css("font-size:0.9375rem;margin-bottom:4px;border-color:rgba(83,74,183,.35);color:#6353BE")}>
-          📧 pegar mail del médico → convertir en indicaciones
+          📷 cargar desde foto, voz o texto (receta, mail)
         </button>
       )}
     </Acc>
