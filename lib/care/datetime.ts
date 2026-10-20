@@ -18,3 +18,5 @@ export function careDate(day: string | null | undefined): string {
   if (!day) return ""
   return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day.split("-").reverse().join("/") : day
 }
+// Ends a sentence once: «2:25 p. m.» already carries the period (OBS-04 «p. m..»).
+export const sentence = (text: string) => (text.endsWith(".") ? text : `${text}.`)

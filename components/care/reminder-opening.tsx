@@ -1,5 +1,6 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { careDate, careDateTime, sentence } from "@/lib/care/datetime"
 import { z } from "zod"
 import { useCareIO } from "./use-care-io"
 import { carePatientSummarySchema } from "@/lib/care/contracts"
@@ -13,6 +14,14 @@ export function ReminderOpening({id,enabled,onDenied}:{id:string;enabled:boolean
   const locale=useCareAssistance()?.locale||"es-AR"
   const io=useCareIO(`/api/care/reminders/${id}`,enabled,onDenied)
   const [data,setData]=useState<z.infer<typeof openingSchema>|null>(null),[error,setError]=useState("")
+  // Opened from a notification: the card sits below the circle header, so bring it into view once (HAL-C09).
+  const heading=useRef<HTMLHeadingElement>(null),shown=useRef<string|null>(null)
+  useEffect(()=>{
+    if((!data&&!error)||shown.current===id)return
+    shown.current=id
+    heading.current?.scrollIntoView({block:"start"})
+    heading.current?.focus({preventScroll:true})
+  },[data,error,id])
   useEffect(()=>{
     let active=true
     const read=async()=>{try{const d=openingSchema.parse(await io("",{}));if(active){setData(d);setError("")}}catch{if(active){setData(null);setError("No pudimos comprobar este aviso.")}}}
@@ -20,11 +29,11 @@ export function ReminderOpening({id,enabled,onDenied}:{id:string;enabled:boolean
     const timer=setInterval(()=>{if(enabled)void read()},15000)
     return()=>{active=false;clearInterval(timer)}
   },[enabled,io])
-  return <section className="care-card care-opening" aria-label="Ocasión del recordatorio"><h2>Tu recordatorio</h2>
+  return <section className="care-card care-opening" aria-label="Ocasión del recordatorio"><h2 ref={heading} tabIndex={-1}>Tu recordatorio</h2>
     {error&&<p role="alert">{error}</p>}
     {!data&&!error&&<p>Comprobando ocasión…</p>}
-    {data&&<><p><strong>{data.patient.name}</strong> · {data.patient.hospitalName}</p><p>{data.date} · {data.occasion?.label} · {data.zone}</p>
-      <p>Hora de la ocasión: {data.occasion?.at?new Intl.DateTimeFormat(locale,{dateStyle:"short",timeStyle:"short",timeZone:data.zone}).format(new Date(data.occasion.at)):"sin hora en la organización"}. Aviso personal: {new Intl.DateTimeFormat(locale,{dateStyle:"short",timeStyle:"short",timeZone:data.zone}).format(new Date(data.noticeAt))} · {data.zone}.</p>
+    {data&&<><p><strong>{data.patient.name}</strong> · {data.patient.hospitalName}</p><p>{careDate(data.date)} · {data.occasion?.label} · {data.zone}</p>
+      <p>Hora de la ocasión: {sentence(data.occasion?.at?careDateTime(data.occasion.at,data.zone,locale):"sin hora en la organización")} Aviso personal: {careDateTime(data.noticeAt,data.zone,locale)} · {data.zone}.</p>
       <p>Estado del aviso: {reminderStates[data.state as keyof typeof reminderStates]||data.state}. {data.reason&&reminderReasons[data.reason]}</p>
       <p className="care-note">Abrir o descartar este aviso no registra lo ocurrido. El aviso no valida ni modifica la pauta.</p>
       <InstructionSummary content={data.source.content} revision={data.source}/>
