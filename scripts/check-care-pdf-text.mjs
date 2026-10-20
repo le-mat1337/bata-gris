@@ -25,3 +25,12 @@ const pdf = await renderToBuffer(
 const images = pdf.toString("latin1").match(/\/Subtype \/Image/g)?.length ?? 0
 assert(images >= 3, `Emoji images embedded (${images})`)
 console.log("HAL-19 PDF text: Twemoji assets, safe placeholders and embedded emoji images PASS")
+
+// HAL-C01: a long summary (real fictitious QA record, 36k characters) must page without react-pdf
+// "unsupported number" errors. It failed with lineHeight on Page plus the fixed footer.
+const { careSummaryPdf } = load("lib/reports/care-summary-pdf.tsx")
+const { readFileSync } = await import("node:fs")
+const long = await careSummaryPdf(JSON.parse(readFileSync("scripts/fixtures/care-summary-long.json", "utf8")))
+const pages = long.toString("latin1").match(/\/Type \/Page\b/g)?.length ?? 0
+assert(pages > 3, `Long summary renders on several pages (${pages})`)
+console.log(`HAL-C01 long summary PDF: ${pages} pages, ${long.length} bytes PASS`)

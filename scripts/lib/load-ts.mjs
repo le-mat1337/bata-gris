@@ -4,6 +4,8 @@ import ts from "typescript"
 import Module, { createRequire } from "node:module"
 const require = createRequire(import.meta.url),
   cache = new Map()
+// Modules may be .ts or .tsx (react-pdf documents); try both before giving up.
+const resolveTs = (base) => (fs.existsSync(base + ".ts") || !fs.existsSync(base + ".tsx") ? base + ".ts" : base + ".tsx")
 export function load(file) {
   file = path.resolve(file)
   if (cache.has(file)) return cache.get(file)
@@ -11,13 +13,15 @@ export function load(file) {
   mod.paths = Module._nodeModulePaths(process.cwd())
   mod.require = (id) =>
     id.startsWith("@/")
-      ? load(id.replace("@/", "") + ".ts")
+      ? load(resolveTs(id.replace("@/", "")))
       : id.startsWith(".")
-        ? load(path.resolve(path.dirname(file), id) + (id.endsWith(".ts") ? "" : ".ts"))
+        ? load(id.endsWith(".ts") ? path.resolve(path.dirname(file), id) : resolveTs(path.resolve(path.dirname(file), id)))
         : require(id)
   mod._compile(
     ts.transpileModule(fs.readFileSync(file, "utf8"), {
+      fileName: file,
       compilerOptions: {
+        jsx: ts.JsxEmit.ReactJSX,
         esModuleInterop: true,
         module: ts.ModuleKind.CommonJS,
         target: ts.ScriptTarget.ES2022,

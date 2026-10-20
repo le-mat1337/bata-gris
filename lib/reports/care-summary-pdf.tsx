@@ -27,8 +27,10 @@ const styles = StyleSheet.create({
     paddingBottom: 52,
     fontSize: 10,
     fontFamily: "CareSummary",
-    lineHeight: 1.45,
   },
+  // react-pdf 4.5 breaks long documents ("unsupported number") when lineHeight sits on Page
+  // together with a fixed footer; on a wrapping View the text inherits it and pages fine.
+  content: { lineHeight: 1.45 },
   section: { marginBottom: 12 },
   title: { fontSize: 13, marginBottom: 5, color: "#44345c" },
   line: { marginBottom: 4 },
@@ -64,6 +66,7 @@ export function careSummaryPdf(record: SummaryRecord) {
       author="BataGris"
     >
       <Page size="A4" style={styles.page}>
+        <View style={styles.content}>
         {sections.map((s) => (
           <View key={s.title} style={styles.section}>
             <Text style={styles.title} minPresenceAhead={25}>
@@ -76,6 +79,7 @@ export function careSummaryPdf(record: SummaryRecord) {
             ))}
           </View>
         ))}
+        </View>
         <Text
           fixed
           style={styles.footer}
