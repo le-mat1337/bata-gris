@@ -20,7 +20,7 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
   const [data,setData]=useState<ReminderOverview|null>(null),[schedules,setSchedules]=useState<Schedule[]>([])
   const [selection,setSelection]=useState<ReminderSelection|null>(null),[preview,setPreview]=useState<ReminderPreview|null>(null)
   const [pending,setPending]=useState<ReminderCommand|null>(null),[registration,setRegistration]=useState<ReminderRegister|null>(null)
-  const [message,setMessage]=useState(""),[busy,setBusy]=useState(false),[name,setName]=useState("Mi dispositivo")
+  const [message,setMessage]=useState(""),[busy,setBusy]=useState(false),[name,setName]=useState("")
   const [support,setSupport]=useState<string|null>(null),[permission,setPermission]=useState<NotificationPermission>("default"),[prepared,setPrepared]=useState(false),[native,setNative]=useState(false)
   const [selectionVersion,setSelectionVersion]=useState(0)
   const [prepareAttempt,setPrepareAttempt]=useState(0)
@@ -133,7 +133,7 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
     try{
       const worker=await deviceWorker(false)
       if(!worker)throw Error()
-      await worker.showNotification("BataGris",{body:"Prueba local de este dispositivo. Los avisos reales muestran solo este tipo de texto.",icon:"/care/icon-192.png",badge:"/care/icon-192.png",tag:"care-test"})
+      await worker.showNotification("BataGris",{body:"Prueba local de este dispositivo. Los avisos reales muestran solo este tipo de texto.",icon:"/care/icon-192.png",badge:"/care/brand/badge-96.png",tag:"care-test"})
       setMessage("Mostramos un aviso de prueba en este dispositivo. Si no lo ves, revisá los ajustes de notificaciones del teléfono.")
     }catch{setMessage("No pudimos mostrar el aviso de prueba en este dispositivo.")}
   }
@@ -172,7 +172,7 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
         <h3>Este dispositivo</h3>
         <p className="care-note">Permiso del navegador: {permission==="granted"?"concedido":permission==="denied"?"denegado":"pendiente"}. {current&&native&&permission==="granted"?`Vínculo comprobado: ${current.name}.`:"No hay una vinculación activa comprobada en este navegador."}</p>
         <p className="care-note">El aviso es genérico, también en pantalla bloqueada. Activar contacta al servicio push del navegador. La red, el ahorro de batería y los ajustes del sistema pueden impedir o demorar el aviso.</p>
-        <label className="care-field">Nombre de este dispositivo<input className="care-input" maxLength={60} value={name} disabled={busy||Boolean(registration)} onChange={e=>setName(e.target.value)}/></label>
+        <label className="care-field">Nombre de este dispositivo<input className="care-input" maxLength={60} placeholder="Mi dispositivo (por ejemplo, Teléfono de Ana)" value={name} disabled={busy||Boolean(registration)} onChange={e=>setName(e.target.value)}/></label>
         <button className="care-btn" disabled={!enabled||busy||!data?.ready||Boolean(support)||!prepared||(permission==="denied"&&!registration)} onClick={()=>void activate()}>{registration?"Comprobar o reintentar vinculación":current&&native?"Comprobar este dispositivo":"Activar este dispositivo"}</button>
         {/* Android can block a site's notifications even with the browser permission granted (HAL-C08):
             a local notification lets the person check, without the server or the push service. */}

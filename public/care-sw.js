@@ -34,7 +34,7 @@ self.addEventListener("push", event => event.waitUntil((async () => {
   if (await state() !== p.device) return
   await self.registration.showNotification("BataGris", {
     body: p.locale === "es-AR" ? "Tenés un recordatorio en BataGris. Abrí la app para verlo." : "Tienes un recordatorio en BataGris. Abre la app para verlo.",
-    icon: "/care/icon-192.png", badge: "/care/icon-192.png", tag: `care-${p.id}`, renotify: false,
+    icon: "/care/icon-192.png", badge: "/care/brand/badge-96.png", tag: `care-${p.id}`, renotify: false,
     data: { id: p.id },
   })
 })()))
