@@ -95,6 +95,11 @@ export function WellbeingPanel({ context, enabled, onDenied, onContext }: { cont
     if (!parsed.success) { setMessage(draft.kind === "checkin" ? "Respondé las cuatro preguntas antes de revisar. La actividad es opcional." : "Escribí una nota de hasta 4.000 caracteres, con al menos un carácter no vacío."); return }
     const problem = wellbeingProblem(parsed.data)
     if (problem) { setMessage(problem); return }
+    // A typed date skips the native min/max: check the same window before opening the review (HAL-16).
+    if (draft.kind === "checkin" && !draft.version && context?.today && context.earliestDay && (draft.day > context.today || draft.day < context.earliestDay)) {
+      setMessage("Elegí un día entre hoy y los treinta días anteriores, según tu zona personal.")
+      return
+    }
     stopCareAudio(); setReview(parsed.data)
   }
   async function reloadContext() { const c = wellbeingContextSchema.parse(await io("?view=context")); onContext(c); return c }
