@@ -1,7 +1,6 @@
 "use client"
 import { careDate } from "@/lib/care/datetime"
 import { CareCoordination } from "./coordination-panel"
-import { deliveryLabels } from "@/lib/care/deliveries"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { regimen, type CareInstruction } from "@/lib/care/instructions"
@@ -19,7 +18,7 @@ import {
   type Schedule,
   type Occasion,
 } from "@/lib/care/follow-up"
-import { InstructionSummary, instructionTitle } from "./instruction-summary"
+import { InstructionSummary, instructionLabel, instructionTitle } from "./instruction-summary"
 import { CareReader, CareMessageAudio } from "./care-reader"
 import { CareFieldGuide, type GuidedField } from "./field-guide"
 import { useCareAssistance } from "./assistance-provider"
@@ -353,7 +352,7 @@ export function CareFollowUp({
   }
   const allowedModes = source?.current.professionalSource?.field === "alarms" ? ["conditional"] : source?.current.professionalSource?.field === "followUp" ? ["once", "conditional"] : ["once", "daily", "weekly", "interval", "conditional"]
   const organizationFields:GuidedField[]=[
-    {id:"instruction",label:"Indicación revisada",value:instruction,set:selectInstruction,required:true,options:instructions.filter(i=>i.current.state==="active" && (!i.deliveryStatus || i.deliveryStatus.state==="available")).map(i=>({value:i.id,label:`${(i.current.professionalSource ? deliveryLabels[i.current.professionalSource.field] : instructionTitle(i.current.content))} · versión ${i.current.version}`}))},
+    {id:"instruction",label:"Indicación revisada",value:instruction,set:selectInstruction,required:true,options:instructions.filter(i=>i.current.state==="active" && (!i.deliveryStatus || i.deliveryStatus.state==="available")).map(i=>({value:i.id,label:`${instructionLabel(i.current.content, i.current.professionalSource)} · versión ${i.current.version}`}))},
     ...(source?[
       {id:"zone",label:"Zona horaria de organización",value:config.zone,set:(v:string)=>setConfig({...config,zone:v}),required:true,options:[{value:"America/Argentina/Tucuman",label:"Argentina · Tucumán"},{value:"America/Mexico_City",label:"México · Ciudad de México"},{value:"Europe/Madrid",label:"España · Madrid"},{value:"UTC",label:"UTC"}]},
       {id:"start",label:"Inicio del seguimiento",value:config.start,set:(v:string)=>setConfig({...config,start:v}),type:"date" as const,required:true,help:"Elegí explícitamente cuándo comienza esta organización. No reemplaza un inicio de tratamiento desconocido."},
@@ -472,7 +471,7 @@ export function CareFollowUp({
                       .filter((i) => i.current.state === "active" && (!i.deliveryStatus || i.deliveryStatus.state === "available"))
                       .map((i) => (
                         <option key={i.id} value={i.id}>
-                          {(i.current.professionalSource ? deliveryLabels[i.current.professionalSource.field] : instructionTitle(i.current.content))} · v{i.current.version}
+                          {instructionLabel(i.current.content, i.current.professionalSource)} · v{i.current.version}
                         </option>
                       ))}
                   </select>
@@ -752,8 +751,8 @@ export function CareFollowUp({
               >
                 {schedules.map((s) => (
                   <option value={s.id} key={s.id}>
-                    {instructionTitle(s.source.content)} · v{s.sourceVersion} · desde{" "}
-                    {s.config.start}
+                    {instructionLabel(s.source.content, s.source.professionalSource)} · v{s.sourceVersion} · desde{" "}
+                    {careDate(s.config.start)}
                     {s.closedAt ? " · cerrado" : ""}
                   </option>
                 ))}
@@ -826,7 +825,7 @@ export function CareFollowUp({
                     <h3>Cobertura de registro</h3>
                     <p className="care-note">Para la indicación seleccionada</p>
                     <p>
-                      {date ? shiftDay(date, -6) : ""} al {date} ·{" "}
+                      {date ? careDate(shiftDay(date, -6)) : ""} al {careDate(date)} ·{" "}
                       {counts.coverage === null ? "Sin ocasiones" : `${counts.coverage}%`}
                     </p>
                     <progress
@@ -856,7 +855,7 @@ export function CareFollowUp({
                             }}
                             aria-label={`${d}: ${c.done + c.notDone} registros de ${c.applicable}`}
                           >
-                            <span>{d.slice(5)}</span>
+                            <span>{careDate(d).slice(0, 5)}</span>
                             <strong>
                               {c.applicable ? `${c.done + c.notDone}/${c.applicable}` : "—"}
                             </strong>
@@ -906,7 +905,7 @@ export function CareFollowUp({
                           Registró {o.history[0].name} · cargó{" "}
                           {followTimestamp(o.history[0].recordedAt, schedule.config.zone)} ·{" "}
                           {o.history[0].outcome
-                            ? `declaró ${o.history[0].date}${o.history[0].at ? ` · ${followTimestamp(o.history[0].at, schedule.config.zone)}` : " (solo día)"}`
+                            ? `declaró ${careDate(o.history[0].date)}${o.history[0].at ? ` · ${followTimestamp(o.history[0].at, schedule.config.zone)}` : " (solo día)"}`
                             : "retiró la marca"}
                         </p>
                       )}

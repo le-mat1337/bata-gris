@@ -3,7 +3,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { followListSchema, type Schedule } from "@/lib/care/follow-up"
 import { reminderCopy, reminderReasons, reminderStates, type ReminderCommand, type ReminderOverview, type ReminderPreview, type ReminderRegister, type ReminderSelection } from "@/lib/care/reminders"
-import { instructionTitle, InstructionSummary } from "./instruction-summary"
+import { instructionLabel, InstructionSummary } from "./instruction-summary"
+import { careDate } from "@/lib/care/datetime"
 import { useCareIO, CareRequestError } from "./use-care-io"
 import { CareMessageAudio, CareReader } from "./care-reader"
 import { useCareAssistance } from "./assistance-provider"
@@ -184,10 +185,10 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
         <div className="care-form">
           <h3>Elegir una organización</h3>
           <p className="care-note">Las indicaciones sin organización suficiente no generan avisos. Una organización nueva requiere otra revisión.</p>
-          <label>Organización del paciente<select className="care-input" value={selection?.scheduleId||""} disabled={!enabled||busy||Boolean(pending)} onChange={e=>edit(e.target.value)}><option value="">Elegir…</option>{schedules.map(s=><option key={s.id} value={s.id}>{instructionTitle(s.source.content)} · desde {s.config.start}{s.closedAt?" · con cierre":""}</option>)}</select></label>
+          <label>Organización del paciente<select className="care-input" value={selection?.scheduleId||""} disabled={!enabled||busy||Boolean(pending)} onChange={e=>edit(e.target.value)}><option value="">Elegir…</option>{schedules.map(s=><option key={s.id} value={s.id}>{instructionLabel(s.source.content,s.source.professionalSource)} · desde {careDate(s.config.start)}{s.closedAt?" · con cierre":""}</option>)}</select></label>
           {schedule&&selection&&<>
             <details><summary>Pauta recibida · versión {schedule.sourceVersion}</summary><InstructionSummary content={schedule.source.content} revision={schedule.source}/></details>
-            <p>Organización: {{once:"Una ocasión puntual",daily:"Ocasiones por día",weekly:"Días de la semana",interval:"Intervalo de horas",conditional:"Cuando ocurre una condición"}[schedule.config.mode]} · {schedule.config.start} a {schedule.config.end||"sin fin definido"}. Zona: <strong>{schedule.config.zone}</strong>.</p>
+            <p>Organización: {{once:"Una ocasión puntual",daily:"Ocasiones por día",weekly:"Días de la semana",interval:"Intervalo de horas",conditional:"Cuando ocurre una condición"}[schedule.config.mode]} · {careDate(schedule.config.start)} a {schedule.config.end?careDate(schedule.config.end):"sin fin definido"}. Zona: <strong>{schedule.config.zone}</strong>.</p>
             {schedule.closedAt&&<p className="care-alert">{schedule.reason} · {times(schedule.closedAt,schedule.config.zone)}. Las ocasiones anteriores al cierre conservan su vigencia.</p>}
             {schedule.config.mode==="conditional"?<p className="care-alert">Esta pauta condicional no genera avisos periódicos. Las condiciones se registran cuando ocurren mediante Seguimiento.</p>:<fieldset disabled={!enabled||busy||Boolean(pending)}>
               <label className="care-check"><input type="checkbox" checked={selection.enabled} onChange={e=>{setSelection({...selection,enabled:e.target.checked});setPreview(null)}}/>Quiero recordar esta organización</label>
@@ -203,7 +204,7 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
           <p className="care-note">Calculados por servidor. Esta lista no acredita presentación externa. Aceptado significa que el servicio recibió el pedido; no demuestra que alguien lo vio. Los avisos vencen a los quince minutos.</p>
           {!data.preferences.some(p=>p.enabled)&&<p>No hay organizaciones elegidas. Vincular un dispositivo no programa avisos por sí solo.</p>}
           {!data.jobs.length&&<p>Sin trabajos de aviso registrados. El programador renueva periódicamente las organizaciones elegidas.</p>}
-          {[...data.jobs].sort((a,b)=>a.at.localeCompare(b.at)).map(j=>{const s=schedules.find(s=>s.id===j.scheduleId);return <article className="care-reminder-job" key={j.id}><strong>{reminderStates[j.state]}</strong><p>{s?instructionTitle(s.source.content):"Organización"} · {s?times(j.at,s.config.zone):j.at} · {s?.config.zone}</p><p>{data.devices.find(d=>d.id===j.deviceId)?.name||"Dispositivo desvinculado"}{j.reason?` · ${reminderReasons[j.reason]||"La configuración cambió"}`:""}</p><a className="care-back" href={`/cuidado/avisos/${j.id}`}>Abrir ocasión</a></article>})}
+          {[...data.jobs].sort((a,b)=>a.at.localeCompare(b.at)).map(j=>{const s=schedules.find(s=>s.id===j.scheduleId);return <article className="care-reminder-job" key={j.id}><strong>{reminderStates[j.state]}</strong><p>{s?instructionLabel(s.source.content,s.source.professionalSource):"Organización"} · {s?times(j.at,s.config.zone):j.at} · {s?.config.zone}</p><p>{data.devices.find(d=>d.id===j.deviceId)?.name||"Dispositivo desvinculado"}{j.reason?` · ${reminderReasons[j.reason]||"La configuración cambió"}`:""}</p><a className="care-back" href={`/cuidado/avisos/${j.id}`}>Abrir ocasión</a></article>})}
         </details>
       </>}
       {message&&<div className="care-alert" role="status"><p>{message}</p><CareMessageAudio text={message}/></div>}

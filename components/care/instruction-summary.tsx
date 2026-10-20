@@ -6,6 +6,7 @@ import {
   type InstructionRevision,
 } from "@/lib/care/instructions"
 import { instructionSpeech } from "@/lib/care/assistance-presentation"
+import { deliveryLabels } from "@/lib/care/deliveries"
 import { ProfessionalSource } from "./professional-source"
 import { CareReader } from "./care-reader"
 
@@ -30,6 +31,13 @@ export const timestamp = (v: string) =>
   })
 export const instructionTitle = (c: InstructionContent) =>
   c.medication?.name ?? "Indicación general"
+// For selectors: several general indications must be told apart by their received text (HAL-C07).
+export function instructionLabel(c: InstructionContent, professional?: InstructionRevision["professionalSource"]) {
+  const text = c.receivedText?.trim().replace(/\s+/g, " ")
+  const short = text ? (text.length > 40 ? `${text.slice(0, 40)}…` : text) : null
+  if (professional) return short ? `${deliveryLabels[professional.field]}: ${short}` : deliveryLabels[professional.field]
+  return c.medication?.name ?? short ?? "Indicación general"
+}
 export function InstructionSummary({
   content,
   revision,
