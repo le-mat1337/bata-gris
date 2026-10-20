@@ -115,8 +115,9 @@ try {
   const fixed = p.locator(".card").filter({ hasText: `${text} corregido` }).first()
   // «ver detalle» stays open after the correction; open it only if needed.
   await fixed.locator("details.proto-detail").evaluate((d) => (d.open = true))
-  await fixed.locator("summary", { hasText: "Versiones anteriores" }).click()
-  assert.match(await fixed.innerText(), /versión 2[\s\S]*Versiones anteriores \(1\)[\s\S]*Versión 1 ·/)
+  // The detail reloads after the correction: wait for the full history (current version included).
+  await fixed.locator("summary", { hasText: "Historia de versiones (2)" }).click()
+  assert.match(await fixed.innerText(), /Versión 2 ·[\s\S]*Versión 1 ·/)
   await fixed.getByRole("button", { name: "retirar" }).click()
   await fixed.getByRole("button", { name: "Confirmar retiro" }).isDisabled()
   await fixed.getByLabel("Motivo del retiro").fill("QA cargado por error")

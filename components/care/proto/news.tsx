@@ -212,7 +212,7 @@ export function NewsDetail({ n, news, instructions }: { n: CareNews; news: NewsS
         )}
         {detail && (
           <details style={css("margin-top:6px")}>
-            <summary style={css("cursor:pointer")}>Versiones anteriores ({detail.history.length})</summary>
+            <summary style={css("cursor:pointer")}>Historia de versiones ({detail.history.length})</summary>
             {detail.history.map((r) => (
               <div key={r.version} style={css("margin-top:4px;padding-left:8px;border-left:2px solid var(--border)")}>
                 Versión {r.version} · {r.author.name} · {careDateTime(r.author.at)}
