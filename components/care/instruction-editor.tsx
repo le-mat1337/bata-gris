@@ -58,7 +58,7 @@ export function InstructionEditor({
   onCancel,
   onDenied,
 }: Props) {
-  const [checklist, setChecklist] = useState(true)
+  const [checklist, setChecklist] = useState(false)
   const [content, setContent] = useState<InstructionContent>(
     () => target.initial ?? target.record?.current.content ?? emptyContent(target.kind),
   )
@@ -607,7 +607,7 @@ export function InstructionEditor({
               {target.action === "create" && (
                 <label style={css("display:flex;align-items:center;gap:8px;font-size:0.8125rem;color:var(--muted);margin-bottom:10px;cursor:pointer")}>
                   <input type="checkbox" id="fi-checklist" checked={checklist} onChange={(e) => setChecklist(e.target.checked)} style={css("width:15px;height:15px;accent-color:var(--rose)")} />
-                  Convertir en checklist diario con racha
+                  Organizar como checklist diario (después confirmás la zona y las ocasiones)
                 </label>
               )}
             </>

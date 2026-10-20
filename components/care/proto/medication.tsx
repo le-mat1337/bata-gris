@@ -12,6 +12,7 @@ import { css } from "./css"
 import { Acc, useToast } from "./shell"
 import type { InstructionsState } from "./use-instructions"
 import type { FollowState, Habit } from "./use-follow"
+import { ChecklistConfirm, MarkConfirm, UndoConfirm } from "./habit-confirm"
 import { useCircleItems, type CircleItemsState } from "./items"
 import { firstName } from "./people"
 
@@ -268,56 +269,24 @@ export function MedicationAcc({
   )
 }
 
-function IndicationCard({ record, habit, patient, state, follow, enabled, onDenied, onEdit }: { record: CareInstruction; habit: Habit | undefined; patient: CarePatientSummary; state: InstructionsState; follow: FollowState; enabled: boolean; onDenied: () => void; onEdit: (t: EditorTarget) => void }) {
+// Pautas de alarma y seguimientos profesionales son condiciones o turnos, no tareas diarias: se organizan
+// solo desde el panel completo de seguimiento.
+const NOT_DAILY = new Set(["alarms", "followUp"])
+
+function IndicationCard({ record, habit, patient, state, follow, enabled, onDenied, onEdit, organize, onOrganize }: { record: CareInstruction; habit: Habit | undefined; patient: CarePatientSummary; state: InstructionsState; follow: FollowState; enabled: boolean; onDenied: () => void; onEdit: (t: EditorTarget) => void; organize: boolean; onOrganize: (open: boolean) => void }) {
   const c = record.current
   const toast = useToast()
-  const [busy, setBusy] = useState(false)
-  const [undo, setUndo] = useState(false)
+  const [open, setOpen] = useState<"mark" | "undo" | null>(null)
+  const daily = !c.professionalSource || !NOT_DAILY.has(c.professionalSource.field)
   const text = c.professionalSource ? (c.content.receivedText ?? deliveryLabels[c.professionalSource.field]) : (c.content.receivedText ?? "")
   const hecho = Boolean(habit?.doneToday)
-  async function mark() {
-    if (busy || !enabled) return
-    setBusy(true)
-    try {
-      if (!habit) {
-        // Primera vez: se organiza como checklist diario y se registra hoy, como indCheckin.
-        await follow.activateDaily(record)
-        const fresh = (await follow.reload())?.find((h) => h.schedule.instructionId === record.id)
-        if (fresh?.next) await follow.declare(fresh, fresh.next, "done")
-        await follow.reload()
-        toast("Registrado como hecho hoy")
-        return
-      }
-      if (hecho) {
-        setUndo(true)
-        return
-      }
-      if (habit.next) {
-        await follow.declare(habit, habit.next, "done")
-        toast("Registrado como hecho hoy")
-        await follow.reload()
-      }
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-  async function confirmUndo() {
-    if (!habit) return
-    const last = [...habit.today].reverse().find((o) => o.history[0]?.outcome === "done")
-    setUndo(false)
-    if (!last) return
-    setBusy(true)
-    try {
-      await follow.declare(habit, last, null)
-      toast("Registro de hoy retirado")
-      await follow.reload()
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
+  function mark() {
+    if (!enabled) return
+    // Sin organización todavía: primero se confirma la organización diaria (zona y próximas ocasiones).
+    if (!habit) return onOrganize(true)
+    if (hecho) return setOpen("undo")
+    if (!habit.next) return toast("No hay una ocasión de hoy para registrar")
+    setOpen("mark")
   }
   return (
     <div className="card c-dark" style={css("margin-bottom:8px")}>
@@ -332,15 +301,16 @@ function IndicationCard({ record, habit, patient, state, follow, enabled, onDeni
           <div style={css("font-size:0.75rem;color:var(--muted)")}>
             {c.content.professional || "Sin médico"}
             {c.content.indicationDate ? ` · desde ${shortDate(c.content.indicationDate)}` : ""}
-            {habit && habit.streak > 1 ? ` · 🔥 ${habit.streak} días seguidos` : ""}
+            {habit && habit.streak > 1 ? ` · ${habit.streak} días seguidos con registro` : ""}
           </div>
         </div>
-        {c.state === "active" && (
+        {c.state === "active" && daily && (
           <button
             type="button"
-            disabled={busy || !enabled}
-            onClick={() => void mark()}
+            disabled={!enabled}
+            onClick={mark}
             aria-pressed={hecho}
+            aria-expanded={open !== null || organize}
             style={css(
               `flex-shrink:0;background:${hecho ? "rgba(60,160,100,.2)" : "rgba(20,15,35,.06)"};border:1.5px solid ${hecho ? "rgba(60,160,100,.5)" : "rgba(20,15,35,.15)"};border-radius:8px;padding:6px 12px;font-size:0.9375rem;color:${hecho ? "var(--green-t)" : "var(--muted)"};cursor:pointer;transition:all .2s;font-family:inherit`,
             )}
@@ -349,17 +319,9 @@ function IndicationCard({ record, habit, patient, state, follow, enabled, onDeni
           </button>
         )}
       </div>
-      {undo && (
-        <div style={css("display:flex;gap:8px;align-items:center;margin-top:8px;font-size:0.8125rem;color:var(--muted)")}>
-          ¿Deshacer el registro de hoy?
-          <button type="button" className="pill-r" style={css("border:none;cursor:pointer")} onClick={() => void confirmUndo()}>
-            sí, deshacer
-          </button>
-          <button type="button" className="pill-m" style={css("border:none;cursor:pointer")} onClick={() => setUndo(false)}>
-            no
-          </button>
-        </div>
-      )}
+      {organize && daily && <ChecklistConfirm record={record} follow={follow} onDone={() => onOrganize(false)} onCancel={() => onOrganize(false)} />}
+      {open === "mark" && habit?.next && <MarkConfirm habit={habit} occasion={habit.next} follow={follow} onClose={() => setOpen(null)} />}
+      {open === "undo" && habit && <UndoConfirm habit={habit} follow={follow} onClose={() => setOpen(null)} />}
       <div style={css("display:flex;gap:4px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid rgba(20,15,35,.05)")}>
         <span style={css("font-size:0.6875rem;color:var(--muted2);margin-right:4px")}>últimos 7 días</span>
         {(habit?.week ?? Array.from({ length: 7 }, (_, i) => ({ day: String(i), done: false, today: i === 6 }))).map((d) => (
@@ -403,6 +365,7 @@ export function IndicationsAcc({
 }) {
   const [editor, setEditor] = useState<EditorTarget | null>(null)
   const [intake, setIntake] = useState(false)
+  const [organize, setOrganize] = useState<string | null>(null)
   const toast = useToast()
   const list = (state.records ?? []).filter((r) => r.current.content.kind === "general" && r.current.state !== "archived")
   return (
@@ -421,6 +384,8 @@ export function IndicationsAcc({
               enabled={enabled}
               onDenied={onDenied}
               onEdit={setEditor}
+              organize={organize === r.id}
+              onOrganize={(v) => setOrganize(v ? r.id : null)}
             />
           ),
         )}
@@ -437,19 +402,11 @@ export function IndicationsAcc({
           onSaved={async (s: EditorSaved) => {
             setEditor(null)
             await state.reload()
+            // El checklist pedido al cargar se organiza recién después de confirmar zona y ocasiones.
             if (s.checklist) {
-              const fresh = await state.readDetail(s.id).catch(() => null)
-              if (fresh) {
-                try {
-                  await follow.activateDaily(fresh)
-                  await follow.reload()
-                  toast("Indicación guardada y agregada a hábitos")
-                  return
-                } catch (e) {
-                  toast(`Indicación guardada. ${(e as Error).message}`)
-                  return
-                }
-              }
+              setOrganize(s.id)
+              toast("Indicación guardada. Confirmá cómo organizarla como checklist.")
+              return
             }
             toast(s.action === "create" ? "Indicación guardada" : s.action === "archive" ? "Indicación sacada" : "Cambio guardado")
           }}

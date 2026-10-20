@@ -9,9 +9,11 @@ import { instructionTitle } from "../instruction-summary"
 import { css } from "./css"
 import { useToast } from "./shell"
 import type { FollowState, Habit } from "./use-follow"
+import { MarkConfirm, UndoConfirm } from "./habit-confirm"
 
-// habColorAdherencia (8698). El amarillo #F0C060 queda a 1,4:1; se usa el mismo tono a ≥3:1.
-const color = (pct: number) => (pct >= 80 ? "var(--green-t)" : pct >= 50 ? "#9A6B12" : "var(--rose-t)")
+// La barra mide ocasiones con registro, no cumplimiento (CU-03): un solo tono neutro, sin porcentaje.
+const BAR = "var(--purple-t)"
+const ratio = (done: number, applicable: number) => (applicable ? Math.round((100 * done) / applicable) : 0)
 
 function habitName(h: Habit, records: CareInstruction[] | null) {
   const r = records?.find((x) => x.id === h.schedule.instructionId)
@@ -21,56 +23,24 @@ function habitName(h: Habit, records: CareInstruction[] | null) {
 
 function HabitCard({ habit, name, professional, follow, enabled }: { habit: Habit; name: string; professional: string | null; follow: FollowState; enabled: boolean }) {
   const toast = useToast()
-  const [busy, setBusy] = useState(false)
-  const [undo, setUndo] = useState(false)
+  const [open, setOpen] = useState<"mark" | "undo" | null>(null)
   const marcado = habit.doneToday
-  async function toggle() {
-    if (busy || !enabled) return
-    if (marcado) {
-      setUndo(true)
-      return
-    }
-    if (!habit.next) {
-      toast("No hay una ocasión de hoy para registrar")
-      return
-    }
-    setBusy(true)
-    try {
-      await follow.declare(habit, habit.next, "done")
-      toast("Registrado como hecho hoy")
-      await follow.reload()
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
+  function toggle() {
+    if (!enabled) return
+    if (marcado) return setOpen("undo")
+    if (!habit.next) return toast("No hay una ocasión de hoy para registrar")
+    setOpen("mark")
   }
-  async function confirmUndo() {
-    const last = [...habit.today].reverse().find((o) => o.history[0]?.outcome === "done")
-    setUndo(false)
-    if (!last) return
-    setBusy(true)
-    try {
-      await follow.declare(habit, last, null)
-      toast("Registro de hoy retirado")
-      await follow.reload()
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-  const adh = habit.adherence,
-    c = color(adh)
   return (
     <div className="card c-dark" style={css("margin-bottom:8px")} id={`hab-card-${habit.schedule.id}`}>
       <div style={css("display:flex;align-items:center;gap:10px;margin-bottom:6px")}>
         <button
           type="button"
-          onClick={() => void toggle()}
-          disabled={busy || !enabled}
+          onClick={toggle}
+          disabled={!enabled}
           aria-pressed={marcado}
-          aria-label={marcado ? `${name}: hecho hoy` : `Marcar ${name} como hecho hoy`}
+          aria-expanded={open !== null}
+          aria-label={marcado ? `${name}: registrado hoy` : `Registrar ${habit.next?.label ?? "la ocasión de hoy"} de ${name}`}
           style={css(
             `width:26px;height:26px;border-radius:50%;border:2px solid ${marcado ? "var(--green-t)" : "var(--border)"};background:${marcado ? "rgba(60,180,100,.18)" : "transparent"};display:flex;align-items:center;justify-content:center;font-size:1rem;cursor:pointer;flex-shrink:0;padding:0;color:var(--green-t)`,
           )}
@@ -80,28 +50,22 @@ function HabitCard({ habit, name, professional, follow, enabled }: { habit: Habi
         <div style={css("flex:1")}>
           <div style={css("font-size:0.9375rem;font-weight:500;color:var(--text)")}>{name}</div>
           <div style={css("font-size:0.75rem;color:var(--muted)")}>
-            {professional ? `${professional} · ` : ""}racha: {habit.streak} día{habit.streak === 1 ? "" : "s"}
+            {professional ? `${professional} · ` : ""}
+            {habit.streak > 0 ? `${habit.streak} día${habit.streak === 1 ? "" : "s"} seguidos con registro` : "sin días seguidos con registro"}
           </div>
         </div>
         <div style={css("text-align:right")}>
-          <div style={{ ...css("font-size:1rem;font-weight:600"), color: c }}>{adh}%</div>
-          <div style={css("font-size:0.625rem;color:var(--muted)")}>adherencia</div>
+          <div style={css("font-size:0.9375rem;font-weight:600;color:var(--text)")}>
+            {habit.done} de {habit.applicable}
+          </div>
+          <div style={css("font-size:0.625rem;color:var(--muted)")}>con registro</div>
         </div>
       </div>
       <div className="m-track">
-        <div className="m-fill" style={{ width: `${adh}%`, background: c }} />
+        <div className="m-fill" style={{ width: `${ratio(habit.done, habit.applicable)}%`, background: BAR }} />
       </div>
-      {undo && (
-        <div style={css("display:flex;gap:8px;align-items:center;margin-top:8px;font-size:0.8125rem;color:var(--muted)")}>
-          ¿Deshacer el registro de hoy?
-          <button type="button" className="pill-r" style={css("border:none;cursor:pointer")} onClick={() => void confirmUndo()}>
-            sí, deshacer
-          </button>
-          <button type="button" className="pill-m" style={css("border:none;cursor:pointer")} onClick={() => setUndo(false)}>
-            no
-          </button>
-        </div>
-      )}
+      {open === "mark" && habit.next && <MarkConfirm habit={habit} occasion={habit.next} follow={follow} onClose={() => setOpen(null)} />}
+      {open === "undo" && <UndoConfirm habit={habit} follow={follow} onClose={() => setOpen(null)} />}
     </div>
   )
 }
@@ -124,7 +88,7 @@ export function Habits({
   const [advanced, setAdvanced] = useState(false)
   const habits = follow.habits ?? []
   const totalApplicable = habits.reduce((a, h) => a + h.applicable, 0)
-  const general = totalApplicable ? Math.round((100 * habits.reduce((a, h) => a + h.done, 0)) / totalApplicable) : 0
+  const totalDone = habits.reduce((a, h) => a + h.done, 0)
   return (
     <div className="gap">
       <div className="slabel slabel-familiar">hábitos de seguimiento ✅</div>
@@ -158,14 +122,17 @@ export function Habits({
             </button>
             <div className="card c-dark" style={css("margin-bottom:10px")}>
               <div style={css("display:flex;justify-content:space-between;align-items:center;margin-bottom:6px")}>
-                <span style={css("font-size:0.9375rem;font-weight:500;color:var(--text)")}>Adherencia general{activo ? ` · ${activo}` : ""}</span>
-                <span style={{ ...css("font-size:1.0625rem;font-weight:600"), color: color(general) }}>{general}%</span>
+                <span style={css("font-size:0.9375rem;font-weight:500;color:var(--text)")}>Registro general{activo ? ` · ${activo}` : ""}</span>
+                <span style={css("font-size:0.9375rem;font-weight:600;color:var(--text)")}>
+                  {totalDone} de {totalApplicable} ocasiones
+                </span>
               </div>
               <div className="m-track">
-                <div className="m-fill" style={{ width: `${general}%`, background: color(general) }} />
+                <div className="m-fill" style={{ width: `${ratio(totalDone, totalApplicable)}%`, background: BAR }} />
               </div>
               <div style={css("font-size:0.75rem;color:var(--muted);margin-top:6px")}>
-                {habits.length} {habits.length === 1 ? "indicación" : "indicaciones"} en seguimiento
+                {habits.length} {habits.length === 1 ? "indicación" : "indicaciones"} en seguimiento. Cuenta declaraciones registradas:
+                sin registro no significa no realizada.
               </div>
             </div>
             {habits.map((h) => {
