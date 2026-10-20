@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import * as Dialog from "@radix-ui/react-dialog"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import type { Schedule } from "@/lib/care/follow-up"
-import { dayInZone, shiftDay } from "@/lib/care/follow-up"
+import { closureReason, dayInZone, shiftDay } from "@/lib/care/follow-up"
 import { coordinationActionLabels, coordinationLabels, coordinationReadSchema, coordinationText, type CoordinationCommand, type CoordinationRead } from "@/lib/care/coordination"
 import { CareRequestError, useCareIO } from "./use-care-io"
 import { CareReader } from "./care-reader"
@@ -38,9 +38,12 @@ export function CareCoordination({patient,enabled,onDenied,schedule}:Props) {
  const memberLabel=(id:string)=>{const m=data?.members.find(m=>m.id===id);return m?`${m.name} · ${m.role==="patient"?"Paciente":"Cuidador/a"} · vínculo ${m.id.slice(0,8)}`:id}
  const scope=state?coordinationText(state,schedule?.config.zone):""
  const open=(a:CoordinationCommand["action"])=>{opener.current=document.activeElement as HTMLElement;setAction(a);setTarget("");setThrough("");setReview(null);setPending(null);setConflict(false);setNotice("")}
+ const lastDay=schedule?[shiftDay(dayInZone(schedule.config.zone),30),schedule.config.end].filter((d):d is string=>Boolean(d)).sort()[0]:""
  async function prepare(){
   if(!schedule||!action||!state)return
   if(["assume","propose"].includes(action)&&!through){setError("Elegí el último día del compromiso antes de revisarlo.");return}
+  // The picker also stops at the organization's end; a typed day is checked before reviewing (HAL-16).
+  if(["assume","propose"].includes(action)&&(through<dayInZone(schedule.config.zone)||through>lastDay)){setError("Elegí un último día dentro de los próximos 31 días y del período de la organización.");return}
   setBusy(true)
   const fresh=await refresh()
   if(live.current){
@@ -88,7 +91,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule}:Props) {
    {schedule&&state&&<>
     <p>{holder?`Se ocupa ${memberLabel(holder.member)}. Aceptó ${sentence(stamp(holder.acceptedAt,schedule.config.zone))} Vigencia desde ${stamp(holder.since,schedule.config.zone)} hasta ${stamp(holder.until,schedule.config.zone)} (fin exclusivo).`:"Sin responsable."}</p>
     {proposal&&<p className="care-alert">{proposal.handover?"Relevo pendiente":"Propuesto"} a {memberLabel(proposal.target)}. {proposal.target===self?.id?"Pendiente de tu aceptación.":"Todavía no aceptó."} {holder?`${holder.name} sigue a cargo mientras espera, hasta el fin de su vigencia.`:"Nadie aceptó todavía."} El compromiso propuesto termina {stamp(proposal.until,schedule.config.zone)} (fin exclusivo). La propuesta vence {sentence(stamp(proposal.expires,schedule.config.zone))}</p>}
-    {state.reason&&<p className="care-alert">{state.reason}</p>}
+    {state.reason&&<p className="care-alert">{closureReason(state.reason)}</p>}
     <p className="care-note">Responsabilidad por organización, desde la aceptación. No acredita realización ni lectura completa. Para un día sin hora, no se atribuye retrospectivamente el día entero. {schedule.config.mode==="conditional"&&"Coordina esta pauta condicional; no genera obligaciones periódicas."}</p>
     <CareReader sections={[{title:"Coordinación",lines:[scope]}]} label="Escuchar coordinación" enabled={enabled}/>
     <div className="care-actions">
@@ -116,7 +119,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule}:Props) {
     {!data?<p>Esperá a que se compruebe la coordinación.</p>:<>
     {review?<><CareReader sections={[{title:"Revisión de responsabilidad",lines:reviewLines}]} label="Escuchar propuesta" enabled={enabled}/>{reviewLines.map((line,i)=><p key={i}>{line}</p>)}</>:<>
      {action&&["propose","handover"].includes(action)&&<label>Integrante destinatario<select aria-label="Integrante destinatario" value={target} onChange={e=>setTarget(e.target.value)}><option value="">Elegí una persona habilitada</option>{data.members.filter(m=>!m.self&&(m.enabled||m.id===target)).map(m=><option key={m.id} value={m.id} disabled={!m.enabled}>{memberLabel(m.id)}{!m.enabled?" · No disponible":""}</option>)}</select></label>}
-     {action&&["assume","propose"].includes(action)&&schedule&&<label>Último día inclusive · {schedule.config.zone}<input type="date" value={through} min={dayInZone(schedule.config.zone)} max={shiftDay(dayInZone(schedule.config.zone),30)} onChange={e=>setThrough(e.target.value)}/></label>}
+     {action&&["assume","propose"].includes(action)&&schedule&&<label>Último día inclusive · {schedule.config.zone}<input type="date" value={through} min={dayInZone(schedule.config.zone)} max={lastDay} onChange={e=>setThrough(e.target.value)}/></label>}
      <p>{scope}</p>{action==="resign"&&<p className="care-alert">Dejarás de estar a cargo ahora, sin reemplazo. También termina cualquier relevo pendiente.</p>}
     </>}
     <div className="care-actions">

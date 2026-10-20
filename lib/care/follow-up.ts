@@ -105,6 +105,13 @@ export const followReceiptSchema = z
     replayed: z.boolean(),
   })
   .strict()
+// Closure reasons are stored by SQL as «Indicación <state>» with the English state (HAL-08).
+const CLOSED_STATES: Record<string, string> = { suspended: "suspendida", archived: "archivada", active: "vigente" }
+export function closureReason(reason: string | null | undefined) {
+  if (!reason) return ""
+  const m = /^Indicación (\w+)$/.exec(reason)
+  return m && CLOSED_STATES[m[1]] ? `Indicación ${CLOSED_STATES[m[1]]}` : reason
+}
 export function dayInZone(zone: string, now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: zone,

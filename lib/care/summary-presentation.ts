@@ -5,7 +5,7 @@ import {
   regimen,
   type InstructionRevision,
 } from "./instructions"
-import { occasionState } from "./follow-up"
+import { closureReason, occasionState } from "./follow-up"
 import { deliveryLabels, type ProfessionalSource } from "./deliveries"
 import { careDate, careDateTime } from "./datetime"
 export const CARE_SUMMARY_NOTICE =
@@ -141,7 +141,7 @@ export function summarySections(r: SummaryRecord): SummarySection[] {
     lines: d.schedules.flatMap((s) => [
       `Programación ${s.id} · Indicación ${s.instructionId}, versión ${s.sourceVersion} · ${s.config.zone}`,
       `Inicio: ${s.config.start} · Fin inclusivo: ${s.config.end ?? "No definido"} · Organizó: ${s.name} · Registro: ${at(s.createdAt)}`,
-      ...(s.closedAt ? [`Cierre: ${at(s.closedAt)} · ${s.reason}`] : []),
+      ...(s.closedAt ? [`Cierre: ${at(s.closedAt)} · ${closureReason(s.reason)}`] : []),
       ...revision(s.source, s.config.zone),
       ...s.occasions.flatMap((o) => [
         `${careDate(o.date)} · ${o.label} · ${s.config.zone}${o.at ? ` · ${careDateTime(o.at, s.config.zone)}` : " · sin hora"} · ${occasionState(o, s.config.zone, new Date(d.cutoff))}${o.anomaly ? " · anomalía de calendario" : ""} · ocasión ${o.key}`,

@@ -11,6 +11,7 @@ import {
   followListSchema,
   followReadSchema,
   followReceiptSchema,
+  closureReason,
   occasionCounts,
   occasionState,
   type FollowCommand,
@@ -772,7 +773,7 @@ export function CareFollowUp({
                 <p className="care-note">
                   {schedule.config.zone} · Organización de {schedule.name}.{" "}
                   {schedule.closedAt &&
-                    `${schedule.reason}. Efecto: ${sentence(followTimestamp(schedule.closedAt, schedule.config.zone))} Revisá un nuevo seguimiento para reiniciar.`}
+                    `${closureReason(schedule.reason)}. Efecto: ${sentence(followTimestamp(schedule.closedAt, schedule.config.zone))} Revisá un nuevo seguimiento para reiniciar.`}
                 </p>
                 <details className="care-history">
                   <summary>Pauta de origen · versión {schedule.sourceVersion}</summary>
