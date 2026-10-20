@@ -129,6 +129,14 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
     }
     finally{busyRef.current=false;if(live.current)setBusy(false)}
   }
+  async function testNotice(){
+    try{
+      const worker=await deviceWorker(false)
+      if(!worker)throw Error()
+      await worker.showNotification("BataGris",{body:"Prueba local de este dispositivo. Los avisos reales muestran solo este tipo de texto.",icon:"/care/icon-192.png",badge:"/care/icon-192.png",tag:"care-test"})
+      setMessage("Mostramos un aviso de prueba en este dispositivo. Si no lo ves, revisá los ajustes de notificaciones del teléfono.")
+    }catch{setMessage("No pudimos mostrar el aviso de prueba en este dispositivo.")}
+  }
   async function remove(id:string){
     if(id===data?.currentDevice){try{await stopLocalDevice();setNative(false)}catch{setMessage("No pudimos comprobar la baja local. Podés desactivar notificaciones desde los ajustes del navegador.")}}
     const d=data?.devices.find(d=>d.id===id)
@@ -166,6 +174,9 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
         <p className="care-note">El aviso es genérico, también en pantalla bloqueada. Activar contacta al servicio push del navegador. La red, el ahorro de batería y los ajustes del sistema pueden impedir o demorar el aviso.</p>
         <label className="care-field">Nombre de este dispositivo<input className="care-input" maxLength={60} value={name} disabled={busy||Boolean(registration)} onChange={e=>setName(e.target.value)}/></label>
         <button className="care-btn" disabled={!enabled||busy||!data?.ready||Boolean(support)||!prepared||(permission==="denied"&&!registration)} onClick={()=>void activate()}>{registration?"Comprobar o reintentar vinculación":current&&native?"Comprobar este dispositivo":"Activar este dispositivo"}</button>
+        {/* Android can block a site's notifications even with the browser permission granted (HAL-C08):
+            a local notification lets the person check, without the server or the push service. */}
+        {current&&native&&permission==="granted"&&<p className="care-note"><button className="care-small-button" disabled={busy} onClick={()=>void testNotice()}>Probar un aviso en este dispositivo</button> Si no aparece, revisá en los ajustes del teléfono que las notificaciones de Chrome y de BataGris estén permitidas.</p>}
         {permission==="denied"&&<p>{reminderCopy("denied",locale)}</p>}
         {registration&&<p className="care-alert">La suscripción existe, pero falta comprobar su registro. Reintentar conserva el mismo pedido.</p>}
         {registration&&<button className="care-small-button" disabled={busy||!enabled} onClick={async()=>{try{await stopLocalDevice();setRegistration(null);setNative(false);setMessage("Suscripción local quitada. Los mensajes en tránsito no se pueden recuperar. Volvé a activar para comprobar el vínculo servidor.")}catch(e){setMessage((e as Error).message)}}}>Quitar suscripción local y volver a vincular</button>}
