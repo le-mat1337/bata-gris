@@ -49,7 +49,7 @@ export function CareInstructionIntake({ patient, enabled, onDenied, onSaved, onC
         setResult(read.result); setItems(read.result.items.map((i,index) => ({ id:read.result!.targets[index],content:i.content,sources:[index],excluded:false,saved:false }))); setPhase("draft")
         setMessage("Borrador privado disponible. Cada elemento se revisa y confirma por separado.")
       } else if (read.state === "processing") {setPhase("uncertain");setMessage("Sigue en proceso. Comprobá el mismo pedido.")}
-      else {setPhase("error");setMessage("No hay un resultado disponible. Podés descartar e intentar una nueva extracción. El pedido anterior pudo haberse procesado.")}
+      else {setPhase("error");setMessage("No hay un resultado disponible. Cada extracción admite hasta 12 indicaciones: si el texto o la foto tiene más, dividilo en partes. Podés descartar e intentar una nueva extracción. El pedido anterior pudo haberse procesado.")}
     } catch { if (alive.current && generation === seq.current) {setPhase("uncertain");setMessage("Resultado incierto. Comprobá este pedido antes de volver a solicitar extracción.")} }
   }
   // Camera photos usually exceed 3 MB: prepare (scale, orient, re-encode) on the device first.
