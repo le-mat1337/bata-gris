@@ -8,6 +8,7 @@ function result(data: { status: number; code?: string } | null, error: unknown) 
   if (error || !data) throw new CareError(503, "No pudimos comprobar el resultado. Reintentá.")
   if (data.status === 409) throw new CareError(409, "Otra persona cambió este dato. Actualizá la lista antes de volver a guardar.")
   if (data.status === 404) throw new CareError(404, "Acceso no disponible")
+  if (data.status === 403) throw new CareError(403, "Solo quien la escribió puede cambiarla.")
   if (data.status !== 200) throw new CareError(400, data.code === "volume_limit" ? "Se alcanzó el límite de registros." : "Revisá los datos.")
   return data
 }
