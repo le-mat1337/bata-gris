@@ -140,6 +140,40 @@ try {
   await q.getByRole("button", { name: "Confirmar" }).click()
   await p.locator(".card").filter({ hasText: question }).filter({ hasText: "resuelta" }).first().waitFor()
   pass("Pregunta sin fecha del hecho; «marcar resuelta» con aviso de que no es respuesta médica")
+
+  // HAL-C07/OBS-C08: organizations are told apart by their text and show readable days.
+  await p.goto(`${base}/cuidado/${circle}`)
+  await p.locator("#hab-voz-btn").click()
+  const options = await p.getByLabel("Seguimiento de la indicación").evaluate((s) => [...s.options].map((o) => o.text))
+  assert(options.length > 1 && options.every((o) => !/\d{4}-\d{2}-\d{2}/.test(o)), options.join(" | "))
+  assert(options.some((o) => o.includes(label.slice(0, 20))), "the checklist indication is named by its text")
+  pass("Selectores de seguimiento con el texto de la indicación y días dd/mm/aaaa")
+
+  // HAL-C06: the organization error is visible next to the button and focuses the field.
+  await p.getByRole("button", { name: "Organizar una indicación revisada" }).click()
+  const organizeForm = p.locator(".care-instruction-form").filter({ hasText: "Organizar seguimiento" }).first()
+  await organizeForm.getByLabel("Indicación revisada").selectOption(instruction.id)
+  await organizeForm.getByRole("button", { name: "Revisar próximas ocasiones" }).click()
+  const near = organizeForm.locator('p.care-alert[aria-hidden="true"]', { hasText: "Elegí explícitamente" })
+  await near.waitFor()
+  assert(await near.isVisible())
+  assert.equal(await p.evaluate(() => document.activeElement?.id), "follow-mode")
+  pass("Error de la organización junto al botón y foco en la modalidad")
+
+  // HAL-C04: a staff account without a care profile or links gets an honest page, not the space.
+  const staff = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" })
+  await staff.route("**/*", (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
+  const sp = await staff.newPage()
+  await sp.goto(`${base}/login?care=1&modo=ingresar`)
+  await sp.getByLabel("Tu email", { exact: true }).fill(f.accounts.doctorB.email)
+  await sp.getByLabel("Contraseña", { exact: true }).fill(f.accounts.doctorB.password)
+  await sp.getByRole("button", { name: "Ingresar →" }).click()
+  await sp.waitForURL((u) => !u.pathname.startsWith("/login"))
+  await sp.goto(`${base}/cuidado`)
+  await sp.getByText("No tenés accesos de cuidado habilitados.").waitFor()
+  assert.equal(await sp.getByText(/tu score de cuidador|mis gastos/).count(), 0)
+  await staff.close()
+  pass("Cuenta sin perfil ni vínculos de cuidado ve «No tenés accesos de cuidado habilitados»")
 } finally {
   await browser.close()
 }
