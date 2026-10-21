@@ -390,10 +390,15 @@ try {
   // Limpieza de fixtures propios (mismo criterio que check-visual-colors.mjs).
   const q = []
   if (doctor) q.push(`begin; select set_config('request.jwt.claim.sub','${doctor}',true); delete from doctor_invitations where invited_by='${doctor}'; delete from password_reset_requests where created_by='${doctor}'; delete from consultations where doctor_id='${doctor}'; delete from patient_registration_attempts where doctor_id='${doctor}'; delete from patients where doctor_id='${doctor}'; delete from audit_logs where actor_id='${doctor}'; delete from admin_users where user_id='${doctor}'; delete from doctors where id='${doctor}'; commit;`)
+  // voice_start crea un perfil de personal y un "Centro ficticio" para la médica sin hospital: se eliminan también.
+  if (doctor) q.push(`begin; create temp table own_hospitals on commit drop as select hospital_id from staff_profiles where user_id='${doctor}'; delete from staff_profiles where user_id='${doctor}'; delete from hospitals h where h.id in (select hospital_id from own_hospitals) and h.name like 'Centro ficticio%' and not exists (select 1 from staff_profiles s where s.hospital_id=h.id); commit;`)
   if (resetUser) q.push(`delete from staff_profiles where user_id='${resetUser}';`)
   if (hospital) q.push(`delete from hospitals where id='${hospital}';`)
   for (const s of q) { try { sql(s) } catch (e) { console.error("Limpieza parcial:", e.message.split("\n")[0]) } }
-  for (const u of [doctor, resetUser].filter(Boolean)) await admin.auth.admin.deleteUser(u).catch(() => {})
+  for (const u of [doctor, resetUser].filter(Boolean)) {
+    const r = await admin.auth.admin.deleteUser(u).catch((e) => ({ error: e }))
+    if (r?.error) console.error("No se pudo eliminar la cuenta de prueba", u, r.error.message)
+  }
   await client.auth.signOut().catch(() => {})
   console.log(`Capturas: ${rec.results.captures.length} · omitidas: ${rec.results.skipped.length} · errores: ${rec.results.errors.length}`)
 }
