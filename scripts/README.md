@@ -46,3 +46,13 @@ El ensayo de navegador crea un hospital y cuentas ficticias de identificadores a
 La evidencia CU-02 va a `docs/cuidador/evidence/cu-02/`; credenciales de fixtures únicamente a `/tmp/cu02-fixtures.json` (`0600`). Cada ejecución crea fixtures propias y conserva su historia. Los scripts `check-care-access-browser.mjs` y `check-care-access-regression.mjs` aceptan `CARE_EVIDENCE_OUT` para guardar una nueva regresión sin sobrescribir CU-01; ejecutar en ese orden. [Comandos, resultados y recorrido manual](../docs/cuidador/evidence/cu-02/README.md).
 
 `node scripts/check-care-public.mjs` comprueba ingreso, fuentes y denegación de rutas de cuidado sin sesión contra localhost. Para verificar una publicación autorizada, `node scripts/check-care-public.mjs --cloud` habilita exclusivamente `https://batagris.vercel.app`; no crea cuentas, vínculos, archivos ni registros. Su evidencia va a `docs/cuidador/evidence/cu-02/production/`. `CARE_PUBLIC_OUTPUT` permite otro destino. Las pruebas autenticadas con fixtures siguen limitadas al entorno local.
+
+## Rework UX/UI
+
+Herramientas del [rework integral](../docs/ux/rework/README.md). Todas usan solo Supabase local y datos ficticios; no llaman a proveedores.
+
+- `capture-rework-before.mjs`: relevamiento del lado médico sobre `visual-test-server.mjs` (3121). Crea y elimina sus fixtures; la agenda usa la demo de `seed-hospital-demo.mjs` en solo lectura. `--only=<vista>` recaptura una vista y conserva el resto del registro; `--stage=after` agrega axe.
+- `capture-rework-before-care.mjs`: relevamiento del portal de cuidado sobre `serve-care-local.mjs start` (3125). `--fresh` regenera las cuentas ficticias de `fixtures-locales.mjs` y sus datos, escribiendo en la base local.
+- `capture-rework-mockups.mjs`: captura las maquetas "después" a 1440 y 390.
+- `build-rework-css.mjs`: compila `docs/ux/rework/mockups/_rework.css` (Tailwind del producto más los tokens propuestos).
+- `build-rework-index.mjs`: genera `index.html`, `relevamiento.html`, `manifest.json` e `INVENTARIO.md` desde los mockups y las capturas.

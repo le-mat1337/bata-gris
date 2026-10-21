@@ -18,7 +18,7 @@ Este paquete define la incorporación de pacientes y cuidadores al proyecto actu
 10. [CU-09 Bienestar privado](CU-09_BIENESTAR_PRIVADO.md): espacio por cuenta, check-ins/notas, calendario, correcciones/eliminación y aislamiento; implementación publicada. [Traspaso histórico](CU-09_CONTINUIDAD.md).
 11. [Estado y continuidad del trabajo](ESTADO.md): qué está terminado, qué falta y qué ejecutar a continuación.
 
-El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la referencia principal y obligatoria de UI/UX del módulo de cuidado: cada segmento debe reproducir su apariencia, navegación e interacciones en el alcance que implementa. El PDF `/home/mat/Work/Bata_Gris_resumen.pdf` complementa el contexto de producto. Se utilizarán la aplicación, Supabase Auth, base de datos y despliegue de este repositorio. No se conectará el Supabase separado ni el Netlify del prototipo, ni se copiarán sus datos, secretos o código monolítico.
+El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la referencia de tono, mascota, tipografías, paleta y contenido del módulo de cuidado. Desde el 21/10/2026 la estructura de pantallas, la navegación y las interacciones siguen los mockups aprobados del rework ([ADR-028](../DECISIONS.md)). El PDF `/home/mat/Work/Bata_Gris_resumen.pdf` complementa el contexto de producto. Se utilizarán la aplicación, Supabase Auth, base de datos y despliegue de este repositorio. No se conectará el Supabase separado ni el Netlify del prototipo, ni se copiarán sus datos, secretos o código monolítico.
 
 ## Decisiones acordadas
 
@@ -31,7 +31,7 @@ El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la refere
 | Procedencia | Carga familiar y confirmación profesional dentro de BataGris se distinguen explícitamente. |
 | Prioridades | Primero continuidad del cuidado; después distribución de responsabilidades y bienestar privado. |
 | Inclusión | Voz para cargar y escuchar, lenguaje sencillo y adaptación por país. |
-| UI/UX del cuidado | **Desde el 19/10/2026: igual al HTML de la CEO, con móvil/PWA como vista principal**, incluidas imágenes, pantallas comerciales y comunitarias con sus datos de ejemplo. Colores exactos salvo textos por debajo de 3:1; revisiones como confirmación breve dentro del formulario. Ver [auditoría](evidence/fidelidad-ui/INFORME.md) e [implementación](evidence/fidelidad-ui/IMPLEMENTACION.md). |
+| UI/UX del cuidado | **Desde el 21/10/2026: rework integral con mockups aprobados por vista** ([ADR-028](../DECISIONS.md), [plan](../ux/rework/README.md)). El HTML de la CEO sigue siendo la referencia de tono, mascota, tipografías y paleta, pero ya no se replica pantalla por pantalla: navegación, densidad, flujos y componentes se rediseñan. El contenido de ejemplo se conserva. Antecedente: del 19/10 al 21/10 la regla fue "igual al HTML de la CEO" ([auditoría](evidence/fidelidad-ui/INFORME.md), [implementación](evidence/fidelidad-ui/IMPLEMENTACION.md)). |
 | Forma de entrega | Cada segmento tiene alcance, plan y verificación propios. No se implementan etapas futuras para completar una pantalla. |
 
 ## Secuencia de entregas
