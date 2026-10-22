@@ -105,6 +105,7 @@ El **alta pública está deshabilitada**. Un médico solo obtiene cuenta por inv
 - **Service role acotado**: `SUPABASE_SERVICE_ROLE_KEY` ahora **sí se usa**, pero **únicamente** para user-management vía `lib/supabase/admin.ts` (`import "server-only"`): aceptación de invitaciones y lecturas/escrituras del panel `/admin` detrás de `requireAdmin()`. **Jamás** en route handlers clínicos (`/api/clinical-analysis`, `/api/transcriptions`, `/api/consultations`), que siguen con anon key + sesión + RLS.
 - **Auditoría admin sin PHI**: `admin_audit_logs` registra `doctor_invitation_created|revoked|accepted` con ids opacos; no guarda tokens, contraseñas ni email.
 - **`/profile` endurecido**: solo actualiza un perfil existente. Un usuario autenticado sin fila en `doctors` (y que no sea admin) no puede crearse un perfil médico.
+- **Errores fuera de la dirección (rework L1)**: el ingreso profesional y el perfil devuelven sus errores en el estado del formulario; ni el email ni el mensaje pasan por la URL. El mensaje de ingreso sigue siendo único y no revela si la cuenta existe. El ingreso del portal de cuidado conserva su redirección con error hasta L6. «Volver» desde la consulta solo acepta rutas internas conocidas (`lib/ui-back.ts`).
 
 ### Gestión de cuentas de médicos desde `/admin` (Sesión 17)
 

@@ -6,25 +6,33 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { requireAdmin } from "@/lib/admin/auth"
 import { createAdminClient } from "@/lib/supabase/admin"
+import type { ProfileFormState, ProfileValues } from "./form-state"
 
+const NAME_ERROR = "Escribí tu nombre y apellido (de 2 a 120 caracteres)."
+const LICENSE_ERROR = "Escribí tu matrícula para continuar (de 2 a 40 caracteres)."
+const nameSchema = z.string().trim().min(2, NAME_ERROR).max(120, NAME_ERROR)
 const profileSchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  license_number: z.string().trim().min(2).max(40),
+  name: nameSchema,
+  license_number: z.string().trim().min(2, LICENSE_ERROR).max(40, LICENSE_ERROR),
 })
 
-const GENERIC_ERROR = "No se pudo guardar el perfil. Verificá nombre y matrícula e intentá de nuevo."
+const GENERIC_ERROR = "No se pudo guardar el perfil. Revisá la conexión e intentá de nuevo."
 const NO_PROFILE_ERROR = "Tu cuenta no tiene perfil médico asignado. Contactá al administrador."
 
+const fieldErrors = (error: z.ZodError) =>
+  Object.fromEntries(error.issues.map((issue) => [issue.path[0], issue.message])) as ProfileFormState["fieldErrors"]
+
 /**
- * Actualiza el perfil del médico en `doctors`. La identidad (id, email) sale
- * SIEMPRE de la sesión; el cliente solo aporta nombre y matrícula.
+ * Actualiza el perfil del médico en `doctors` (o el nombre de la secretaría). La identidad
+ * (id, email) sale SIEMPRE de la sesión; el cliente solo aporta nombre y matrícula.
+ * Los errores vuelven en el estado del formulario, nunca por la dirección.
  *
  * Defensa en profundidad con el signup cerrado: este endpoint solo ACTUALIZA un
  * perfil que ya existe (creado al aceptar la invitación). No deja que un usuario
  * autenticado sin invitación se cree libremente un perfil médico. Única excepción:
  * un admin puede crear el suyo (caso bootstrap/demo).
  */
-export async function saveProfile(formData: FormData) {
+export async function saveProfile(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
   const supabase = await createClient()
   const {
     data: { user },
@@ -36,11 +44,11 @@ export async function saveProfile(formData: FormData) {
 
   const staff = await staffSession()
   if (staff.staff?.role === "secretary") {
-    const name = z.string().trim().min(2).max(120).safeParse(formData.get("name"))
-    if (!name.success) redirect("/profile?error=Nombre inválido")
+    const name = nameSchema.safeParse(formData.get("name"))
+    if (!name.success) return { status: "error", fieldErrors: { name: NAME_ERROR } }
     const result = await supabase.rpc("secretary_profile_name", { p_name: name.data })
-    if (result.error) redirect("/profile?error=No se pudo guardar")
-    redirect("/")
+    if (result.error) return { status: "error", message: GENERIC_ERROR }
+    return { status: "saved", values: { name: name.data, license_number: "" }, savedAt: Date.now() }
   }
   const parsed = profileSchema.safeParse({
     name: formData.get("name"),
@@ -48,21 +56,21 @@ export async function saveProfile(formData: FormData) {
   })
 
   if (!parsed.success) {
-    redirect(`/profile?error=${encodeURIComponent(GENERIC_ERROR)}`)
+    return { status: "error", fieldErrors: fieldErrors(parsed.error) }
   }
 
   // ¿Ya existe el perfil? Solo se permite crear uno nuevo si el usuario es admin.
   const { data: existing, error: lookupError } = await supabase
     .from("doctors")
-    .select("id")
+    .select("id,license_number")
     .eq("id", user.id)
     .maybeSingle()
 
   if (lookupError) {
-    redirect(`/profile?error=${encodeURIComponent(GENERIC_ERROR)}`)
+    return { status: "error", message: GENERIC_ERROR }
   }
 
-  const changes = {
+  const changes: ProfileValues = {
     name: parsed.data.name,
     license_number: parsed.data.license_number,
   }
@@ -73,15 +81,17 @@ export async function saveProfile(formData: FormData) {
     : await (async () => {
         // Bootstrap administrativo: nunca concede INSERT a médicos sin perfil.
         await requireAdmin()
-        if (!user.email) redirect(`/profile?error=${encodeURIComponent(NO_PROFILE_ERROR)}`)
+        if (!user.email) return { error: { code: "no_email" } }
         return createAdminClient().from("doctors").insert({ id: user.id, email: user.email, ...changes })
       })()
 
   if (error) {
     // Sin detalles internos al cliente; sin PHI ni datos del perfil en logs.
     console.error("Error guardando perfil de médico:", error.code)
-    redirect(`/profile?error=${encodeURIComponent(GENERIC_ERROR)}`)
+    return { status: "error", message: error.code === "no_email" ? NO_PROFILE_ERROR : GENERIC_ERROR }
   }
 
-  redirect("/")
+  // Primer ingreso (sin matrícula previa): continúa a la app. Edición: se queda en el perfil.
+  if (!existing?.license_number) redirect("/")
+  return { status: "saved", values: changes, savedAt: Date.now() }
 }

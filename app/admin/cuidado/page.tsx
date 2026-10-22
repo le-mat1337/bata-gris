@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/admin/auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { CareManagement } from "./management"
+import { AdminFrame } from "@/components/layout/admin-frame"
 import "@/components/care/care.css"
 import "@/components/care/proto.css"
 export const dynamic = "force-dynamic"
@@ -15,6 +16,7 @@ export default async function CareAdministration() {
   const requests = await (await createClient()).rpc("care_access_requests_list")
   const list = !requests.error && requests.data?.status === 200 ? (requests.data.items as Request[]) : null
   return (
+    <AdminFrame>
     <div className="care-root">
       <div className="app-frame">
         <div className="app-shell" style={{ maxWidth: 960 }}>
@@ -61,5 +63,6 @@ export default async function CareAdministration() {
         </div>
       </div>
     </div>
+    </AdminFrame>
   )
 }

@@ -1,6 +1,7 @@
 "use client"
 import { useOptimistic, useState, useTransition } from "react"
-import { Check, ChevronDown, FileText, History } from "lucide-react"
+import Link from "next/link"
+import { ArrowLeft, Check, ChevronDown, FileText, History } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet"
 import { documentLabel, contactOwnerLabel } from "@/lib/patients/presentation"
@@ -8,6 +9,7 @@ import type { PatientDetails } from "@/lib/patients/details"
 import { initials } from "@/lib/patients/directory"
 import { calculateAgeFromBirthDate } from "@/lib/consultations/patient"
 import { documentSections, type Source, type SourceReference } from "@/lib/voice/contracts"
+import type { BackTarget } from "@/lib/ui-back"
 
 export function patientDate(value: string | null): string {
   if (!value) return "No informado"
@@ -17,6 +19,16 @@ export function patientDate(value: string | null): string {
 function Detail({ label, value }: { label: string; value: string | null | undefined }) {
   return <div className="min-w-0"><dt className="text-xs font-medium text-muted-foreground">{label}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">{value || "No informado"}</dd></div>
 }
+// Móvil: identidad fija arriba durante toda la consulta (mockup 01, C-03). El shell oculta su encabezado.
+export function ConsultationContextBar({ patient, back, onOpen }: { patient: PatientDetails; back: BackTarget; onOpen: (trigger: HTMLButtonElement) => void }) {
+  const age = patient.birth_date ? calculateAgeFromBirthDate(patient.birth_date) : null
+  return <div className="consultation-bar sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b border-line bg-surface px-2 pt-[env(safe-area-inset-top)] lg:hidden">
+    <Link href={back.href} aria-label={`Volver a ${back.label}`} className="inline-grid h-11 w-11 shrink-0 place-items-center rounded-control text-ink hover:bg-surface-muted"><ArrowLeft aria-hidden="true" className="size-5" /></Link>
+    <div className="min-w-0 flex-1"><p className="truncate text-body font-semibold">{patient.full_name}</p><p className="truncate text-meta text-ink-muted [font-variant-numeric:tabular-nums]">{[age !== null ? `${age} años` : "Edad no informada", documentLabel(patient)].join(" · ")}</p></div>
+    <Button variant="secondary" tone="brand" className="shrink-0 px-3 text-body-sm font-semibold" onClick={event => onOpen(event.currentTarget)}>Ficha</Button>
+  </div>
+}
+
 export function ConsultationPatientCard({ patient, onOpen }: { patient: PatientDetails; onOpen: (trigger: HTMLButtonElement) => void }) {
   const [expanded, setExpanded] = useState(false)
   const age = patient.birth_date ? calculateAgeFromBirthDate(patient.birth_date) : null

@@ -1,8 +1,6 @@
-import Link from "next/link"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { BrandMark } from "@/components/layout/brand-mark"
+import { AuthCard, AuthHeading, AI_NOTICE } from "@/components/auth/auth-card"
 import { getInvitationByRawToken } from "@/lib/admin/invitations"
+import { InvalidLink } from "@/components/auth/invalid-link"
 import { AcceptInvitationForm } from "./accept-form"
 
 /**
@@ -23,41 +21,33 @@ export default async function InvitePage({
   const { token } = await params
   const invitation = await getInvitationByRawToken(token)
 
+  if (!invitation)
+    return (
+      <InvalidLink>Puede haber vencido o ya haberse usado. Pedile a administración una invitación nueva.</InvalidLink>
+    )
+
   return (
-    <main className="flex min-h-screen items-center justify-center auth-surface p-4">
-      <Card className="auth-card w-full max-w-md border-slate-200 shadow-xl shadow-slate-200/60">
-        <CardHeader className="items-center text-center">
-          <BrandMark size="lg" className="mb-2" />
-          <CardTitle className="text-2xl tracking-tight">
-            {invitation ? "Activá tu cuenta" : "Invitación no disponible"}
-          </CardTitle>
-          <CardDescription className="text-balance">
-            {invitation
-              ? "Activá tu cuenta y definí tu contraseña."
-              : "Este enlace ya no está disponible."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {invitation ? (
-            <AcceptInvitationForm
-              token={token}
-              email={invitation.email}
-              name={invitation.name}
-              licenseNumber={invitation.licenseNumber}
-            />
-          ) : (
-            <div className="space-y-4 text-center">
-              <p className="text-sm text-slate-600">
-                Este enlace de invitación no es válido o ya no está disponible. Si creés que es un
-                error, contactá al administrador para que te envíe uno nuevo.
-              </p>
-              <Button asChild variant="outline" className="w-full">
-                <Link href="/login">Ir a iniciar sesión</Link>
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </main>
+    <AuthCard wide>
+      <div className="space-y-6">
+        <AuthHeading title="Activá tu cuenta">Revisá tus datos y elegí una contraseña.</AuthHeading>
+        <div className="space-y-3">
+          <dl className="grid gap-3 rounded-control bg-surface-muted p-4 text-body-sm sm:grid-cols-[8.5rem_1fr]">
+            <dt className="text-ink-muted">Email</dt>
+            <dd className="break-all font-medium">{invitation.email}</dd>
+            <dt className="text-ink-muted">Nombre y apellido</dt>
+            <dd className="break-words font-medium">{invitation.name}</dd>
+            {invitation.licenseNumber && (
+              <>
+                <dt className="text-ink-muted">Matrícula</dt>
+                <dd className="font-medium [font-variant-numeric:tabular-nums]">{invitation.licenseNumber}</dd>
+              </>
+            )}
+          </dl>
+          <p className="text-body-sm text-ink-muted">Podés corregir nombre y matrícula después, en Mi perfil.</p>
+        </div>
+        <AcceptInvitationForm token={token} />
+        <p className="text-meta text-ink-subtle">{AI_NOTICE}</p>
+      </div>
+    </AuthCard>
   )
 }

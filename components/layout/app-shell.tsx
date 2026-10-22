@@ -1,189 +1,300 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Full navigation clears in-memory state when crossing care contexts. */
 "use client"
 
+import { useState } from "react"
 import { ListMemoryProvider } from "@/components/patients/list-memory"
-import { NewConsultationProvider } from "@/components/consultations/new-consultation-dialog"
+import { NewConsultationButton, NewConsultationProvider } from "@/components/consultations/new-consultation-dialog"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   BarChart3,
+  CalendarDays,
+  ChevronDown,
   ClipboardList,
+  Heart,
   Home,
   LogOut,
-  UserRound,
+  MoreHorizontal,
+  Plus,
   ShieldCheck,
-  CalendarDays,
+  UserRound,
+  type LucideIcon,
 } from "lucide-react"
+import { AccountAvatar } from "@/components/layout/account-avatar"
 import { BrandMark } from "@/components/layout/brand-mark"
-import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 
-const destinations = [
-  { href: "/", label: "Inicio", tone: "tone-home", icon: Home },
-  { href: "/schedule", label: "Agenda", tone: "tone-home", icon: CalendarDays },
-  {
-    href: "/patients",
-    label: "Pacientes",
-    tone: "tone-patient",
-    icon: UserRound,
-  },
-  {
-    href: "/consultations",
-    label: "Consultas",
-    tone: "tone-brand",
-    icon: ClipboardList,
-  },
-  {
-    href: "/metrics",
-    label: "Métricas",
-    tone: "tone-analysis",
-    icon: BarChart3,
-  },
+export type ShellAccount = {
+  name: string
+  role: "doctor" | "secretary"
+  licenseNumber: string
+  hospitalName?: string
+  hasCare: boolean
+  isAdmin: boolean
+}
+
+type Destination = { href: string; label: string; icon: LucideIcon }
+
+const destinations: Destination[] = [
+  { href: "/", label: "Inicio", icon: Home },
+  { href: "/schedule", label: "Agenda", icon: CalendarDays },
+  { href: "/patients", label: "Pacientes", icon: UserRound },
+  { href: "/consultations", label: "Consultas", icon: ClipboardList },
+  { href: "/metrics", label: "Métricas", icon: BarChart3 },
 ]
 
-export function AppShell({
-  children,
-  doctor,
-  isAdmin,
-  role = "doctor",
-  hospitalName,
-  hasCare = false,
-}: {
-  children: React.ReactNode
-  doctor: { name: string; license_number: string }
-  isAdmin: boolean
-  role?: "doctor" | "secretary"
-  hospitalName?: string
-  hasCare?: boolean
-}) {
+// En móvil la barra lleva hasta cuatro destinos más «Más»; Métricas pasa a «Más» (mockup 01).
+const MOBILE_IN_MORE = new Set(["/metrics"])
+
+export const DISCLAIMER = "Prototipo: solo casos ficticios. Toda salida de IA es orientativa y requiere validación médica."
+
+const isActive = (pathname: string, href: string) => (href === "/" ? pathname === href : pathname.startsWith(href))
+
+export function accountDetail(account: Pick<ShellAccount, "role" | "licenseNumber" | "hospitalName">) {
+  const role = account.role === "doctor" ? `Matrícula ${account.licenseNumber}` : "Secretaría"
+  return account.hospitalName ? `${role} · ${account.hospitalName}` : role
+}
+
+function LogoutForm({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <form action="/logout" method="post" className={className}>
+      {children}
+    </form>
+  )
+}
+
+export function AppShell({ children, account }: { children: React.ReactNode; account: ShellAccount }) {
   const pathname = usePathname()
-  const inConsultation = pathname.startsWith("/consultations/")
-  const visibleDestinations =
-    role === "secretary"
-      ? destinations.filter((d) => ["/schedule", "/patients"].includes(d.href))
-      : destinations
-  const navigation = visibleDestinations.map(({ href, label, tone, icon: Icon }) => {
-    const active = href === "/" ? pathname === href : pathname.startsWith(href)
-    return (
-      <Link
-        key={href}
-        href={href}
-        aria-current={active ? "page" : undefined}
-        className={cn(
-          "app-navigation flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-lg lg:rounded-lg lg:border-b-2 lg:border-transparent px-1 lg:px-3 py-2 text-xs sm:text-sm font-medium flex-col lg:flex-row lg:justify-start",
-          tone,
-          active && "lg:!border-current",
-        )}
-      >
-        <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-        {label}
-      </Link>
-    )
-  })
+  const [moreOpen, setMoreOpen] = useState(false)
+  const doctor = account.role === "doctor"
+  const visible = doctor ? destinations : destinations.filter((d) => ["/schedule", "/patients"].includes(d.href))
+  const mobile = visible.filter((d) => !MOBILE_IN_MORE.has(d.href))
+  const inMore = visible.filter((d) => MOBILE_IN_MORE.has(d.href))
+  const moreActive = inMore.some((d) => isActive(pathname, d.href)) || pathname.startsWith("/profile")
+  const detail = accountDetail(account)
+
   return (
     <ListMemoryProvider>
       <NewConsultationProvider>
-        <div className="min-h-dvh">
+        <div className="app-shell min-h-dvh">
           <a
             href="#contenido"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:p-4"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-surface focus:p-4"
           >
             Saltar al contenido
           </a>
-          <header className="shrink-0 border-b bg-card px-4 pt-[env(safe-area-inset-top)]">
-            <div className="mx-auto flex max-w-[1440px] min-h-16 items-center justify-between gap-3">
-              <BrandMark size="md" className="lg:[&>span:last-child]:text-2xl" />
-              <nav aria-label="Principal" className="hidden lg:flex lg:mr-auto lg:ml-6 lg:gap-1">
-                {navigation}
+          <header className="app-header sticky top-0 z-30 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
+            <div className="mx-auto flex min-h-16 max-w-page items-center gap-3 px-4 sm:px-6">
+              <Link href="/" aria-label="BataGris, inicio" className="rounded-control">
+                <BrandMark />
+              </Link>
+              <nav aria-label="Principal" className="ml-4 hidden items-center gap-1 lg:flex">
+                {visible.map(({ href, label, icon: Icon }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={isActive(pathname, href) ? "page" : undefined}
+                    className="app-navigation flex min-h-11 items-center gap-2 rounded-control px-3 text-body-sm font-medium"
+                  >
+                    <Icon className="h-[1.125rem] w-[1.125rem] shrink-0" aria-hidden="true" />
+                    {label}
+                  </Link>
+                ))}
               </nav>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" tone="account">
-                    <UserRound aria-hidden="true" />
-                    Mi cuenta
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="max-w-[calc(100vw-2rem)] w-72">
-                  <DropdownMenuLabel className="break-words">
-                    {doctor.name}
-                    <span className="block font-normal text-muted-foreground">
-                      {role === "doctor" ? `Matrícula: ${doctor.license_number}` : "Secretaría"}
-                      <span className="block">{hospitalName}</span>
-                    </span>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {hasCare && (
+              <div className="ml-auto flex items-center gap-2">
+                {doctor && (
+                  <NewConsultationButton className="gap-1.5 whitespace-nowrap px-3 text-body-sm font-semibold lg:gap-2 lg:px-4">
+                    <Plus aria-hidden="true" />
+                    Nueva consulta
+                  </NewConsultationButton>
+                )}
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger
+                    aria-label={`${account.name}, Mi cuenta`}
+                    className="hidden min-h-11 items-center gap-2 rounded-control px-2 text-ink hover:bg-surface-muted lg:inline-flex"
+                  >
+                    <AccountAvatar name={account.name} />
+                    <span className="hidden max-w-44 truncate text-body-sm font-medium xl:inline">{account.name}</span>
+                    <ChevronDown className="h-[1.125rem] w-[1.125rem] text-ink-muted" aria-hidden="true" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)] rounded-card p-2">
+                    <div className="flex items-center gap-3 px-3 py-2">
+                      <AccountAvatar name={account.name} className="h-10 w-10" />
+                      <div className="min-w-0">
+                        <p className="truncate text-body-sm font-semibold">{account.name}</p>
+                        <p className="text-meta text-ink-muted">{detail}</p>
+                      </div>
+                    </div>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
-                      <a href="/cuidado" className="min-h-11">
-                        Mi cuidado
-                      </a>
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile" className="min-h-11">
-                      Mi perfil
-                    </Link>
-                  </DropdownMenuItem>
-                  {isAdmin && (
-                    <DropdownMenuItem asChild>
-                      <Link href="/admin" className="min-h-11 text-brand-ink">
-                        <ShieldCheck className="mr-2 h-4 w-4" />
-                        Administración
+                      <Link href="/profile" className="min-h-11 gap-3 text-body-sm">
+                        <UserRound className="text-ink-muted" aria-hidden="true" />
+                        Mi perfil
                       </Link>
                     </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <form action="/logout" method="post">
-                    <DropdownMenuItem asChild>
-                      <button type="submit" className="min-h-11 w-full">
-                        <LogOut className="mr-2 h-4 w-4" />
-                        Salir
-                      </button>
-                    </DropdownMenuItem>
-                  </form>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    {account.hasCare && (
+                      <DropdownMenuItem asChild>
+                        <a href="/cuidado" className="min-h-11 gap-3 text-body-sm">
+                          <Heart className="text-ink-muted" aria-hidden="true" />
+                          Mi cuidado
+                        </a>
+                      </DropdownMenuItem>
+                    )}
+                    {account.isAdmin && (
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin" className="min-h-11 gap-3 text-body-sm text-brand-ink">
+                          <ShieldCheck aria-hidden="true" />
+                          Administración
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    <LogoutForm>
+                      <DropdownMenuItem asChild>
+                        <button type="submit" className="min-h-11 w-full gap-3 text-body-sm">
+                          <LogOut className="text-ink-muted" aria-hidden="true" />
+                          Salir
+                        </button>
+                      </DropdownMenuItem>
+                    </LogoutForm>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
           </header>
-          <div>
-            <main
-              id="contenido"
-              tabIndex={-1}
-              className={cn(
-                "min-w-0",
-                !inConsultation && "pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0",
-              )}
+          <main id="contenido" tabIndex={-1} className="app-main min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+            {children}
+            <p className="app-disclaimer mx-auto max-w-page px-4 pb-[calc(var(--voice-footer-height,0px)+1.5rem)] pt-8 text-meta text-ink-subtle sm:px-6">
+              {DISCLAIMER}
+            </p>
+          </main>
+          <nav
+            aria-label="Principal móvil"
+            className="app-bottom-nav fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-surface px-1 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-1.5 lg:hidden"
+            style={{ gridTemplateColumns: `repeat(${mobile.length + 1}, minmax(0, 1fr))` }}
+          >
+            {mobile.map(({ href, label, icon: Icon }) => (
+              <BottomItem key={href} href={href} label={label} icon={Icon} active={isActive(pathname, href)} />
+            ))}
+            <BottomItem label="Más" icon={MoreHorizontal} active={moreActive || moreOpen} expanded={moreOpen} onClick={() => setMoreOpen(true)} />
+          </nav>
+          <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+            <SheetContent
+              side="bottom"
+              overlayClassName="lg:hidden"
+              className="rounded-t-[20px] border-line bg-surface px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 shadow-overlay lg:hidden"
             >
-              {children}
-              <p
-                className={cn(
-                  "mx-auto max-w-5xl px-4 text-muted-foreground",
-                  inConsultation ? "shrink-0 py-1 text-[11px] leading-snug" : "py-6 text-sm",
-                )}
-              >
-                Prototipo: solo casos ficticios. Toda salida de IA es orientativa y requiere
-                validación médica.
-              </p>
-            </main>
-          </div>
-          {!inConsultation && (
-            <nav
-              aria-label="Principal móvil"
-              className="fixed inset-x-0 bottom-0 z-30 grid grid-flow-col auto-cols-fr gap-1 border-t bg-card px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] lg:hidden"
-            >
-              {navigation}
-            </nav>
-          )}
+              <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line-strong" aria-hidden="true" />
+              <div className="flex items-center gap-3 py-3 pl-3 pr-12">
+                <AccountAvatar name={account.name} className="h-11 w-11" />
+                <div className="min-w-0">
+                  <SheetTitle className="truncate text-body font-semibold">{account.name}</SheetTitle>
+                  <SheetDescription className="text-meta text-ink-muted">{detail}</SheetDescription>
+                </div>
+              </div>
+              <div className="h-px bg-line" />
+              <div className="py-1">
+                {inMore.map(({ href, label, icon: Icon }) => (
+                  <MoreItem key={href} href={href} icon={Icon} label={label} current={isActive(pathname, href)} onNavigate={() => setMoreOpen(false)} />
+                ))}
+                <MoreItem href="/profile" icon={UserRound} label="Mi perfil" current={pathname.startsWith("/profile")} onNavigate={() => setMoreOpen(false)} />
+                {account.hasCare && <MoreItem href="/cuidado" icon={Heart} label="Mi cuidado" fullReload />}
+                {account.isAdmin && <MoreItem href="/admin" icon={ShieldCheck} label="Administración" onNavigate={() => setMoreOpen(false)} />}
+              </div>
+              <div className="h-px bg-line" />
+              <LogoutForm>
+                <button type="submit" className="flex min-h-14 w-full items-center gap-3 rounded-control px-3 text-left text-body hover:bg-surface-muted">
+                  <LogOut className="h-[1.125rem] w-[1.125rem] text-ink-muted" aria-hidden="true" />
+                  Salir
+                </button>
+              </LogoutForm>
+              <p className="px-3 pt-2 text-meta text-ink-subtle">{DISCLAIMER}</p>
+            </SheetContent>
+          </Sheet>
         </div>
       </NewConsultationProvider>
     </ListMemoryProvider>
+  )
+}
+
+function BottomItem({
+  href,
+  label,
+  icon: Icon,
+  active,
+  expanded,
+  onClick,
+}: {
+  href?: string
+  label: string
+  icon: LucideIcon
+  active: boolean
+  expanded?: boolean
+  onClick?: () => void
+}) {
+  const className = cn(
+    "flex min-h-14 flex-col items-center justify-center gap-1 rounded-control text-meta",
+    active ? "font-semibold text-brand-ink" : "text-ink-muted",
+  )
+  const content = (
+    <>
+      <span className={cn("grid h-8 w-14 place-items-center rounded-full", active && "bg-brand-tint")}>
+        <Icon className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
+      </span>
+      {label}
+    </>
+  )
+  return href ? (
+    <Link href={href} aria-current={active ? "page" : undefined} className={className}>
+      {content}
+    </Link>
+  ) : (
+    <button type="button" aria-haspopup="dialog" aria-expanded={expanded} onClick={onClick} className={className}>
+      {content}
+    </button>
+  )
+}
+
+function MoreItem({
+  href,
+  icon: Icon,
+  label,
+  current,
+  fullReload,
+  onNavigate,
+}: {
+  href: string
+  icon: LucideIcon
+  label: string
+  current?: boolean
+  fullReload?: boolean
+  onNavigate?: () => void
+}) {
+  const className = cn(
+    "flex min-h-14 items-center gap-3 rounded-control px-3 text-body hover:bg-surface-muted",
+    current && "font-semibold text-brand-ink",
+  )
+  const content = (
+    <>
+      <Icon className={cn("h-[1.125rem] w-[1.125rem]", !current && "text-ink-muted")} aria-hidden="true" />
+      <span className="min-w-0 flex-1">{label}</span>
+    </>
+  )
+  return fullReload ? (
+    <a href={href} className={className}>
+      {content}
+    </a>
+  ) : (
+    <Link href={href} aria-current={current ? "page" : undefined} className={className} onClick={onNavigate}>
+      {content}
+    </Link>
   )
 }

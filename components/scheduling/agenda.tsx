@@ -46,6 +46,7 @@ import {
 import "react-big-calendar/lib/css/react-big-calendar.css"
 import "./schedule.css"
 import { confirmAction } from "@/components/ui/confirm-dialog"
+import { withReturnTo } from "@/lib/ui-back"
 export { dayInZone } from "./schedule-utils"
 const CalendarGrid = dynamic(() => import("./calendar-grid"), {
   ssr: false,
@@ -855,7 +856,7 @@ export function Agenda({
                   )}
                   {active.consultation_id && data.role === "doctor" && (
                     <Button asChild variant="outline" className="w-full">
-                      <Link href={`/consultations/${active.consultation_id}`}>Abrir consulta</Link>
+                      <Link href={withReturnTo(`/consultations/${active.consultation_id}`, "/schedule")}>Abrir consulta</Link>
                     </Button>
                   )}
                   <Button asChild variant="outline" className="w-full">

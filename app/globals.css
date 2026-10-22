@@ -63,6 +63,8 @@ body {
 @layer base {
   :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
   html { scroll-padding-block: 1rem 6rem; }
+  /* Shell L1: el encabezado fijo no tapa el foco (WCAG 2.4.11). */
+  html:has(.app-header) { scroll-padding-top: 5rem; }
   input, textarea, select { min-width: 0; }
   summary { cursor: pointer; }
   @media (prefers-reduced-motion: reduce) {
@@ -187,6 +189,12 @@ body {
   .button-ghost.tone-account { color: hsl(var(--muted-foreground)); }
   .app-navigation:focus-visible { outline-color: var(--tone); }
   .brand-symbol { background: var(--brand); color: white; }
+  /* Dentro de la consulta (mockup 01): sin barra inferior; en móvil la barra de contexto
+     reemplaza al encabezado y en escritorio el encabezado no queda fijo. */
+  .app-shell:has(.consultation-bar) .app-bottom-nav { display: none; }
+  .app-shell:has(.consultation-bar) .app-main { padding-bottom: 0; }
+  @media (max-width: 1023.98px) { .app-shell:has(.consultation-bar) .app-header { display: none; } }
+  @media (min-width: 1024px) { .app-shell:has(.consultation-bar) .app-header { position: relative; } }
   .patient-avatar { background: var(--brand-soft); color: var(--brand-ink); }
   .patient-row-selected { background: var(--brand-soft); box-shadow: inset 4px 0 0 var(--brand); }
   .patient-dialog { border-color: hsl(var(--border)); background: white; }

@@ -28,6 +28,7 @@ import { AdminDoctorUsageTable } from "@/components/admin/admin-doctor-usage-tab
 import { revokeInvitationAction, revokePasswordResetAction } from "./actions"
 import { DoctorAccountActions } from "./doctor-account-actions"
 import { APP_NAME } from "@/lib/brand"
+import { AdminFrame } from "@/components/layout/admin-frame"
 
 /**
  * Panel admin. Requiere sesión + admin (requireAdmin → notFound si no, para no
@@ -111,7 +112,8 @@ export default async function AdminPage({
   const careProfile = await (await createClient()).from("care_profiles").select("user_id").maybeSingle()
 
   return (
-    <main className="tone-account min-h-screen bg-background">
+    <AdminFrame>
+    <main id="contenido" className="tone-account min-h-screen bg-background">
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-8">
         <header className="page-banner tone-account space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -339,5 +341,6 @@ export default async function AdminPage({
       </Card>
       </div>
     </main>
+    </AdminFrame>
   )
 }

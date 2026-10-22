@@ -21,6 +21,7 @@ import { useListMemory, useViewCache } from "@/components/patients/list-memory"
 import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
 import type { ConsultationStatus } from "@/lib/consultations/types"
 import { calendarLabel, consultationDate, consultationHref, homeDay } from "@/lib/home/dates"
+import { withReturnTo } from "@/lib/ui-back"
 
 type Patient = {
   id?: string
@@ -477,7 +478,7 @@ function Block({
                         {presentation.label}
                       </p>
                       <Button asChild variant="outline" tone="brand">
-                        <Link prefetch={false} onClick={() => remember(id)} href={`/consultations/${row.id}`}>
+                        <Link prefetch={false} onClick={() => remember(id)} href={withReturnTo(consultationHref(row.id), "/")}>
                           Ver consulta de origen
                         </Link>
                       </Button>
@@ -496,7 +497,7 @@ function Block({
                   id={id}
                   prefetch={false}
                   onClick={() => remember(id)}
-                  href={consultationHref(row.id)}
+                  href={withReturnTo(consultationHref(row.id), "/")}
                 >
                   {presentation.action}
                 </Link>

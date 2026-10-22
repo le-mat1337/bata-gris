@@ -11,7 +11,8 @@ import { useDeviceCalendar } from "@/components/home/use-device-calendar"
 import { useVoiceConsultation } from "@/hooks/use-voice-consultation"
 import { documentSections, sameSources, TRIAGE, type ConsultationDocument, type Snapshot } from "@/lib/voice/contracts"
 import type { PatientDetails } from "@/lib/patients/details"
-import { ConsultationPatientCard, ConsultationSources } from "./consultation-context-panel"
+import { ConsultationContextBar, ConsultationPatientCard, ConsultationSources } from "./consultation-context-panel"
+import { CONSULTATIONS_BACK, type BackTarget } from "@/lib/ui-back"
 import { DiagnosisReview } from "./diagnosis-review"
 import { ConsultationProgress } from "./consultation-progress"
 import { RecoverableRecorder, type RecorderProgress } from "./recoverable-recorder"
@@ -20,7 +21,7 @@ import { confirmAction } from "@/components/ui/confirm-dialog"
 import { PriorityBadge } from "@/components/ui/priority-badge"
 import { PrioritySelector } from "./priority-selector"
 
-export function VoiceWorkspace({ id, patient: initialPatient }: { id: string; patient: PatientDetails }) {
+export function VoiceWorkspace({ id, patient: initialPatient, back = CONSULTATIONS_BACK }: { id: string; patient: PatientDetails; back?: BackTarget }) {
   const [patient, setPatient] = useState(initialPatient)
   const [patientModalOpen, setPatientModalOpen] = useState(false)
   const patientTrigger = useRef<HTMLButtonElement | null>(null)
@@ -44,19 +45,20 @@ export function VoiceWorkspace({ id, patient: initialPatient }: { id: string; pa
   const [editingContext, setEditingContext] = useState(false)
   const [addingDiagnosis, setAddingDiagnosis] = useState(false)
   const [recovered, setRecovered] = useState(false), [captureHere, setCaptureHere] = useState(false)
-  const workspace = useRef<HTMLDivElement>(null), footer = useRef<HTMLElement>(null)
+  const footer = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    const root = workspace.current, bar = footer.current
-    if (!root) return
+    // En la raíz del documento: el aviso del shell también deja libre la barra fija.
+    const root = window.document.documentElement, bar = footer.current
     const measure = () => root.style.setProperty("--voice-footer-height", `${bar?.getBoundingClientRect().height ?? 0}px`)
     measure()
-    if (!bar) return
+    if (!bar) return () => root.style.removeProperty("--voice-footer-height")
     const observer = new ResizeObserver(measure)
     observer.observe(bar)
-    return () => observer.disconnect()
+    return () => { observer.disconnect(); root.style.removeProperty("--voice-footer-height") }
   }, [record?.consultation_id, record?.final, record?.ai_state, manual, record?.document.summary])
   useWorkProtection(work.dirty || work.busy || work.uncertain)
-  if (!record) return <>{patientModal}<div className="voice-flow voice-workspace-grid mx-auto w-full max-w-[1800px] px-3 py-3 sm:px-6"><div className="voice-patient-rail"><ConsultationPatientCard patient={patient} onOpen={openPatient} /></div><section className="voice-loading space-y-3 rounded-2xl border bg-white p-5">{work.error ? <><p role="alert">{work.error}</p><Button variant="outline" onClick={() => void work.reload(true)}>Reintentar</Button></> : <p role="status">Cargando consulta y antecedentes…</p>}</section></div></>
+  const contextBar = <ConsultationContextBar patient={patient} back={back} onOpen={openPatient} />
+  if (!record) return <>{patientModal}{contextBar}<div className="voice-flow voice-workspace-grid mx-auto w-full max-w-[1800px] px-3 py-3 sm:px-6"><div className="voice-patient-rail"><ConsultationPatientCard patient={patient} onOpen={openPatient} /></div><section className="voice-loading space-y-3 rounded-2xl border bg-white p-5">{work.error ? <><p role="alert">{work.error}</p><Button variant="outline" onClick={() => void work.reload(true)}>Reintentar</Button></> : <p role="status">Cargando consulta y antecedentes…</p>}</section></div></>
   const processing = ["queued", "processing"].includes(record.ai_state)
   const review = manual || record.ai_state !== "idle" || !!record.document.summary || !!record.final
   const blocked = work.busy || work.conflict || work.uncertain || preparing || addingDiagnosis || work.saveFailed
@@ -88,10 +90,10 @@ export function VoiceWorkspace({ id, patient: initialPatient }: { id: string; pa
     onRefresh={async () => { if (await work.command({ kind: "context", selected: latestSelection })) setEditingContext(record.generation > 0) }}
     onCancel={async () => { if (!contextChanged || await work.command({ kind: "cancel_context" })) setEditingContext(false) }}
     onGenerate={() => { void confirmAction({ title: "¿Volver a preparar la consulta con estos antecedentes?", description: "El nuevo resultado reemplazará el borrador actual.", confirmLabel: "Volver a preparar" }).then(ok => { if (ok) void generate(usableAudio()) }) }} />
-  return <>{patientModal}<div ref={workspace} style={{ paddingBottom: "calc(var(--voice-footer-height, 0px) + 1rem)" }} className="voice-flow voice-workspace-grid mx-auto w-full max-w-[1800px] px-3 py-3 sm:px-6">
+  return <>{patientModal}{contextBar}<div className="voice-flow voice-workspace-grid mx-auto w-full max-w-[1800px] px-3 py-3 sm:px-6">
     <header className="voice-header min-w-0">
       <div className="min-w-0">
-        <Link href="/consultations" className="voice-header-back inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground"><ArrowLeft aria-hidden="true" className="size-4" />Consultas</Link>
+        <Link href={back.href} className="voice-header-back hidden min-h-11 items-center gap-2 text-sm text-muted-foreground lg:inline-flex"><ArrowLeft aria-hidden="true" className="size-4" />{back.label}</Link>
         <ConsultationProgress phase={record.final ? "saved" : finalizing ? "finalizing" : preparing ? "preparing" : reviewing ? manual ? "manual" : "review" : processing ? "preparing" : audioProgress} />
       </div>
     </header>
