@@ -197,7 +197,11 @@ try {
     await rec.step("agregar", "inicio", async () => { await go(p, "/cuidado/agregar"); await shot(p, "agregar", "inicio", { widths: [390, 1440] }) })
     await rec.step("cuenta", "salir", async () => {
       await p.setViewportSize({ width: 390, height: 844 })
-      await go(p, "/cuidado"); await p.getByRole("button", { name: /salir/i }).first().click(); await p.waitForTimeout(600)
+      await go(p, "/cuidado")
+      // Desde L6, «Salir» está en «Más» en el celular.
+      const more = p.getByRole("button", { name: "Más", exact: true })
+      if (await more.isVisible().catch(() => false)) await more.click()
+      await p.getByRole("button", { name: /salir/i }).filter({ visible: true }).first().click(); await p.waitForTimeout(600)
       await shot(p, "cuenta", "salir", { widths: [390], full: false })
     })
     await c.close()

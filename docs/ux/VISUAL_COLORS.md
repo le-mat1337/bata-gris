@@ -59,3 +59,12 @@ Aprobado por el usuario como mockup [00-fundamentos](rework/mockups/00-fundament
 - **Componentes base.** `Button` con tamaño compacto real (36 px solo desde 1024 px), `NativeSelect`, `Field` (ayuda y error asociados), `PageHeader`, `EmptyState`, `Skeleton`, cerrar de 44 px en diálogos y paneles, `Toaster` solo para éxitos y `confirmAction`/`ConfirmHost` en lugar de `window.confirm`.
 
 Las vistas adoptan `PageHeader`, la escala y el resto de los componentes en sus propios lotes. El bloque `.dark` se eliminó: el producto mantiene tema claro único. Evidencia: [rework-L0-fundamentos](evidence/rework-L0-fundamentos/README.md).
+
+## Portal de cuidado (L6, 22/10/2026)
+
+Aprobado como mockup [14-cuidado-sistema](rework/mockups/14-cuidado-sistema.html). Conserva la mascota, DM Sans y Syne (archivos locales en `public/care/fonts`) y la paleta rosa y violeta, con texto AA:
+
+- **Tokens.** `--care-bg`, `--care-bg2`, `--care-surface`, `--care-line`, `--care-line-strong`, `--care-ink`, `--care-muted`, `--care-subtle`; `--care-rose`/`-ink`/`-soft`, `--care-purple`/`-ink`/`-soft`, y `-ink`/`-soft` para verde, turquesa, ámbar y peligro. El degradado de los botones (`--care-grad`, `#A3355E → #5446B5`) deja el texto blanco a 6,4:1 en su extremo más claro (antes ≈ 4:1). En Tailwind: `care` (`bg-care-surface`, `text-care-muted`, `text-care-purple-ink`…).
+- **Componentes.** Clases `cuidado-*` en `app/globals.css` (no `care-*`, que siguen siendo del CSS heredado hasta L7 y L8): `cuidado-title`, `cuidado-brand`, `cuidado-card`, `cuidado-btn`, `cuidado-btn-outline`, `cuidado-btn-ghost`, `cuidado-link`, `cuidado-field`, `cuidado-label`, `cuidado-hint`, `cuidado-chip`, `cuidado-tag`, `cuidado-skel` y `cuidado-dialog`. Objetivos de 44 px o más y foco violeta de 3 px.
+- **Personas.** Cada persona cuidada conserva su color por orden (violeta, rosa, verde, azul, ámbar, turquesa), con la variante oscura para el texto; «Yo» es neutro.
+- **Contenido heredado.** `components/care/proto.css` toma sus variables de estos tokens; los textos de color de las tarjetas (`--green-t`, `--blue-t`, `--teal-t`, ámbar) se oscurecieron hasta 4,5:1 sobre sus fondos teñidos. Se quitaron el agrandado de texto en escritorio (104 %, 112 % y 120 %) y el marco de teléfono: la escala de 16 px es la misma en todos los anchos.

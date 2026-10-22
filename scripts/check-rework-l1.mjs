@@ -114,23 +114,21 @@ try {
     ok("Ingreso: sin mínimo de longitud, mostrar contraseña, ayuda fija y error llano que conserva el email sin usar la dirección")
   }
 
-  // 1b. El ingreso del portal de cuidado comparte la acción y conserva su comportamiento (se rediseña en L6).
+  // 1b. El ingreso del portal de cuidado comparte la validación (rediseñado en L6): error en la pantalla y email conservado.
   {
     const { context, page } = await open(390)
     await page.goto(base + "/login?care=1&modo=ingresar")
     await page.getByLabel("Tu email", { exact: true }).fill(doctor.email)
     await page.getByLabel("Contraseña", { exact: true }).fill("incorrecta-ficticia")
-    await page.getByRole("button", { name: "Ingresar →", exact: true }).click()
-    await page.waitForURL(/error=/); assert.match(page.url(), /care=1/)
-    await page.locator(".care-alert").filter({ hasText: "Credenciales inválidas" }).waitFor()
-    // Comportamiento previo del cuidado: tras el error el formulario se vacía.
-    assert.equal(await page.getByLabel("Tu email", { exact: true }).inputValue(), "")
-    await page.getByLabel("Tu email", { exact: true }).fill(doctor.email)
+    await page.getByRole("button", { name: "Ingresar", exact: true }).click()
+    await page.getByRole("alert").filter({ hasText: "No pudimos ingresar con esos datos" }).waitFor()
+    assert.doesNotMatch(page.url(), /error=/)
+    assert.equal(await page.getByLabel("Tu email", { exact: true }).inputValue(), doctor.email)
     await page.getByLabel("Contraseña", { exact: true }).fill(doctor.password)
-    await page.getByRole("button", { name: "Ingresar →", exact: true }).click()
+    await page.getByRole("button", { name: "Ingresar", exact: true }).click()
     await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 })
     await context.close()
-    ok("El ingreso del portal de cuidado conserva sus textos, el error por la dirección y el ingreso correcto")
+    ok("El ingreso del portal de cuidado (L6) muestra el error en la pantalla, conserva el email y entra con la contraseña correcta")
   }
 
   // 2. Invitación y nueva contraseña: datos de solo lectura y requisitos verificados mientras se escribe.

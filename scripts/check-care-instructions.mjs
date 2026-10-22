@@ -136,7 +136,7 @@ await assert.rejects(a.validateAttachment(await pdf.save(), "application/pdf"))
 await assert.rejects(a.validateAttachment(bytes, "text/html"))
 const code =
   fs.readFileSync("components/care/instruction-editor.tsx", "utf8") +
-  fs.readFileSync("components/care/instructions-panel.tsx", "utf8")
+  fs.readFileSync("components/care/proto/use-instructions.ts", "utf8")
 assert(!/localStorage|sessionStorage|indexedDB|dangerouslySetInnerHTML/.test(code))
 console.log(
   "PASS CU-02: contratos estrictos, fechas de calendario, desconocidos, semántica de frecuencia, transcripción literal y decodificación JPEG/PNG/PDF; rechazo de archivo falso/truncado/activo/grande.",
