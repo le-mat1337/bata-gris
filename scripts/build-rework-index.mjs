@@ -98,7 +98,7 @@ const byView = (side) => {
   }
   return out
 }
-const lotes = LOTES.map((l) => ({ ...l, mockups: l.mockups.map(([id, titulo, lado, rutas]) => ({ id, titulo, lado, rutas, ...(metas[id] ? { archivo: metas[id].archivo, estado: metas[id].estado, version: metas[id].version } : { estado: "sin-mockup" }) })) }))
+const lotes = LOTES.map((l) => ({ ...l, mockups: l.mockups.map(([id, titulo, lado, rutas]) => ({ id, titulo, lado, rutas, ...(metas[id] ? { archivo: metas[id].archivo, estado: metas[id].estado, version: metas[id].version, implementacion: metas[id].implementacion ?? null } : { estado: "sin-mockup" }) })) }))
 const totalCapturas = capturas.medico.length + capturas.cuidado.length
 const totalVistas = Object.keys(byView("medico")).filter((v) => v !== "fundamentos").length + Object.keys(byView("cuidado")).filter((v) => v !== "fundamentos").length
 const totalMockups = lotes.reduce((n, l) => n + l.mockups.length, 0)
@@ -129,7 +129,7 @@ function indexBody() {
   const mockCard = (m) => {
     const inner = `<header><h3>${esc(m.titulo)}</h3><span class="pill" data-state="${m.estado}">${STATE_TEXT[m.estado] ?? m.estado}${m.version ? ` · v${m.version}` : ""}</span></header>
       <p class="routes">${m.rutas.map(esc).join(" · ")}</p>
-      <p class="small muted">${m.archivo ? `<a href="${m.archivo}">Abrir mockup · antes, después y por qué</a>` : "Se prepara cuando L0 esté aprobado."}</p>`
+      <p class="small muted">${m.archivo ? `<a href="${m.archivo}">Abrir mockup · antes, después y por qué</a>` : "Se prepara cuando se aprueben los lotes anteriores."}</p>${m.implementacion ? `<p class="small"><span class="pill" data-state="aprobado">Implementado</span> <span class="muted">rama <code>${esc(m.implementacion.rama)}</code></span></p>` : ""}`
     return `<article class="mock">${inner}</article>`
   }
   return `<header class="g-top"><div class="wrap"><nav class="g-crumbs" aria-label="Ruta"><strong>Rework UX BataGris</strong><span aria-hidden="true">·</span><span>médico y cuidado</span></nav><span class="g-spacer"></span><a class="small" href="relevamiento.html">Relevamiento de vistas</a></div></header>

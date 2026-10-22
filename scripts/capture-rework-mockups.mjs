@@ -14,11 +14,18 @@ const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", hea
 try {
   const page = await browser.newPage({ locale: "es-AR" })
   for (const file of files) {
-    const [view, , state = "inicial"] = file.replace(/\.html$/, "").split(".")
-    await page.goto(pathToFileURL(path.resolve(dir, file)).href, { waitUntil: "networkidle" })
-    await page.evaluate(() => document.fonts.ready)
-    await rec.capture(page, view, state, { widths: [1440, 390] })
-    console.log(`✓ ${file}`)
+    const [view, , fileState = "inicial"] = file.replace(/\.html$/, "").split(".")
+    const html = fs.readFileSync(path.join(dir, file), "utf8")
+    // Una maqueta puede declarar varios estados (?estado=) en un bloque JSON id="estados".
+    const declared = html.match(/<script type="application\/json" id="estados">([\s\S]*?)<\/script>/)
+    const states = declared ? JSON.parse(declared[1]) : [fileState]
+    for (const state of states) {
+      const url = pathToFileURL(path.resolve(dir, file)).href + (declared ? `?estado=${state}` : "")
+      await page.goto(url, { waitUntil: "networkidle" })
+      await page.evaluate(() => document.fonts.ready)
+      await rec.capture(page, view, state, { widths: [1440, 390] })
+      console.log(`✓ ${file} · ${state}`)
+    }
   }
 } finally {
   await browser.close()
