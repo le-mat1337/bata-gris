@@ -34,6 +34,7 @@ export function VoiceWorkspace({ id, patient: initialPatient, back = CONSULTATIO
     key={patient.id}
     id={patient.id}
     mode="read"
+    context="consulta"
     day={calendar.day}
     onClose={() => setPatientModalOpen(false)}
     onSaved={setPatient}

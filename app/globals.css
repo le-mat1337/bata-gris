@@ -65,6 +65,10 @@ body {
   html { scroll-padding-block: 1rem 6rem; }
   /* Shell L1: el encabezado fijo no tapa el foco (WCAG 2.4.11). */
   html:has(.app-header) { scroll-padding-top: 5rem; }
+/* Los avisos breves no tapan la barra inferior del celular (rework L2). */
+@media (max-width: 1023.98px) {
+  html:has(.app-bottom-nav):not(:has(.consultation-bar)) [data-sonner-toaster][data-y-position="bottom"] { bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important; }
+}
   input, textarea, select { min-width: 0; }
   summary { cursor: pointer; }
   @media (prefers-reduced-motion: reduce) {
@@ -280,6 +284,15 @@ body {
   .pri-option:has(:checked) { background: var(--pri-soft); color: var(--pri-ink); border-color: transparent; box-shadow: inset 0 0 0 2px var(--pri-border); }
   .pri-option:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
   .pri-option:has(:disabled) { cursor: not-allowed; opacity: .6; }
+
+  /* Opción a la vista (radio con aspecto de botón, rework L2): sin desplegables para pocas opciones. */
+  .choice { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font-size: .875rem; font-weight: 500; line-height: 1.25rem; cursor: pointer; }
+  .choice:hover { background: var(--surface-muted); }
+  .choice:has(:checked) { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--brand); }
+  .choice:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .choice:has(:disabled) { cursor: not-allowed; opacity: .6; }
+  .choice:has([data-invalid]) { border-color: var(--danger); }
+  .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 
   /* Etiqueta de estado: adjetivo + ícono, sin enlace (NHS tag). */
   .tag { display: inline-flex; align-items: center; gap: .375rem; min-height: 1.75rem; padding: .125rem .625rem; border: 1px solid var(--tone-border); border-radius: 999px; background: var(--tone-soft); color: var(--tone-ink); font-size: .8125rem; font-weight: 600; line-height: 1.25rem; white-space: nowrap; }

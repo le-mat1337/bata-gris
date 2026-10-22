@@ -12,11 +12,13 @@ const TARGETS: [RegExp, string][] = [
   [/^\/(?:\?|$)/, "Inicio"],
 ]
 
-export function backTarget(raw: unknown): BackTarget {
+export const PATIENTS_BACK: BackTarget = { href: "/patients", label: "Pacientes" }
+
+export function backTarget(raw: unknown, fallback: BackTarget = CONSULTATIONS_BACK): BackTarget {
   if (typeof raw !== "string" || raw.length > 512 || !raw.startsWith("/") || raw.startsWith("//") || /[\\\s]/.test(raw))
-    return CONSULTATIONS_BACK
+    return fallback
   const match = TARGETS.find(([pattern]) => pattern.test(raw))
-  return match ? { href: raw, label: match[1] } : CONSULTATIONS_BACK
+  return match ? { href: raw, label: match[1] } : fallback
 }
 
 export const withReturnTo = (href: string, returnTo: string) => `${href}?returnTo=${encodeURIComponent(returnTo)}`

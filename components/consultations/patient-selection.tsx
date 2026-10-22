@@ -6,12 +6,20 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { QuickStart } from "./quick-start"
-import { PatientAvatar } from "@/components/patients/quick-patient"
-import type { PatientIdentity } from "@/components/patients/registry-list"
+import { PatientAvatar } from "@/components/patients/patient-avatar"
+import type { ExtendedPatient } from "@/lib/patients/presentation"
 import { documentLabel } from "@/lib/patients/presentation"
 import { calendarLabel } from "@/lib/home/dates"
 import { useWorkProtection } from "./work-protection"
 import { ArrowRight, CheckCircle2, Plus, Search } from "lucide-react"
+
+export type PatientIdentity = ExtendedPatient & {
+  id: string
+  full_name: string | null
+  dni: string | null
+  birth_date: string | null
+  created_at: string
+}
 
 export function PatientSelection({
   onClose,

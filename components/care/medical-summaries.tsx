@@ -8,6 +8,11 @@ import {
   type SummaryList,
   type SummaryRecord,
 } from "@/lib/care/summaries"
+import { FileText, Info, Link2Off, RefreshCw } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Skeleton } from "@/components/ui/skeleton"
+import { StatusTag } from "@/components/ui/status-tag"
 import { CareSummaryViewer } from "./summary-viewer"
 export function MedicalCareSummaries({ patientId }: { patientId: string }) {
   const [publications, setPublications] = useState<SummaryList["publications"]>(
@@ -114,62 +119,86 @@ export function MedicalCareSummaries({ patientId }: { patientId: string }) {
     }
   }, [base, selected, retry])
   return (
-    <section className="medical-care-summary space-y-4 rounded-xl border bg-white p-4">
-      <p>
-        Resúmenes preparados por pacientes/cuidadores, con las fuentes identificadas en cada versión. Su lectura no modifica
-        consultas ni la convierte en documento clínico confirmado.
+    <section className="medical-care-summary space-y-4">
+      <p className="flex items-start gap-2 rounded-control border border-brand-border bg-brand-soft p-4 text-body-sm">
+        <Info className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden="true" />
+        <span>
+          Los prepara el paciente o su familia, con las fuentes identificadas en cada versión. Leerlos no modifica
+          consultas ni los convierte en documento clínico confirmado.
+        </span>
       </p>
       {!verified && (
-        <div>
-          <p role="status">{message || "Comprobando acceso…"}</p>
-          <button
-            className="min-h-11 rounded-md border px-4"
+        <div className="space-y-3 rounded-card border border-line bg-surface p-6">
+          {message && message !== "Comprobando acceso…" ? (
+            <>
+              <span className="grid size-12 place-items-center rounded-full bg-surface-muted text-ink-muted" aria-hidden="true">
+                <Link2Off className="size-5" />
+              </span>
+              <h2 className="text-section">No hay resúmenes disponibles para tu cuenta</h2>
+              <p role="status" className="text-body text-ink-muted">
+                Puede que nadie te los haya compartido todavía o que no hayamos podido comprobar el acceso.
+              </p>
+            </>
+          ) : (
+            <div className="space-y-3">
+              <p role="status" className="text-body-sm text-ink-muted">Comprobando acceso…</p>
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          )}
+          <Button
+            variant="outline"
             onClick={() => {
               setSelected(null)
               setRetry((n) => n + 1)
             }}
           >
-            Volver a verificar
-          </button>
+            <RefreshCw aria-hidden="true" />
+            Volver a comprobar
+          </Button>
         </div>
       )}
-      <div hidden={!verified} inert={!verified}>
-        {publications.map((p) => (
-          <article key={p.id} className="my-3 rounded-lg border p-3">
-            <p>
-              Del {careDate(p.from)} al {careDate(p.to)}, inclusive
-            </p>
-            <p>
-              Versión {p.version} · Compartió {p.name} el {careDateTime(p.at)}
-            </p>
-            <p>
-              {p.state === "active"
-                ? "Disponible"
-                : p.state === "replaced"
-                  ? "Sustituida por otra publicación"
-                  : "Publicación retirada"}{" "}
-              · Destinatario: {p.recipient}
-            </p>
-            {p.affected && (
-              <p>
-                Hay cambios posteriores en las fuentes incorporadas. La versión
-                publicada conserva su contenido.
-              </p>
-            )}
-            {p.state !== "withdrawn" && (
-              <button
-                className="min-h-11 rounded-md border px-4"
-                onClick={() => setSelected(p.id)}
-              >
-                Abrir versión {p.version}
-              </button>
-            )}
-          </article>
-        ))}
+      <div hidden={!verified} inert={!verified} className="space-y-3">
+        <ul className="space-y-3">
+          {publications.map((p) => (
+            <li key={p.id} className="space-y-3 rounded-card border border-line bg-surface p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="space-y-1">
+                  <p className="text-body font-semibold">
+                    Del {careDate(p.from)} al {careDate(p.to)}, inclusive
+                  </p>
+                  <p className="text-body-sm tabular-nums text-ink-muted">
+                    Versión {p.version} · Compartió {p.name} el {careDateTime(p.at)}
+                  </p>
+                </div>
+                <StatusTag tone={p.state === "active" ? "success" : "neutral"}>
+                  {p.state === "active"
+                    ? "Disponible"
+                    : p.state === "replaced"
+                      ? "Sustituida por otra versión"
+                      : "Retirada"}
+                </StatusTag>
+              </div>
+              <p className="text-body-sm text-ink-muted">Destinatario: {p.recipient}</p>
+              {p.affected && (
+                <p className="text-body-sm">
+                  Hay cambios posteriores en las fuentes incorporadas. La versión publicada conserva su contenido.
+                </p>
+              )}
+              {p.state !== "withdrawn" && (
+                <Button variant="secondary" tone="brand" onClick={() => setSelected(p.id)}>
+                  <FileText aria-hidden="true" />
+                  Abrir versión {p.version}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
         {!publications.length && (
-          <p>
-            Todavía no hay publicaciones dirigidas a tu cuenta para esta ficha.
-          </p>
+          <EmptyState
+            title="Todavía no hay resúmenes compartidos con tu cuenta"
+            description="Cuando el paciente o su familia te compartan uno para esta ficha, aparece acá."
+          />
         )}
         {record && selected && (
           <CareSummaryViewer
