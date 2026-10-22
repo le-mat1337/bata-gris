@@ -103,14 +103,15 @@ try {
   await page.goto(`${base}/consultations/${draft}`); await page.getByLabel("Resumen clínico", { exact: true }).waitFor(); await capture("revision", [1440, 1024, 390, 320])
   if (stage === "after") {
     await capture("revision-zoom-equivalente-200", [683])
-    const priority = page.getByRole("heading", { name: "Prioridad orientativa", exact: true }).locator("..")
+    // Rework L0: el color queda en la opción elegida y en la etiqueta, no en todo el bloque.
+    const group = page.getByRole("group", { name: "Prioridad", exact: true })
     const backgrounds = []
-    for (const level of ["1", "2", "3", "4", "5", ""]) {
-      await page.getByLabel("Prioridad", { exact: true }).selectOption(level)
-      backgrounds.push(await priority.evaluate(n => getComputedStyle(n).backgroundColor))
+    for (const name of ["1 · Inmediata", "2 · Muy urgente", "3 · Urgente", "4 · Menos urgente", "5 · No urgente", "Información insuficiente"]) {
+      await group.getByRole("radio", { name, exact: true }).check()
+      backgrounds.push(await group.locator("label:has(input:checked)").evaluate(n => getComputedStyle(n).backgroundColor))
     }
     assert.deepEqual(backgrounds, ["rgb(254, 242, 242)", "rgb(255, 247, 237)", "rgb(254, 252, 232)", "rgb(240, 253, 244)", "rgb(239, 246, 255)", "rgb(248, 250, 252)"])
-    await page.getByLabel("Prioridad", { exact: true }).selectOption("3")
+    await group.getByRole("radio", { name: "3 · Urgente", exact: true }).check()
     await page.getByText("Borrador guardado", { exact: true }).waitFor()
     checks.push("Cinco colores clínicos y estado sin información conservados; viewport equivalente a zoom 200 %")
   }

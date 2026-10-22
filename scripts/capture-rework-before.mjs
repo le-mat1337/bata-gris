@@ -322,7 +322,7 @@ try {
   // ── Métricas ──────────────────────────────────────────────────────────────
   await rec.step("metricas", "con-datos", async () => { await page.goto(base + "/metrics?period=all"); await page.getByRole("heading", { name: "Métricas", exact: true }).waitFor(); await shot(page, "metricas", "con-datos")
     await crop(page, "titulo-metricas", page.locator("main h1"))
-    await crop(page, "bloque-triage", page.getByRole("heading", { name: /Triage/ }).locator("xpath=ancestor::section[1]"), { maxHeight: 560 }) })
+    await crop(page, "bloque-triage", page.getByRole("heading", { name: /Triage|Prioridad orientativa registrada/ }).locator("xpath=ancestor::section[1]"), { maxHeight: 560 }) })
   await rec.step("metricas", "personalizar", async () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(base + "/metrics?period=all"); await page.getByText("Personalizar", { exact: true }).first().click(); await page.waitForTimeout(400)

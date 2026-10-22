@@ -56,3 +56,6 @@ Herramientas del [rework integral](../docs/ux/rework/README.md). Todas usan solo
 - `capture-rework-mockups.mjs`: captura las maquetas "después" a 1440 y 390.
 - `build-rework-css.mjs`: compila `docs/ux/rework/mockups/_rework.css` (Tailwind del producto más los tokens propuestos).
 - `build-rework-index.mjs`: genera `index.html`, `relevamiento.html`, `manifest.json` e `INVENTARIO.md` desde los mockups y las capturas.
+- `check-rework-l0.mjs`: verifica en el navegador lo aprobado en L0 (fuente, prioridad, guardado, diagnóstico, confirmaciones con retorno de foco, vocabulario y desborde). Requiere 3121 y 3125; fixtures propios.
+
+`check-voice-browser.mjs`, `check-metrics-browser.mjs`, `check-consultation-directory.mjs` y `check-patient-workspace.mjs` aceptan `VOICE_OUTPUT`, `METRICS_OUTPUT`, `DIRECTORY_OUTPUT` y `PATIENT_WORKSPACE_OUTPUT` para no sobrescribir evidencia histórica. Al 21/10/2026 fallan antes de llegar a la interfaz por fixtures o rutas retiradas; ver la [evidencia de L0](../docs/ux/evidence/rework-L0-fundamentos/README.md).
