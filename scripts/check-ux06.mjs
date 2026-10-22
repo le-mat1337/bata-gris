@@ -504,7 +504,8 @@ try {
     assert.ifError((await admin.from("admin_users").insert({ user_id: a.id, email: a.email })).error)
     console.log("Paso cuentas: admin")
     await page.goto(base + "/admin")
-    await page.getByText("Administración de BataGris", { exact: true }).waitFor()
+    await page.getByRole("heading", { name: "Administración", exact: true, level: 1 }).waitFor()
+    await page.getByRole("button", { name: "Invitar personal", exact: true }).click()
     const inviteEmail = `ux06-invitado-${randomUUID()}@example.test`
     await page.getByLabel("Email", { exact: true }).fill(inviteEmail)
     await page.getByLabel("Nombre y apellido", { exact: true }).fill("Invitado ficticio UX Seis")

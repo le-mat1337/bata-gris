@@ -87,16 +87,16 @@ try {
   await page.goto(`${base}/patients/${started.patientId}`); await page.getByRole("heading", { name: "Historial", exact: true }).waitFor(); await capture("historial-paciente")
   await page.goto(base + "/patients/new"); await page.getByRole("dialog").waitFor(); await capture("alta-completa")
   await page.goto(base + "/consultations"); await page.locator('text="Lucía Ejemplo" >> visible=true').first().waitFor(); await capture("consultas", [1440, 1024, 390, 320])
-  await page.goto(base + "/metrics?period=all"); await page.getByRole("heading", { name: "Métricas", exact: true }).waitFor(); await page.waitForFunction(() => ![...document.querySelectorAll("[role=status]")].some(n => n.textContent === "Cargando…")); await capture("metricas", [1440, 1024, 390, 320])
+  await page.goto(base + "/metrics?period=all"); await page.getByRole("heading", { name: "Métricas", exact: true }).waitFor(); await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]')); await capture("metricas", [1440, 1024, 390, 320])
   if (stage === "after") {
-    await page.getByRole("link", { name: "Urgente", exact: true }).click()
-    await page.getByRole("link", { name: /Consulta 1/ }).waitFor(); await capture("registros-metricas")
+    await page.getByRole("link", { name: /Urgente/ }).first().click()
+    await page.getByRole("link", { name: /^Ver consulta/ }).first().waitFor(); await capture("registros-metricas")
     await page.goto(base + "/metrics?period=previous")
-    await page.waitForFunction(() => ![...document.querySelectorAll("[role=status]")].some(n => n.textContent === "Cargando…"))
+    await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'))
     await capture("metricas-vacias", [390])
   }
   await page.goto(base + "/profile"); await page.getByLabel("Nombre y apellido", { exact: true }).waitFor(); await capture("perfil")
-  await page.goto(base + "/admin"); await page.getByRole("heading", { name: "Administración de BataGris" }).waitFor()
+  await page.goto(base + "/admin"); await page.getByRole("heading", { name: "Administración", exact: true, level: 1 }).waitFor()
   // Screenshot only the owned fixture rows; retain page structure and headers.
   await page.evaluate(email => { for (const row of document.querySelectorAll("tbody tr")) if (!row.textContent.includes(email) && !row.textContent.includes("Profesional de prueba visual")) row.hidden = true }, email)
   await capture("administracion", [1440, 390, 320])

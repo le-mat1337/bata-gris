@@ -63,12 +63,12 @@ try {
   await ap.getByLabel("Hospital activo").selectOption(f.hospitalA)
   await ap.getByLabel("Nombre o documento de la ficha").fill("Alex")
   await ap.getByRole("button", { name: "Buscar fichas" }).click()
-  await ap.locator("button").filter({ hasText: f.patientA }).click()
+  await ap.locator(`[data-patient-id="${f.patientA}"]`).click()
   const email = `cu01-lost-${randomUUID()}@example.invalid`
-  await ap.getByLabel("Correo destinatario", { exact: true }).fill(email)
-  await ap.getByLabel("Nombre del destinatario").fill("Respuesta Prueba")
+  await ap.getByLabel("Correo de quien recibe", { exact: true }).fill(email)
+  await ap.getByLabel("Nombre de quien recibe").fill("Respuesta Prueba")
   await ap.getByLabel("Relación de cuidado").fill("Familia")
-  await ap.getByLabel("Quién autorizó").selectOption("representative")
+  await ap.getByRole("group", { name: "Quién autorizó" }).getByRole("radio", { name: /^Representante/ }).check()
   await ap.getByLabel("Referencia administrativa").fill("Referencia ficticia revisada")
   let dropped = false
   await ap.route("**/api/admin/care/commands", async (route) => {

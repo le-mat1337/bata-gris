@@ -347,21 +347,33 @@ try {
     await crop(page, "bloque-triage", page.getByRole("heading", { name: /Triage|Prioridad orientativa registrada/ }).locator("xpath=ancestor::section[1]"), { maxHeight: 560 }) })
   await rec.step("metricas", "personalizar", async () => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto(base + "/metrics?period=all"); await page.getByText("Personalizar", { exact: true }).first().click(); await page.waitForTimeout(400)
+    await page.goto(base + "/metrics?period=all"); await page.getByRole("button", { name: "Personalizar", exact: true }).click(); await page.getByRole("dialog").waitFor(); await page.waitForTimeout(400)
     await shot(page, "metricas", "personalizar", { widths: [1440], full: false })
   })
   await rec.step("metricas", "registros", async () => {
-    await page.goto(base + "/metrics?period=all"); await page.getByRole("link", { name: "Urgente", exact: true }).first().click()
+    await page.goto(base + "/metrics?period=all"); await page.getByRole("link", { name: /Urgente/ }).first().click()
     await page.waitForURL(/metrics\/records/); await shot(page, "metricas", "registros")
   })
-  await rec.step("metricas", "vacias", async () => { await page.goto(base + "/metrics?period=previous"); await shot(page, "metricas", "vacias", { widths: [390] }) })
+  await rec.step("metricas", "vacias", async () => { await page.goto(base + "/metrics?period=previous"); await page.waitForTimeout(1500); await shot(page, "metricas", "vacias", { widths: [390, 1440] }) })
+  await rec.step("metricas", "periodo", async () => { await page.goto(base + `/metrics?period=custom&start=${today.slice(0, 8)}01&through=${today}`); await page.getByRole("button", { name: "Aplicar", exact: true }).waitFor(); await page.waitForTimeout(1200); await shot(page, "metricas", "periodo", { widths: [1440], full: false }) })
 
   // ── Perfil y administración ──────────────────────────────────────────────
   await rec.step("perfil", "medico", async () => { await page.goto(base + "/profile"); await page.getByLabel("Nombre y apellido", { exact: true }).waitFor(); await shot(page, "perfil", "medico") })
   const ownRows = async () => page.evaluate((e) => { for (const row of document.querySelectorAll("tbody tr")) if (!row.textContent.includes(e) && !row.textContent.includes("Ficticia") && !row.textContent.includes("Ficticio")) row.hidden = true }, email)
-  await rec.step("admin", "inicio", async () => { await page.goto(base + "/admin"); await page.getByRole("heading", { name: /Administración de BataGris/ }).waitFor(); await shot(page, "admin", "inicio", { prepare: ownRows }) })
-  await rec.step("admin", "hospitales", async () => { await page.goto(base + "/admin/hospitals"); await page.getByRole("heading", { name: /Hospitales y personal/ }).waitFor(); await shot(page, "admin", "hospitales", { full: false }) })
-  await rec.step("admin", "cuidado", async () => { await page.goto(base + "/admin/cuidado"); await page.waitForTimeout(1500); await shot(page, "admin", "cuidado") })
+  const adminHeading = () => page.getByRole("heading", { name: /^Administración/, level: 1 }).waitFor()
+  await rec.step("admin", "inicio", async () => { await page.goto(base + "/admin"); await adminHeading(); await shot(page, "admin", "inicio", { prepare: ownRows }) })
+  await rec.step("admin", "invitar", async () => { await page.setViewportSize({ width: 1440, height: 900 }); await page.goto(base + "/admin"); await adminHeading(); await page.getByRole("button", { name: "Invitar personal" }).click(); await page.getByRole("dialog").waitFor(); await page.waitForTimeout(400); await shot(page, "admin", "invitar", { widths: [1440], full: false }); await page.keyboard.press("Escape") })
+  await rec.step("admin", "gestionar", async () => { await page.setViewportSize({ width: 1440, height: 900 }); await page.goto(base + "/admin"); await adminHeading(); await page.getByRole("button", { name: /^Gestionar/ }).first().click(); await page.getByRole("dialog").waitFor(); await page.waitForTimeout(400); await shot(page, "admin", "gestionar", { widths: [1440], full: false }); await page.keyboard.press("Escape") })
+  await rec.step("admin", "uso", async () => { await page.goto(base + "/admin/uso"); await adminHeading(); await shot(page, "admin", "uso", { prepare: ownRows, full: false }) })
+  await rec.step("admin", "hospitales", async () => { await page.goto(base + "/admin/hospitals"); await adminHeading(); await shot(page, "admin", "hospitales", { full: false }) })
+  await rec.step("admin", "hospital-editar", async () => { await page.setViewportSize({ width: 1440, height: 900 }); await page.goto(base + "/admin/hospitals"); await adminHeading(); await page.getByRole("button", { name: /^Editar/ }).first().click(); await page.getByRole("dialog").waitFor(); await page.waitForTimeout(400); await shot(page, "admin", "hospital-editar", { widths: [1440], full: false }); await page.keyboard.press("Escape") })
+  await rec.step("admin", "cuidado", async () => { await page.goto(base + "/admin/cuidado"); await adminHeading(); await page.waitForTimeout(800); await shot(page, "admin", "cuidado") })
+  await rec.step("admin", "cuidado-ficha", async () => {
+    await page.setViewportSize({ width: 1440, height: 900 }); await page.goto(base + "/admin/cuidado"); await adminHeading()
+    const center = await page.getByLabel("Hospital activo").locator("option", { hasText: "Paula Ficticia" }).first().getAttribute("value"); await page.getByLabel("Hospital activo").selectOption(center); await page.getByLabel("Nombre o documento de la ficha").fill("30123456")
+    await page.getByRole("button", { name: "Buscar fichas" }).click(); await page.getByRole("group", { name: "Resultados de fichas" }).getByRole("button").first().click()
+    await page.getByRole("region", { name: "Accesos de la ficha" }).waitFor(); await page.waitForTimeout(800); await shot(page, "admin", "cuidado-ficha", { widths: [1440] })
+  })
 
   // ── Agenda y secretaría (demo persistente, solo lectura) ─────────────────
   const demoFile = ".env.hospital-demo.json"
@@ -373,7 +385,7 @@ try {
     const agenda = (q) => `${base}/schedule?${new URLSearchParams({ day, ...q })}`
     await rec.step("agenda", "dia", async () => { await dp.goto(agenda({ view: "day", tab: "calendar" })); await dp.locator(".rbc-calendar, .rbc-time-view").first().waitFor(); await shot(dp, "agenda", "dia", { full: false })
       await crop(dp, "titulo-agenda", dp.locator("main h1").locator("xpath=.."), { maxHeight: 200 })
-      await crop(dp, "pestanas-agenda", dp.locator(".schedule-tabs")) })
+      await crop(dp, "pestanas-agenda", dp.locator('[role="tablist"]').first()) })
     await rec.step("agenda", "semana", async () => { await dp.goto(agenda({ view: "week", tab: "calendar" })); await dp.locator(".rbc-calendar, .rbc-time-view").first().waitFor(); await shot(dp, "agenda", "semana", { widths: [1440], full: false }) })
     await rec.step("agenda", "mes", async () => { await dp.goto(agenda({ view: "month", tab: "calendar" })); await dp.locator(".rbc-month-view").first().waitFor(); await shot(dp, "agenda", "mes", { widths: [1440], full: false }) })
     await rec.step("agenda", "recepcion", async () => { await dp.goto(agenda({ view: "day", tab: "reception" })); await shot(dp, "agenda", "recepcion") })
@@ -381,8 +393,14 @@ try {
     for (const w of [1440, 390]) {
       await rec.step("agenda", "turno", async () => {
         await dp.setViewportSize({ width: w, height: w > 1000 ? 900 : 844 })
-        await dp.goto(agenda({ view: "day", tab: "calendar" })); await dp.locator(".rbc-event").first().click()
+        await dp.goto(agenda({ view: "day", tab: "calendar" })); await dp.locator(".rbc-event").filter({ hasText: "Bruno" }).first().click()
         await dp.getByRole("dialog").waitFor(); await shot(dp, "agenda", "turno", { widths: [w], full: false }); await dp.keyboard.press("Escape")
+      })
+      await rec.step("agenda", "cancelar", async () => {
+        await dp.setViewportSize({ width: w, height: w > 1000 ? 900 : 844 })
+        await dp.goto(agenda({ view: "day", tab: "calendar" })); await dp.locator(".rbc-event").filter({ hasText: "Bruno" }).first().click()
+        await dp.getByRole("dialog").getByRole("button", { name: "Cancelar turno" }).click(); await dp.getByLabel("Motivo administrativo").waitFor()
+        await shot(dp, "agenda", "cancelar", { widths: [w], full: false }); await dp.keyboard.press("Escape")
       })
       await rec.step("agenda", "nuevo-turno", async () => {
         await dp.setViewportSize({ width: w, height: w > 1000 ? 900 : 844 })
@@ -394,6 +412,10 @@ try {
       await dp.setViewportSize({ width: 1440, height: 900 })
       await dp.goto(agenda({ view: "day", tab: "calendar" })); await dp.getByRole("button", { name: "Horarios y ausencias" }).first().click()
       await dp.getByRole("dialog").waitFor(); await shot(dp, "agenda", "horarios", { widths: [1440], full: false })
+    })
+    await rec.step("agenda", "ausencias", async () => {
+      await dp.goto(agenda({ view: "day", tab: "calendar" })); await dp.getByRole("button", { name: "Horarios y ausencias" }).first().click()
+      await dp.getByRole("dialog").getByRole("tab", { name: /Ausencias y cambios/ }).click(); await dp.waitForTimeout(300); await shot(dp, "agenda", "ausencias", { widths: [1440], full: false })
     })
     await dc.close()
     const { context: sc, page: sp } = await newContext()

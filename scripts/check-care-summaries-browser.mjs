@@ -612,7 +612,7 @@ try {
   await adminPage
     .getByRole("button", { name: "Buscar fichas", exact: true })
     .click()
-  await adminPage.getByRole("button").filter({ hasText: f.patientA }).click()
+  await adminPage.locator(`[data-patient-id="${f.patientA}"]`).click()
   const adminPanel = adminPage.getByRole("region", {
     name: "Destinatarios médicos de resúmenes",
   })

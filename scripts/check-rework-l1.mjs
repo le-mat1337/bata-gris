@@ -230,7 +230,7 @@ try {
   ok("Perfil: dentro de la app, cuenta de solo lectura, guardar habilitado al cambiar, «Perfil guardado» sin salir y error junto al campo")
 
   // 6. Administración: encabezado propio con «Ir a la app clínica» y Salir.
-  await page.goto(base + "/admin"); await page.getByRole("heading", { name: /Administración de BataGris/ }).waitFor()
+  await page.goto(base + "/admin"); await page.getByRole("heading", { name: "Administración", exact: true, level: 1 }).waitFor()
   assert.equal(await page.getByRole("link", { name: "Ir a la app clínica" }).first().getAttribute("href"), "/")
   await page.getByRole("button", { name: /Mi cuenta/ }).click()
   await page.getByRole("menuitem", { name: "Salir" }).waitFor(); await page.keyboard.press("Escape")
@@ -295,7 +295,7 @@ try {
   ok("Consulta en móvil: barra de contexto fija con volver, paciente y «Ficha», sin barra inferior; el aviso no queda bajo la barra de finalizar")
 
   // 10. Administración en móvil: «Ir a la app clínica» y Salir en el menú de cuenta.
-  await page.goto(base + "/admin"); await page.getByRole("heading", { name: /Administración de BataGris/ }).waitFor()
+  await page.goto(base + "/admin"); await page.getByRole("heading", { name: "Administración", exact: true, level: 1 }).waitFor()
   await page.getByRole("button", { name: /Mi cuenta/ }).click()
   await page.getByRole("menuitem", { name: "Ir a la app clínica" }).waitFor(); await page.getByRole("menuitem", { name: "Salir" }).waitFor()
   await page.waitForTimeout(400); await shot(page, "admin"); await page.keyboard.press("Escape")
