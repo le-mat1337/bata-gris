@@ -76,7 +76,7 @@ async function login(page, email, password) {
   await page.goto(base + "/login")
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Contraseña", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click()
   await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 })
 }
 
@@ -111,13 +111,13 @@ try {
       await page.goto(base + "/login")
       await page.getByLabel("Email", { exact: true }).fill(email)
       await page.getByLabel("Contraseña", { exact: true }).fill("contraseña-incorrecta")
-      await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
-      await page.waitForURL(/error=/)
+      await page.getByRole("button", { name: "Ingresar", exact: true }).click()
+      await page.getByRole("alert").first().waitFor()
       await shot(page, "acceso", "error")
     })
     await rec.step("invitacion", "valida", async () => { await page.goto(`${base}/invite/${inviteToken}`); await page.getByText("Activá tu cuenta", { exact: true }).first().waitFor(); await shot(page, "invitacion", "valida") })
     await rec.step("invitacion", "invalida", async () => { await page.goto(base + "/invite/enlace-ficticio-invalido"); await shot(page, "invitacion", "invalida") })
-    await rec.step("recuperacion", "valida", async () => { await page.goto(`${base}/reset-password/${resetToken}`); await page.getByLabel(/Nueva contraseña/).first().waitFor(); await shot(page, "recuperacion", "valida") })
+    await rec.step("recuperacion", "valida", async () => { await page.goto(`${base}/reset-password/${resetToken}`); await page.getByLabel(/Contraseña nueva|Nueva contraseña/).first().waitFor(); await shot(page, "recuperacion", "valida") })
     await rec.step("recuperacion", "invalida", async () => { await page.goto(base + "/reset-password/enlace-ficticio-invalido"); await shot(page, "recuperacion", "invalida") })
     await context.close()
   }
@@ -188,13 +188,33 @@ try {
     await shot(page, "inicio", "busqueda-error", { widths: [1440], full: false })
     await page.unroute("**/api/patients/search")
   })
+  // Desde L1 la cuenta vive en «Más» por debajo de 1024 px.
+  const openAccount = async (w) => {
+    const more = page.getByRole("navigation", { name: "Principal móvil" }).getByRole("button", { name: "Más" })
+    if (w < 1024 && (await more.count())) { await more.click(); await page.getByRole("dialog").waitFor() }
+    else { await page.getByRole("button", { name: /Mi cuenta/ }).first().click(); await page.getByRole("menu").waitFor() }
+    await page.waitForTimeout(400)
+  }
   await rec.step("cuenta", "menu", async () => {
     for (const w of [1440, 390]) {
       await page.setViewportSize({ width: w, height: w > 1000 ? 900 : 844 })
-      await page.goto(base + "/"); await page.getByRole("button", { name: "Mi cuenta" }).click(); await page.getByRole("menu").waitFor()
+      await page.goto(base + "/"); await openAccount(w)
       await shot(page, "cuenta", "menu", { widths: [w], full: false })
       await page.keyboard.press("Escape")
     }
+  })
+  await rec.step("cuenta", "salida-error", async () => {
+    await page.route("**/logout", (r) => r.fulfill({ status: 503, body: "" }))
+    try {
+      for (const w of [1440, 390]) {
+        await page.setViewportSize({ width: w, height: w > 1000 ? 900 : 844 })
+        await page.goto(base + "/"); await openAccount(w)
+        await page.getByRole("menuitem", { name: "Salir" }).or(page.getByRole("dialog").getByRole("button", { name: "Salir" })).first().click()
+        await page.getByRole("alertdialog").or(page.getByRole("alert")).first().waitFor(); await page.waitForTimeout(400)
+        await shot(page, "cuenta", "salida-error", { widths: [w], full: false })
+        await page.keyboard.press("Escape")
+      }
+    } finally { await page.unroute("**/logout") }
   })
 
   // ── Pacientes ─────────────────────────────────────────────────────────────

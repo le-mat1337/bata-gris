@@ -60,7 +60,7 @@ try {
   page = await context.newPage(); page.setDefaultTimeout(30000); page.on("pageerror", e => errors.push(e.message)); page.on("dialog", d => d.accept())
   // Rework L0: las confirmaciones son un diálogo propio (alertdialog) en lugar de window.confirm.
   const confirmDialog = async label => { const dialog = page.getByRole("alertdialog"); await dialog.waitFor(); await dialog.getByRole("button", { name: label, exact: true }).click(); await dialog.waitFor({ state: "hidden" }) }
-  await page.goto(base + "/login"); await page.getByLabel("Email", { exact: true }).fill(email); await page.getByLabel("Contraseña", { exact: true }).fill(password); await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click(); await page.waitForURL(base + "/")
+  await page.goto(base + "/login"); await page.getByLabel("Email", { exact: true }).fill(email); await page.getByLabel("Contraseña", { exact: true }).fill(password); await page.getByRole("button", { name: "Ingresar", exact: true }).click(); await page.waitForURL(base + "/")
   await page.goto(base + "/consultations/new"); await page.getByRole("dialog").waitFor(); await page.getByRole("button", { name: /Lucía Ficticia Apellido Compuesto/ }).waitFor(); assert.equal(await page.getByText(/Atender a /).count(), 0); await page.screenshot({ path: out + "/seleccion-paciente.png" })
   await page.getByRole("button", { name: "Nuevo paciente", exact: true }).click(); await page.getByRole("heading", { name: "Crear ficha e iniciar consulta", exact: true }).waitFor(); await page.screenshot({ path: out + "/alta-paciente.png" })
   await page.getByLabel("Nombre", { exact: true }).fill("Alta")

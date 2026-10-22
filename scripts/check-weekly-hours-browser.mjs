@@ -33,7 +33,7 @@ try {
  browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] })
  const context = await browser.newContext({ viewport: { width: 1440, height: 1050 }, locale: 'es-AR', timezoneId: 'Europe/Madrid' })
  const page = await context.newPage(); page.setDefaultTimeout(30000); page.on('pageerror', e => errors.push(e.message))
- await page.goto(`${base}/login`); await page.getByLabel('Email', { exact: true }).fill(secretary.email); await page.getByLabel('Contraseña', { exact: true }).fill(secretary.password); await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click(); await page.waitForURL(u => u.pathname !== '/login')
+ await page.goto(`${base}/login`); await page.getByLabel('Email', { exact: true }).fill(secretary.email); await page.getByLabel('Contraseña', { exact: true }).fill(secretary.password); await page.getByRole('button', { name: 'Ingresar', exact: true }).click(); await page.waitForURL(u => u.pathname !== '/login')
  await page.goto(`${base}/schedule?day=${day}`); await page.locator('.rbc-time-view').waitFor()
  assert.equal(await page.locator('.schedule-slot-open').count() > 0, true)
 
@@ -142,7 +142,7 @@ try {
  // A doctor's exception uses the same selector, preserving the chosen time on toggle.
  const medContext = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'Europe/Madrid' })
  const med = await medContext.newPage(); med.setDefaultTimeout(30000); med.on('pageerror', e => errors.push(e.message))
- await med.goto(`${base}/login`); await med.getByLabel('Email', { exact: true }).fill(doctor.email); await med.getByLabel('Contraseña', { exact: true }).fill(doctor.password); await med.getByRole('button', { name: 'Iniciar sesión', exact: true }).click(); await med.waitForURL(u => u.pathname !== '/login')
+ await med.goto(`${base}/login`); await med.getByLabel('Email', { exact: true }).fill(doctor.email); await med.getByLabel('Contraseña', { exact: true }).fill(doctor.password); await med.getByRole('button', { name: 'Ingresar', exact: true }).click(); await med.waitForURL(u => u.pathname !== '/login')
  await med.goto(`${base}/schedule?day=${day}`); await med.locator('.rbc-time-view').waitFor()
  await med.getByRole('button', { name: 'Nuevo turno', exact: true }).click()
  await med.getByRole('button', { name: 'Horario disponible', exact: true }).click()

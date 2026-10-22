@@ -18,7 +18,7 @@ page.setDefaultTimeout(30000)
 try {
  console.log('Paso: login'); await page.goto(base); await page.waitForURL('**/login')
  await page.getByLabel('Email',{exact:true}).fill(email); await page.getByLabel('Contraseña',{exact:true}).fill(password)
- await page.getByRole('button',{name:'Iniciar sesión',exact:true}).click(); await page.waitForURL(base+'/')
+ await page.getByRole('button',{name:'Ingresar',exact:true}).click(); await page.waitForURL(base+'/')
  let analyses=0
  page.on('request',r=>{if(r.url().endsWith('/api/clinical-analysis')&&r.method()==='POST')analyses++})
  // Existing/new/anonymous by text; summary is supplied manually, no AI provider.

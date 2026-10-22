@@ -158,7 +158,7 @@ try {
     await page.goto(`${base}/login`)
     await page.getByLabel("Email", { exact: true }).fill(person.email)
     await page.getByLabel("Contraseña", { exact: true }).fill(person.password)
-    await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+    await page.getByRole("button", { name: "Ingresar", exact: true }).click()
     await page.waitForURL((url) => url.pathname !== "/login")
     await page.goto(`${base}/schedule?day=${bookingDay}`)
     await page.locator(".rbc-event").first().waitFor()

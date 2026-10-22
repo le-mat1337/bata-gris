@@ -59,18 +59,19 @@ try {
   await page.goto(base + "/login"); await capture("acceso")
   if (stage === "after") {
     fs.writeFileSync(out + "/palette-contrast.json", JSON.stringify(await checkPaletteContrast(page), null, 2))
-    const signIn = page.getByRole("button", { name: "Iniciar sesión", exact: true })
+    const signIn = page.getByRole("button", { name: "Ingresar", exact: true })
     const color = await signIn.evaluate(n => getComputedStyle(n).backgroundColor)
     await signIn.hover()
     await page.waitForFunction(({ node, color }) => getComputedStyle(node).backgroundColor !== color, { node: await signIn.elementHandle(), color })
     assert.notEqual(await signIn.evaluate(n => getComputedStyle(n).backgroundColor), color)
-    await page.getByLabel("Contraseña", { exact: true }).focus(); await page.keyboard.press("Tab")
+    // Desde L1 el campo de contraseña tiene el botón «Mostrar contraseña» antes del envío.
+    await page.getByRole("button", { name: "Mostrar contraseña" }).focus(); await page.keyboard.press("Tab")
     assert(await signIn.evaluate(n => n === document.activeElement && n.matches(":focus-visible")))
     await page.screenshot({ path: out + "/foco-acceso.png" })
     checks.push("Paleta, superficies, bordes, hover y foco de teclado verificados")
   }
   await page.getByLabel("Email", { exact: true }).fill(email); await page.getByLabel("Contraseña", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click(); await page.waitForURL(base + "/")
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click(); await page.waitForURL(base + "/")
   await page.getByText("Lucía Ejemplo", { exact: true }).first().waitFor(); await capture("inicio", [1440, 1024, 390, 320])
   if (stage === "after") {
     await page.route("**/api/patients/search", route => route.fulfill({ status: 503, contentType: "application/json", body: "{}" }))

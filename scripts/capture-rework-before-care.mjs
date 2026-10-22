@@ -216,7 +216,7 @@ try {
     await p.goto(`${BASE}/login`)
     await p.getByLabel("Email", { exact: true }).fill(f.accounts.doctor.email)
     await p.getByLabel("Contraseña", { exact: true }).fill(f.accounts.doctor.password)
-    await p.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+    await p.getByRole("button", { name: "Ingresar", exact: true }).click()
     await p.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 })
     await rec.step("sin-acceso", "personal", async () => { await go(p, "/cuidado"); await shot(p, "sin-acceso", "personal", { widths: [390, 1440] }) })
     await c.close()

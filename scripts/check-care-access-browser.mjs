@@ -125,7 +125,7 @@ async function login(page, person, care = false, next = "") {
   await page.getByLabel("Contraseña", { exact: true }).fill(person.password)
   await page
     .getByRole("button", {
-      name: care ? "Ingresar →" : "Iniciar sesión",
+      name: care ? "Ingresar →" : "Ingresar",
       exact: true,
     })
     .click()

@@ -45,7 +45,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "es-AR", permissions: ["microphone"] })
   page = await context.newPage(); page.setDefaultTimeout(35000); page.on("pageerror", e => errors.push(e.message)); page.on("dialog", d => d.accept())
   await page.goto(base + "/login"); await page.getByLabel("Email", { exact: true }).fill(email); await page.getByLabel("Contraseña", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click(); await page.waitForURL(base + "/")
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click(); await page.waitForURL(base + "/")
   await page.getByRole("button", { name: "Nueva consulta", exact: true }).click(); await page.getByRole("button", { name: "Nuevo paciente", exact: true }).click()
   await page.getByLabel("Nombre", { exact: true }).fill("Lucía"); await page.getByLabel("Apellido", { exact: true }).fill("Ficticia"); await page.getByLabel("Número de documento").fill("30123456")
   await page.getByRole("button", { name: "Crear ficha e iniciar consulta", exact: true }).click(); await page.waitForURL(/\/consultations\/[0-9a-f-]{36}$/)

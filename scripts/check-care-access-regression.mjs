@@ -43,7 +43,7 @@ async function login(p, a) {
   await p.goto(base + "/login")
   await p.getByLabel("Email", { exact: true }).fill(a.email)
   await p.getByLabel("Contraseña", { exact: true }).fill(a.password)
-  await p.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+  await p.getByRole("button", { name: "Ingresar", exact: true }).click()
   await p.waitForURL((u) => u.pathname !== "/login")
 }
 const pass = (name) => {

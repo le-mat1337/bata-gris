@@ -56,7 +56,7 @@ try {
   ok("Inter en el lado médico; DM Sans se conserva en el portal de cuidado")
 
   await page.getByLabel("Email", { exact: true }).fill(email); await page.getByLabel("Contraseña", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click(); await page.waitForURL(base + "/")
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click(); await page.waitForURL(base + "/")
 
   // 2. Vocabulario de estado.
   await page.goto(base + "/consultations"); await page.getByText("Lucía Ejemplo").first().waitFor()
