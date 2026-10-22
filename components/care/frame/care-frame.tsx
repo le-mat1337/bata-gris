@@ -254,7 +254,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
       <div className="min-w-0">
         <header className="sticky top-0 z-20 border-b border-care-line bg-care-surface pb-2 pt-[max(.75rem,env(safe-area-inset-top))] lg:pt-4">
           <div className={`mx-auto ${width} space-y-2 px-[18px] min-[680px]:px-6`}>
-            <Link href="/cuidado" className="flex w-fit items-center gap-2 lg:hidden">
+            <Link href="/cuidado" className="cuidado-nav-item flex w-fit items-center gap-2 rounded-xl lg:hidden">
               <Mascota className="h-9 w-auto" />
               <span className="cuidado-title text-[1.0625rem]">Bata Gris</span>
             </Link>

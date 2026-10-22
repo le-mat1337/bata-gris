@@ -56,7 +56,7 @@
   outline: 3px solid #6353be;
   outline-offset: 3px;
 }
-:where(.care-root a) {
+:where(.care-root) a {
   color: var(--care-purple-ink);
   text-decoration: underline;
   text-underline-offset: 2px;

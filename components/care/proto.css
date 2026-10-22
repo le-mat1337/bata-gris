@@ -76,10 +76,10 @@ html:has(.care-root) body { background: var(--care-bg); }
   --card:var(--care-surface);--border:rgba(20,15,35,.10);
   --text:var(--care-ink);--muted:var(--care-muted);--muted2:var(--care-subtle);
   --rose:#C4537E;--rose-l:rgba(196,83,126,.12);--rose-t:var(--care-rose-ink);
-  --blue:#6478DC;--blue-l:rgba(100,120,220,.12);--blue-t:#4A5FC4;
+  --blue:#6478DC;--blue-l:rgba(100,120,220,.12);--blue-t:#3B4FAE;
   --purple:#7B6FD4;--purple-l:rgba(123,111,212,.12);--purple-t:var(--care-purple-ink);
-  --teal:#3CA0A0;--teal-l:rgba(60,160,160,.12);--teal-t:#2C8080;
-  --green-t:var(--care-green-ink);
+  --teal:#3CA0A0;--teal-l:rgba(60,160,160,.12);--teal-t:#236A6A;
+  --green-t:#24693F;
   --grad:var(--care-grad);
   --r:12px;--rs:8px;
 }
@@ -249,9 +249,9 @@ html:has(.care-root) body { background: var(--care-bg); }
   opacity: .6; pointer-events: none; position: relative;
 }
 
-/* ══ Excepciones de contraste (decisión del 19/10/2026: exactos salvo < 3:1) ══
-   Solo textos que en el HTML quedan por debajo de 3:1 sobre su fondo; mismo tono, más oscuro. */
-.care-root .pill-w, .care-root .dt-c { color: #9A6B12; }
+/* ══ Contraste (rework L6): los textos de color del contenido heredado alcanzan AA (4,5:1) sobre
+   los fondos teñidos de las tarjetas; antes la regla era «exactos salvo < 3:1» (19/10/2026). ══ */
+.care-root .pill-w, .care-root .dt-c { color: var(--care-amber-ink); }
 
 /* ══ Integración con la app (sin equivalente visual en el HTML) ══ */
 .care-root .sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
