@@ -17,9 +17,7 @@ export function ConsultationScheduling({
   const [message, setMessage] = useState("")
   const [busy, setBusy] = useState(false)
   const [uncertain, setUncertain] = useState(false)
-  const [attention, setAttention] = useState<{ id: string; version: number; state: string } | null>(
-    null,
-  )
+  const [attention, setAttention] = useState<{ id: string; version: number; state: string } | null>(null)
   const [waiting, setWaiting] = useState<{ id: string; version: number; label: string }[]>([])
   const op = useRef<Record<string, unknown> | null>(null)
   const lock = useRef(false)
@@ -45,10 +43,7 @@ export function ConsultationScheduling({
       c.abort()
     }
   }, [id, confirmed])
-  async function save(
-    kind: "request" | "finish" | "link",
-    target?: { id: string; version: number },
-  ) {
+  async function save(kind: "request" | "finish" | "link", target?: { id: string; version: number }) {
     if (lock.current) return
     lock.current = true
     setBusy(true)
@@ -145,8 +140,8 @@ export function ConsultationScheduling({
             <Button disabled={busy || uncertain}>Delegar coordinación</Button>
           </form>
           <p className="text-sm text-muted-foreground">
-            El texto clínico de seguimiento no se comparte con secretaría. Podés finalizar sin
-            reservar un control.
+            El texto clínico de seguimiento no se comparte con secretaría. Podés finalizar sin reservar un
+            control.
           </p>
         </>
       )}
