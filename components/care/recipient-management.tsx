@@ -82,18 +82,22 @@ export function CareRecipientManagement({ patientId }: { patientId: string }) {
   }
   return (
     <section
-      className="space-y-3 rounded-xl border bg-white p-4"
+      className="min-w-0 space-y-4 rounded-card border border-line bg-surface p-5 shadow-card"
       aria-label="Destinatarios médicos de resúmenes"
     >
-      <h3 className="text-lg font-semibold">
+      <h3 className="text-section">
         Destinatarios médicos de resúmenes
       </h3>
-      <p>
+      <p className="text-body-sm text-ink-muted">
         Habilitá un médico activo del mismo hospital para recibir versiones que
         el círculo decida compartir. Esta gestión no permite consultar el diario
         ni los resúmenes.
       </p>
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role="status" className="text-body-sm">
+          {message}
+        </p>
+      )}
       {pending && (
         <Button disabled={busy} onClick={() => void send(pending)}>
           Comprobar el mismo pedido de autorización
@@ -113,11 +117,11 @@ export function CareRecipientManagement({ patientId }: { patientId: string }) {
             })
           }}
         >
-          <label className="block">
+          <label className="block space-y-1.5 text-body-sm font-semibold">
             Médico destinatario
             <select
               aria-label="Médico destinatario"
-              className="block min-h-11 w-full rounded-md border px-3"
+              className="field-input font-normal"
               value={doctor}
               required
               disabled={busy || Boolean(pending)}
@@ -137,17 +141,17 @@ export function CareRecipientManagement({ patientId }: { patientId: string }) {
         </form>
       ) : (
         data && (
-          <p>Primero creá el círculo mediante una invitación a esta ficha.</p>
+          <p className="text-body-sm text-ink-muted">Primero creá el círculo mediante una invitación a esta ficha.</p>
         )
       )}
       {data?.authorizations.map((a) => (
-        <article className="rounded-md border p-3" key={a.id}>
+        <article className="space-y-1 rounded-control border border-line p-3 text-body-sm" key={a.id}>
           <p>
             {a.name} · {a.revoked ? "Revocada" : "Habilitada"} · {careDateTime(a.at)}
           </p>
           {!a.revoked && (
             <details>
-              <summary className="min-h-11 cursor-pointer py-2">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand-ink">
                 Revocar acceso a resúmenes
               </summary>
               <p>

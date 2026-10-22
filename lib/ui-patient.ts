@@ -46,3 +46,15 @@ export function momentInWords(value: string) {
     hourCycle: "h23",
   }).format(new Date(value))
 }
+
+/** «hoy a las 15:05», «mañana a las 15:05», «ayer a las 18:20» o «22 de octubre de 2026, 15:05», en la zona del hospital. */
+export function relativeMoment(value: string, now = new Date()) {
+  const zone = "America/Argentina/Tucuman"
+  const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(d)
+  const time = new Intl.DateTimeFormat("es-AR", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value))
+  const diff = Math.round((Date.parse(`${day(new Date(value))}T12:00:00Z`) - Date.parse(`${day(now)}T12:00:00Z`)) / 86400000)
+  if (diff === 0) return `hoy a las ${time}`
+  if (diff === 1) return `mañana a las ${time}`
+  if (diff === -1) return `ayer a las ${time}`
+  return momentInWords(value)
+}

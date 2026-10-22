@@ -4,6 +4,7 @@ import {
   isValidElement,
   useEffect,
   useMemo,
+  useRef,
   type ReactElement,
   type ReactNode,
 } from "react"
@@ -16,13 +17,8 @@ import {
 import moment from "moment-timezone"
 import "moment/locale/es"
 import { STATES, type Appointment, type ScheduleData } from "@/lib/scheduling/contracts"
-import {
-  availabilityAt,
-  dayInZone,
-  localTime,
-  stateTone,
-  type CalendarView,
-} from "./schedule-utils"
+import { availabilityAt, dayInZone, localTime, type CalendarView } from "./schedule-utils"
+import { APPOINTMENT_STATE } from "./appointment-state"
 type Event = {
   id: string
   title: string
@@ -40,17 +36,31 @@ function AccessibleEvent({ children }: EventWrapperProps<Event> & { children?: R
     : null
 }
 function EventContent({ event }: EventProps<Event>) {
+  const a = event.appointment
+  const meta = APPOINTMENT_STATE[a.state] ?? APPOINTMENT_STATE.scheduled
   return (
     <div className="schedule-event-content">
-      <strong>{event.title}</strong>
-      <span>
-        {STATES[event.appointment.state]}
-        {event.appointment.overbook ? " · Sobreturno" : ""}
+      <span className="schedule-event-line">
+        <span className="schedule-event-time">{moment(event.start).format("HH:mm")}</span>
+        <strong>{event.title}</strong>
       </span>
-      {event.appointment.needs_rescheduling && <span>⚠ Revisar horario</span>}
+      <span className="schedule-event-state">
+        <meta.Icon aria-hidden="true" />
+        {STATES[a.state]}
+        {a.overbook ? " · Sobreturno" : ""}
+        {a.needs_rescheduling ? " · Revisar horario" : ""}
+      </span>
     </div>
   )
 }
+const initials = (name: string) =>
+  name
+    .replace(/^(Dr\.?|Dra\.?)\s*/i, "")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase()
 export default function CalendarGrid({
   data,
   day,
@@ -84,6 +94,21 @@ export default function CalendarGrid({
     },
     [],
   )
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const node = root.current
+    if (!node || view !== "month") return
+    // React Big Calendar marca el mes como tabla, pero los turnos (botones) quedan fuera de las celdas
+    // (axe aria-required-children). Sin esa semántica parcial, el mes se recorre como días y turnos.
+    const strip = () =>
+      node.querySelectorAll(".rbc-month-view[role], .rbc-month-view [role]").forEach((el) => {
+        if (["table", "row", "rowgroup", "cell", "columnheader"].includes(el.getAttribute("role") ?? "")) el.removeAttribute("role")
+      })
+    strip()
+    const observer = new MutationObserver(strip)
+    observer.observe(node, { subtree: true, childList: true, attributes: true, attributeFilter: ["role"] })
+    return () => observer.disconnect()
+  }, [view])
   const events = useMemo(
     () =>
       appointments
@@ -118,7 +143,7 @@ export default function CalendarGrid({
   const min = unrestricted ? 0 : Math.max(0, Math.min(8, ...bounds)),
     max = unrestricted ? 24 : Math.min(24, Math.max(19, ...bounds))
   return (
-    <div className={`schedule-grid-scroll ${view === "month" ? "schedule-month" : ""}`}>
+    <div ref={root} className={`schedule-grid-scroll ${view === "month" ? "schedule-month" : ""}`}>
       <div
         className="schedule-grid-inner"
         style={view === "day" ? { minWidth: Math.max(300, doctors.length * 230 + 65) } : undefined}
@@ -181,18 +206,20 @@ export default function CalendarGrid({
             }
           }}
           eventPropGetter={(event) => ({
-            className: `${stateTone[event.appointment.state]} ${event.appointment.needs_rescheduling ? "schedule-event-warning" : ""}`,
+            className: `appt-${event.appointment.state} ${event.appointment.needs_rescheduling ? "schedule-event-warning" : ""}`,
           })}
           tooltipAccessor={(event) =>
             `${event.title} · ${localTime(event.start.toISOString(), zone)}–${localTime(event.end.toISOString(), zone)} · ${event.appointment.doctor_name} · ${STATES[event.appointment.state]}`
           }
           components={{
+            // El encabezado por defecto usa role="columnheader" fuera de una fila (axe aria-required-parent).
+            header: ({ label }: { label: ReactNode }) => <span className="capitalize">{label}</span>,
             event: EventContent,
             eventWrapper: AccessibleEvent,
             resourceHeader: ({ resource }) => (
               <div className="schedule-resource">
-                <span className="schedule-avatar">
-                  {resource.name.replace(/^(Dr\.?|Dra\.?)\s*/i, "").slice(0, 1)}
+                <span className="schedule-avatar" aria-hidden="true">
+                  {initials(resource.name)}
                 </span>
                 <span>
                   {resource.name}

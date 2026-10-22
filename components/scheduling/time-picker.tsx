@@ -68,8 +68,8 @@ export function TimePicker({ value, defaultValue = "", onChange, options, label,
     }}>
       <PopoverTrigger asChild>
         <Button type="button" variant="outline" aria-label={label} disabled={disabled || loading}
-          aria-describedby={`${id}-hint`} className="w-full justify-between gap-2 bg-white px-3 font-normal">
-          <span className="flex items-center gap-2"><Clock3 className="h-4 w-4 shrink-0 text-indigo-500" aria-hidden="true" />
+          aria-describedby={`${id}-hint`} className="w-full justify-between gap-2 bg-surface px-3 font-normal">
+          <span className="flex items-center gap-2"><Clock3 className="h-4 w-4 shrink-0 text-brand-ink" aria-hidden="true" />
             <span className={cn("tabular-nums", !selectedLabel && "text-muted-foreground")}>{loading ? "Buscando horarios…" : selectedLabel || "Elegir horario"}</span>
           </span>
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -79,11 +79,11 @@ export function TimePicker({ value, defaultValue = "", onChange, options, label,
         onEscapeKeyDown={e => e.stopPropagation()}>
         <Command shouldFilter={false} defaultValue={selected} loop>
           <CommandInput aria-label="Buscar o escribir hora" placeholder="Escribí una hora: 09:30 o 930" value={query} onValueChange={setQuery} autoComplete="off" />
-          <div className="flex gap-1 border-b bg-slate-50 p-2" role="group" aria-label="Momento del día">
+          <div className="flex gap-1 border-b bg-surface-muted p-2" role="group" aria-label="Momento del día">
             {periods.map((title, i) => <button key={title} type="button" aria-pressed={!search && period === i}
               disabled={!rows.some(o => periodOf(o.label) === i)}
               onClick={() => { setQuery(""); setPeriod(i) }}
-              className={cn("min-h-11 flex-1 rounded-lg px-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-35", !search && period === i ? "bg-indigo-600 text-white shadow-sm" : "text-slate-600 hover:bg-indigo-50")}>
+              className={cn("min-h-11 flex-1 rounded-lg px-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-35", !search && period === i ? "bg-brand text-white shadow-sm" : "text-ink-muted hover:bg-brand-soft")}>
               {title}
             </button>)}
           </div>
@@ -91,8 +91,8 @@ export function TimePicker({ value, defaultValue = "", onChange, options, label,
             <CommandEmpty>{options ? "No hay horarios disponibles para esa hora." : "Escribí una hora entre 00:00 y 23:59."}</CommandEmpty>
             {custom && <CommandItem value={exact} onSelect={() => choose(exact)} className="min-h-11 rounded-lg px-3 font-medium">Usar {exact}</CommandItem>}
             {matching.map(o => <CommandItem key={o.value} value={o.value} onSelect={() => choose(o.value)}
-              className="min-h-11 cursor-pointer justify-between rounded-lg px-3 tabular-nums data-[selected=true]:bg-indigo-50 data-[selected=true]:text-indigo-900">
-              <span>{o.label}</span>{o.value === selected && <Check className="text-indigo-600" aria-label="Elegido" />}
+              className="min-h-11 cursor-pointer justify-between rounded-lg px-3 tabular-nums data-[selected=true]:bg-brand-soft data-[selected=true]:text-brand-ink">
+              <span>{o.label}</span>{o.value === selected && <Check className="text-brand-ink" aria-label="Elegido" />}
             </CommandItem>)}
           </CommandList>
           <p className="border-t px-3 py-2 text-xs text-muted-foreground">{options ? "Solo horarios disponibles · 24 horas" : "Elegí una sugerencia o escribí una hora exacta"}</p>
