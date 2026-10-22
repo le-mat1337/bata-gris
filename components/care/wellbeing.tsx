@@ -1,27 +1,20 @@
-/* eslint-disable @next/next/no-html-link-for-pages -- Full navigation discards private drafts. */
 "use client"
 import { useCallback, useEffect, useRef, useState } from "react"
+import Link from "next/link"
+import { Pencil } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { wellbeingContextSchema, type WellbeingContext } from "@/lib/care/wellbeing"
 import { stopCareAudio } from "./care-audio"
 import { WellbeingPanel } from "./wellbeing-panel"
-import { careSessionSchema } from "@/lib/care/contracts"
 import { Bienestar } from "./proto/bienestar"
-import { Bnav, FloatingPills, Screen, Topbar } from "./proto/shell"
-import { famTheme } from "./proto/css"
-import { carePeople } from "./proto/people"
+import { Screen, Topbar } from "./proto/shell"
+import { CARE_LEAVE } from "./frame/access"
 import { usePersonalProfile } from "./proto/profile"
 
 export function CareWellbeing() {
   const [context, setContext] = useState<WellbeingContext | null>(null), [enabled, setEnabled] = useState(false), [message, setMessage] = useState("")
   const [retry, setRetry] = useState(0), leaving = useRef(false), host = useRef<HTMLDivElement>(null)
-  const [people, setPeople] = useState<ReturnType<typeof carePeople>>({ yo: null, familiares: [] })
   const profile = usePersonalProfile(enabled)
-  // Solo nombres y vínculos para los círculos de la barra; nada del espacio privado.
-  useEffect(() => {
-    if (!enabled) return
-    fetch("/api/care/session", { cache: "no-store" }).then(r => r.json()).then(d => setPeople(carePeople(careSessionSchema.parse(d).patients))).catch(() => {})
-  }, [enabled])
   const reloadContext = useCallback(async () => {
     try { setContext(wellbeingContextSchema.parse(await (await fetch("/api/care/wellbeing?view=context", { cache: "no-store" })).json())) } catch { setRetry(n => n + 1) }
   }, [])
@@ -79,11 +72,15 @@ export function CareWellbeing() {
     }
   }, [retry])
   function leave() { document.documentElement.dataset.wellbeingAccess = "blocked"; leaving.current = true; stopCareAudio(); setContext(null); setEnabled(false); if (host.current) host.current.hidden = true }
-  return <Screen id="bienestar" style={famTheme(null)}>
-    <form hidden id="personal-logout" action="/logout" method="post" onSubmit={leave}><input type="hidden" name="care" value="1" /></form>
-    <FloatingPills logoutForm="personal-logout" logoutText="Se descarta lo que no guardaste. La próxima vez que entres vas a necesitar tu mail y contraseña. Se desactivan los avisos de esta cuenta en este navegador." />
-    <Topbar logo="bata gris · tu espacio" title="¿Cómo estás vos?" sub="solo vos ves esto" aside={<div style={{ display: "flex", gap: 8, flexShrink: 0, marginTop: 34 }}><a href="/cuidado/perfil" onClick={leave} style={{ background: "rgba(20,15,35,.07)", border: "1px solid rgba(20,15,35,.12)", color: "var(--muted)", borderRadius: "var(--rs)", padding: "6px 12px", fontFamily: "inherit", fontSize: "0.8125rem", cursor: "pointer", textDecoration: "none" }}>✏️ editar perfil</a></div>} />
-    {!enabled && <main className="scroll"><div className="abar a-rose"><div><div className="as" role={message ? "alert" : "status"}>{message || "Comprobando tu acceso personal…"}</div>{message && <div style={{ display: "flex", gap: 8, marginTop: 10 }}><button type="button" className="btn b-out" onClick={() => setRetry(n => n + 1)}>Reintentar acceso</button><a className="btn b-out" href="/login?care=1" style={{ textAlign: "center", textDecoration: "none" }}>Volver a ingresar</a></div>}</div></div></main>}
+  // «Salir» vive en el marco: al confirmar, el espacio privado se descarta antes de enviar.
+  useEffect(() => {
+    const onLeave = () => { document.documentElement.dataset.wellbeingAccess = "blocked"; leaving.current = true; stopCareAudio(); if (host.current) { host.current.hidden = true; host.current.inert = true } }
+    window.addEventListener(CARE_LEAVE, onLeave)
+    return () => window.removeEventListener(CARE_LEAVE, onLeave)
+  }, [])
+  return <Screen id="bienestar">
+    <Topbar title="¿Cómo estás vos?" sub="Solo vos ves esto" aside={<Link href="/cuidado/perfil" onClick={leave} className="cuidado-btn-ghost shrink-0 text-[0.9375rem]"><Pencil className="h-4 w-4" aria-hidden="true" />Editar perfil</Link>} />
+    {!enabled && <div className="scroll">{message ? <div role="alert" className="space-y-3 rounded-2xl border border-care-danger-ink/40 bg-care-danger-soft p-4"><p className="text-[0.9375rem]">{message}</p><div className="flex flex-wrap gap-2"><button type="button" className="cuidado-btn-outline" onClick={() => setRetry(n => n + 1)}>Reintentar acceso</button><a className="cuidado-btn-outline" href="/login?care=1">Volver a ingresar</a></div></div> : <div className="space-y-3"><div className="cuidado-card space-y-3 p-5" aria-hidden="true"><div className="cuidado-skel h-4 w-1/3" /><div className="cuidado-skel h-12 w-full" /><div className="cuidado-skel h-12 w-full" /></div><p role="status" className="text-center text-[0.9375rem] text-care-muted">Cargando tu espacio personal…</p></div>}</div>}
     <div ref={host} hidden={!enabled} inert={!enabled} style={{ display: enabled ? "contents" : undefined }}>
       {context && <Bienestar key={`b:${context.profile.userId}`} context={context} enabled={enabled} profile={profile} onContext={reloadContext} />}
       {context && <details className="proto-legacy" style={{ margin: "0 18px 96px", fontSize: "0.8125rem", color: "var(--muted)" }}>
@@ -91,6 +88,5 @@ export function CareWellbeing() {
         <WellbeingPanel key={context.profile.userId} context={context} enabled={enabled} onDenied={denied} onContext={setContext} />
       </details>}
     </div>
-    <Bnav active={null} yo={people.yo} familiares={people.familiares} current="yo" hrefFor={c => c === "yo" ? "/cuidado" : `/cuidado/${c}`} />
   </Screen>
 }

@@ -2,13 +2,11 @@
 import { useCallback, useMemo, useState } from "react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import type { CircleItem } from "@/lib/care/quick-items"
-import { css, famColor, famTheme } from "./css"
-import type { CarePerson } from "./people"
-import { Bnav, FloatingPills, Screen, Topbar, useToast, useViendoToast } from "./shell"
+import { css } from "./css"
+import { Screen, Topbar, useToast } from "./shell"
 import { useCircleItems, type CircleItemsState } from "./items"
 import { usePersonalProfile, type PersonalProfileState } from "./profile"
 
-type People = { yo: CarePerson | null; familiares: CarePerson[] }
 type Cat = "medicacion" | "estudios" | "traslados" | "cuidado" | "consulta" | "tramites" | "otro"
 // GASTOS_CAT_INFO (6603) y las opciones del formulario (2087).
 const CATS: { key: Cat; label: string; ico: string; bg: string }[] = [
@@ -161,8 +159,7 @@ function GastoForm({ state, onDone }: { state: CircleItemsState; onDone: () => v
 }
 
 /* sc-gastos (cuidador.html 2059–2198, renderGastos 6688). */
-export function Gastos({ people, person, patient, work, logoutForm }: { people: People; person: CarePerson | null; patient: CarePatientSummary | null; work: string | null; logoutForm: string }) {
-  useViendoToast()
+export function Gastos({ patient }: { patient: CarePatientSummary | null }) {
   const toast = useToast()
   const profile = usePersonalProfile(true)
   const circle = useCircleItems(patient, "gasto", true)
@@ -173,8 +170,6 @@ export function Gastos({ people, person, patient, work, logoutForm }: { people: 
   const [cg, setCg] = useState({ nombre: "", telefono: "", frecuencia: "mensual" as "mensual" | "semanal" | "unico" })
   const [remove, setRemove] = useState<string | null>(null)
   const yo = !patient || patient.role === "patient"
-  const current = yo ? "yo" : patient.circleId
-  const accent = yo ? "var(--text)" : famColor(person?.colorIndex ?? 0).bottom
   const items = state.items ?? []
   const total = items.reduce((a, i) => a + num(i.data.monto), 0)
   const porCat = (k: Cat) => items.filter((i) => i.data.categoria === k).reduce((a, i) => a + num(i.data.monto), 0)
@@ -190,14 +185,14 @@ export function Gastos({ people, person, patient, work, logoutForm }: { people: 
       `*Total: ${fmt(total)}*`,
       "Preparado con Bata Gris",
     ].join("\n")
-  const guard = (fn: () => void) => () => (items.length ? fn() : toast("Todavía no cargaste gastos para informar"))
+  const guard = (fn: () => void) => () => (items.length ? fn() : toast("Todavía no cargaste gastos para informar", "info"))
   const wa = guard(() => window.open(`https://wa.me/${(compartir?.telefono ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(resumen())}`, "_blank", "noopener"))
   const mail = guard(() => window.location.assign(`mailto:?subject=${encodeURIComponent("Resumen de gastos médicos · Bata Gris")}&body=${encodeURIComponent(resumen().replace(/\*/g, ""))}`))
   const copy = guard(() =>
     navigator.clipboard
       ?.writeText(resumen().replace(/\*/g, ""))
       .then(() => toast("Resumen copiado. Podés pegarlo en cualquier chat, mail o documento."))
-      .catch(() => toast("No pudimos copiar el resumen")),
+      .catch(() => toast("No pudimos copiar el resumen", "error")),
   )
   const os = guard(() =>
     window.location.assign(
@@ -205,21 +200,20 @@ export function Gastos({ people, person, patient, work, logoutForm }: { people: 
     ),
   )
   return (
-    <Screen id="gastos" style={famTheme(yo ? null : (person?.colorIndex ?? 0))}>
-      <FloatingPills work={work} logoutForm={logoutForm} />
+    <Screen id="gastos">
       <Topbar
-        logo="bata gris · gastos"
-        title={fmt(total)}
-        titleId="gastos-total-disp"
-        titleStyle={{ color: accent }}
+        title="Gastos"
         sub={
           <>
-            {total > 0 ? `total · ${quien} · ${items.length} movimiento${items.length > 1 ? "s" : ""}` : "sin gastos cargados todavía"}
+            <span id="gastos-total-disp" className="num font-medium text-care-ink">
+              {fmt(total)}
+            </span>
+            {total > 0 ? ` en total · ${quien} · ${items.length} movimiento${items.length > 1 ? "s" : ""}` : " · sin gastos cargados todavía"}
           </>
         }
         subId="gastos-sub"
       />
-      <main className="scroll" id="care-content">
+      <div className="scroll">
         <div className="ggrid" style={css("margin-bottom:13px")}>
           {TILES.map((k) => {
             const c = CATS.find((x) => x.key === k)!
@@ -270,7 +264,7 @@ export function Gastos({ people, person, patient, work, logoutForm }: { people: 
                 {remove === i.id && (
                   <div style={css("display:flex;gap:8px;align-items:center;margin:6px 0;font-size:0.8125rem;color:var(--muted)")}>
                     ¿Quitar este gasto?
-                    <button type="button" className="pill-r" style={css("border:none;cursor:pointer")} onClick={() => state.write(i, null, true).then(() => toast("Gasto quitado")).catch((e) => toast((e as Error).message))}>
+                    <button type="button" className="pill-r" style={css("border:none;cursor:pointer")} onClick={() => state.write(i, null, true).then(() => toast("Gasto quitado")).catch((e) => toast((e as Error).message, "error"))}>
                       sí, quitar
                     </button>
                     <button type="button" className="pill-m" style={css("border:none;cursor:pointer")} onClick={() => setRemove(null)}>
@@ -340,7 +334,7 @@ export function Gastos({ people, person, patient, work, logoutForm }: { people: 
                         setCfg(false)
                         toast("Guardado. Te queda listo para enviar el resumen.")
                       })
-                      .catch((e) => toast((e as Error).message))
+                      .catch((e) => toast((e as Error).message, "error"))
                   }
                 >
                   Guardar
@@ -385,8 +379,7 @@ export function Gastos({ people, person, patient, work, logoutForm }: { people: 
             ))}
           </div>
         </div>
-      </main>
-      <Bnav active={null} yo={people.yo} familiares={people.familiares} current={current} hrefFor={(c) => (c === "yo" ? "/cuidado/gastos" : `/cuidado/${c}/gastos`)} />
+      </div>
     </Screen>
   )
 }

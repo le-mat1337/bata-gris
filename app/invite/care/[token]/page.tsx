@@ -1,12 +1,15 @@
 import type { Viewport } from "next"
 import { createClient } from "@/lib/supabase/server"
 import { careInvitation, maskCareEmail } from "@/lib/care/invitations"
-import { CareAccessFrame } from "@/components/care/access-frame"
+import Link from "next/link"
+import { CircleAlert, Link2Off, Mail } from "lucide-react"
+import { CareAccessFrame, CareAccessPage } from "@/components/care/access-frame"
+import { AccessNotice, CareAlert } from "@/components/care/frame/pieces"
 import { CareAcceptForm, CarePasswordForm } from "@/components/care/password-form"
 import { createCareAccount, acceptCareAccount } from "./actions"
 export const dynamic = "force-dynamic"
 export const metadata = {
-  title: "Bata Gris",
+  title: "Invitación · Bata Gris",
   referrer: "no-referrer",
   icons: { icon: [{ url: "/care/brand/favicon.png", type: "image/png" }], apple: "/care/brand/apple-touch-icon.png" },
 }
@@ -18,21 +21,21 @@ export default async function CareInvitePage({ params }: { params: Promise<{ tok
     invitation = await careInvitation(token)
   } catch {
     return (
-      <CareAccessFrame title="No pudimos comprobar el enlace">
-        <p className="care-alert" role="alert">
-          Reintentá en unos momentos.
-        </p>
-        <a className="care-btn" href={`/invite/care/${token}`}>
-          Reintentar
-        </a>
-      </CareAccessFrame>
+      <CareAccessPage>
+        <AccessNotice icon={<CircleAlert className="h-8 w-8" />} tone="danger" title="No pudimos comprobar el enlace" actions={<a className="cuidado-btn w-full" href={`/invite/care/${token}`}>Reintentar</a>}>
+          <p className="text-care-muted">Reintentá en unos momentos.</p>
+        </AccessNotice>
+      </CareAccessPage>
     )
   }
   if (!invitation)
     return (
-      <CareAccessFrame title="Enlace no disponible">
-        <p className="care-sub">Contactá a administración para revisar tu invitación.</p>
-      </CareAccessFrame>
+      <CareAccessPage>
+        <AccessNotice icon={<Link2Off className="h-8 w-8" />} tone="danger" title="Enlace no disponible" actions={<Link className="cuidado-btn-outline w-full" href="/login?care=1&modo=ingresar">Ir al ingreso</Link>}>
+          <p className="text-care-muted">Contactá a administración para revisar tu invitación.</p>
+          <p className="text-[0.9375rem] text-care-muted">El enlace puede haber vencido, haberse usado o estar incompleto. Administración puede crearte uno nuevo.</p>
+        </AccessNotice>
+      </CareAccessPage>
     )
   const client = await createClient()
   const {
@@ -40,55 +43,37 @@ export default async function CareInvitePage({ params }: { params: Promise<{ tok
   } = await client.auth.getUser()
   const next = `/invite/care/${token}`
   const matching = user?.email?.trim().toLowerCase() === invitation.email
+  const summary = (
+    <div className="flex items-center gap-3 rounded-2xl bg-care-purple-soft p-4">
+      <Mail className="h-5 w-5 shrink-0 text-care-purple-ink" aria-hidden="true" />
+      <div className="min-w-0">
+        <p className="font-medium">Invitación para {maskCareEmail(invitation.email)}</p>
+        <p className="text-[0.9375rem] text-care-muted">{user ? `Sesión actual: ${user.email}` : "La cuenta se crea con el correo de la invitación."}</p>
+      </div>
+    </div>
+  )
   return (
-    <CareAccessFrame
-      title={user ? "Tu invitación" : "Creá tu cuenta"}
-      description="Así podés entrar de nuevo si cambiás de celular."
-    >
-      <div className="care-field">
-        <label htmlFor="auth-codigo">Código de invitación</label>
-        <input className="care-input" id="auth-codigo" type="password" value={token} readOnly aria-describedby="auth-codigo-help" />
-        <span id="auth-codigo-help" className="proto-sr">Es el código de tu enlace de invitación.</span>
-      </div>
-      <div className="care-field">
-        <label htmlFor="auth-email">Tu email</label>
-        <input className="care-input" id="auth-email" value={maskCareEmail(invitation.email)} readOnly />
-      </div>
+    <CareAccessFrame title={user ? "Tu invitación" : "Creá tu cuenta"} description="Así podés entrar de nuevo si cambiás de celular." back="/login/cuidado">
+      {summary}
       {user ? (
         <>
-          <p className="care-note">Sesión actual: {user.email}</p>
-          {matching ? (
-            <CareAcceptForm action={acceptCareAccount.bind(null, token)} />
-          ) : (
-            <p className="care-alert" role="alert">
-              Esta invitación corresponde a otra cuenta. Cerrá esta sesión e ingresá con el correo
-              destinatario.
-            </p>
-          )}
+          {matching ? <CareAcceptForm action={acceptCareAccount.bind(null, token)} /> : <CareAlert>Esta invitación corresponde a otra cuenta. Cerrá esta sesión e ingresá con el correo destinatario.</CareAlert>}
           <form action="/logout" method="post">
             <input type="hidden" name="next" value={next} />
-            <button className="care-btn care-btn-secondary">
-              Cerrar sesión y volver al enlace
-            </button>
+            <button className="cuidado-btn-outline w-full">Cerrar sesión y volver al enlace</button>
           </form>
         </>
       ) : (
         <>
-          {invitation.status === "pending" && (
-            <CarePasswordForm mode="signup" action={createCareAccount.bind(null, token)} />
-          )}
-          {invitation.status === "accepted" && (
-            <p className="care-alert" role="status">
-              Esta invitación ya fue aceptada. Ingresá con tu cuenta para entrar a tu espacio de cuidado.
-            </p>
-          )}
-          <p className="care-toggle">
-            ¿Ya tenés cuenta?<a href={`/login?care=1&next=${encodeURIComponent(next)}`}>Ingresá</a>
+          {invitation.status === "pending" && <CarePasswordForm mode="signup" action={createCareAccount.bind(null, token)} />}
+          {invitation.status === "accepted" && <CareAlert tone="info" role="status">Esta invitación ya fue aceptada. Ingresá con tu cuenta para entrar a tu espacio de cuidado.</CareAlert>}
+          <p className="text-center text-[0.9375rem]">
+            ¿Ya tenés cuenta?{" "}
+            <Link className="cuidado-link inline-flex min-h-11 items-center" href={`/login?care=1&next=${encodeURIComponent(next)}`}>
+              Ingresá
+            </Link>
           </p>
-          <p className="care-note">
-            La cuenta se crea con el correo de la invitación. Si necesitás recuperar tu contraseña,
-            contactá a administración.
-          </p>
+          <p className="rounded-2xl bg-care-bg2 p-4 text-center text-[0.9375rem] text-care-muted">Si necesitás recuperar tu contraseña, contactá a administración.</p>
         </>
       )}
     </CareAccessFrame>

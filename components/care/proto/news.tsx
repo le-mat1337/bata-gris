@@ -337,7 +337,7 @@ export function NewsForm({
     setBusy(true)
     try {
       await news.send(cmd)
-      if (levels && !initial) await levels(cmd.newsId, nivel).catch(() => toast("La observación se guardó, pero no el nivel. Reintentá."))
+      if (levels && !initial) await levels(cmd.newsId, nivel).catch(() => toast("La observación se guardó, pero no el nivel. Reintentá.", "error"))
       setPending(null)
       toast(initial ? "Observación corregida" : "Observación guardada")
       await news.reload()

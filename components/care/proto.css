@@ -1,9 +1,9 @@
 /*
- * Capa visual del prototipo de la CEO (el HTML de referencia de la CEO, <style> de las
- * líneas 7–197 y 201–430), copiada literalmente con los selectores acotados bajo .care-root
- * para no alterar el área médica. Los valores no se editan acá: cualquier diferencia con el
- * HTML va en el bloque «Excepciones de contraste» del final, documentado.
- * Generado con docs/cuidador/evidence/fidelidad-ui/herramientas/build-proto-css.cjs.
+ * Clases de contenido del portal de cuidado. Nacieron como copia del prototipo de la CEO
+ * (cuidador.html); desde el rework L6 (22/10/2026) este archivo es fuente propia del repositorio y
+ * ya no se regenera con build-proto-css.cjs. Los colores salen de los tokens --care-* de
+ * app/globals.css y el marco (columna, barra inferior y personas) está en components/care/frame.
+ * Las pantallas las usan hasta su rediseño (lotes L7 y L8).
  */
 @font-face { font-family: "DM Sans"; src: url("/care/fonts/dm-sans-300.ttf") format("truetype"); font-weight: 300; font-display: swap; }
 @font-face { font-family: "DM Sans"; src: url("/care/fonts/dm-sans-400.ttf") format("truetype"); font-weight: 400; font-display: swap; }
@@ -12,125 +12,15 @@
 @font-face { font-family: "Syne"; src: url("/care/fonts/syne-700.ttf") format("truetype"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Syne"; src: url("/care/fonts/syne-800.ttf") format("truetype"); font-weight: 800; font-display: swap; }
 
-/* ── LAYOUT RESPONSIVE ── */
-html:has(.care-root),.care-root{height:100%;margin:0;padding:0}
-
-/* ══ LAYOUT RESPONSIVE UNIFICADO ══ */
-html:has(.care-root) { height:100%; }
-.care-root {
-  font-family:'DM Sans',sans-serif;
-  background:#FBFAFD;
-  color:#211a2e;
-  min-height:100%;
-  margin:0;
-  padding:0;
-  display:flex;
-  justify-content:center;
-  align-items:flex-start;
-}
-
-/* MÓVIL: pantalla completa sin frame */
-.care-root .app-frame {
-  width:100%;
-  max-width:100%;
-  height:100dvh;
-  height:100vh;
-  background:#FBFAFD;
-  display:flex;
-  flex-direction:column;
-  position:relative;
-  overflow-y:auto;
-}
-
-/* TABLET (≥ 600px): frame centrado, fondo sutil */
-@media(min-width:600px){
-  html:has(.care-root) { font-size:104%; }
-  .care-root {
-    background: radial-gradient(ellipse at 30% 50%, rgba(83,74,183,.18) 0%, #F5F3FA 60%);
-    align-items:flex-start;
-  }
-  .care-root .app-frame {
-    width:430px;
-    max-width:430px;
-    height:calc(100vh - 16px);
-    margin-top:16px;
-    border-radius:28px 28px 0 0;
-    overflow-y:auto;
-    box-shadow:0 0 0 1px rgba(20,15,35,.07), 0 20px 60px rgba(0,0,0,.6);
-    flex-shrink:0;
-  }
-  .care-root .bnav {
-    width:430px !important;
-    left:50% !important;
-    transform:translateX(-50%) !important;
-  }
-}
-
-/* MODO WEB (≥ 840px): dejar de simular un celular flotante y usar el ancho
-   disponible, con la navegación fija a un costado — sin scrollear para llegar a ella. */
+/* ── Marco (rework L6) ── */
+html:has(.care-root) body { background: var(--care-bg); }
+.care-root { font-family: var(--care-font); background: var(--care-bg); color: var(--care-ink); min-height: 100dvh; }
+/* Encabezado de cada pantalla, alineado con su contenido. */
+.care-root .care-heading { padding: 20px 18px 6px; }
 @media(min-width:680px){
-  html:has(.care-root) { font-size:112%; }
-  .care-root .app-frame {
-    width:100%;
-    max-width:100%;
-    height:100vh;
-    margin-top:0;
-    border-radius:0;
-    box-shadow:none;
-    box-sizing:border-box;
-  }
-  .care-root .app-shell { max-width:100% !important; width:100% !important; margin:0 !important; }
-  .care-root #sc-inicio.on, .care-root #sc-diario.on, .care-root #sc-gastos.on, .care-root #sc-bienestar.on, .care-root #sc-paravos.on, .care-root #sc-red.on {
-    margin-left:104px !important;
-    width:calc(100% - 104px) !important;
-  }
-  .care-root .bnav {
-    position:fixed !important;
-    top:0 !important; left:0 !important; bottom:auto !important; right:auto !important;
-    transform:none !important;
-    width:104px !important;
-    max-width:104px !important;
-    height:100vh !important;
-    flex-direction:column !important;
-    justify-content:flex-start;
-    align-items:stretch;
-    gap:4px;
-    padding:26px 0 16px !important;
-    border-top:none !important;
-    border-right:1px solid var(--border);
-  }
-  .care-root .ni { flex:none !important; padding:12px 4px !important; }
-  .care-root .ni-ico { font-size:1.5rem !important; }
-  /* En la barra vertical, sin la separación visual de la barra horizontal (donde queda claro
-     que son "personas" en el medio de las "secciones"), los círculos de familia se podían leer
-     como más ítems de menú. Un borde arriba/abajo alcanza para agrupar visualmente el bloque. */
-  .care-root .bnav-circulos { flex-direction:column !important; flex:none !important; overflow-x:visible !important; overflow-y:auto; max-height:220px; padding:10px 0 !important; margin:6px 12px; border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
-  /* En escritorio sobra mucho espacio vacío abajo de los 3 ítems de navegación — se aprovecha
-     para mostrar el score de cuidador (y el próximo turno, si hay) siempre visible en la barra
-     lateral, sin depender de bajar en el contenido principal para verlos. En mobile este bloque
-     no se muestra (ver regla por defecto más abajo), porque ahí ya aparece arriba de todo en
-     "inicio". */
-  .care-root .bnav-resumen-wrap { display:block !important; padding:12px; margin:2px 4px 10px; border-bottom:1px solid var(--border); }
-  .care-root .scroll {
-    max-width:960px;
-    margin:0 auto;
-    padding-left:24px !important;
-    padding-right:24px !important;
-    padding-bottom:60px !important;
-  }
-  .care-root .topbar {
-    max-width:960px;
-    margin:0 auto;
-    width:100%;
-    box-sizing:border-box;
-    padding:22px 20px 8px !important;
-  }
-  .care-root {
-    background: radial-gradient(ellipse at 20% 40%, rgba(83,74,183,.22) 0%, rgba(196,83,126,.08) 40%, #F5F3FA 70%);
-  }
-  /* Inicio como dashboard de dos columnas: lo urgente (turno) arriba de todo,
-     lo médico del familiar a la izquierda (columna principal), lo de apoyo
-     (síntomas, anotaciones, bienestar) a la derecha — nada de scroll infinito de una sola columna. */
+  .care-root .scroll, .care-root .care-heading { width:100%; box-sizing:border-box; max-width:960px; margin-left:auto; margin-right:auto; padding-left:24px; padding-right:24px; }
+  /* Inicio como tablero de dos columnas hasta su rediseño (L7). Los índices asumen el orden
+     actual de #sc-inicio .scroll; si se agrega o saca un bloque, hay que volver a contar. */
   .care-root #sc-inicio .scroll {
     max-width:1100px;
     display:grid;
@@ -139,12 +29,6 @@ html:has(.care-root) { height:100%; }
     align-content:start;
   }
   .care-root #sc-inicio .scroll > .gap { margin-top:0; }
-  /* Estos índices asumen el orden actual de #sc-inicio .scroll ("nueva observación del
-     familiar" arriba de todo, resumen-medico-label, resumen-medico-card, cobertura-card,
-     checkin-paciente-card, los 5 acordeones, hábitos, síntomas, anotaciones, bienestar)
-     — el próximo turno ya NO es hijo de .scroll (se movió arriba, antes del selector de
-     familia), así que estos números se corrieron uno respecto de como estaban antes. Si
-     se agrega o saca algún bloque de acá, hay que volver a contar. */
   .care-root #sc-inicio .scroll > :nth-child(1),
   .care-root #sc-inicio .scroll > :nth-child(2),
   .care-root #sc-inicio .scroll > :nth-child(3),
@@ -159,28 +43,9 @@ html:has(.care-root) { height:100%; }
   .care-root #sc-inicio .scroll > :nth-child(12),
   .care-root #sc-inicio .scroll > :nth-child(13),
   .care-root #sc-inicio .scroll > :nth-child(14) { grid-column:2; }
-  /* Todo lo que va ANTES del .scroll en inicio (turno, selector de familia, accesos
-     rápidos, score) tiene que respetar el mismo ancho máximo que el topbar y el
-     contenido de abajo — si no, en pantallas grandes quedaban más anchos que el resto
-     y se veía desalineado contra los círculos/tarjetas de más abajo. */
-  .care-root #sc-inicio .topbar, .care-root #sc-inicio #selector-familiar-wrap, .care-root #sc-inicio #proximo-turno-card, .care-root #sc-inicio #accesos-rapidos-wrap, .care-root #sc-inicio #cuidador-score-wrap {
+  .care-root #sc-inicio .care-heading, .care-root #sc-inicio #proximo-turno-card, .care-root #sc-inicio #accesos-rapidos-wrap, .care-root #sc-inicio #cuidador-score-wrap {
     max-width:1100px; margin-left:auto; margin-right:auto; box-sizing:border-box; width:100%;
   }
-
-  /* Ex-intento de layout de 3 columnas para "red" (grupos | feed | encuentros). Se desactiva:
-     con grid-auto-flow por defecto y sin fila explícita para cada item, cada columna termina
-     "robándole" la altura de fila a las otras — quedaban huecos enormes en blanco (probado en
-     1440px de ancho: la columna del medio y la de la derecha se veían casi vacías). Para el
-     miércoles priorizamos que se vea bien y prolijo por sobre el diseño más ambicioso: queda
-     en una sola columna centrada, igual que gastos/diario/bienestar/setup, que sí se ven bien.
-     Si más adelante se quiere retomar el layout de 3 columnas, hay que asignar grid-row
-     explícito a cada item (no solo grid-column) para que no se estiren entre sí. */
-}
-@media(min-width:1500px){
-  html:has(.care-root) { font-size:120%; }
-  .care-root .scroll { max-width:1040px; }
-  .care-root .topbar { max-width:1040px; }
-  .care-root #sc-inicio .scroll { max-width:1180px; }
 }
 /* ── Feedback de voz estilo iOS: se ve/siente sin necesitar leer texto ── */
 @keyframes bg-pulso-escucha {
@@ -202,66 +67,28 @@ html:has(.care-root) { height:100%; }
 .care-root .bg-brillo-nuevo { animation:bg-brillo-nuevo 1.6s ease-out 3; }
 
 
-.care-root *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:where(.care-root) *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .care-root{
-  --fh:'Syne',sans-serif;
+  --fh:var(--care-font-title);
   --sh:0 2px 14px rgba(33,26,46,.06);
   --shm:0 10px 32px rgba(33,26,46,.12);
-  --bg:#FBFAFD;--bg2:#F3F0F8;--bg3:#EFEBF7;
-  --card:#FFFFFF;--border:rgba(20,15,35,.10);
-  --text:#211a2e;--muted:rgba(20,15,35,.62);--muted2:rgba(20,15,35,.48);
-  --rose:#C4537E;--rose-l:rgba(196,83,126,.12);--rose-t:#B23D68;
+  --bg:var(--care-bg);--bg2:var(--care-bg2);--bg3:#EFEBF7;
+  --card:var(--care-surface);--border:rgba(20,15,35,.10);
+  --text:var(--care-ink);--muted:var(--care-muted);--muted2:var(--care-subtle);
+  --rose:#C4537E;--rose-l:rgba(196,83,126,.12);--rose-t:var(--care-rose-ink);
   --blue:#6478DC;--blue-l:rgba(100,120,220,.12);--blue-t:#4A5FC4;
-  --purple:#7B6FD4;--purple-l:rgba(123,111,212,.12);--purple-t:#6353BE;
+  --purple:#7B6FD4;--purple-l:rgba(123,111,212,.12);--purple-t:var(--care-purple-ink);
   --teal:#3CA0A0;--teal-l:rgba(60,160,160,.12);--teal-t:#2C8080;
-  --green-t:#2E8C58;
-  --grad:linear-gradient(135deg,#C4537E,#7B6FD4);
+  --green-t:var(--care-green-ink);
+  --grad:var(--care-grad);
   --r:12px;--rs:8px;
-  /* Tema dinámico: cambia según el familiar/"Yo" activo, para diferenciar de un vistazo */
-  --fam-accent: rgba(20,15,35,.25);
-  --fam-accent-strong: #211a2e;
-  --fam-wash: rgba(20,15,35,.03);
 }
-.care-root{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text)}
 .care-root button,.care-root input,.care-root select,.care-root textarea{font-family:inherit}
-/* Baño de color de toda la pantalla según quién está activo */
-.care-root .topbar{
-  border-bottom:3px solid var(--fam-accent);
-  background:linear-gradient(180deg, var(--fam-wash) 0%, transparent 100%);
-  transition: border-color .35s ease, background .35s ease;
-}
-.care-root .scroll{ background: linear-gradient(180deg, var(--fam-wash) 0%, transparent 220px); transition: background .35s ease; }
-/* En "inicio" hay varios bloques entre el topbar y el .scroll (selector de familia, accesos
-   rápidos, score de cuidador, próximo turno) — para cuando se llega al scroll, el baño de
-   color del topbar ya se apagó hace rato. Como acá el .scroll volvía a arrancar con el baño
-   al 100% desde cero, se veía como una línea dura de color justo donde empieza "última
-   consulta" — no una transición, un corte. Se desactiva puntualmente acá para que no vuelva
-   a aparecer ese salto (el topbar ya deja clara la identidad de color de la persona activa).
- */
-.care-root #sc-inicio .scroll{ background:transparent; }
-.care-root .t-title{ transition: color .35s ease; }
-
-.care-root .app-shell{width:100%;max-width:430px;position:relative;display:flex;flex-direction:column;min-height:100%;margin:0 auto}
-.care-root .app-shell::before{content:'';display:block;height:3px;background:var(--grad);z-index:60;flex-shrink:0}
-.care-root .side-info{display:none}
 .care-root .sc{display:none;flex-direction:column;width:100%}.care-root .sc.on{display:flex;flex-direction:column;flex:1;animation:fadeUp .25s ease}
 .care-root .sc.on{display:flex}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.care-root .scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 18px 96px}
+.care-root .scroll{flex:1;overflow-x:hidden;padding:14px 18px 24px}
 .care-root .scroll::-webkit-scrollbar{display:none}
-/* TOPBAR */
-.care-root .topbar{padding:18px 18px 6px;display:flex;justify-content:space-between;align-items:flex-start}
-.care-root .t-logo{font-family:var(--fh);font-weight:700;font-size:0.6875rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted2)}
-.care-root .t-title{font-family:var(--fh);font-size:1.625rem;font-weight:700;color:var(--text);line-height:1.15;margin-top:2px;letter-spacing:-.01em}
-.care-root .t-sub{font-size:0.8125rem;color:var(--muted);margin-top:1px}
-/* BOTTOM NAV */
-.care-root .bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#F5F2FA;border-top:1px solid var(--border);display:flex;z-index:99;padding-bottom:max(env(safe-area-inset-bottom),4px)}
-.care-root .bnav-circulos{display:flex;flex:1;gap:6px;align-items:center;justify-content:center;overflow-x:auto;padding:2px 4px}
-.care-root .bnav-circulo{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:600;cursor:pointer;flex-shrink:0;border:2px solid transparent}
-.care-root .bnav-resumen-wrap{display:none}
-.care-root .bnav-circulo.on{border-color:var(--rose-t)}
-.care-root .ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 5px;cursor:pointer;border:none;background:none;font-size:0.625rem;font-family:'DM Sans',sans-serif;color:var(--muted2);font-weight:500;transition:color .15s}
-.care-root .ni.on{color:var(--rose-t)}.care-root .ni-ico{font-size:1.375rem;line-height:1}
 /* CARDS */
 .care-root .card{background:var(--card);border-radius:var(--r);padding:14px;border:1px solid var(--border);box-shadow:var(--sh)}
 .care-root .c-rose{border-color:rgba(196,83,126,.3);background:rgba(196,83,126,.06)}
@@ -310,7 +137,7 @@ html:has(.care-root) { height:100%; }
 .care-root .inp{width:100%;padding:11px 13px;border-radius:var(--rs);border:1px solid rgba(20,15,35,.1);font-family:'DM Sans',sans-serif;font-size:1.1875rem;background:#F5F2FA;color:var(--text);outline:none;transition:border-color .2s;-webkit-appearance:none}
 .care-root select.inp{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M0 0L5 6L10 0Z' fill='%23888'/></svg>");background-repeat:no-repeat;background-position:right 14px center;padding-right:34px}
 .care-root .inp:focus{border-color:rgba(196,83,126,.5)}
-.care-root label{font-size:1rem;color:var(--muted);display:block;margin-bottom:4px}
+:where(.care-root label){font-size:1rem;color:var(--muted);display:block;margin-bottom:4px}
 .care-root .field{margin-bottom:10px}.care-root .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* OPTS */
 .care-root .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -387,14 +214,15 @@ html:has(.care-root) { height:100%; }
 /* 1) Tacto: nada de resaltado azul feo de navegador al tocar, y feedback
    de presión consistente en TODO lo interactivo (antes solo .btn lo tenía) */
 .care-root *{ -webkit-tap-highlight-color: transparent; }
-.care-root button, .care-root .opt, .care-root .cc, .care-root .li, .care-root .nc, .care-root .bnav-circulo, .care-root .ni, .care-root .prof-a, .care-root .card[onclick], .care-root [onclick] {
+.care-root button, .care-root .opt, .care-root .cc, .care-root .li, .care-root .nc, .care-root .prof-a, .care-root .card[onclick], .care-root [onclick] {
   transition: transform .12s cubic-bezier(.2,.8,.3,1), opacity .12s ease, background .15s ease, border-color .15s ease;
 }
-.care-root .opt:active, .care-root .cc:active, .care-root .li:active, .care-root .nc:active, .care-root .bnav-circulo:active, .care-root .ni:active, .care-root .card[onclick]:active, .care-root button:not(.btn):active { transform: scale(.96); }
+.care-root .opt:active, .care-root .cc:active, .care-root .li:active, .care-root .nc:active, .care-root .card[onclick]:active, .care-root button:not(.btn):active { transform: scale(.96); }
 
 /* 2) Accesibilidad de teclado: todo lo enfocable con Tab se ve claramente
    dónde está — antes no había ningún estilo de foco propio */
-.care-root :focus-visible {
+/* Sin especificidad: los componentes del marco (rework L6) definen su propio foco. */
+:where(.care-root :focus-visible) {
   outline: 2px solid var(--rose-t);
   outline-offset: 2px;
   border-radius: 6px;
@@ -415,15 +243,6 @@ html:has(.care-root) { height:100%; }
 /* 4) Scroll más suave y nativo en iOS dentro de cada pantalla */
 .care-root .scroll { -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
 
-/* 5) Zonas seguras arriba también (notch / Dynamic Island), no solo abajo */
-.care-root .topbar { padding-top: max(18px, env(safe-area-inset-top)) !important; }
-.care-root #sc-landing > div:first-child, .care-root #sc-landing2 > div:first-child {
-  padding-top: max(32px, calc(env(safe-area-inset-top) + 16px)) !important;
-}
-
-/* 6) Toast: más legible y anunciado a lectores de pantalla (ver JS) */
-.care-root #bg-toast { max-width: calc(100% - 48px); text-align: left; }
-
 /* 7) Estados de carga para botones que disparan una llamada a IA/red,
    para que no se puedan tocar dos veces sin querer mientras responde */
 .care-root .btn[data-loading="1"], .care-root button[data-loading="1"] {
@@ -437,10 +256,6 @@ html:has(.care-root) { height:100%; }
 /* ══ Integración con la app (sin equivalente visual en el HTML) ══ */
 .care-root .sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .care-root .proto-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.care-root a.ni, .care-root a.bnav-circulo { text-decoration: none; }
 /* Grillas de dos columnas: los campos de fecha no fuerzan su ancho mínimo en 320 px. */
 .care-root .g2 > *, .care-root .g2 .inp { min-width: 0; }
 .care-root input[type="date"].inp, .care-root input[type="time"].inp { min-width: 0; max-width: 100%; }
-/* Barra inferior: con `center` el HTML recorta el primer círculo («Yo») cuando no entran todos y no se puede desplazar
-   hasta él. `safe center` se ve igual cuando entran y alinea al inicio cuando desbordan. */
-.care-root .bnav-circulos { justify-content: safe center; }

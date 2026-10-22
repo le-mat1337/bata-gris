@@ -228,7 +228,7 @@ export function Bienestar({ context, enabled, profile, onContext }: { context: W
   const dayName = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("es-AR", { weekday: "long", timeZone: "UTC" })
 
   return (
-    <main className="scroll" id="care-content">
+    <div className="scroll">
       <ProfileIntro profile={profile} />
       <div className="gap" id="tramites-cuidador-wrap">
         <div className="slabel">tus recordatorios 🤍</div>
@@ -465,7 +465,7 @@ export function Bienestar({ context, enabled, profile, onContext }: { context: W
       </div>
       <Ingresos profile={profile} />
       <TestCuidar profile={profile} />
-    </main>
+    </div>
   )
 }
 
@@ -547,7 +547,7 @@ function ProfileIntro({ profile }: { profile: PersonalProfileState }) {
             profile
               .save({ nacimiento: v.nacimiento || d.nacimiento || null, genero: v.genero || d.genero || null, cuidadoDividido: (v.cuidadoDividido || d.cuidadoDividido || null) as "si" | "no" | null })
               .then(() => toast("Datos guardados"))
-              .catch((e) => toast((e as Error).message))
+              .catch((e) => toast((e as Error).message, "error"))
           }
         >
           Guardar y continuar
@@ -563,7 +563,7 @@ function SaludPropia({ profile }: { profile: PersonalProfileState }) {
   const toast = useToast()
   const s: Salud = profile.data?.salud ?? {}
   const set = (patch: Partial<Salud>) =>
-    profile.save({ salud: { ...s, ...patch } }).catch((e) => toast((e as Error).message))
+    profile.save({ salud: { ...s, ...patch } }).catch((e) => toast((e as Error).message, "error"))
   const show2 = Boolean(s.sueno && (!["menos de 4h", "4-5h"].includes(s.sueno) || s.lectura))
   const show3 = show2 && Boolean(s.consulta)
   const show4 = show3 && Boolean(s.presion)
@@ -801,14 +801,14 @@ function MedicoCabecera({ profile }: { profile: PersonalProfileState }) {
               className="btn b-grad"
               style={css("font-size:0.9375rem")}
               onClick={() => {
-                if (!v.nombre.trim() || !v.telefono.trim()) return toast("Completá nombre y teléfono.")
+                if (!v.nombre.trim() || !v.telefono.trim()) return toast("Completá nombre y teléfono.", "error")
                 profile
                   .save({ medicoCabecera: v })
                   .then(() => {
                     setEdit(false)
                     toast("Médico de cabecera guardado")
                   })
-                  .catch((e) => toast((e as Error).message))
+                  .catch((e) => toast((e as Error).message, "error"))
               }}
             >
               Guardar
@@ -846,7 +846,7 @@ function Ingresos({ profile }: { profile: PersonalProfileState }) {
             ]}
             onPick={(v) => {
               setCap(true)
-              void profile.save({ ingresos: v as "si" | "parcial" | "no" }).catch((e) => toast((e as Error).message))
+              void profile.save({ ingresos: v as "si" | "parcial" | "no" }).catch((e) => toast((e as Error).message, "error"))
             }}
           />
         </div>
@@ -854,7 +854,7 @@ function Ingresos({ profile }: { profile: PersonalProfileState }) {
           <div id="ingresos-cap" style={css("margin-top:10px;background:rgba(99,153,34,.08);border:1px solid rgba(99,153,34,.2);border-radius:8px;padding:12px")}>
             <div style={css("font-size:0.9375rem;font-weight:500;color:#4F7A16;margin-bottom:4px")}>¿Te gustaría que busquemos una capacitación sobre cuidado?</div>
             <div style={css("font-size:0.8125rem;color:var(--muted);margin-bottom:8px")}>Hay programas de formación para cuidadores que se pueden hacer a distancia.</div>
-            <button type="button" className="btn b-out" onClick={() => toast("Te vamos a avisar cuando tengamos opciones de capacitación")} style={css("font-size:0.9375rem")}>
+            <button type="button" className="btn b-out" onClick={() => toast("Te vamos a avisar cuando tengamos opciones de capacitación", "info")} style={css("font-size:0.9375rem")}>
               Me interesa saber más
             </button>
           </div>
@@ -916,7 +916,7 @@ function TestCuidar({ profile }: { profile: PersonalProfileState }) {
             style={css("margin-top:6px;font-size:0.9375rem")}
             onClick={() => {
               setPlan(true)
-              void profile.save({ test: answers }).catch((e) => toast((e as Error).message))
+              void profile.save({ test: answers }).catch((e) => toast((e as Error).message, "error"))
             }}
           >
             Ver qué te recomendamos

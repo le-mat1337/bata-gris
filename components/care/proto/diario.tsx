@@ -5,15 +5,12 @@ import type { CarePatientSummary } from "@/lib/care/contracts"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { CareSummariesPanel } from "../summaries-panel"
 import { CareAssistanceProvider } from "../assistance-provider"
-import { css, famTheme } from "./css"
-import type { CarePerson } from "./people"
-import { Bnav, FloatingPills, Screen, Topbar, useToast, useViendoToast } from "./shell"
+import { css } from "./css"
+import { Screen, Topbar, useToast } from "./shell"
 import { NewsCard, NewsDetail, NewsForm, useNews, whenText } from "./news"
 import { useInstructions } from "./use-instructions"
 import { usePrivateNotes } from "./own-wellbeing"
 import { usePersonalProfile } from "./profile"
-
-type People = { yo: CarePerson | null; familiares: CarePerson[] }
 
 // nKW (cuidador.html 3658): lectura sugerida según palabras de la nota. Contenido genérico.
 const RECS = [
@@ -41,7 +38,7 @@ function Copyable({ title, sub, text, onClose, share }: { title: string; sub: st
               navigator.clipboard
                 ?.writeText(text)
                 .then(() => toast("Copiado"))
-                .catch(() => toast("No pudimos copiar. Seleccioná el texto y copialo."))
+                .catch(() => toast("No pudimos copiar. Seleccioná el texto y copialo.", "error"))
             }
             style={css("background:rgba(196,83,126,.18);border:1px solid rgba(196,83,126,.4);border-radius:8px;padding:12px;font-size:1rem;color:#9D315A;cursor:pointer;font-family:inherit")}
           >
@@ -62,43 +59,30 @@ function Copyable({ title, sub, text, onClose, share }: { title: string; sub: st
 }
 
 export function Diario({
-  people,
-  person,
   patient,
   enabled,
   onDenied,
-  work,
-  logoutForm,
   profileName,
   startNew,
 }: {
-  people: People
-  person: CarePerson | null
   patient: CarePatientSummary | null
   enabled: boolean
   onDenied: () => void
-  work: string | null
-  logoutForm: string
   profileName: string | null
   startNew: boolean
 }) {
-  useViendoToast()
-  const current = !patient || patient.role === "patient" ? "yo" : patient.circleId
-  const theme = famTheme(current === "yo" ? null : (person?.colorIndex ?? 0))
   return (
-    <Screen id="diario" style={theme}>
-      <FloatingPills work={work} logoutForm={logoutForm} />
-      <Topbar logo="bata gris · diario" title="Observaciones" sub="próx. consulta · sin turno cargado" />
+    <Screen id="diario">
+      <Topbar title="Diario" sub={patient && patient.role !== "patient" ? `Observaciones de ${patient.name}` : "Tus observaciones y notas"} />
       {patient ? (
         <CareAssistanceProvider circle={patient.circleId} enabled={enabled} onDenied={onDenied}>
           <DiarioCircle patient={patient} enabled={enabled} onDenied={onDenied} startNew={startNew} profileName={profileName} />
         </CareAssistanceProvider>
       ) : (
-        <main className="scroll" id="care-content">
+        <div className="scroll">
           <PrivateNotes enabled={enabled} />
-        </main>
+        </div>
       )}
-      <Bnav active={null} yo={people.yo} familiares={people.familiares} current={current} hrefFor={(c) => (c === "yo" ? "/cuidado/diario" : `/cuidado/${c}/diario`)} />
     </Screen>
   )
 }
@@ -142,7 +126,7 @@ function DiarioCircle({ patient, enabled, onDenied, startNew, profileName }: { p
           + Agregar nueva observación
         </button>
       </div>
-      <main className="scroll" id="care-content">
+      <div className="scroll">
         {form && (
           <div id="d-form" style={css("margin-bottom:13px")}>
             <NewsForm news={news} instructions={instructions.records} onDone={() => setForm(false)} />
@@ -219,7 +203,7 @@ function DiarioCircle({ patient, enabled, onDenied, startNew, profileName }: { p
           </div>
         </div>
         <PrivateNotes enabled={enabled} />
-      </main>
+      </div>
       {modal === "mio" && <Copyable title="📝 Mi resumen para la consulta" sub={`${patient.name} · ${fecha} · solo para vos`} text={mio} onClose={() => setModal(null)} />}
       {modal === "familia" && <Copyable title="👨‍👩‍👧 Resumen semanal" sub={`${patient.name} · para compartir con un familiar`} text={familia} share onClose={() => setModal(null)} />}
     </>
@@ -244,7 +228,7 @@ function PrivateNotes({ enabled }: { enabled: boolean }) {
     try {
       const id = await notes.create(text.trim())
       // nMood (2031): el estado elegido se guarda en tu perfil privado, junto a la nota.
-      if (mood) await profile.save({ moods: { ...(profile.data?.moods ?? {}), [id]: mood } }).catch(() => toast("La nota se guardó, pero no su estado. Reintentá."))
+      if (mood) await profile.save({ moods: { ...(profile.data?.moods ?? {}), [id]: mood } }).catch(() => toast("La nota se guardó, pero no su estado. Reintentá.", "error"))
       toast("Nota guardada · solo vos la ves")
       setText("")
       setMood(null)

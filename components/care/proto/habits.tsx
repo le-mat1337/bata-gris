@@ -28,7 +28,7 @@ function HabitCard({ habit, name, professional, follow, enabled }: { habit: Habi
   function toggle() {
     if (!enabled) return
     if (marcado) return setOpen("undo")
-    if (!habit.next) return toast("No hay una ocasión de hoy para registrar")
+    if (!habit.next) return toast("No hay una ocasión de hoy para registrar", "info")
     setOpen("mark")
   }
   return (

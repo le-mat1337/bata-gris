@@ -1,14 +1,17 @@
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { AuthCard, AuthHeading, AI_NOTICE } from "@/components/auth/auth-card"
 import { APP_NAME } from "@/lib/brand"
-import { signIn } from "./actions"
 import { LoginForm } from "./login-form"
 import { CareAccessFrame } from "@/components/care/access-frame"
 import { careInviteReturn, careLoginReturn } from "@/lib/care/contracts"
 import { redirect } from "next/navigation"
 import type { Viewport } from "next"
 import { CreateAccountToggle } from "@/components/care/proto/landing"
+import { CareLoginForm, InviteReturnLink } from "@/components/care/access/login-form"
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ care?: string; next?: string }> }) {
+  const { care, next } = await searchParams
+  return { title: care === "1" || careLoginReturn(next) ? "Ingresar · Bata Gris" : `Ingresar · ${APP_NAME}` }
+}
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FBFAFD" }
 
@@ -29,64 +32,10 @@ export default async function LoginPage({
   if (care === "1" && !next && !error && !message && modo !== "ingresar") redirect("/login/cuidado")
   if (care === "1" || next)
     return (
-      <CareAccessFrame
-        title="Ingresá"
-        description="Así podés entrar de nuevo si cambiás de celular."
-        back={next ?? "/login/cuidado"}
-      >
-        <form action={signIn}>
-          <input type="hidden" name="care" value="1" />
-          {next && <input type="hidden" name="next" value={next} />}
-          <div className="care-field">
-            <label htmlFor="email">Tu email</label>
-            <Input
-              className="care-input"
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="tu@mail.com"
-              spellCheck={false}
-              maxLength={320}
-              required
-            />
-          </div>
-          <div className="care-field">
-            <label htmlFor="password">Contraseña</label>
-            <Input
-              className="care-input"
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Tu contraseña"
-              minLength={8}
-              maxLength={128}
-              required
-            />
-          </div>
-          <Button className="care-btn">Ingresar →</Button>
-          {error && (
-            <p className="care-alert" role="alert">
-              {error}
-            </p>
-          )}
-          {message && (
-            <p className="care-alert" role="status">
-              {message}
-            </p>
-          )}
-        </form>
-        {careInviteReturn(next) ? (
-          <p className="care-toggle">
-            ¿Todavía no tenés cuenta?<a href={next!}>Creála</a>
-          </p>
-        ) : (
-          <CreateAccountToggle />
-        )}
-        <p className="care-note">
-          Si olvidaste tu contraseña, pedile a administración un enlace de recuperación.
-        </p>
+      <CareAccessFrame title="Ingresá" description="Así podés entrar de nuevo si cambiás de celular." back={next ?? "/login/cuidado"}>
+        <CareLoginForm next={next} notice={{ error, message }} />
+        {careInviteReturn(next) ? <InviteReturnLink href={next!} /> : <CreateAccountToggle />}
+        <p className="rounded-2xl bg-care-bg2 p-4 text-center text-[0.9375rem] text-care-muted">¿Olvidaste tu contraseña? Pedile a administración un enlace de recuperación.</p>
       </CareAccessFrame>
     )
 

@@ -62,6 +62,18 @@ const config: Config = {
                 tint: 'var(--brand-tint)',
                 border: 'var(--brand-border)',
             },
+            // Portal de cuidado (rework L6): tokens --care-* de app/globals.css.
+            care: {
+                bg: 'var(--care-bg)', bg2: 'var(--care-bg2)', surface: 'var(--care-surface)',
+                line: 'var(--care-line)', 'line-strong': 'var(--care-line-strong)',
+                ink: 'var(--care-ink)', muted: 'var(--care-muted)', subtle: 'var(--care-subtle)',
+                rose: { DEFAULT: 'var(--care-rose)', ink: 'var(--care-rose-ink)', soft: 'var(--care-rose-soft)' },
+                purple: { DEFAULT: 'var(--care-purple)', ink: 'var(--care-purple-ink)', soft: 'var(--care-purple-soft)' },
+                green: { ink: 'var(--care-green-ink)', soft: 'var(--care-green-soft)' },
+                teal: { ink: 'var(--care-teal-ink)', soft: 'var(--care-teal-soft)' },
+                amber: { ink: 'var(--care-amber-ink)', soft: 'var(--care-amber-soft)' },
+                danger: { ink: 'var(--care-danger-ink)', soft: 'var(--care-danger-soft)' },
+            },
             success: 'var(--success)',
             warning: 'var(--warning)',
             patient: 'var(--patient)',

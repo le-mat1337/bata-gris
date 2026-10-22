@@ -1,46 +1,22 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Full navigation clears in-memory state when crossing care contexts. */
 "use client"
 import { useEffect, useState, type ReactNode } from "react"
-import { careSessionSchema } from "@/lib/care/contracts"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { css, famTheme } from "./css"
-import { carePeople, type CarePerson } from "./people"
-import { Bnav, FloatingPills, Screen, Topbar, useToast, useViendoToast } from "./shell"
+import { css } from "./css"
+import { Screen, Topbar, useToast } from "./shell"
+import { useCareAccess } from "../frame/access"
 import { usePersonalProfile } from "./profile"
 
-type People = { yo: CarePerson | null; familiares: CarePerson[] }
-// Pantallas personales sin datos de un paciente: solo nombres y vínculos para la barra.
+// Pantallas personales sin datos de un paciente: nombres y vínculos salen de la sesión del marco.
 export function usePeople() {
-  const [people, setPeople] = useState<People>({ yo: null, familiares: [] })
-  const [name, setName] = useState<string | null>(null)
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    fetch("/api/care/session", { cache: "no-store" })
-      .then((r) => {
-        if (r.status === 401) window.location.replace("/login?care=1")
-        return r.json()
-      })
-      .then((d) => {
-        const s = careSessionSchema.parse(d)
-        setPeople(carePeople(s.patients))
-        setName(s.profile?.name ?? null)
-      })
-      .catch(() => {})
-      .finally(() => setReady(true))
-  }, [])
-  return { people, name, ready }
+  const { people, view } = useCareAccess()
+  return { people, name: view?.session.profile?.name ?? null, ready: Boolean(view) }
 }
-export function PersonalScreen({ id, active, topbar, people, children }: { id: string; active: "paravos" | "red" | null; topbar: ReactNode; people: People; children: ReactNode }) {
-  useViendoToast()
+export function PersonalScreen({ id, topbar, children }: { id: string; topbar: ReactNode; children: ReactNode }) {
   return (
-    <Screen id={id} style={famTheme(null)}>
-      <form hidden id="care-logout" action="/logout" method="post">
-        <input type="hidden" name="care" value="1" />
-      </form>
-      <FloatingPills logoutForm="care-logout" />
+    <Screen id={id}>
       {topbar}
       {children}
-      <Bnav active={active} yo={people.yo} familiares={people.familiares} current={null} hrefFor={(c) => (c === "yo" ? "/cuidado" : `/cuidado/${c}`)} />
     </Screen>
   )
 }
@@ -96,17 +72,16 @@ function Breathing({ onClose }: { onClose: () => void }) {
 
 /* sc-paravos (2441–2463). */
 export function ParaVos() {
-  const { people } = usePeople()
   const profile = usePersonalProfile(true)
   const toast = useToast()
   const [breath, setBreath] = useState(false)
   const gustos = profile.data?.gustos ?? []
-  const soon = () => toast("Muy pronto vas a poder leerlo acá")
-  const event = () => toast("Es un ejemplo: todavía no gestionamos inscripciones")
+  const soon = () => toast("Muy pronto vas a poder leerlo acá", "info")
+  const event = () => toast("Es un ejemplo: todavía no gestionamos inscripciones", "info")
   const key = (fn: () => void) => (e: { key: string }) => (e.key === "Enter" || e.key === " ") && fn()
   return (
-    <PersonalScreen id="paravos" active="paravos" people={people} topbar={<Topbar title="Para vos hoy" titleId="pv-titulo" sub="basado en lo que te gusta" subId="pv-sub" />}>
-      <main className="scroll" id="care-content">
+    <PersonalScreen id="paravos" topbar={<Topbar title="Para vos hoy" titleId="pv-titulo" sub="basado en lo que te gusta" subId="pv-sub" />}>
+      <div className="scroll">
         <div id="pv-gustos-wrap" style={css("margin-bottom:12px")}>
           {profile.data && gustos.length === 0 && (
             <div className="card c-dark" style={css("text-align:center;padding:20px")}>
@@ -184,7 +159,7 @@ export function ParaVos() {
             )}
           </div>
         </div>
-      </main>
+      </div>
       {breath && <Breathing onClose={() => setBreath(false)} />}
     </PersonalScreen>
   )
@@ -202,7 +177,6 @@ function Like({ n }: { n: number }) {
 /* sc-red (2537–2712): comunidad del prototipo con su contenido de ejemplo. */
 const GROUP_TAGS: Record<string, string[]> = { alzheimer: ["adulto"], cronica: ["cronico", "adulto"], primera: ["adulto", "cronico", "discapacidad", "ninos"], distancia: ["adulto", "cronico", "discapacidad", "ninos"] }
 export function Red() {
-  const { people } = usePeople()
   const toast = useToast()
   const [q, setQ] = useState("")
   const [filtro, setFiltro] = useState("todos")
@@ -210,13 +184,13 @@ export function Red() {
   const visible = (g: string) => (filtro === "todos" || GROUP_TAGS[g]?.includes(filtro)) && (!q.trim() || (typeof document !== "undefined" && (document.getElementById(`grupo-${g}`)?.textContent ?? "").toLowerCase().includes(q.trim().toLowerCase())))
   const abrir = (g: string) => {
     const nombres: Record<string, string> = { alzheimer: "Cuidadoras de Alzheimer", cronica: "Enfermedades crónicas", primera: "Primera vez cuidando", distancia: "Cuidado a distancia" }
-    toast(`«${nombres[g]}»: en la versión completa vas a acceder al chat grupal y a los encuentros`)
+    toast(`«${nombres[g]}»: en la versión completa vas a acceder al chat grupal y a los encuentros`, "info")
   }
-  const publicar = () => toast(post.trim() ? "La red todavía no está abierta: tu texto no se publicó" : "Escribí algo para compartir")
-  const responder = () => toast("La red todavía no está abierta")
+  const publicar = () => toast(post.trim() ? "La red todavía no está abierta: tu texto no se publicó" : "Escribí algo para compartir", "info")
+  const responder = () => toast("La red todavía no está abierta", "info")
   return (
-    <PersonalScreen id="red" active="red" people={people} topbar={<Topbar title="Red de cuidadoras" sub="no estás sola en esto" />}>
-      <main className="scroll" id="care-content">
+    <PersonalScreen id="red" topbar={<Topbar title="Red de cuidadoras" sub="no estás sola en esto" />}>
+      <div className="scroll">
         <div style={css("font-size:0.6875rem;color:var(--muted2);margin-bottom:8px")}>contenido de ejemplo · la red todavía no está abierta</div>
     <input className="inp" aria-label="Buscar en la red" placeholder="🔍  buscar por situación, zona, edad..." value={q} onChange={(e) => setQ(e.target.value)} style={css("margin-bottom:14px")} />
     <div className="opts" style={css("margin-bottom:14px")} id="filtros-red">
@@ -367,7 +341,7 @@ export function Red() {
     </div>
     </div>
 
-      </main>
+      </div>
     </PersonalScreen>
   )
 }

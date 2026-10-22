@@ -237,7 +237,7 @@ export function MedicationAcc({
             void state.reload()
             // La nota propia también queda como nota de su rol (la compartida sigue en la indicación).
             if ((s.action === "create" || s.action === "correct") && (s.note ?? "") !== String(noteOf(s.id, rol)?.data.texto ?? ""))
-              await notas.write(noteOf(s.id, rol) ?? null, { instructionId: s.id, rol, texto: s.note ?? "" }).catch(() => toast("El medicamento se guardó, pero no la nota. Reintentá."))
+              await notas.write(noteOf(s.id, rol) ?? null, { instructionId: s.id, rol, texto: s.note ?? "" }).catch(() => toast("El medicamento se guardó, pero no la nota. Reintentá.", "error"))
           }}
         />
       )}
@@ -285,7 +285,7 @@ function IndicationCard({ record, habit, patient, state, follow, enabled, onDeni
     // Sin organización todavía: primero se confirma la organización diaria (zona y próximas ocasiones).
     if (!habit) return onOrganize(true)
     if (hecho) return setOpen("undo")
-    if (!habit.next) return toast("No hay una ocasión de hoy para registrar")
+    if (!habit.next) return toast("No hay una ocasión de hoy para registrar", "info")
     setOpen("mark")
   }
   return (

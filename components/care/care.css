@@ -35,13 +35,9 @@
   font-weight: 800;
   font-display: swap;
 }
+/* Fondo, texto atenuado, violeta, rosa y degradado salen de los tokens --care-* de app/globals.css (rework L6). */
 .care-root {
-  --care-bg: #fbfafd;
   --care-text: #211a2e;
-  --care-muted: rgba(20, 15, 35, 0.68);
-  --care-purple: #6353be;
-  --care-rose: #b23d68;
-  --care-grad: linear-gradient(135deg, #c4537e, #7b6fd4);
   --care-border: rgba(20, 15, 35, 0.1);
   font-size: 1rem;
   line-height: normal;
@@ -55,12 +51,13 @@
 .care-root button {
   touch-action: manipulation;
 }
-.care-root :focus-visible {
+/* Sin especificidad (rework L6): los componentes del marco definen su propio foco y sus enlaces. */
+:where(.care-root :focus-visible) {
   outline: 3px solid #6353be;
   outline-offset: 3px;
 }
-.care-root a {
-  color: var(--care-purple);
+:where(.care-root a) {
+  color: var(--care-purple-ink);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -240,7 +237,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--care-rose);
+  color: var(--care-rose-ink);
 }
 .care-count {
   border-radius: 20px;
@@ -651,7 +648,7 @@
   gap: 3px;
   font-size: 0.75em;
   text-decoration: none;
-  color: var(--care-rose);
+  color: var(--care-rose-ink);
   padding: 4px 12px;
 }
 .care-nav svg {
@@ -687,7 +684,7 @@
   border: 2px solid transparent;
 }
 .care-nav-person[aria-current="page"] span {
-  border-color: var(--care-rose);
+  border-color: var(--care-rose-ink);
 }
 @media (min-width: 680px) {
   .care-nav-circles {
@@ -870,8 +867,6 @@ button.care-news-tag[aria-pressed=true] { border:2px solid currentColor; font-we
 .care-reminder-review { max-height: 85dvh; overflow-y: auto; }
 .care-reminder-review ul { padding-left: 20px; }
 .care-reminder-review li { margin-bottom: 10px; }
-.care-logout-error { position: fixed; inset: auto 12px 12px; z-index: 9999; background: #fff; color: #211a2e; border: 2px solid #534ab7; padding: 18px; border-radius: 12px; max-width: 600px; margin: auto; }
-.care-logout-error button { min-height: 44px; text-decoration: underline; padding: 8px; }
 
 /* CU-07: original summary card and explicit imported-item review. */
 .care-deliveries { margin: 18px 0; }

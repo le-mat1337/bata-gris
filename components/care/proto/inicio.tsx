@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Full navigation clears in-memory state when crossing care contexts. */
 "use client"
-import { useEffect, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
+import Link from "next/link"
+import { Pencil, Trash2 } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { CareDeliveries } from "../deliveries-panel"
 import { CareCoordination } from "../coordination-panel"
@@ -15,9 +17,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { css, famColor, famTheme } from "./css"
+import { css, famTheme } from "./css"
 import { firstName, type CarePerson } from "./people"
-import { Acc, Bnav, FloatingPills, Screen, Topbar, useAccState, useViendoToast } from "./shell"
+import { Acc, Screen, Topbar, useAccState } from "./shell"
 import { useInstructions } from "./use-instructions"
 import { useFollow } from "./use-follow"
 import { MedicationAcc, IndicationsAcc } from "./medication"
@@ -31,118 +33,35 @@ type People = { yo: CarePerson | null; familiares: CarePerson[] }
 type Common = {
   people: People
   profileName: string | null
-  work: string | null
   enabled: boolean
-  logoutForm: string
 }
 
-/* ── Selector de personas (renderSelectorFamiliar 8133) ── */
-function PersonSelector({ people, current, onNotice }: { people: People; current: string; onNotice: (title: string, text: string) => void }) {
-  const [hint, setHint] = useState(false)
-  useEffect(() => {
-    try {
-      // localStorage solo existe en el cliente; leerlo al montar evita un desajuste de hidratación.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setHint(!localStorage.getItem("bg_hint_circulos_visto"))
-    } catch {}
-  }, [])
-  const yoOn = current === "yo"
+/* ── Acciones sobre la persona (renderSelectorFamiliar 8133). Las personas se eligen arriba, en el marco. ── */
+function PersonActions({ people, current, onNotice }: { people: People; current: string; onNotice: (title: string, text: string) => void }) {
   const active = people.familiares.find((p) => p.circleId === current)
-  const remember = (name: string) => {
-    try {
-      sessionStorage.setItem("bg-viendo", name)
-    } catch {}
-  }
-  const wrap = "display:flex;flex-direction:column;align-items:center;cursor:pointer;flex-shrink:0;text-decoration:none"
   return (
-    <div id="selector-familiar-wrap" style={css("padding:10px 16px 0")}>
-      <nav aria-label="Elegir persona" style={css("display:flex;gap:14px;justify-content:safe center;overflow-x:auto;padding:6px 4px 4px")}>
-        <a href="/cuidado" style={css(wrap)} aria-current={yoOn ? "page" : undefined} aria-label={people.yo ? `Yo: ${people.yo.name}` : "Yo"} onClick={() => remember("vos")}>
-          <div
-            style={css(
-              `width:76px;height:76px;border-radius:50%;background:#EFEBF7;border:3px solid ${yoOn ? "var(--text)" : "rgba(20,15,35,.2)"};display:flex;align-items:center;justify-content:center;font-size:1.0625rem;font-weight:500;color:var(--text);transition:border-color .2s;box-shadow:${yoOn ? "0 0 0 3px rgba(20,15,35,.12)" : "none"}`,
-            )}
-          >
-            Yo
-          </div>
-        </a>
-        {people.familiares.map((p) => {
-          const c = famColor(p.colorIndex ?? 0),
-            sel = p.circleId === current
-          return (
-            <a key={p.circleId} href={`/cuidado/${p.circleId}`} style={css(wrap)} aria-current={sel ? "page" : undefined} aria-label={`${p.name}, ${p.hospitalName}`} onClick={() => remember(p.homonym ? `${p.name} (${p.hospitalName})` : p.name)}>
-              <div
-                style={css(
-                  `width:76px;height:76px;border-radius:50%;background:${c.bg};border:3px solid ${sel ? c.bottom : "transparent"};display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;padding:4px;box-sizing:border-box;font-size:0.9375rem;font-weight:500;color:${c.bottom};transition:border-color .2s;box-shadow:${sel ? "0 0 0 3px " + c.bg : "none"};overflow:hidden`,
-                )}
-              >
-                {p.name}
-              </div>
-              {/* Same name in two hospitals (OBS-20): the hospital tells them apart. */}
-              {p.homonym && (
-                <span style={css("font-size:0.6875rem;color:var(--muted);max-width:88px;text-align:center;margin-top:4px;line-height:1.2;overflow-wrap:anywhere")}>{p.hospitalName}</span>
-              )}
-            </a>
-          )
-        })}
-        <a href="/cuidado/agregar" style={css(wrap)} aria-label="Agregar familiar">
-          <div
-            style={css(
-              "width:76px;height:76px;border-radius:50%;border:3px dashed rgba(20,15,35,.25);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;padding:4px;box-sizing:border-box;font-size:0.8125rem;font-weight:500;color:rgba(20,15,35,.48)",
-            )}
-          >
-            + agregar
-            <br />
-            familiar
-          </div>
-        </a>
-      </nav>
-      {hint && (
-        <div style={css("display:flex;align-items:center;gap:6px;justify-content:center;margin:4px 0 8px;font-size:0.75rem;color:var(--muted2)")}>
-          <span>👆 tocá un círculo para ver esa persona</span>
-          <button
-            type="button"
-            onClick={() => {
-              try {
-                localStorage.setItem("bg_hint_circulos_visto", "1")
-              } catch {}
-              setHint(false)
-            }}
-            style={css("cursor:pointer;text-decoration:underline;background:none;border:none;padding:0;color:inherit;font:inherit")}
-          >
-            entendido
+    <div className="care-heading flex flex-wrap gap-x-2 !pt-0">
+      {current === "yo" || !active ? (
+        <Link href="/cuidado/perfil" className="cuidado-btn-ghost -ml-3 text-[0.9375rem]">
+          <Pencil className="h-4 w-4" aria-hidden="true" />
+          Editar mi perfil
+        </Link>
+      ) : (
+        <>
+          <button type="button" className="cuidado-btn-ghost -ml-3 text-[0.9375rem]" onClick={() => onNotice(`Editar a ${active.name}`, `Los datos de ${active.name} vienen de su ficha en ${active.hospitalName}. Si hay que corregir algo, pedíselo a administración del hospital.`)}>
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+            Editar a {active.name}
           </button>
-        </div>
+          <button type="button" className="cuidado-btn-ghost text-[0.9375rem] !text-care-danger-ink hover:!bg-care-danger-soft" onClick={() => onNotice(`Eliminar a ${active.name}`, `Tu acceso al cuidado de ${active.name} lo habilita administración. Si querés dejar de verlo, pedile a administración que revoque el vínculo.`)}>
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Eliminar
+          </button>
+        </>
       )}
-      <div style={css("display:flex;justify-content:center;gap:14px;margin:8px 0 4px")}>
-        {yoOn || !active ? (
-          <a href="/cuidado/perfil" style={css("background:none;border:none;color:rgba(20,15,35,.48);font-size:0.75rem;cursor:pointer;font-family:inherit;padding:0;text-decoration:none")}>
-            ✏️ editar mi perfil
-          </a>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => onNotice(`Editar a ${active.name}`, `Los datos de ${active.name} vienen de su ficha en ${active.hospitalName}. Si hay que corregir algo, pedíselo a administración del hospital.`)}
-              style={css("background:none;border:none;color:rgba(20,15,35,.48);font-size:0.75rem;cursor:pointer;font-family:inherit;padding:0")}
-            >
-              ✏️ editar a {active.name}
-            </button>
-            <button
-              type="button"
-              onClick={() => onNotice(`Eliminar a ${active.name}`, `Tu acceso al cuidado de ${active.name} lo habilita administración. Si querés dejar de verlo, pedile a administración que revoque el vínculo.`)}
-              style={css("background:none;border:none;color:#C2457F;font-size:0.75rem;cursor:pointer;font-family:inherit;padding:0")}
-            >
-              🗑️ eliminar
-            </button>
-          </>
-        )}
-      </div>
     </div>
   )
 }
 
-/* ── Accesos rápidos (renderAccesosRapidos 8215) ── */
 function QuickAccess({ esYo, gastos, diario }: { esYo: boolean; gastos: string; diario: string }) {
   const circ = (ico: string, label: string, href: string, bg: string, border: string) => (
     <a key={label} href={href} style={css("display:flex;flex-direction:column;align-items:center;cursor:pointer;flex-shrink:0;text-decoration:none")}>
@@ -281,11 +200,7 @@ function Frame({
   current,
   title,
   sub,
-  titleColor,
   theme,
-  work,
-  logoutForm,
-  back,
   quick,
   own,
   hasName,
@@ -296,11 +211,7 @@ function Frame({
   current: string
   title: string
   sub: ReactNode
-  titleColor: string
   theme: ReturnType<typeof famTheme>
-  work: string | null
-  logoutForm: string
-  back: boolean
   quick: ReactNode
   own: OwnWellbeing
   hasName: boolean
@@ -308,17 +219,14 @@ function Frame({
   children: ReactNode
 }) {
   const [notice, setNotice] = useState<{ title: string; text: string } | null>(null)
-  useViendoToast()
   return (
     <Screen id="inicio" style={theme}>
-      <FloatingPills back={back} work={work} logoutForm={logoutForm} />
-      <Topbar title={title} sub={sub} titleId="ini-n" subId="ini-s" titleStyle={{ color: titleColor }} />
+      <Topbar title={title} sub={sub} titleId="ini-n" subId="ini-s" />
+      <PersonActions people={people} current={current} onNotice={(t, x) => setNotice({ title: t, text: x })} />
       {proximo}
-      <PersonSelector people={people} current={current} onNotice={(t, x) => setNotice({ title: t, text: x })} />
       {quick}
       <ScoreCard own={own} hasPatients={people.familiares.length + (people.yo ? 1 : 0) > 0} hasName={hasName} />
       {children}
-      <Bnav active="inicio" yo={people.yo} familiares={people.familiares} current={current} hrefFor={(c) => (c === "yo" ? "/cuidado" : `/cuidado/${c}`)} />
       <Notice notice={notice} onClose={() => setNotice(null)} />
     </Screen>
   )
@@ -326,7 +234,7 @@ function Frame({
 
 /* ── Inicio con una persona del círculo (o «Yo» cuando la cuenta es la paciente) ── */
 export function InicioCirculo({ patient, person, noticeId, onDenied, ...common }: Common & { patient: CarePatientSummary; person: CarePerson; noticeId?: string; onDenied: () => void }) {
-  const { people, profileName, work, enabled, logoutForm } = common
+  const { people, profileName, enabled } = common
   const esYo = patient.role === "patient"
   const [acc, toggle] = useAccState(patient.circleId)
   const instructions = useInstructions(patient, enabled, onDenied)
@@ -342,11 +250,10 @@ export function InicioCirculo({ patient, person, noticeId, onDenied, ...common }
   const medicoNames = (medicos.items ?? []).map((m) => String(m.data.nombre ?? "")).filter(Boolean)
   const [form, setForm] = useState<"sintoma" | "anotacion" | null>(null)
   const theme = famTheme(esYo ? null : person.colorIndex)
-  const accent = esYo ? "var(--text)" : famColor(person.colorIndex ?? 0).bottom
   const name = profileName ? firstName(profileName) : ""
   const others = people.familiares.map((p) => (p.homonym ? `${p.name} (${p.hospitalName})` : p.name))
-  const title = esYo ? (name ? `Hola, ${name}` : "Hola, vos") : `Info de ${patient.name}`
-  const sub = esYo ? (others.length ? `cuidando a ${others.join(" y ")}` : "tu espacio") : `perfil de cuidado${person.homonym ? ` · ${patient.hospitalName}` : ""}`
+  const title = esYo ? (name ? `Hola, ${name}` : "Hola") : patient.name
+  const sub = esYo ? (others.length ? `Tu espacio · cuidando a ${others.join(" y a ")}` : "Tu espacio") : `Persona que cuidás · ${patient.hospitalName}`
   const diario = esYo ? "/cuidado/diario" : `/cuidado/${patient.circleId}/diario`
   const today = new Date().toLocaleDateString("en-CA")
   const todaySymptoms = (symptoms.items ?? []).filter((n) => !n.current.withdrawn && (n.current.content.date ?? n.creator.at.slice(0, 10)) === today)
@@ -357,18 +264,14 @@ export function InicioCirculo({ patient, person, noticeId, onDenied, ...common }
       current={esYo ? "yo" : patient.circleId}
       title={title}
       sub={sub}
-      titleColor={accent}
       theme={theme}
-      work={work}
-      logoutForm={logoutForm}
-      back={!esYo}
       own={own}
       hasName={Boolean(profileName)}
       quick={<QuickAccess esYo={esYo} gastos={`/cuidado/${patient.circleId}/gastos`} diario={diario} />}
       proximo={<ProximoTurno turnos={turnos.items} quien={people.familiares.length + (people.yo ? 1 : 0) > 1 ? (esYo ? "tuyo" : `de ${patient.name}`) : null} />}
     >
       <CareAssistanceProvider circle={patient.circleId} enabled={enabled} onDenied={onDenied} settings={false}>
-        <main className="scroll" id="care-content">
+        <div className="scroll">
           <NewObservation href={`${diario}?nueva=1`} />
           <CareDeliveries patient={patient} enabled={enabled} onDenied={onDenied} onIncorporated={() => void instructions.reload()} onAddIndication={() => toggle("acc-indicaciones", true)} turnos={turnos.items} />
           <div id="cobertura-card" />
@@ -440,7 +343,7 @@ export function InicioCirculo({ patient, person, noticeId, onDenied, ...common }
               <CareCoordination patient={patient} enabled={enabled} onDenied={onDenied} />
             </div>
           </Acc>
-        </main>
+        </div>
       </CareAssistanceProvider>
     </Frame>
   )
@@ -448,7 +351,7 @@ export function InicioCirculo({ patient, person, noticeId, onDenied, ...common }
 
 /* ── Inicio «Yo» sin círculo propio: tu espacio, accesos y bienestar ── */
 export function InicioYo({ ...common }: Common) {
-  const { people, profileName, work, enabled, logoutForm } = common
+  const { people, profileName, enabled } = common
   const own = useOwnWellbeing(enabled)
   const profile = usePersonalProfile(enabled)
   const turnos = useOwnTurnos(profile)
@@ -459,19 +362,15 @@ export function InicioYo({ ...common }: Common) {
     <Frame
       people={people}
       current="yo"
-      title={name ? `Hola, ${name}` : "Hola, vos"}
-      sub={others.length > 1 ? `cuidando a ${others.join(" y ")}` : others.length === 1 ? `cuidando a ${others[0]}` : "bienvenida"}
-      titleColor="var(--text)"
+      title={name ? `Hola, ${name}` : "Hola"}
+      sub={others.length ? `Tu espacio · cuidando a ${others.join(" y a ")}` : "Tu espacio"}
       theme={famTheme(null)}
-      work={work}
-      logoutForm={logoutForm}
-      back={false}
       own={own}
       hasName={Boolean(profileName)}
       quick={<QuickAccess esYo gastos="/cuidado/gastos" diario="/cuidado/diario" />}
       proximo={<ProximoTurno turnos={turnos.items} quien={people.familiares.length ? "tuyo" : null} />}
     >
-      <main className="scroll" id="care-content">
+      <div className="scroll">
         <NewObservation href={people.familiares[0] ? `/cuidado/${people.familiares[0].circleId}/diario?nueva=1` : "/cuidado/diario"} />
         <div className="slabel" id="resumen-medico-label">
           última consulta
@@ -491,7 +390,7 @@ export function InicioYo({ ...common }: Common) {
         <TurnosAcc state={turnos} medicos={profile.data?.medicoCabecera?.nombre ? [profile.data.medicoCabecera.nombre] : []} yo open={Boolean(acc["acc-turnos"])} onToggle={(v) => toggle("acc-turnos", v)} />
         <WellbeingBlock own={own} />
         <DoctorSummary href={people.familiares[0] ? `/cuidado/${people.familiares[0].circleId}/diario#resumen` : "/cuidado/diario"} />
-      </main>
+      </div>
     </Frame>
   )
 }

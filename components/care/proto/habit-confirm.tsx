@@ -23,7 +23,7 @@ export function MarkConfirm({ habit, occasion, follow, onClose }: { habit: Habit
       await follow.reload()
       onClose()
     } catch (e) {
-      toast((e as Error).message)
+      toast((e as Error).message, "error")
     } finally {
       setBusy(false)
     }
@@ -56,7 +56,7 @@ export function UndoConfirm({ habit, follow, onClose }: { habit: Habit; follow: 
       await follow.reload()
       onClose()
     } catch (e) {
-      toast((e as Error).message)
+      toast((e as Error).message, "error")
     } finally {
       setBusy(false)
     }
@@ -111,7 +111,7 @@ export function ChecklistConfirm({ record, follow, onDone, onCancel }: { record:
       await follow.reload()
       onDone()
     } catch (e) {
-      toast((e as Error).message)
+      toast((e as Error).message, "error")
     } finally {
       setBusy(false)
     }

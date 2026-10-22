@@ -236,7 +236,7 @@ function TurnoCard({ t, state }: { t: CircleItem; state: CircleItemsState }) {
                   state
                     .write(t, { ...t.data, realizado: true, indicaciones: ind.trim() })
                     .then(() => toast("Turno marcado como realizado"))
-                    .catch((e) => toast((e as Error).message))
+                    .catch((e) => toast((e as Error).message, "error"))
                 }
               >
                 Guardar
@@ -368,7 +368,7 @@ export function MedicosAcc({ state, open, onToggle }: { state: CircleItemsState;
                       state
                         .write(m, null, true)
                         .then(() => toast("Médico eliminado"))
-                        .catch((e) => toast((e as Error).message))
+                        .catch((e) => toast((e as Error).message, "error"))
                     }
                   >
                     sí, eliminar
@@ -537,7 +537,7 @@ export function TramitesAcc({ state, open, onToggle }: { state: CircleItemsState
                     state
                       .write(t, { ...d, marcas: hecho ? marcas.filter((m) => m !== hoy) : [...marcas, hoy] })
                       .then(() => toast(hecho ? "Marca de hoy quitada" : "Marcado como hecho hoy"))
-                      .catch((e) => toast((e as Error).message))
+                      .catch((e) => toast((e as Error).message, "error"))
                   }
                   style={css(`width:26px;height:26px;border-radius:50%;border:2px solid ${hecho ? "var(--green-t)" : "var(--border)"};background:${hecho ? "rgba(60,180,100,.18)" : "transparent"};display:flex;align-items:center;justify-content:center;font-size:1rem;cursor:pointer;flex-shrink:0;padding:0;color:var(--green-t)`)}
                 >

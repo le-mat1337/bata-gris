@@ -7,7 +7,7 @@ import { LogoutError } from "@/components/auth/logout-error"
 // No browser subscription is created here and no permission is requested.
 export function ReminderSession() {
   const [error,setError]=useState("")
-  // Salida del lado médico: pantalla con marca (mockup 02). El cuidado conserva su aviso hasta L6.
+  // Salida del lado médico: pantalla con marca (mockup 02). El cuidado muestra su aviso con su estilo (mockup 14).
   const [staffError,setStaffError]=useState<{localStopped:boolean}|null>(null)
   useEffect(()=>{
     const submit=async(event:SubmitEvent)=>{
@@ -32,5 +32,5 @@ export function ReminderSession() {
     return()=>document.removeEventListener("submit",submit,true)
   },[])
   if(staffError)return <LogoutError localStopped={staffError.localStopped} onClose={()=>setStaffError(null)}/>
-  return error?<div role="alert" className="care-logout-error"><p>{error}</p><form action="/logout" method="post"><input type="hidden" name="care" value="1"/><button type="submit">Reintentar cierre de sesión</button></form></div>:null
+  return error?<div role="alert" className="cuidado-font fixed inset-x-3 bottom-3 z-[80] mx-auto max-w-[560px] space-y-3 rounded-2xl border border-care-danger-ink/40 bg-care-surface p-5 shadow-[0_8px_24px_rgba(33,26,46,.18)]"><p className="font-medium">No pudimos cerrar la sesión</p><p className="text-[0.9375rem] text-care-muted">{error}</p><form action="/logout" method="post"><input type="hidden" name="care" value="1"/><button type="submit" className="cuidado-btn-outline w-full">Reintentar cierre de sesión</button></form></div>:null
 }
