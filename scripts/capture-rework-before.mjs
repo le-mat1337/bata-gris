@@ -245,7 +245,7 @@ try {
   await rec.step("paciente", "resumenes-cuidado", async () => { await page.goto(`${base}/patients/${lucia.patientId}/care-summaries`); await shot(page, "paciente", "resumenes-cuidado") })
 
   // ── Consultas ─────────────────────────────────────────────────────────────
-  await rec.step("consultas", "lista", async () => { await page.goto(base + "/consultations"); await page.getByText("Lucía Ejemplo").first().waitFor(); await shot(page, "consultas", "lista")
+  await rec.step("consultas", "lista", async () => { await page.goto(base + "/consultations"); await page.locator('text="Lucía Ejemplo" >> visible=true').first().waitFor(); await shot(page, "consultas", "lista")
     await crop(page, "titulo-consultas", page.locator("main h1"))
     await crop(page, "filtros-consultas", page.locator("[aria-pressed]").first().locator("xpath=.."))
     await crop(page, "filtros-consultas", page.locator("[aria-pressed]").first().locator("xpath=.."), { width: 390 })
@@ -253,6 +253,9 @@ try {
   await rec.step("nueva-consulta", "seleccion", async () => {
     await page.goto(base + "/consultations/new"); await page.getByRole("dialog").waitFor(); await page.getByRole("button", { name: /Lucía Ejemplo/ }).first().waitFor()
     await shot(page, "nueva-consulta", "seleccion", { full: false })
+    // Desde L3 elegir solo marca al paciente; la consulta empieza al confirmar.
+    await page.getByRole("button", { name: /Lucía Ejemplo/ }).first().click(); await page.getByText("Vas a iniciar la consulta con").waitFor(); await page.waitForTimeout(300)
+    await shot(page, "nueva-consulta", "paciente-elegido", { full: false })
     await page.getByRole("button", { name: "Nuevo paciente", exact: true }).click(); await page.getByRole("dialog", { name: "Nuevo paciente" }).getByText("Para iniciar la consulta").waitFor(); await page.waitForTimeout(400)
     await shot(page, "nueva-consulta", "alta-breve", { full: false })
     await crop(page, "dialogo-alta-breve", page.getByRole("dialog"), { maxHeight: 900 })
@@ -261,7 +264,7 @@ try {
   // ── Consulta: registro ───────────────────────────────────────────────────
   const fresh = `${base}/consultations/${id.f1}`, freshApi = `${base}/api/consultations/${id.f1}`
   await rec.step("consulta", "inicial", async () => { await page.goto(fresh); await page.getByRole("button", { name: "Iniciar grabación", exact: true }).waitFor(); await shot(page, "consulta", "inicial")
-    await crop(page, "progreso", page.locator(".consultation-progress"))
+    await crop(page, "progreso", page.locator(".voice-head"))
     await crop(page, "grabador", page.getByRole("button", { name: "Iniciar grabación", exact: true }).locator("xpath=ancestor::section[1]")) })
   await rec.step("consulta", "grabando", async () => {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -271,7 +274,7 @@ try {
     await rec.capture(page, "consulta", "grabando", { widths: [1440], full: false }); console.log("✓ consulta/grabando")
     await page.getByRole("button", { name: "Pausar", exact: true }).click(); await page.getByRole("button", { name: "Continuar", exact: true }).waitFor()
     await shot(page, "consulta", "pausa", { full: false })
-    await page.reload(); await page.getByRole("heading", { name: "Retomar grabación" }).waitFor()
+    await page.reload(); await page.getByRole("heading", { name: "Retomar grabación" }).waitFor(); await page.waitForTimeout(300)
     await shot(page, "consulta", "recuperacion", { full: false })
   })
   await rec.step("consulta", "procesando", async () => {
@@ -280,7 +283,7 @@ try {
       await page.route(freshApi, (route) => route.request().method() === "GET" ? route.fulfill({ json: { record: { ...snapshot, ai_state } } }) : route.continue())
       await page.goto(fresh)
       if (ai_state === "processing") { await page.getByText(/Preparando tu consulta/).first().waitFor(); await shot(page, "consulta", "procesando", { full: false }) }
-      else { await page.getByText("El análisis no está disponible", { exact: true }).waitFor(); await shot(page, "consulta", "error-analisis", { full: false }) }
+      else { await page.getByText(/El análisis no está disponible|No pudimos preparar el documento/).first().waitFor(); await shot(page, "consulta", "error-analisis", { full: false }) }
       await page.unroute(freshApi)
     }
   })
@@ -295,22 +298,22 @@ try {
     await page.goto(draft); await page.getByLabel("Resumen clínico", { exact: true }).waitFor()
     await shot(page, "consulta", "revision")
     await shot(page, "consulta", "revision-pantalla", { full: false })
-    await crop(page, "prioridad", page.getByRole("heading", { name: "Prioridad orientativa", exact: true }).locator(".."), { maxHeight: 900 })
-    await crop(page, "prioridad", page.getByRole("heading", { name: "Prioridad orientativa", exact: true }).locator(".."), { width: 390, maxHeight: 1100 })
+    await crop(page, "prioridad", page.getByRole("heading", { name: "Prioridad orientativa", exact: true }).locator("xpath=ancestor::section[1]"), { maxHeight: 900 })
+    await crop(page, "prioridad", page.getByRole("heading", { name: "Prioridad orientativa", exact: true }).locator("xpath=ancestor::section[1]"), { width: 390, maxHeight: 1100 })
     await crop(page, "diagnosticos", page.getByRole("heading", { name: /^Diagnósticos/ }).locator("xpath=ancestor::section[1]"), { maxHeight: 900 })
     await crop(page, "barra-finalizar", page.locator(".voice-finalize-bar"))
     await crop(page, "barra-finalizar", page.locator(".voice-finalize-bar"), { width: 390 })
   })
   await rec.step("consulta", "ficha", async () => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto(draft); await page.getByRole("button", { name: "Ver / editar ficha", exact: true }).click()
-    await page.getByRole("dialog", { name: "Datos del paciente", exact: true }).waitFor(); await shot(page, "consulta", "ficha", { full: false })
+    await page.goto(draft); await page.getByRole("button", { name: /^(Ver \/ editar ficha|Ver o editar datos)$/ }).click()
+    await page.getByRole("dialog").waitFor(); await page.waitForTimeout(400); await shot(page, "consulta", "ficha", { full: false })
     await page.keyboard.press("Escape")
   })
   await rec.step("consulta", "antecedente", async () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(draft); await page.getByLabel("Resumen clínico", { exact: true }).waitFor()
-    await page.locator(".voice-sources").getByRole("button", { name: /Ver detalle/ }).first().click()
+    await page.getByRole("region", { name: /^Antecedentes/ }).getByRole("button", { name: /Ver detalle/ }).first().click()
     await page.getByRole("dialog").waitFor(); await shot(page, "consulta", "antecedente", { widths: [1440], full: false })
     await page.keyboard.press("Escape")
   })
@@ -329,14 +332,14 @@ try {
     await page.route(draftApi, async (route) => { if (route.request().method() === "POST" && route.request().postDataJSON()?.kind === "finalize") await gate; await route.continue() })
     await page.getByRole("button", { name: "Finalizar consulta", exact: true }).click()
     try { await page.getByText(/Finalizando consulta/).first().waitFor(); await rec.capture(page, "consulta", "finalizando", { widths: [1440], full: false }); console.log("✓ consulta/finalizando") } finally { release() }
-    await page.getByText("Consulta guardada en el historial", { exact: true }).waitFor()
+    await page.getByText(/^(Consulta guardada|Guardada) en el historial$/).waitFor()
     await page.unroute(draftApi)
     await shot(page, "consulta", "confirmada")
     await page.getByRole("button", { name: "Corregir consulta", exact: true }).click(); await page.getByLabel("Resumen clínico", { exact: true }).waitFor()
     await shot(page, "consulta", "correccion", { widths: [1440], full: false })
   })
   rec.skip("consulta", "no-autor", "Requiere una consulta confirmada de otro profesional del mismo hospital; se maqueta solo en Después.")
-  await rec.step("entregas", "inicial", async () => { await page.goto(`${base}/consultations/${id.c1}/care-deliveries`); await page.getByRole("heading", { name: /Entrega al paciente/ }).waitFor(); await shot(page, "entregas", "inicial") })
+  await rec.step("entregas", "inicial", async () => { await page.goto(`${base}/consultations/${id.c1}/care-deliveries`); await page.getByRole("heading", { name: /Entrega al paciente|Entregar al cuidado/ }).waitFor(); await page.getByText(/Todavía no entregaste|Sin publicaciones/).first().waitFor(); await shot(page, "entregas", "inicial") })
 
   // ── Métricas ──────────────────────────────────────────────────────────────
   await rec.step("metricas", "con-datos", async () => { await page.goto(base + "/metrics?period=all"); await page.getByRole("heading", { name: "Métricas", exact: true }).waitFor(); await shot(page, "metricas", "con-datos")

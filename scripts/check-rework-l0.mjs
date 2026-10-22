@@ -59,7 +59,7 @@ try {
   await page.getByRole("button", { name: "Ingresar", exact: true }).click(); await page.waitForURL(base + "/")
 
   // 2. Vocabulario de estado.
-  await page.goto(base + "/consultations"); await page.getByText("Lucía Ejemplo").first().waitFor()
+  await page.goto(base + "/consultations"); await page.locator('text="Lucía Ejemplo" >> visible=true').first().waitFor()
   await page.getByRole("button", { name: /Confirmadas/ }).waitFor()
   assert.equal(await page.getByRole("button", { name: /^Validadas/ }).count(), 0)
   await page.locator("main").getByText("Por terminar", { exact: true }).first().waitFor()
@@ -71,7 +71,8 @@ try {
   await page.goto(`${base}/consultations/${draft}`); await page.getByLabel("Resumen clínico", { exact: true }).waitFor()
   const group = page.getByRole("group", { name: "Prioridad", exact: true })
   assert.equal(await group.getByRole("radio").count(), 6)
-  const block = page.getByRole("heading", { name: "Prioridad orientativa", exact: true }).locator("xpath=ancestor::div[contains(@class,'voice-section')][1]")
+  // Desde L3 cada sección del documento es una tarjeta propia (mockup 09b).
+  const block = page.locator("#sec-prioridad")
   assert.equal(await block.evaluate((n) => getComputedStyle(n).backgroundColor), "rgb(255, 255, 255)", "El bloque no se pinta entero")
   await group.getByRole("radio", { name: "4 · Menos urgente", exact: true }).check()
   await block.locator(".pri").filter({ hasText: "Menos urgente" }).waitFor()
@@ -97,7 +98,7 @@ try {
   ok("Presuntivo en índigo punteado, sin amarillo")
 
   // 6. Diálogos: cerrar de 44 px rotulado «Cerrar»; confirmación propia con retorno de foco.
-  await page.getByRole("button", { name: "Ver / editar ficha", exact: true }).click()
+  await page.getByRole("button", { name: "Ver o editar datos", exact: true }).click()
   // Desde L2 el diálogo lleva el nombre del paciente y la edición usa el formulario único (mockup 07).
   const modal = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /Lucía Ejemplo/ }) }); await modal.waitFor()
   await modal.getByRole("button", { name: "Editar datos", exact: true }).click()
@@ -120,13 +121,13 @@ try {
   ok("Confirmación propia con el texto original, foco devuelto al origen y ninguna confirmación nativa")
 
   // 7. Documento confirmado: prioridad con etiqueta.
-  await page.goto(`${base}/consultations/${confirmed}`); await page.getByText("Consulta guardada en el historial", { exact: true }).waitFor()
+  await page.goto(`${base}/consultations/${confirmed}`); await page.getByText("Guardada en el historial", { exact: true }).waitFor()
   await page.locator(".pri").filter({ hasText: "Urgente" }).first().waitFor()
   ok("Documento confirmado muestra la prioridad con número y etiqueta")
 
   // 8. Navegación sin desborde entre 768 y 1023 px.
   for (const width of [1440, 1024, 768, 390, 320]) {
-    await page.setViewportSize({ width, height: 900 }); await page.goto(base + "/consultations"); await page.getByText("Lucía Ejemplo").first().waitFor()
+    await page.setViewportSize({ width, height: 900 }); await page.goto(base + "/consultations"); await page.locator('text="Lucía Ejemplo" >> visible=true').first().waitFor()
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow ${width}`)
   }
   ok("Sin desborde horizontal a 1440, 1024, 768, 390 y 320 px")

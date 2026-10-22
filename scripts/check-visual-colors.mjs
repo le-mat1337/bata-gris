@@ -86,7 +86,7 @@ try {
   await page.goto(base + "/patients"); await page.locator('text="Lucía Ejemplo" >> visible=true').first().waitFor(); await capture("pacientes", [1440, 1024, 390, 320])
   await page.goto(`${base}/patients/${started.patientId}`); await page.getByRole("heading", { name: "Historial", exact: true }).waitFor(); await capture("historial-paciente")
   await page.goto(base + "/patients/new"); await page.getByRole("dialog").waitFor(); await capture("alta-completa")
-  await page.goto(base + "/consultations"); await page.getByText("Lucía Ejemplo", { exact: true }).first().waitFor(); await capture("consultas", [1440, 1024, 390, 320])
+  await page.goto(base + "/consultations"); await page.locator('text="Lucía Ejemplo" >> visible=true').first().waitFor(); await capture("consultas", [1440, 1024, 390, 320])
   await page.goto(base + "/metrics?period=all"); await page.getByRole("heading", { name: "Métricas", exact: true }).waitFor(); await page.waitForFunction(() => ![...document.querySelectorAll("[role=status]")].some(n => n.textContent === "Cargando…")); await capture("metricas", [1440, 1024, 390, 320])
   if (stage === "after") {
     await page.getByRole("link", { name: "Urgente", exact: true }).click()
@@ -117,9 +117,9 @@ try {
     checks.push("Cinco colores clínicos y estado sin información conservados; viewport equivalente a zoom 200 %")
   }
   await page.setViewportSize({ width: 1440, height: 960 })
-  await page.getByRole("button", { name: "Ver / editar ficha", exact: true }).click(); await page.getByRole("dialog", { name: "Datos del paciente", exact: true }).waitFor(); await capture("ficha")
+  await page.getByRole("button", { name: "Ver o editar datos", exact: true }).click(); await page.getByRole("dialog", { name: "Datos del paciente", exact: true }).waitFor(); await capture("ficha")
   await page.keyboard.press("Escape"); await page.getByRole("dialog").waitFor({ state: "hidden" })
-  await page.goto(`${base}/consultations/${confirmed}`); await page.getByText("Consulta guardada en el historial", { exact: true }).waitFor(); await capture("confirmada")
+  await page.goto(`${base}/consultations/${confirmed}`); await page.getByText("Guardada en el historial", { exact: true }).waitFor(); await capture("confirmada")
   const pdf = await page.request.get(`${base}/api/consultations/${confirmed}/final-report`); assert.equal(pdf.status(), 200); fs.writeFileSync(`${out}/consulta.pdf`, await pdf.body())
   await page.goto(base + "/consultations/new"); await page.getByRole("dialog").waitFor(); await page.getByRole("button", { name: /Lucía Ejemplo/ }).waitFor(); await capture("seleccion")
   await page.getByRole("button", { name: "Nuevo paciente", exact: true }).click(); await page.getByRole("dialog", { name: "Nuevo paciente" }).getByText("Para iniciar la consulta").waitFor(); await capture("alta")

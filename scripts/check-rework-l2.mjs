@@ -368,7 +368,7 @@ try {
     await page.waitForURL(/\/consultations\/[0-9a-f-]{36}$/)
     assert.equal(sql(`select count(*) from patients where doctor_id='${doctor.id}' and dni='30123456';`), before)
     // Edición en la consulta: el mismo formulario, con el aviso del borrador.
-    await page.getByRole("button", { name: "Ver / editar ficha" }).click()
+    await page.getByRole("button", { name: "Ver o editar datos" }).click()
     const read = page.getByRole("dialog", { name: "Lucía Ejemplo" })
     await read.getByRole("button", { name: "Editar datos" }).click()
     await page.getByText("Los cambios quedan en la ficha. El borrador de la consulta sigue guardado.").waitFor()

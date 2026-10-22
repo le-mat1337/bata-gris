@@ -34,15 +34,15 @@ try{
  assert.equal((await rpc(clients.doctor,'voice_command',{p_id:cid,p_request:{operationId:randomUUID(),version:v.version,kind:'save',document:{...v.document,medicationOptions:[{name:'OPCIÓN IA NO PRESCRIPTA',rationale:'Sugerencia ficticia que se excluye',references:[]}]}}})).status,200)
  await dp.reload();await dp.getByLabel('Opción 1',{exact:true}).waitFor();await dp.getByRole('button',{name:'Finalizar consulta',exact:true}).click();await dp.getByText('Consulta guardada en el historial',{exact:true}).waitFor()
  assert.equal((await dm.ctx.request.get(`${base}/api/consultations/${cid}/final-report`)).status(),200)
- await dp.getByRole('link',{name:'Entregar al cuidado · publicaciones',exact:true}).click();await dp.getByRole('button',{name:'Preparar entrega',exact:true}).click()
+ await dp.getByRole('link',{name:'Entregar al cuidado',exact:true}).click();await dp.getByRole('button',{name:'Elegir textos para entregar',exact:true}).click()
  await dp.getByRole('checkbox',{name:/Tratamiento indicado/}).check();await dp.getByRole('checkbox',{name:/Pautas de alarma/}).check()
  const check=dp.getByRole('checkbox',{name:/Tratamiento indicado/});await check.focus();const node=await check.elementHandle();await dp.waitForTimeout(16000);assert(await node.evaluate(el=>el===document.activeElement));assert(await check.isChecked())
- await dp.getByRole('button',{name:'Revisar selección para publicar',exact:true}).click()
+ await dp.getByRole('button',{name:/^Revisar y entregar/}).click()
  for(const width of [320,390,1440]){await dp.setViewportSize({width,height:900});await snap(dp,`medical-review-${width}`,'[role=dialog]')}
  // Lose response AFTER commit; no success announcement until persisted receipt recovered.
  const medRoute=`**/api/consultations/${cid}/care-deliveries`
  let lost=false;await dm.ctx.route(medRoute,async route=>{if(!lost&&route.request().method()==='POST'){lost=true;const r=await route.fetch();assert.equal(r.status(),200);await route.abort('failed')}else await route.continue()})
- await dp.getByRole('button',{name:'Confirmar publicación',exact:true}).click();await dp.getByRole('button',{name:'Comprobar / reintentar la misma operación',exact:true}).waitFor();assert.equal(await dp.getByText(/^Publicación confirmada/).count(),0)
+ await dp.getByRole('button',{name:'Entregar',exact:true}).click();await dp.getByRole('button',{name:'Comprobar / reintentar la misma operación',exact:true}).waitFor();assert.equal(await dp.getByText(/^Publicación confirmada/).count(),0)
  await dm.ctx.unroute(medRoute);await dp.getByRole('button',{name:'Comprobar / reintentar la misma operación',exact:true}).click();await dp.getByText(/^Publicación confirmada/).waitFor()
  const published=(await rpc(clients.doctor,'care_delivery_medical_read',{p_consultation:cid})).deliveries;assert.equal(published.length,1);f.publication=published[0].id
  const forged={action:'publish',operationId:randomUUID(),revision:1,sessionVersion:1,reviewed:true,selection:[{field:'doctorTreatment',replacesItemId:null}],document:{doctorTreatment:'Texto falso'}}
@@ -68,7 +68,7 @@ try{
  const {summaryText}=load('lib/care/summary-presentation.ts');const plain=await (await cm.ctx.request.get(`${base}/api/care/circles/${f.circleA}/summaries?id=${f.summary}&format=text`)).text();assert.equal(plain,summaryText(saved));const pdf=await cm.ctx.request.get(`${base}/api/care/circles/${f.circleA}/summaries?id=${f.summary}&format=pdf`);assert.equal(pdf.status(),200);fs.writeFileSync(`${out}/return-summary.pdf`,await pdf.body());assert.equal(spawnSync('pdftotext',[`${out}/return-summary.pdf`,`${out}/return-summary-pdf.txt`]).status,0);assert(fs.readFileSync(`${out}/return-summary-pdf.txt`,'utf8').includes('Procedencia profesional verificada'))
  for(const width of [320,390,1440]){await cp.setViewportSize({width,height:900});await snap(cp,`care-return-${width}`,'#resumen')}
  const aid=randomUUID();assert.equal((await rpc(svc,'care_summary_admin_command',{p_actor:f.accounts.admin.id,p_patient:f.patientA,p_command:{operationId:randomUUID(),id:aid,doctorId:f.accounts.doctor.id,action:'authorize',expectedVersion:0}})).status,200)
- await summary.getByRole('button',{name:'Actualizar versiones y publicaciones',exact:true}).click();await summary.getByLabel('Destinatario habilitado por administración',{exact:false}).selectOption(aid);await summary.getByRole('button',{name:'Compartir en BataGris',exact:true}).click();await cp.getByRole('dialog').getByRole('button',{name:'Confirmar publicación',exact:true}).click();await cp.getByRole('dialog').waitFor({state:'hidden'})
+ await summary.getByRole('button',{name:'Actualizar versiones y publicaciones',exact:true}).click();await summary.getByLabel('Destinatario habilitado por administración',{exact:false}).selectOption(aid);await summary.getByRole('button',{name:'Compartir en BataGris',exact:true}).click();await cp.getByRole('dialog').getByRole('button',{name:'Entregar',exact:true}).click();await cp.getByRole('dialog').waitFor({state:'hidden'})
  await dp.goto(`${base}/patients/${f.patientA}`);await dp.getByRole('link',{name:'Ver resúmenes del cuidado',exact:true}).click();await dp.getByRole('button',{name:'Abrir versión 1',exact:true}).click();await dp.locator('summary').filter({hasText:'Pautas registradas y versiones del período'}).click();await dp.getByText('Procedencia profesional verificada',{exact:false}).first().waitFor();await snap(dp,'medical-return-1440','main')
  f.returnPublication=(await rpc(clients.owner,'care_summary_list',{p_circle:f.circleA})).publications[0].id
  pass('Browser end-to-end CU03 organization/outcome, CU04 news + immutable v2, matching text/PDF and separately authorized publication read by doctor')
@@ -82,9 +82,9 @@ try{
  await cm.ctx.unroute('**/api/care/session');
  assert.equal(await cp.evaluate(()=>Object.keys(localStorage).length+Object.keys(sessionStorage).length),0)
  pass('Reload retains incorporation; late prior-patient delivery discarded; no browser storage of clinical data')
- await dp.goto(`${base}/consultations/${cid}/care-deliveries`);await dp.getByRole('heading',{name:'Publicaciones persistidas',exact:true}).waitFor()
- await dm.ctx.route(`**/api/consultations/${cid}/care-deliveries`,r=>r.fulfill({status:503,contentType:'application/json',body:'{"error":"test"}'}));await dp.evaluate(()=>window.dispatchEvent(new Event('focus')));await dp.getByText('No pudimos comprobar el permiso del autor. Volvé a verificar.',{exact:true}).first().waitFor();assert.equal(await dp.getByRole('heading',{name:'Publicaciones persistidas',exact:true}).isVisible(),false)
- await dm.ctx.unroute(`**/api/consultations/${cid}/care-deliveries`);await dp.getByRole('button',{name:'Verificar acceso',exact:true}).click();await dp.getByRole('heading',{name:'Publicaciones persistidas',exact:true}).waitFor()
+ await dp.goto(`${base}/consultations/${cid}/care-deliveries`);await dp.getByRole('heading',{name:/^Entregas/}).waitFor()
+ await dm.ctx.route(`**/api/consultations/${cid}/care-deliveries`,r=>r.fulfill({status:503,contentType:'application/json',body:'{"error":"test"}'}));await dp.evaluate(()=>window.dispatchEvent(new Event('focus')));await dp.getByText('No pudimos comprobar el permiso del autor. Volvé a verificar.',{exact:true}).first().waitFor();assert.equal(await dp.getByRole('heading',{name:/^Entregas/}).isVisible(),false)
+ await dm.ctx.unroute(`**/api/consultations/${cid}/care-deliveries`);await dp.getByRole('button',{name:'Verificar acceso',exact:true}).click();await dp.getByRole('heading',{name:/^Entregas/}).waitFor()
  pass('API rejects forged source and cross-origin command; uncertain authorization hides medical and care content; explicit retry recovers')
  fs.writeFileSync('/tmp/cu07-fixtures.json',JSON.stringify(f,null,2),{mode:0o600})
 }catch(e){for(const [name,page] of [['medical',dp],['care',cp]])if(page){fs.writeFileSync(`/tmp/cu07-${name}-browser-error.txt`,await page.locator('body').innerText().catch(()=>''),{mode:0o600});await page.screenshot({path:`${out}/failure-${name}.png`}).catch(()=>{})}throw e}finally{await browser.close()}

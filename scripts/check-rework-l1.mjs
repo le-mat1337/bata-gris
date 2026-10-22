@@ -171,7 +171,7 @@ try {
   const desk = await open(1440)
   const page = desk.page
   await login(page, doctor)
-  await page.goto(base + "/consultations"); await page.getByText("Lucía Ejemplo").first().waitFor()
+  await page.goto(base + "/consultations"); await page.locator('text="Lucía Ejemplo" >> visible=true').first().waitFor()
   const header = page.locator("header.app-header")
   assert.equal(await header.evaluate((n) => getComputedStyle(n).position), "sticky")
   const nav = page.getByRole("navigation", { name: "Principal", exact: true })
@@ -277,12 +277,13 @@ try {
   assert(!(await bottom.isVisible()))
   const bar = page.locator(".consultation-bar")
   await bar.getByText("Lucía Ejemplo", { exact: true }).waitFor()
-  await bar.getByText(/40 años · DNI 30123456/).waitFor()
+  await bar.getByText(/40 años · DNI 30\.123\.456/).waitFor()
   assert.equal(await bar.getByRole("link", { name: "Volver a Consultas" }).getAttribute("href"), "/consultations")
   await page.mouse.wheel(0, 1200); await page.waitForTimeout(300)
   assert.equal(Math.round((await bar.boundingBox()).y), 0, "La identidad queda fija arriba")
   await bar.getByRole("button", { name: "Ficha", exact: true }).click()
-  const record = page.getByRole("dialog", { name: "Datos del paciente", exact: true }); await record.waitFor()
+  // Desde L2 el diálogo toma el nombre del paciente al cargar: se espera por su rol, no por el título.
+  const record = page.getByRole("dialog"); await record.getByRole("button", { name: "Editar datos" }).waitFor()
   await page.keyboard.press("Escape"); await record.waitFor({ state: "hidden" })
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(300)
   // Borde inferior del texto (sin el relleno que deja libre la barra fija).
