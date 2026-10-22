@@ -2,16 +2,16 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { PatientDialog, deviceDay } from "@/components/patients/patient-form"
 import { QuickStart } from "./quick-start"
 import { PatientAvatar } from "@/components/patients/patient-avatar"
 import type { ExtendedPatient } from "@/lib/patients/presentation"
-import { documentLabel } from "@/lib/patients/presentation"
-import { calendarLabel } from "@/lib/home/dates"
+import { patientAge } from "@/lib/patients/directory"
+import { dayInWords, patientDocument } from "@/lib/ui-patient"
+import { cn } from "@/lib/utils"
 import { useWorkProtection } from "./work-protection"
-import { ArrowRight, CheckCircle2, Plus, Search } from "lucide-react"
+import { CheckCircle2, Play, Plus, Search } from "lucide-react"
 
 export type PatientIdentity = ExtendedPatient & {
   id: string
@@ -119,47 +119,73 @@ export function PatientSelection({
         }}
       />
     )
+  const today = deviceDay()
+  const describe = (p: PatientIdentity) =>
+    [
+      patientDocument(p),
+      p.birth_date ? patientAge({ birth_date: p.birth_date, age: null }, today) : null,
+      p.birth_date ? `Nació el ${dayInWords(p.birth_date)}` : "Nacimiento no informado",
+    ]
+      .filter(Boolean)
+      .join(" · ")
+  const firstName = selected?.full_name?.trim().split(/\s+/)[0]
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy && !uncertain) {
-          if (onClose) onClose()
-          else router.push("/consultations")
+    <PatientDialog
+      busy={busy || uncertain}
+      title={onSelected ? "Asociar ficha de paciente" : "Nueva consulta"}
+      description={onSelected ? "Elegí la ficha que corresponde." : "Elegí al paciente. La consulta empieza cuando confirmás."}
+      onRequestClose={() => {
+        if (busy || uncertain) return
+        if (onClose) onClose()
+        else router.push("/consultations")
+      }}
+      onOpenAutoFocus={(e) => {
+        e.preventDefault()
+        search.current?.focus()
+      }}
+      onCloseAutoFocus={(event) => {
+        if (returnFocus) {
+          event.preventDefault()
+          returnFocus()
         }
       }}
+      footer={
+        onSelected ? null : (
+          <>
+            <Button
+              variant="outline"
+              disabled={busy || uncertain}
+              onClick={() => {
+                if (onClose) onClose()
+                else router.push("/consultations")
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button disabled={busy || !selected} onClick={() => void start()}>
+              <Play aria-hidden="true" />
+              {busy
+                ? "Iniciando consulta…"
+                : uncertain
+                  ? "Comprobar y continuar"
+                  : firstName
+                    ? `Iniciar consulta con ${firstName}`
+                    : "Iniciar consulta"}
+            </Button>
+          </>
+        )
+      }
     >
-      <DialogContent
-        onCloseAutoFocus={(event) => {
-          if (returnFocus) {
-            event.preventDefault()
-            returnFocus()
-          }
-        }}
-        className="voice-flow max-h-[90dvh] max-w-xl overflow-y-auto overscroll-contain tone-patient patient-dialog"
-        onOpenAutoFocus={(e) => {
-          e.preventDefault()
-          search.current?.focus()
-        }}
-        onEscapeKeyDown={(e) => {
-          if (busy || uncertain) e.preventDefault()
-        }}
-        onInteractOutside={(e) => e.preventDefault()}
-      >
-        <div>
-          <DialogTitle className="text-2xl text-foreground">
-            {onSelected ? "Asociar ficha de paciente" : "Nueva consulta"}
-          </DialogTitle>
-          <DialogDescription className="mt-1">Elegí al paciente para comenzar.</DialogDescription>
-        </div>
+      <div className="space-y-4">
         <div className="flex flex-wrap gap-2">
-          <div className="relative min-w-40 flex-1">
-            <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
-            <Input
+          <div className="relative min-w-0 flex-1 basis-56">
+            <Search aria-hidden="true" className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
+            <input
               ref={search}
-              className="pl-9"
+              className="field-input pl-11"
               aria-label="Buscar por nombre, apellido o documento"
               placeholder="Nombre, apellido o documento"
+              autoComplete="off"
               value={query}
               disabled={busy || uncertain}
               onChange={(e) => {
@@ -168,101 +194,86 @@ export function PatientSelection({
               }}
             />
           </div>
-          <Button
-            variant="outline"
-            tone="patient"
-            disabled={busy || uncertain || !!onSelected}
-            onClick={() => setAdding(true)}
-          >
-            <Plus className="mr-2 size-4" />
+          <Button variant="outline" disabled={busy || uncertain || !!onSelected} onClick={() => setAdding(true)}>
+            <Plus aria-hidden="true" />
             Nuevo paciente
           </Button>
         </div>
-        <div
-          className="max-h-64 overflow-y-auto overscroll-contain rounded-xl border border-border bg-white"
-          aria-label="Resultados de pacientes"
-          aria-busy={loading}
-        >
+        <div role="group" aria-label="Resultados de pacientes" aria-busy={loading} className="space-y-1">
           {loading ? (
-            <p role="status" className="p-4">
+            <p role="status" className="px-1 text-body-sm text-ink-muted">
               Buscando pacientes…
             </p>
           ) : searchError ? (
-            <div className="p-4">
-              <p role="alert">{searchError}</p>
+            <div role="alert" className="flex flex-wrap items-center gap-3 rounded-control border border-danger-border bg-danger-soft px-4 py-3 text-body-sm text-danger-ink">
+              <p className="min-w-0 flex-1 font-medium">{searchError}</p>
               <Button variant="outline" onClick={() => setRetry((n) => n + 1)}>
                 Reintentar búsqueda
               </Button>
             </div>
           ) : !rows.length ? (
-            <p className="p-4">No encontramos pacientes. Podés crear una ficha.</p>
+            <p className="px-1 text-body-sm text-ink-muted">No encontramos pacientes. Podés crear una ficha con «Nuevo paciente».</p>
           ) : (
-            rows.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-pressed={selected?.id === p.id}
-                disabled={busy || uncertain}
-                onClick={() => {
-                  setError("")
-                  void start(p)
-                }}
-                className={`flex min-h-16 w-full items-center gap-3 border-b p-3 text-left last:border-0 ${selected?.id === p.id ? "bg-brand-soft" : "hover:bg-brand-soft"}`}
-              >
-                <PatientAvatar name={p.full_name} />
-                <span className="min-w-0 flex-1">
-                  <span className="block break-words font-semibold">
-                    {onSelected ? "Asociar a " : ""}
-                    {p.full_name || "Nombre no informado"}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {documentLabel(p)} · Nacimiento:{" "}
-                    {p.birth_date ? calendarLabel(p.birth_date) : "No informado"}
-                  </span>
-                </span>
-                {selected?.id === p.id && (
-                  <CheckCircle2 className="size-5 shrink-0 text-primary" />
-                )}
-              </button>
-            ))
+            <>
+              <p className="px-1 text-meta text-ink-muted" role="status">
+                {query.trim()
+                  ? `${rows.length} ${rows.length === 1 ? "paciente encontrado" : "pacientes encontrados"}`
+                  : "Incorporados recientemente"}
+              </p>
+              <ul className="space-y-1">
+                {rows.map((p) => {
+                  const chosen = selected?.id === p.id
+                  return (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        aria-pressed={chosen}
+                        disabled={busy || uncertain}
+                        onClick={() => {
+                          setError("")
+                          if (onSelected) void start(p)
+                          else setSelected(p)
+                        }}
+                        className={cn(
+                          "flex min-h-16 w-full items-center gap-3 rounded-control px-3 py-2 text-left",
+                          chosen ? "bg-brand-soft ring-2 ring-inset ring-brand" : "hover:bg-surface-muted",
+                        )}
+                      >
+                        <PatientAvatar name={p.full_name} size="sm" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words text-body font-semibold">
+                            {onSelected ? "Asociar a " : ""}
+                            {p.full_name || "Nombre no informado"}
+                          </span>
+                          <span className="block text-body-sm tabular-nums text-ink-muted">{describe(p)}</span>
+                        </span>
+                        {chosen && <CheckCircle2 aria-hidden="true" className="size-5 shrink-0 text-brand-ink" />}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
           )}
         </div>
-        {uncertain && (
-          <div className="rounded-lg bg-accent/60 p-4" role="status">
-            <p className="mb-2 text-sm font-semibold">
-              Paciente seleccionado
+        {selected && !onSelected && (
+          <div role="status" className="rounded-control border border-brand-border bg-brand-soft p-3">
+            <p className="text-body-sm">Vas a iniciar la consulta con</p>
+            <p className="break-words text-body font-semibold tabular-nums">
+              {selected.full_name || "Nombre no informado"} · {describe(selected)}
             </p>
-            {selected ? (
-              <>
-                <p className="font-semibold">{selected.full_name}</p>
-                <p className="text-sm">
-                  {documentLabel(selected)} · Nacimiento:{" "}
-                  {selected.birth_date ? calendarLabel(selected.birth_date) : "No informado"}
-                </p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Verificá que los datos correspondan al paciente.
-                </p>
-              </>
-            ) : (
-              <p className="text-sm">Seleccioná una persona de los resultados.</p>
+            {uncertain && (
+              <p className="mt-1 text-body-sm text-ink-muted">Verificá que los datos correspondan al paciente.</p>
             )}
           </div>
         )}
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-body-sm font-medium text-danger-ink">
             {error}
             {uncertain && " Comprobá el inicio con el mismo intento para evitar duplicados."}
           </p>
         )}
-        <div className={uncertain ? "flex flex-wrap items-center justify-between gap-3 border-t pt-4" : "hidden"}>
-          {uncertain && (
-            <Button disabled={busy || (!selected)} onClick={() => void start()}>
-              {busy ? "Iniciando…" : uncertain ? "Comprobar y continuar" : "Iniciar consulta"}
-              <ArrowRight className="ml-2 size-4" />
-            </Button>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </PatientDialog>
   )
 }

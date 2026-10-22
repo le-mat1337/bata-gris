@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
+import { DayInput } from "@/components/ui/day-input"
 import { CountryPicker } from "./country-picker"
 import { PatientAvatar } from "./patient-avatar"
 import { countryName, isCountry } from "@/lib/patients/countries"
@@ -185,65 +186,33 @@ export function ChoiceField<T extends string>({
   )
 }
 
-const splitDay = (value: string) => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  return match ? { day: String(+match[3]), month: String(+match[2]), year: match[1] } : { day: "", month: "", year: "" }
-}
-// Incompleta queda inválida a propósito: la validación pide completarla en lugar de inventar un día.
-const joinDay = ({ day, month, year }: { day: string; month: string; year: string }) =>
-  day || month || year ? `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}` : ""
-
-/** Fecha en día, mes y año: no depende del orden regional del selector de fecha del navegador. */
+/** Fecha de nacimiento en día, mes y año, con la edad al lado. */
 function BirthDateField({
   id, value, onChange, unknown, onUnknown, error, hint, today, disabled, onBlur,
 }: {
   id: string; value: string; onChange: (value: string) => void; unknown: boolean; onUnknown: (value: boolean) => void
   error?: string; hint: string; today: string; disabled?: boolean; onBlur?: () => void
 }) {
-  const [state, setState] = useState(() => ({ parts: splitDay(value), from: value }))
-  const parts = state.from === value ? state.parts : splitDay(value)
   const age = !unknown && /^\d{4}-\d{2}-\d{2}$/.test(value) ? patientAge({ birth_date: value, age: null }, today) : ""
-  const update = (key: keyof typeof parts, raw: string) => {
-    const next = { ...parts, [key]: raw.replace(/\D/g, "").slice(0, key === "year" ? 4 : 2) }
-    const joined = joinDay(next)
-    setState({ parts: next, from: joined })
-    onChange(joined)
-  }
-  const part = (key: keyof typeof parts, label: string, width: string) => {
-    const partId = key === "day" ? id : `${id}-${key}`
-    return (
-      <div className="space-y-1">
-        <label htmlFor={partId} className="block text-meta text-ink-muted">{label}</label>
-        <input
-          id={partId}
-          className={cn("field-input tabular-nums", width)}
-          inputMode="numeric"
-          autoComplete="off"
-          value={parts[key]}
-          disabled={disabled || unknown}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describe(error && `${id}-error`, `${id}-ayuda`)}
-          onChange={(e) => update(key, e.target.value)}
-          onBlur={(e) => {
-            if (!e.currentTarget.parentElement?.parentElement?.contains(e.relatedTarget as Node)) onBlur?.()
-          }}
-        />
-      </div>
-    )
-  }
   return (
     <fieldset className="min-w-0 space-y-1.5">
       <legend className="text-body-sm font-semibold">Fecha de nacimiento</legend>
       <p id={`${id}-ayuda`} className="text-body-sm text-ink-muted">{hint}</p>
       <ErrorText id={`${id}-error`} message={error} />
-      <div className="flex flex-wrap items-end gap-3">
-        {part("day", "Día", "w-16")}
-        {part("month", "Mes", "w-16")}
-        {part("year", "Año", "w-24")}
-        <p className="pb-2.5 text-body-sm font-semibold" aria-live="polite">
-          {age && age !== "No informada" ? age : ""}
-        </p>
-      </div>
+      <DayInput
+        id={id}
+        value={value}
+        onChange={onChange}
+        disabled={disabled || unknown}
+        invalid={!!error}
+        describedBy={describe(error && `${id}-error`, `${id}-ayuda`)}
+        onBlur={onBlur}
+        after={
+          <p className="pb-2.5 text-body-sm font-semibold" aria-live="polite">
+            {age && age !== "No informada" ? age : ""}
+          </p>
+        }
+      />
       <CheckField id={`${id}-unknown`} label="No la informa" checked={unknown} onChange={onUnknown} disabled={disabled} />
     </fieldset>
   )

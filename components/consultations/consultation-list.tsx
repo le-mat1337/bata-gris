@@ -1,27 +1,20 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import {
-  ArrowLeft,
-  ArrowRight,
-  CalendarDays,
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  Clock3,
-  FileText,
-  Info,
-  Plus,
-  Search,
-  X,
-} from "lucide-react"
+import { ArrowLeft, ArrowRight, CalendarDays, Check, ClipboardList, Info, Plus, Search, X } from "lucide-react"
+import { NativeSelect } from "@/components/ui/native-select"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Skeleton } from "@/components/ui/skeleton"
+import { DayInput, isCompleteDay } from "@/components/ui/day-input"
+import { PatientAvatar } from "@/components/patients/patient-avatar"
+import { StatusOfConsultation } from "@/components/patients/clinical-history"
+import { patientDocument } from "@/lib/ui-patient"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { NewConsultationButton } from "./new-consultation-dialog"
-import { Input } from "@/components/ui/input"
 import { useDeviceCalendar } from "@/components/home/use-device-calendar"
 import { useConsultationDirectoryMemory, useConsultationCache } from "@/components/patients/list-memory"
-import { calendarLabel, consultationHref } from "@/lib/home/dates"
-import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
+import { calendarLabel, consultationDate, consultationHref } from "@/lib/home/dates"
 import {
   DIRECTORY_CACHE_TTL,
   cachedDirectory,
@@ -36,7 +29,6 @@ import {
 } from "@/lib/consultations/directory"
 import { FinalReportDownload } from "./final-report-download"
 
-const selectClass = "h-11 rounded-lg border border-input bg-card px-3 text-sm text-foreground shadow-sm"
 export function ConsultationList({
   initialParams = {},
 }: {
@@ -154,10 +146,10 @@ export function ConsultationList({
     })
   }
   const ready = !error && !invalidDates && !!calendar && data
-  const cards = [
-    { status: undefined, title: "Consultas registradas", count: "all", icon: FileText },
-    { status: "validated", title: "Confirmadas", count: "validated", icon: Check },
-    { status: "pending", title: "Por terminar", count: "pending", icon: Clock3 },
+  const chips = [
+    { status: undefined, title: "Todas", count: "all" },
+    { status: "pending", title: "Por terminar", count: "pending" },
+    { status: "validated", title: "Confirmadas", count: "validated" },
   ] as const
   const periodText =
     filters.period === "all"
@@ -165,158 +157,163 @@ export function ConsultationList({
       : bounds.from || bounds.to
         ? `${bounds.from ? calendarLabel(bounds.from) : "Sin inicio"} – ${bounds.to ? calendarLabel(bounds.to) : "Sin fin"}`
         : "Elegí las fechas"
-  return (
-    <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-8 lg:px-10">
-      <header className="page-banner tone-brand flex flex-wrap items-start justify-between gap-5">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Consultas</h1>
-          <p className="banner-description mt-1 text-lg">Historial y actividad de tus consultas</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative">
-            <CalendarDays
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-3 h-5 w-5 text-primary"
-            />
-            <select
-              aria-label="Período"
-              value={filters.period}
-              className={`${selectClass} w-40 pl-10 sm:w-52`}
-              onChange={(e) => change({ period: e.target.value as ConsultationFilters["period"] })}
-            >
-              {Object.entries(PERIODS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <NewConsultationButton
-            className="h-11"
-            onClick={() => remember("new-consultation")}
-            id="new-consultation"
-          >
-            <Plus aria-hidden="true" className="mr-2 h-5 w-5" />
-            Nueva consulta
-          </NewConsultationButton>
-        </div>
-      </header>
-      {filters.period === "custom" && (
-        <div className="flex flex-wrap gap-4">
-          {(["from", "to"] as const).map((field) => (
-            <label key={field} className="text-sm">
-              {field === "from" ? "Desde" : "Hasta"}
-              <Input
-                type="date"
-                value={filters[field] || ""}
-                onChange={(e) => change({ [field]: e.target.value || undefined })}
-              />
-            </label>
-          ))}
-          {invalidDates && (
-            <p role="status" className="self-end text-sm text-destructive">
-              Elegí al menos una fecha y un intervalo válido.
-            </p>
-          )}
-        </div>
-      )}
-      <div>
-        <p className="mb-2 text-sm text-muted-foreground">Período: {periodText}</p>
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          {cards.map((card) => {
-            const selected = filters.status === card.status
-            const Icon = card.icon
-            return (
-              <button
-                key={card.count}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => change({ status: card.status })}
-                data-tone={
-                  card.count === "validated" ? "success" : card.count === "pending" ? "warning" : "info"
-                }
-                className={`tone-card flex min-h-28 items-center justify-between gap-1 rounded-lg border p-3 text-left shadow-sm transition-colors sm:gap-3 sm:p-5 ${selected ? "tone-selected" : ""}`}
-              >
-                <span>
-                  <span className="block text-xs font-semibold sm:text-sm">{card.title}</span>
-                  <span className="mt-1 block text-2xl font-bold tabular-nums sm:text-4xl">
-                    {data && !invalidDates ? data.counts[card.count] : "—"}
-                  </span>
-                  {card.count === "all" && (
-                    <span className="hidden text-xs text-muted-foreground sm:block">
-                      En el período seleccionado
-                    </span>
-                  )}
-                </span>
-                <span className="hidden items-center gap-6 sm:flex">
-                  {Icon && (
-                    <span className="tone-icon rounded-full p-2.5">
-                      <Icon aria-hidden="true" className="h-5 w-5" />
-                    </span>
-                  )}
-                  <ChevronRight aria-hidden="true" className="h-5 w-5" />
-                </span>
-              </button>
-            )
-          })}
-        </div>
+  const filtered = !!filters.query.trim() || !!filters.status || filters.period !== "all"
+  const name = (row: ConsultationDirectory["rows"][number]) =>
+    row.patient ? row.patient.full_name || "Paciente sin nombre informado" : "Consulta anónima"
+  const when = (value: string) => (calendar ? consultationDate(value, calendar.day, calendar.timeZone) : "")
+  const followUp = (row: ConsultationDirectory["rows"][number]) =>
+    row.follow_up_required ? (
+      row.follow_up_date ? (
+        <span className="inline-flex items-center gap-1.5">
+          <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
+          {calendarLabel(row.follow_up_date)}
+        </span>
+      ) : (
+        "Sin fecha"
+      )
+    ) : (
+      <span className="text-ink-muted">—</span>
+    )
+  const actions = (row: ConsultationDirectory["rows"][number], mobile = false) => {
+    const id = `consultation-${mobile ? "m-" : ""}${row.id}`
+    return row.status === "validated" ? (
+      <div className="flex flex-wrap items-start justify-end gap-1">
+        <Button asChild variant="ghost" tone="brand">
+          <Link id={id} prefetch={false} onClick={() => remember(id)} href={consultationHref(row.id)}>
+            Ver<span className="sr-only"> la consulta de {name(row)}</span>
+          </Link>
+        </Button>
+        <FinalReportDownload consultationId={row.id} compact context={`de la consulta de ${name(row)}`} />
       </div>
-      <section
-        ref={region}
-        tabIndex={-1}
-        aria-labelledby="consultation-history"
-        className="rounded-xl border bg-card p-4 shadow-sm sm:p-5"
-      >
-        <h2 id="consultation-history" className="mb-3 text-xl font-bold">
-          Historial de consultas
-        </h2>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <Search aria-hidden="true" className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
-            <Input
-              aria-label="Buscar por nombre, apellido o Documento"
-              placeholder="Buscar por nombre, apellido o Documento"
+    ) : (
+      <Button asChild variant="secondary" tone="brand">
+        <Link id={id} prefetch={false} onClick={() => remember(id)} href={consultationHref(row.id)}>
+          Continuar<span className="sr-only"> la consulta de {name(row)}</span>
+        </Link>
+      </Button>
+    )
+  }
+  return (
+    <div className="mx-auto max-w-page space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+      <header className="space-y-1">
+        <h1 className="text-title-sm sm:text-title">Consultas</h1>
+        <p className="text-body text-ink-muted">Historial y actividad de tus consultas</p>
+      </header>
+      <section ref={region} tabIndex={-1} aria-label="Historial de consultas" className="space-y-4 outline-none">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search aria-hidden="true" className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
+            <input
+              aria-label="Buscar por nombre, apellido o documento"
+              placeholder="Buscar por nombre, apellido o documento"
               value={query}
               maxLength={150}
-              className="h-11 border-border bg-card pl-10 pr-11"
+              autoComplete="off"
+              className="field-input pl-11 pr-12"
               onChange={(e) => {
                 setData(data)
                 setQuery(e.target.value)
               }}
             />
             {query && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 aria-label="Limpiar búsqueda"
-                className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center"
+                className="absolute right-0 top-0"
                 onClick={() => {
                   setData(data)
                   setQuery("")
                 }}
               >
-                <X aria-hidden="true" className="h-4 w-4" />
-              </button>
+                <X aria-hidden="true" className="size-4" />
+              </Button>
             )}
           </div>
-          <select
-            aria-label="Orden"
-            className={selectClass}
-            value={filters.sort}
-            onChange={(e) => change({ sort: e.target.value as ConsultationFilters["sort"] })}
-          >
-            <option value="latest">Más recientes primero</option>
-            <option value="oldest">Más antiguas primero</option>
-          </select>
+          <div className="flex flex-wrap gap-3">
+            <label className="flex items-center gap-2 text-body-sm">
+              <span className="shrink-0 text-ink-muted">Período</span>
+              <NativeSelect
+                value={filters.period}
+                className="w-auto min-w-[10rem]"
+                onChange={(e) => change({ period: e.target.value as ConsultationFilters["period"] })}
+              >
+                {Object.entries(PERIODS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex items-center gap-2 text-body-sm">
+              <span className="shrink-0 text-ink-muted">Orden</span>
+              <NativeSelect
+                className="w-auto min-w-[12rem]"
+                value={filters.sort}
+                onChange={(e) => change({ sort: e.target.value as ConsultationFilters["sort"] })}
+              >
+                <option value="latest">Más recientes primero</option>
+                <option value="oldest">Más antiguas primero</option>
+              </NativeSelect>
+            </label>
+          </div>
+        </div>
+        {filters.period === "custom" && (
+          <div className="flex flex-wrap items-end gap-6 rounded-card border border-line bg-surface p-4">
+            {(["from", "to"] as const).map((key) => (
+              <fieldset key={key} className="space-y-1.5">
+                <legend className="text-body-sm font-semibold">{key === "from" ? "Desde" : "Hasta"}</legend>
+                <DayInput
+                  id={`periodo-${key}`}
+                  value={filters[key] || ""}
+                  invalid={invalidDates}
+                  onChange={(value) => {
+                    if (!value || isCompleteDay(value)) change({ [key]: value || undefined })
+                  }}
+                />
+              </fieldset>
+            ))}
+            {invalidDates && (
+              <p role="status" className="text-body-sm font-medium text-danger-ink">
+                Elegí al menos una fecha y un intervalo válido.
+              </p>
+            )}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div role="group" aria-label="Estado" className="flex flex-wrap gap-2">
+            {chips.map((chip) => {
+              const selected = filters.status === chip.status
+              return (
+                <button
+                  key={chip.count}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => change({ status: chip.status })}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-body-sm font-semibold",
+                    selected ? "border-brand bg-brand-soft text-brand-ink" : "border-line-strong bg-surface hover:bg-surface-muted",
+                  )}
+                >
+                  {selected && <Check aria-hidden="true" className="size-4" />}
+                  {chip.title}
+                  <span className="tabular-nums text-ink-muted">{data && !invalidDates ? data.counts[chip.count] : "—"}</span>
+                </button>
+              )
+            })}
+          </div>
+          <p className="text-body-sm text-ink-muted">{periodText}</p>
         </div>
         {filters.status && !["pending", "validated"].includes(filters.status) && (
-          <p className="mt-3 text-sm">
+          <p className="text-body-sm">
             Estado: {DIRECTORY_LABELS[filters.status as keyof typeof DIRECTORY_LABELS]}{" "}
-            <button className="ml-3 text-primary underline" onClick={() => change({ status: undefined })}>
+            <button className="ml-2 font-semibold text-brand-ink underline" onClick={() => change({ status: undefined })}>
               Ver todos los estados
             </button>
           </p>
         )}
-        <div aria-live="polite" className="my-2 text-sm text-muted-foreground">
+        <p aria-live="polite" className="sr-only">
           {invalidDates
             ? "Completá el período para consultar."
             : busy && !data
@@ -326,15 +323,10 @@ export function ConsultationList({
                 : data
                   ? `Mostrando ${data.total ? (data.page - 1) * 10 + 1 : 0}–${Math.min(data.page * 10, data.total)} de ${data.total} consultas`
                   : ""}
-          {busy && data && !invalidDates && (
-            <span className="ml-2" role="status">
-              Actualizando…
-            </span>
-          )}
-        </div>
+        </p>
         {error && !busy && !invalidDates ? (
-          <div role="alert" className="space-y-3 py-8">
-            <p className="text-destructive">{error}</p>
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-control border border-danger-border bg-danger-soft px-4 py-3 text-body-sm text-danger-ink">
+            <p className="min-w-0 flex-1 font-medium">{error}</p>
             <Button
               variant="outline"
               onClick={() => {
@@ -346,133 +338,144 @@ export function ConsultationList({
             </Button>
           </div>
         ) : ready && data.rows.length === 0 ? (
-          <div role="status" className="py-12 text-center">
-            <p className="font-semibold">No hay consultas para estos filtros</p>
-            <p className="mt-1 text-sm text-muted-foreground">Probá otro período o modificá la búsqueda.</p>
-          </div>
-        ) : ready ? (
-          <table className="block w-full table-fixed md:table">
-            <thead className="table-heading hidden text-left text-sm text-muted-foreground md:table-header-group">
-              <tr>
-                <th className="w-[15%] rounded-l-lg px-3 py-3">Fecha y hora</th>
-                <th className="w-[25%] px-3 py-3">Paciente</th>
-                <th className="w-[20%] px-3 py-3">Estado</th>
-                <th className="w-[17%] px-3 py-3">Seguimiento previsto</th>
-                <th className="w-[23%] rounded-r-lg px-3 py-3">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="block md:table-row-group">
-              {data.rows.map((row) => {
-                const presentation = CONSULTATION_PRESENTATION[row.status]
-                const Icon = row.status === "validated" ? CheckCircle2 : FileText
-                const id = `consultation-${row.id}`
-                return (
-                  <tr
-                    key={row.id}
-                    className="grid grid-cols-2 gap-x-3 gap-y-3 border-b py-4 text-sm md:table-row md:py-0"
+          data.counts.all === 0 && !filtered ? (
+            <EmptyState
+              icon={<ClipboardList />}
+              title="Todavía no registraste consultas"
+              description="Empezá con «Nueva consulta»: elegís o creás la ficha, grabás y revisás antes de finalizar."
+              action={
+                <NewConsultationButton>
+                  <Plus aria-hidden="true" />
+                  Nueva consulta
+                </NewConsultationButton>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={<Search />}
+              title="Ninguna consulta coincide"
+              description={`No hay consultas${filters.status === "pending" ? " por terminar" : filters.status === "validated" ? " confirmadas" : ""}${filters.query.trim() ? ` de «${filters.query.trim()}»` : ""}${filters.period === "all" ? "" : ` entre ${periodText.replace(" – ", " y ")}`}.`}
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setQuery("")
+                      change({ query: "", status: undefined })
+                    }}
                   >
-                    <td className="order-2 px-1 align-middle md:px-3 md:py-2.5">
-                      <span className="block font-semibold">
-                        {new Intl.DateTimeFormat("es-AR", {
-                          timeZone: calendar!.timeZone,
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        }).format(new Date(row.created_at))}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {new Intl.DateTimeFormat("es-AR", {
-                          timeZone: calendar!.timeZone,
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          hourCycle: "h23",
-                        }).format(new Date(row.created_at))}
-                      </span>
-                    </td>
-                    <td className="order-1 col-span-2 min-w-0 break-words px-1 align-middle md:px-3 md:py-2.5">
-                      <span className="block font-semibold">
-                        {row.patient
-                          ? row.patient.full_name || "Paciente sin nombre informado"
-                          : "Consulta anónima"}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {row.patient
-                          ? `Documento ${row.patient.dni || "no informado"}`
-                          : `Sin paciente asociado · ${row.id.slice(0, 8)}`}
-                      </span>
-                    </td>
-                    <td className="order-3 px-1 align-middle md:px-3 md:py-2.5">
-                      <span
-                        className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${presentation.className}`}
-                      >
-                        <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-                        {DIRECTORY_LABELS[row.status]}
-                      </span>
-                    </td>
-                    <td className="order-4 col-span-2 px-1 align-middle md:px-3 md:py-2.5">
-                      <span className="mr-2 text-xs text-muted-foreground md:hidden">
-                        Seguimiento previsto:
-                      </span>
-                      {row.follow_up_required ? (
-                        row.follow_up_date ? (
-                          <span className="inline-flex items-center gap-2 text-brand-ink">
-                            <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0" />
-                            {calendarLabel(row.follow_up_date)}
-                          </span>
-                        ) : (
-                          "Sin fecha"
-                        )
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </td>
-                    <td className="order-5 col-span-2 px-1 align-middle md:px-3 md:py-2.5">
-                      <div className="flex flex-wrap items-start gap-2">
-                        <Button
-                          asChild
-                          variant="outline"
-                          className="min-h-9 h-auto whitespace-normal rounded-md px-3 py-2 text-sm"
-                        >
-                          <Link
-                            id={id}
-                            prefetch={false}
-                            onClick={() => remember(id)}
-                            href={consultationHref(row.id)}
-                          >
-                            {presentation.action}
-                          </Link>
-                        </Button>
-                        {row.status === "validated" && (
-                          <FinalReportDownload consultationId={row.id} compact />
+                    <X aria-hidden="true" />
+                    Quitar filtros
+                  </Button>
+                  {filters.period !== "all" && (
+                    <Button variant="outline" onClick={() => change({ period: "all" })}>
+                      Ver cualquier fecha
+                    </Button>
+                  )}
+                </div>
+              }
+            />
+          )
+        ) : ready ? (
+          <>
+            <div className="hidden overflow-hidden rounded-card border border-line bg-surface md:block">
+              <table className="w-full table-fixed text-left">
+                <caption className="sr-only">Consultas del período</caption>
+                <thead className="bg-surface-muted">
+                  <tr className="text-meta uppercase tracking-wide text-ink-muted">
+                    <th className="w-[16%] px-4 py-3 font-medium">Fecha y hora</th>
+                    <th className="w-[30%] px-4 py-3 font-medium">Paciente</th>
+                    <th className="w-[16%] px-4 py-3 font-medium">Estado</th>
+                    <th className="w-[18%] px-4 py-3 font-medium">Seguimiento previsto</th>
+                    <th className="px-4 py-3">
+                      <span className="sr-only">Acciones</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.rows.map((row) => (
+                    <tr key={row.id} className="border-t border-line hover:bg-surface-muted">
+                      <td className="px-4 py-3 text-body-sm tabular-nums">{when(row.created_at)}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <PatientAvatar name={row.patient?.full_name ?? null} size="sm" />
+                          <div className="min-w-0">
+                            <p className="break-words font-semibold">{name(row)}</p>
+                            <p className="text-body-sm tabular-nums text-ink-muted">
+                              {row.patient ? patientDocument(row.patient) : "Sin paciente asociado"}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusOfConsultation status={row.status} />
+                      </td>
+                      <td className="px-4 py-3 text-body-sm">{followUp(row)}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end">{actions(row)}</div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <ul className="divide-y divide-line rounded-card border border-line bg-surface md:hidden">
+              {data.rows.map((row) => (
+                <li key={row.id} className="space-y-3 p-4">
+                  <div className="flex items-start gap-3">
+                    <PatientAvatar name={row.patient?.full_name ?? null} size="sm" />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="break-words text-body font-semibold">{name(row)}</p>
+                      <p className="text-body-sm text-ink-muted">
+                        <span className="whitespace-nowrap tabular-nums">
+                          {row.patient ? patientDocument(row.patient) : "Sin paciente asociado"}
+                        </span>
+                        <span className="hidden sm:inline"> · </span>
+                        <span className="block tabular-nums sm:inline">{when(row.created_at)}</span>
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusOfConsultation status={row.status} />
+                        {row.follow_up_required && (
+                          <span className="text-body-sm text-ink-muted">Seguimiento: {followUp(row)}</span>
                         )}
                       </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+                    </div>
+                  </div>
+                  <div className="flex justify-end">{actions(row, true)}</div>
+                </li>
+              ))}
+            </ul>
+          </>
         ) : (
-          busy && <div aria-hidden="true" className="h-64 animate-pulse rounded-lg bg-muted/40" />
+          busy && (
+            <div aria-hidden="true" className="space-y-2 rounded-card border border-line bg-surface p-4">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          )
         )}
-        <div className="mt-3 flex items-center justify-between gap-2 text-sm text-muted-foreground">
-          <span>Página {ready ? data.page : filters.page}</span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-body-sm text-ink-muted">
+            {ready && data.total
+              ? `Mostrando ${(data.page - 1) * 10 + 1}–${Math.min(data.page * 10, data.total)} de ${data.total}`
+              : ""}
+            {busy && data && !invalidDates && <span className="ml-2">· Actualizando…</span>}
+          </p>
           <div className="flex gap-2">
             <Button
               variant="outline"
-              className="h-9 px-3 text-xs"
               disabled={!ready || busy || data.page <= 1}
               onClick={() => {
                 change({ page: data!.page - 1 })
                 region.current?.focus()
               }}
             >
-              <ArrowLeft aria-hidden="true" className="mr-1 h-4 w-4" />
+              <ArrowLeft aria-hidden="true" />
               Anterior
             </Button>
             <Button
               variant="outline"
-              className="h-9 px-3 text-xs"
               disabled={!ready || busy || data.page * 10 >= data.total}
               onClick={() => {
                 change({ page: data!.page + 1 })
@@ -480,13 +483,13 @@ export function ConsultationList({
               }}
             >
               Siguiente
-              <ArrowRight aria-hidden="true" className="ml-1 h-4 w-4" />
+              <ArrowRight aria-hidden="true" />
             </Button>
           </div>
         </div>
-        <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
-          <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
-          Los seguimientos previstos no son turnos confirmados.
+        <p className="flex items-start gap-2 text-body-sm text-ink-muted">
+          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          Los seguimientos previstos son fechas sugeridas, no turnos confirmados.
         </p>
       </section>
     </div>

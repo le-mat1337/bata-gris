@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Mic, Pause, Play, Square, RotateCcw } from "lucide-react"
+import { Check, CircleAlert, LoaderCircle, Mic, Pause, Play, RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/client"
 import { BUCKET, MAX_SECONDS, SAMPLE_RATE, wav } from "@/lib/voice/audio"
@@ -295,120 +296,152 @@ export function RecoverableRecorder({
               : saved
                 ? "Audio recuperable"
                 : "Listo para grabar"
+  const pausedByTab = phase === "paused" && error.startsWith("Grabación pausada")
+  const minutes = Math.floor(seconds / 60).toString().padStart(2, "0")
+  const secs = Math.floor(seconds % 60).toString().padStart(2, "0")
   return (
     <section
-      className={`rounded-2xl border p-4 shadow-sm sm:p-5 ${phase === "recording" ? "border-rose-200 bg-gradient-to-br from-rose-50 to-white" : "tone-brand voice-panel"}`}
-      aria-label="Grabación de consulta"
+      aria-labelledby="grabar-titulo"
+      className={cn(
+        "rounded-card border bg-surface p-5 shadow-card sm:p-6",
+        phase === "recording" ? "border-danger-border" : "border-line",
+      )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span
-            className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${phase === "recording" ? "bg-red-50 text-red-700" : "bg-primary/10 text-primary"}`}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <h2 id="grabar-titulo" className="text-section">
+            Grabar la consulta
+          </h2>
+          <p
+            role="status"
+            className={cn(
+              "flex items-center gap-2 text-body font-semibold",
+              phase === "recording" ? "text-danger-ink" : phase === "paused" ? "text-caution-ink" : "text-ink",
+            )}
           >
-            <Mic className="size-5" />
-          </span>
-          <div>
-            <h2 className="text-lg font-semibold">Grabar la consulta</h2>
-            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground" role="status">
-              {phase === "recording" && (
-                <span aria-hidden="true" className="size-2 rounded-full bg-red-600" />
-              )}
-              {status}
+            {phase === "recording" ? (
+              <span aria-hidden="true" className="relative flex size-3">
+                <span className="absolute inline-flex size-full rounded-full bg-danger opacity-60 motion-safe:animate-ping" />
+                <span className="relative inline-flex size-3 rounded-full bg-danger" />
+              </span>
+            ) : phase === "paused" ? (
+              <Pause aria-hidden="true" className="size-4" />
+            ) : phase === "permission" || savingAudio ? (
+              <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+            ) : (
+              <Mic aria-hidden="true" className="size-4 text-ink-muted" />
+            )}
+            {status}
+          </p>
+        </div>
+        <p
+          className={cn(
+            "text-[2.75rem] font-semibold leading-none tracking-tight tabular-nums",
+            phase === "recording" ? "text-ink" : "text-ink-muted",
+          )}
+        >
+          <span className="sr-only">Duración: </span>
+          {minutes}:{secs}
+        </p>
+      </div>
+      <div className="mt-5 space-y-3">
+        {!record.capture_id && !active && (
+          <label className="flex min-h-11 items-start gap-3 rounded-control bg-surface-muted p-3 text-body-sm">
+            <input
+              className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]"
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+            />
+            Confirmo el consentimiento para grabar y procesar la consulta.
+          </label>
+        )}
+        {pausedByTab ? (
+          <div role="alert" className="flex items-start gap-2 rounded-control border border-caution-border bg-caution-soft p-3 text-body-sm">
+            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-caution-ink" />
+            <p>
+              <strong className="font-semibold">Pausamos la grabación al ocultar la pestaña.</strong> Lo grabado hasta acá
+              está guardado. Continuá cuando vuelvas a la consulta.
             </p>
           </div>
+        ) : (
+          error && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center gap-3 rounded-control border border-danger-border bg-danger-soft p-3 text-body-sm text-danger-ink"
+            >
+              <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
+              <p className="min-w-0 flex-1 font-medium">{error}</p>
+              {pendingCount > 0 && (
+                <Button variant="outline" disabled={uploading} onClick={() => void upload()}>
+                  <RotateCcw aria-hidden="true" />
+                  Reintentar subida
+                </Button>
+              )}
+            </div>
+          )
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {!active && (
+            <Button
+              className="px-6"
+              disabled={
+                disabled || !consent || expired || seconds >= MAX_SECONDS || record.capture_sealed || savingAudio
+              }
+              onClick={() => void start()}
+            >
+              <Mic aria-hidden="true" />
+              {saved ? "Continuar grabación" : "Iniciar grabación"}
+            </Button>
+          )}
+          {phase === "recording" && (
+            <Button variant="outline" onClick={pause}>
+              <Pause aria-hidden="true" />
+              Pausar
+            </Button>
+          )}
+          {phase === "paused" && (
+            <Button className="px-6" onClick={resume}>
+              <Play aria-hidden="true" />
+              Continuar
+            </Button>
+          )}
+          {(phase === "recording" || phase === "paused") && (
+            <Button variant={phase === "paused" ? "outline" : "default"} className="px-6" onClick={() => void stop()}>
+              <Check aria-hidden="true" />
+              Terminar y preparar
+            </Button>
+          )}
+          {!active && saved > 0 && !savingAudio && (
+            <Button variant="outline" disabled={disabled || expired} onClick={() => void finished(next.current)}>
+              Preparar consulta
+            </Button>
+          )}
         </div>
-        <span className="pt-1 font-mono text-2xl tabular-nums sm:text-3xl" aria-label="Duración">
-          {Math.floor(seconds / 60)
-            .toString()
-            .padStart(2, "0")}
-          :
-          {Math.floor(seconds % 60)
-            .toString()
-            .padStart(2, "0")}
-        </span>
-      </div>
-      {!record.capture_id && !active && (
-        <label className="mt-4 flex items-start gap-3 text-sm leading-relaxed">
-          <input
-            className="mt-1 size-4 shrink-0 accent-primary"
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-          />
-          Confirmo el consentimiento para grabar y procesar la consulta.
-        </label>
-      )}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {!active && (
-          <Button
-            disabled={
-              disabled ||
-              !consent ||
-              expired ||
-              seconds >= MAX_SECONDS ||
-              record.capture_sealed ||
-              savingAudio
-            }
-            onClick={() => void start()}
-          >
-            <Mic className="mr-2 size-4" />
-            {saved ? "Continuar grabación" : "Iniciar grabación"}
-          </Button>
-        )}
-        {phase === "recording" && (
-          <Button variant="outline" onClick={pause}>
-            <Pause className="mr-2 size-4" />
-            Pausar
-          </Button>
-        )}
-        {phase === "paused" && (
-          <Button variant="outline" onClick={resume}>
-            <Play className="mr-2 size-4" />
-            Continuar
-          </Button>
+        {!record.capture_id && !active && !consent && (
+          <p className="text-body-sm text-ink-muted">Se habilita al confirmar el consentimiento.</p>
         )}
         {(phase === "recording" || phase === "paused") && (
-          <Button tone="brand" onClick={() => void stop()}>
-            <Square className="mr-2 size-4" />
-            Terminar grabación
-          </Button>
+          <p className="text-body-sm text-ink-muted">Al terminar se transcribe y se prepara el documento para revisar.</p>
         )}
-        {!active && saved > 0 && !savingAudio && (
-          <Button tone="analysis" disabled={disabled || expired} onClick={() => void finished(next.current)}>
-            Preparar consulta
-          </Button>
+        {savingAudio && (
+          <p className="text-body-sm">Mantené esta pestaña abierta hasta que termine de guardarse el audio.</p>
         )}
-        {pendingCount > 0 && error && (
-          <Button variant="outline" disabled={uploading} onClick={() => void upload()}>
-            <RotateCcw className="mr-2 size-4" />
-            Reintentar subida
-          </Button>
+        {expired && (
+          <p className="text-body-sm text-ink-muted">El audio temporal venció. Podés completar la consulta por escrito.</p>
         )}
       </div>
-      {savingAudio && (
-        <p className="mt-3 text-sm text-muted-foreground">
-          Mantené esta pestaña abierta hasta que termine de guardarse el audio.
-        </p>
-      )}
-      {expired && (
-        <p className="mt-3 text-sm text-muted-foreground">
-          El audio temporal venció. Podés completar la consulta por escrito.
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <details className="mt-4 text-xs text-muted-foreground">
-        <summary className="inline-flex cursor-pointer items-center gap-1 underline decoration-dotted underline-offset-4">
-          Privacidad y grabación · hasta 60 minutos
+      <details className="mt-4 border-t border-line pt-2 text-body-sm">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-brand-ink">
+          <ShieldCheck aria-hidden="true" className="size-4" />
+          Privacidad y grabación
         </summary>
-        <p className="mt-2 max-w-prose leading-relaxed">
-          El audio es privado y se elimina al guardar la consulta o después de 24 horas desde el inicio. Al
-          salir solo se recupera el audio que llegó a guardarse. La grabación se pausa al ocultar esta
-          pestaña.
-        </p>
+        <ul className="mt-1 max-w-prose list-disc space-y-1 pl-5 text-ink-muted">
+          <li>Hasta 60 minutos por consulta.</li>
+          <li>El audio es privado y se borra al finalizar la consulta o a las 24 horas del inicio.</li>
+          <li>Al salir solo se recupera el audio que llegó a guardarse.</li>
+          <li>Mantené esta pestaña abierta: la grabación se pausa al ocultarla.</li>
+        </ul>
       </details>
     </section>
   )

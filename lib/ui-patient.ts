@@ -33,3 +33,16 @@ export function whenLabel(prefix: string, relative: string) {
   if (relative === "Fecha no registrada") return relative
   return `${prefix} el ${relative}`
 }
+
+/** Fecha y hora en palabras en la zona del hospital: «22 de octubre de 2026, 03:20». */
+export function momentInWords(value: string) {
+  return new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Tucuman",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(value))
+}

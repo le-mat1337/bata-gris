@@ -1,43 +1,36 @@
 "use client"
-import { useOptimistic, useState, useTransition } from "react"
+import { useId, useOptimistic, useState, useTransition } from "react"
 import Link from "next/link"
-import { ArrowLeft, Check, ChevronDown, FileText, History } from "lucide-react"
+import { ArrowLeft, Check, ChevronDown, FileText, History, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-  SheetTrigger,
-} from "@/components/ui/sheet"
-import { documentLabel, contactOwnerLabel } from "@/lib/patients/presentation"
+import { StatusTag } from "@/components/ui/status-tag"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { contactOwnerLabel } from "@/lib/patients/presentation"
 import type { PatientDetails } from "@/lib/patients/details"
-import { initials } from "@/lib/patients/directory"
 import { calculateAgeFromBirthDate } from "@/lib/consultations/patient"
 import { documentSections, type Source, type SourceReference } from "@/lib/voice/contracts"
+import { dayInWords, patientDocument } from "@/lib/ui-patient"
 import type { BackTarget } from "@/lib/ui-back"
+import { PatientAvatar } from "@/components/patients/patient-avatar"
+import { cn } from "@/lib/utils"
 
-export function patientDate(value: string | null): string {
-  if (!value) return "No informado"
+/** Fecha de una consulta previa en palabras, en la zona del hospital («22 de octubre de 2026»). */
+export function sourceDate(value: string | null): string {
+  if (!value) return "Fecha no informada"
   const calendarDate = /^\d{4}-\d{2}-\d{2}$/.test(value)
   return new Intl.DateTimeFormat("es-AR", {
     timeZone: calendarDate ? "UTC" : "America/Argentina/Tucuman",
-    day: "2-digit",
-    month: "2-digit",
+    day: "numeric",
+    month: "long",
     year: "numeric",
   }).format(new Date(calendarDate ? `${value}T12:00:00Z` : value))
 }
-function Detail({ label, value }: { label: string; value: string | null | undefined }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-      <dd className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">
-        {value || "No informado"}
-      </dd>
-    </div>
-  )
+const ageText = (patient: PatientDetails) => {
+  const age = patient.birth_date ? calculateAgeFromBirthDate(patient.birth_date) : null
+  return age !== null ? `${age} años` : "Edad no informada"
 }
+const statusLabel = (status: string) => (status === "provisional" ? "Presuntivo" : status === "confirmado" ? "Confirmado" : "Descartado")
+
 // Móvil: identidad fija arriba durante toda la consulta (mockup 01, C-03). El shell oculta su encabezado.
 export function ConsultationContextBar({
   patient,
@@ -48,7 +41,6 @@ export function ConsultationContextBar({
   back: BackTarget
   onOpen: (trigger: HTMLButtonElement) => void
 }) {
-  const age = patient.birth_date ? calculateAgeFromBirthDate(patient.birth_date) : null
   return (
     <div className="consultation-bar sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b border-line bg-surface px-2 pt-[env(safe-area-inset-top)] lg:hidden">
       <Link
@@ -61,7 +53,7 @@ export function ConsultationContextBar({
       <div className="min-w-0 flex-1">
         <p className="truncate text-body font-semibold">{patient.full_name}</p>
         <p className="truncate text-meta text-ink-muted [font-variant-numeric:tabular-nums]">
-          {[age !== null ? `${age} años` : "Edad no informada", documentLabel(patient)].join(" · ")}
+          {ageText(patient)} · {patientDocument(patient)}
         </p>
       </div>
       <Button
@@ -76,6 +68,7 @@ export function ConsultationContextBar({
   )
 }
 
+/** Ficha siempre visible en escritorio (C-03); en móvil la reemplaza la barra de contexto. */
 export function ConsultationPatientCard({
   patient,
   onOpen,
@@ -83,73 +76,44 @@ export function ConsultationPatientCard({
   patient: PatientDetails
   onOpen: (trigger: HTMLButtonElement) => void
 }) {
-  const [expanded, setExpanded] = useState(false)
-  const age = patient.birth_date ? calculateAgeFromBirthDate(patient.birth_date) : null
   const coverage =
     patient.coverage_status === "without_coverage"
       ? "Sin cobertura"
       : patient.coverage ||
         (patient.coverage_status === "with_coverage" ? "Con cobertura · nombre no informado" : "No informada")
+  const contact = patient.no_contact
+    ? "Sin contacto disponible"
+    : [patient.phone, patient.email].filter(Boolean).join("\n") || "Sin contacto registrado"
+  const rows: [string, string][] = [
+    ["Nacimiento", patient.birth_date ? dayInWords(patient.birth_date) : "No informado"],
+    ["Cobertura", coverage],
+    ["Contacto", contact],
+    ...(patient.contact_owner === "responsible" ? ([["Responsable", contactOwnerLabel(patient)]] as [string, string][]) : []),
+  ]
   return (
-    <section
-      aria-label="Ficha del paciente"
-      className="consultation-patient-card rounded-2xl border tone-patient voice-panel shadow-sm"
-    >
-      <div className="flex items-start gap-3 rounded-t-2xl border-b border-brand-tint bg-brand-soft p-4">
-        <span
-          aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-brand-tint bg-white text-sm font-semibold text-brand-ink"
-        >
-          {initials(patient.full_name)}
-        </span>
+    <section aria-label="Ficha del paciente" className="hidden rounded-card border border-line bg-surface p-4 shadow-card lg:block">
+      <div className="flex items-center gap-3">
+        <PatientAvatar name={patient.full_name} size="sm" className="size-11" />
         <div className="min-w-0">
-          <h1 className="break-words text-xl font-semibold tracking-tight">{patient.full_name}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {age !== null ? `${age} años` : "Edad no informada"}
+          <h2 className="break-words text-block">{patient.full_name}</h2>
+          <p className="text-body-sm tabular-nums text-ink-muted">
+            {ageText(patient)} · {patientDocument(patient)}
           </p>
         </div>
       </div>
-      <button
-        type="button"
-        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-b-2xl px-4 py-3 text-left text-sm font-medium text-brand-ink hover:bg-brand-soft lg:hidden"
-        aria-expanded={expanded}
-        aria-controls="consultation-patient-details"
-        onClick={() => setExpanded(!expanded)}
-      >
-        {expanded ? "Ocultar datos del paciente" : "Ver datos del paciente"}
-        <ChevronDown
-          aria-hidden="true"
-          className={`size-4 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`}
-        />
-      </button>
-      <div id="consultation-patient-details" className={`p-4 ${expanded ? "block" : "hidden"} lg:block`}>
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-4 [&>div:nth-child(n+3)]:col-span-2">
-          <Detail label="Documento" value={documentLabel(patient)} />
-          <Detail label="Nacimiento" value={patientDate(patient.birth_date)} />
-          <Detail label="Cobertura" value={coverage} />
-          <Detail
-            label="Contacto"
-            value={
-              patient.no_contact
-                ? "Sin contacto disponible"
-                : [patient.phone, patient.email].filter(Boolean).join("\n")
-            }
-          />
-          {patient.contact_owner === "responsible" && (
-            <Detail label="Responsable" value={contactOwnerLabel(patient)} />
-          )}
-        </dl>
-        <div className="mt-4 border-t pt-4">
-          <Button
-            tone="patient"
-            variant="outline"
-            className="w-full"
-            onClick={(event) => onOpen(event.currentTarget)}
-          >
-            <FileText aria-hidden="true" className="mr-2 size-4" />
-            Ver / editar ficha
-          </Button>
-        </div>
+      <dl className="mt-3 grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-2 text-body-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-ink-muted">{label}</dt>
+            <dd className="min-w-0 whitespace-pre-wrap break-words font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-3 border-t border-line pt-2">
+        <Button variant="ghost" tone="brand" className="-ml-3" onClick={(event) => onOpen(event.currentTarget)}>
+          <FileText aria-hidden="true" />
+          Ver o editar datos
+        </Button>
       </div>
     </section>
   )
@@ -184,6 +148,8 @@ export function ConsultationSources({
   outdated?: boolean
   onRefresh?: () => void
 }) {
+  const bodyId = useId()
+  const [open, setOpen] = useState(false)
   const [visible, setVisible] = useState(5)
   const [selected, setOptimisticSelection] = useOptimistic(
     savedSelection,
@@ -204,92 +170,100 @@ export function ConsultationSources({
     selected.some((s) => s.id === source.id && (!readOnly || s.revision === source.revision))
   const list = readOnly ? sources.filter(included) : sources
   const title = used && readOnly ? "Antecedentes utilizados" : "Antecedentes para esta consulta"
+  const count = `${selected.length} de ${sources.length} ${readOnly && used ? (selected.length === 1 ? "usado" : "usados") : selected.length === 1 ? "incluido" : "incluidos"}`
   return (
-    <section className="min-w-0 rounded-2xl border tone-account voice-panel p-4 shadow-sm" aria-label={title}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 font-semibold">
-            <History className="size-4 shrink-0 text-tone" />
-            {title}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {selected.length} de {sources.length} {selected.length === 1 ? "incluido" : "incluidos"}
-          </p>
+    <section className="min-w-0 rounded-card border border-line bg-surface shadow-card" aria-label={title}>
+      <button
+        type="button"
+        className="flex min-h-12 w-full items-center gap-2 rounded-card px-4 text-left text-body-sm font-semibold lg:hidden"
+        aria-expanded={open}
+        aria-controls={bodyId}
+        onClick={() => setOpen(!open)}
+      >
+        <History aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
+        <span className="flex-1">Antecedentes · {count}</span>
+        <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-ink-muted transition-transform", open && "rotate-180")} />
+      </button>
+      <div id={bodyId} className={cn("space-y-3 p-4 pt-0 lg:block lg:pt-4", open ? "block" : "hidden")}>
+        <div className="hidden items-start justify-between gap-2 lg:flex">
+          <div>
+            <h2 className="text-block">Antecedentes</h2>
+            <p className="text-body-sm text-ink-muted">{count}</p>
+          </div>
         </div>
-        {onEdit && readOnly && (
-          <Button tone="patient" variant="outline" size="sm" disabled={disabled} onClick={onEdit}>
-            Cambiar antecedentes
-          </Button>
+        <p className="text-body-sm text-ink-muted">
+          Consultas confirmadas de este paciente; sus datos corresponden a esas fechas.{" "}
+          {readOnly && used ? "Estos se usaron en esta preparación." : !readOnly ? "Todas se incluyen; quitá las que no correspondan." : ""}
+        </p>
+        {(onEdit && readOnly) || (!readOnly && sources.length > 0) ? (
+          <div className="flex flex-wrap items-center gap-1">
+            {onEdit && readOnly && (
+              <Button variant="ghost" tone="brand" className="-ml-3" disabled={disabled} onClick={onEdit}>
+                Cambiar antecedentes
+              </Button>
+            )}
+            {!readOnly && sources.length > 0 && (
+              <>
+                <Button
+                  variant="ghost"
+                  tone="brand"
+                  className="-ml-3"
+                  disabled={disabled || selected.length === sources.length}
+                  onClick={() => changeSelection(sources.map(({ id, revision }) => ({ id, revision })))}
+                >
+                  Incluir todos
+                </Button>
+                <Button variant="ghost" tone="brand" disabled={disabled || !selected.length} onClick={() => changeSelection([])}>
+                  Quitar todos
+                </Button>
+              </>
+            )}
+            {pending && (
+              <span role="status" className="text-meta text-ink-muted">
+                Guardando selección…
+              </span>
+            )}
+          </div>
+        ) : null}
+        {outdated && (
+          <div role="status" className="space-y-3 rounded-control border border-caution-border bg-caution-soft p-3 text-body-sm">
+            <p>
+              Hay una versión confirmada más nueva de los antecedentes elegidos.
+              {readOnly && used
+                ? " La preparación actual conserva las versiones que usó."
+                : " Actualizá la selección antes de preparar el documento."}
+            </p>
+            <Button variant="outline" className="w-full" disabled={disabled} onClick={onRefresh}>
+              <RefreshCw aria-hidden="true" />
+              Actualizar antecedentes
+            </Button>
+          </div>
         )}
-      </div>
-      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        Consultas previas confirmadas. Sus hallazgos y tratamientos corresponden a esas fechas.
-      </p>
-      {outdated && (
-        <div role="status" className="mt-3 rounded-lg border status-warning p-3 text-sm">
-          <p>
-            Hay una versión confirmada más reciente de los antecedentes seleccionados.
-            {readOnly && used
-              ? " El análisis actual conserva las versiones utilizadas."
-              : " Actualizá la selección antes de preparar el análisis."}
+        {!sources.length ? (
+          <p className="rounded-control bg-surface-muted p-3 text-body-sm text-ink-muted">
+            {readOnly ? "Ningún antecedente incluido en el análisis." : "Sin consultas previas confirmadas."}
           </p>
-          <Button tone="patient" variant="outline" className="mt-3" disabled={disabled} onClick={onRefresh}>
-            Actualizar antecedentes
-          </Button>
-        </div>
-      )}
-      {!readOnly && sources.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={disabled || selected.length === sources.length}
-            onClick={() => changeSelection(sources.map(({ id, revision }) => ({ id, revision })))}
-          >
-            Incluir todos
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={disabled || !selected.length}
-            onClick={() => changeSelection([])}
-          >
-            Quitar todos
-          </Button>
-          {pending && (
-            <span role="status" className="self-center text-xs text-muted-foreground">
-              Guardando selección…
-            </span>
-          )}
-        </div>
-      )}
-      {!sources.length ? (
-        <div className="mt-4 rounded-xl bg-muted/40 p-5 text-sm text-muted-foreground">
-          {readOnly ? "Ningún antecedente incluido en el análisis." : "Sin consultas previas confirmadas."}
-        </div>
-      ) : (
-        !selected.length && (
-          <p className="mt-4 rounded-lg bg-muted/40 p-3 text-sm">
-            Ningún antecedente incluido en el análisis.
-          </p>
-        )
-      )}
-      <div className="mt-4 space-y-3">
-        {list.slice(0, visible).map((source) => {
-          const checked = included(source),
-            label = `${patientDate(source.date)} · ${source.document.reason || "Consulta previa"}`
-          return (
-            <article
-              key={`${source.id}:${source.revision}`}
-              className={`min-w-0 rounded-xl border p-3 ${checked ? "border-brand bg-brand-soft" : "bg-white"}`}
-            >
-              <div className="flex items-start gap-3">
+        ) : (
+          !selected.length && (
+            <p className="rounded-control bg-surface-muted p-3 text-body-sm">Ningún antecedente incluido en el análisis.</p>
+          )
+        )}
+        <ul className="space-y-2">
+          {list.slice(0, visible).map((source) => {
+            const checked = included(source),
+              reason = source.document.reason || "Consulta previa",
+              label = `${sourceDate(source.date)} · ${reason}`
+            return (
+              <li
+                key={`${source.id}:${source.revision}`}
+                className={cn("flex min-w-0 gap-3 rounded-control border p-3", checked && !readOnly ? "border-brand-border bg-brand-soft" : "border-line")}
+              >
                 {readOnly ? (
-                  <Check aria-hidden="true" className="mt-1 size-4 shrink-0 text-tone" />
+                  <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ok" />
                 ) : (
                   <input
                     type="checkbox"
-                    className="mt-1 size-4 shrink-0 accent-primary"
+                    className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]"
                     aria-label={`Incluir ${label}`}
                     checked={checked}
                     disabled={disabled}
@@ -302,101 +276,86 @@ export function ConsultationSources({
                     }
                   />
                 )}
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted-foreground">
-                    {patientDate(source.date)} ·{" "}
-                    {readOnly && used ? "Versión utilizada" : "Última versión confirmada"} · v
-                    {source.revision}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="text-meta text-ink-muted">
+                    {sourceDate(source.date)} · {readOnly && used ? "versión utilizada" : "última versión"} {source.revision}
+                    {source.doctor?.name ? ` · ${source.doctor.name}` : ""}
                   </p>
-                  <h3 className="mt-1 break-words text-sm font-semibold">
-                    {source.document.reason || "Consulta previa"}
-                  </h3>
-                  <p className="mt-2 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
+                  <h3 className="break-words text-body-sm font-semibold">{reason}</h3>
+                  <p className="line-clamp-2 whitespace-pre-wrap break-words text-body-sm text-ink-muted">
                     {source.document.summary || "Sin resumen registrado"}
                   </p>
                   {!!source.document.diagnoses.length && (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1.5 pt-1">
                       {source.document.diagnoses.slice(0, 3).map((d, i) => (
-                        <span
-                          key={i}
-                          className="max-w-full break-words rounded-md border bg-white px-2 py-1 text-xs"
-                        >
-                          {d.name} ·{" "}
-                          {d.status === "provisional"
-                            ? "Presuntivo"
-                            : d.status === "confirmado"
-                              ? "Confirmado"
-                              : "Descartado"}
-                        </span>
+                        <StatusTag key={i} tone="neutral" className="max-w-full whitespace-normal">
+                          {d.name} · {statusLabel(d.status)}
+                        </StatusTag>
                       ))}
                       {source.document.diagnoses.length > 3 && (
-                        <span className="text-xs text-muted-foreground">
-                          +{source.document.diagnoses.length - 3} diagnósticos
-                        </span>
+                        <span className="text-meta text-ink-muted">+{source.document.diagnoses.length - 3} diagnósticos</span>
                       )}
                     </div>
                   )}
                   <Sheet>
                     <SheetTrigger asChild>
-                      <Button
-                        variant="link"
-                        className="mt-2 h-auto px-0 py-1"
-                        aria-label={`Ver detalle de ${label}`}
-                      >
+                      <Button variant="ghost" tone="brand" className="-ml-3" aria-label={`Ver detalle de ${label}`}>
                         Ver detalle
                       </Button>
                     </SheetTrigger>
-                    <SheetContent className="voice-flow tone-account w-full overflow-y-auto border-brand-border sm:max-w-2xl">
-                      <SheetHeader>
-                        <SheetTitle>{source.document.reason || "Consulta previa"}</SheetTitle>
-                        <SheetDescription>
+                    <SheetContent
+                      overlayClassName="bg-[#1e293b66]"
+                      className="flex w-full flex-col gap-0 overflow-y-auto border-line bg-surface p-0 sm:max-w-2xl"
+                    >
+                      <SheetHeader className="space-y-1 border-b border-line px-5 py-4 pr-14 text-left">
+                        <SheetTitle className="text-section">{reason}</SheetTitle>
+                        <SheetDescription className="text-body-sm text-ink-muted">
                           {source.doctor?.name ? `${source.doctor.name} · ` : ""}
-                          {patientDate(source.date)} · Versión confirmada {source.revision}. Información
-                          histórica.
+                          {sourceDate(source.date)} · versión confirmada {source.revision}. Información histórica.
                         </SheetDescription>
                       </SheetHeader>
-                      <div className="mt-6 space-y-5">
+                      <div className="space-y-5 px-5 py-5">
                         {documentSections(source.document)
                           .filter(([, text]) => text.trim())
                           .map(([heading, text]) => (
-                            <section key={heading}>
-                              <h3 className="text-sm font-semibold">{heading}</h3>
-                              <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed">
-                                {text}
-                              </p>
+                            <section key={heading} className="space-y-1">
+                              <h3 className="text-body-sm font-semibold text-ink-muted">{heading}</h3>
+                              <p className="whitespace-pre-wrap break-words text-body">{text}</p>
                             </section>
                           ))}
                       </div>
                     </SheetContent>
                   </Sheet>
                 </div>
-              </div>
-            </article>
-          )
-        })}
-      </div>
-      {visible < list.length && (
-        <Button className="mt-4 w-full" variant="outline" onClick={() => setVisible((v) => v + 5)}>
-          Mostrar más · {visible} de {list.length}
-        </Button>
-      )}
-      {editing && (
-        <div className="mt-4 space-y-3 border-t pt-4">
-          <p className="text-sm text-muted-foreground">
-            {changed
-              ? "Selección guardada. Volvé a preparar el documento para aplicar estos antecedentes."
-              : "Elegí los antecedentes para volver a preparar el documento."}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button tone="analysis" disabled={disabled} onClick={onGenerate}>
-              Volver a preparar
-            </Button>
-            <Button tone="patient" variant="outline" disabled={disabled} onClick={onCancel}>
-              Cancelar cambios
-            </Button>
+              </li>
+            )
+          })}
+        </ul>
+        {visible < list.length && (
+          <Button className="w-full" variant="outline" onClick={() => setVisible((v) => v + 5)}>
+            Mostrar más · {visible} de {list.length}
+          </Button>
+        )}
+        {editing && (
+          <div className="space-y-3 rounded-control border border-caution-border bg-caution-soft p-3 text-body-sm">
+            <p className="font-semibold">{changed ? "Cambiaste los antecedentes" : "Elegí los antecedentes"}</p>
+            <p>
+              {changed
+                ? "Para usarlos, volvé a preparar el documento. Mientras tanto no se puede finalizar."
+                : "Elegí los antecedentes para volver a preparar el documento."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={disabled} onClick={onGenerate}>
+                <RefreshCw aria-hidden="true" />
+                Volver a preparar
+              </Button>
+              <Button variant="outline" disabled={disabled} onClick={onCancel}>
+                Cancelar cambios
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   )
 }

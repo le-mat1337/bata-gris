@@ -1,19 +1,37 @@
 "use client"
-import { careDateTime, sentence } from "@/lib/care/datetime"
+import { careDateTime } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
+import Link from "next/link"
+import { ArrowLeft, Check, Info, RefreshCw, Users, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { StatusTag } from "@/components/ui/status-tag"
+import { Textarea } from "@/components/ui/textarea"
+import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import {
   medicalDeliveriesSchema,
   deliveryReceiptSchema,
-  deliveryLabels,
   type MedicalDeliveries,
   type MedicalDeliveryCommand,
   type Delivery,
 } from "@/lib/care/deliveries"
 import { useCareIO } from "@/components/care/use-care-io"
-const dateLabel = (value: string | null) => (value ? careDateTime(value) : "No informada")
+// Rótulos de esta pantalla (rework L3); el portal de cuidado conserva los suyos.
+const FIELD_LABELS: Record<string, string> = {
+  doctorTreatment: "Tratamiento indicado por el médico",
+  recommendations: "Recomendaciones",
+  alarms: "Pautas de alarma",
+  followUp: "Seguimiento",
+}
+const FIELD_HINTS: Record<string, string> = {
+  alarms: "El círculo ve las condiciones tal como están escritas.",
+  followUp: "No es una reserva de turno.",
+}
+const longDate = (value: string) =>
+  new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Tucuman", day: "numeric", month: "long", year: "numeric" }).format(
+    new Date(value),
+  )
 export function MedicalDeliveriesPanel({ id }: { id: string }) {
   const base = `/api/consultations/${id}/care-deliveries`
   const [data, setData] = useState<MedicalDeliveries | null>(null),
@@ -119,9 +137,8 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
       let raw = await io(check ? `?operation=${command.operationId}` : "", check ? undefined : command)
       if (raw.pending) raw = await io("", command)
       const r = deliveryReceiptSchema.parse(raw)
-      setMessage(
-        `${command.action === "publish" ? "Publicación confirmada" : "Retirada confirmada"}. Referencia: ${r.publicationId}${r.already ? " · operación ya registrada" : ""}.`,
-      )
+      // Sin referencias internas a la vista (OBS-12/16): la trazabilidad queda en el servidor.
+      setMessage(`${command.action === "publish" ? "Entrega confirmada" : "Retirada confirmada"}.${r.already ? " Ya estaba registrada." : ""}`)
       setPending(null)
       setDraft(null)
       setReview(false)
@@ -136,158 +153,232 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
   }
   const active = (d: MedicalDeliveries, field: string) =>
     d.deliveries.flatMap((x) => x.items).find((i) => i.field === field && i.status.state === "available")
-  const button = "min-h-11 rounded-md border px-4 py-2"
+  const name = data?.patient.name ?? "el paciente"
+  const publishedThisRevision = !!data?.deliveries.some((d) => d.revision === data.revision)
+  const canPrepare = !!data && data.destination && data.closed && data.fields.length > 0 && !publishedThisRevision
+  const selectedFields = draft?.fields.filter((f) => selected.includes(f.field)) ?? []
   return (
-    <section className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
-      <a href={`/consultations/${id}`} className="underline">
-        ← Volver a la consulta
-      </a>
-      <h1 className="text-2xl font-semibold">Entrega al paciente y su cuidado</h1>
-      <p className="text-sm text-muted-foreground">
-        Publicar es opcional. Comparte solamente los textos seleccionados con el círculo habilitado. No
-        acredita lectura ni permite consultar el diario.
-      </p>
+    <div className="mx-auto max-w-reading space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+      <header className="space-y-3">
+        <Link href={`/consultations/${id}`} className="inline-flex min-h-11 items-center gap-2 text-body-sm font-semibold text-brand-ink hover:underline">
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          Volver a la consulta
+        </Link>
+        <div className="space-y-1">
+          <h1 className="text-title-sm sm:text-title">Entregar al cuidado</h1>
+          {data && (
+            <p className="text-body tabular-nums text-ink-muted">
+              {data.patient.name} · consulta del {longDate(data.encounterAt)}
+              {data.revision ? ` · versión ${data.revision}` : ""}
+            </p>
+          )}
+        </div>
+      </header>
+      <details className="rounded-control border border-line bg-surface p-4 text-body-sm">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold">
+          <Info aria-hidden="true" className="size-4 text-brand-ink" />
+          Qué recibe el círculo de cuidado
+        </summary>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-muted">
+          <li>Solo los textos que elijas, completos y sin el resto del documento.</li>
+          <li>Las opciones farmacológicas sugeridas por IA nunca se entregan.</li>
+          <li>No crea horarios ni recordatorios, y no confirma que alguien lo haya leído ni permite ver el diario.</li>
+          <li>Entregar es opcional; la consulta y el PDF siguen disponibles igual.</li>
+        </ul>
+      </details>
       {!verified && (
-        <div role="alert">
-          <p>{error || "Comprobando permiso del autor…"}</p>
-          <Button onClick={() => setRetry((n) => n + 1)}>Verificar acceso</Button>
+        <div role="alert" className="space-y-3 rounded-card border border-line bg-surface p-5">
+          <p className="text-body">{error || "Comprobando permiso del autor…"}</p>
+          <Button variant="outline" onClick={() => setRetry((n) => n + 1)}>
+            <RefreshCw aria-hidden="true" />
+            Verificar acceso
+          </Button>
         </div>
       )}
-      <div hidden={!verified} inert={!verified} className="space-y-5">
+      <div hidden={!verified} inert={!verified} className="space-y-6">
         {data && (
           <>
-            <h2 className="text-xl font-semibold">{data.patient.name}</h2>
-            <p>
-              {data.patient.hospitalName} · revisión confirmada {data.revision ?? "no disponible"}
-            </p>
             {!data.destination && (
-              <p className="rounded-lg border p-4">
-                Sin círculo habilitado. Administración debe habilitar un acceso de paciente o cuidador a esta
-                ficha. La consulta y el PDF siguen disponibles.
+              <section className="space-y-2 rounded-card border border-line bg-surface p-5">
+                <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-surface-muted text-ink-muted">
+                  <Users className="size-5" />
+                </span>
+                <h2 className="text-section">{name} no tiene un círculo de cuidado habilitado</h2>
+                <p className="text-body text-ink-muted">
+                  Administración tiene que habilitar el acceso del paciente o de un cuidador a esta ficha. La consulta y el PDF
+                  siguen disponibles.
+                </p>
+              </section>
+            )}
+            {data.destination && !data.closed && (
+              <p className="rounded-control border border-caution-border bg-caution-soft p-4 text-body-sm">
+                La consulta está en borrador o en corrección. Confirmá la revisión antes de preparar otra entrega. Las entregas
+                anteriores se conservan.
               </p>
             )}
-            {!data.closed && (
-              <p>
-                Consulta en borrador o corrección abierta. Confirmá la revisión antes de preparar otra
-                entrega. Las publicaciones anteriores se conservan.
+            {data.destination && data.closed && !data.fields.length && (
+              <p className="rounded-control bg-surface-muted p-4 text-body-sm">
+                Esta consulta no tiene textos para entregar: tratamiento, recomendaciones, alarmas y seguimiento están vacíos.
               </p>
             )}
-            {data.closed && !data.fields.length && (
-              <p>Sin contenido publicable en tratamiento, recomendaciones, alarmas o seguimiento.</p>
-            )}
-            {data.deliveries.some((d) => d.revision === data.revision) ? (
-              <p>
-                Esta revisión ya fue publicada. Para cambiar la selección, corregí y confirmá una nueva
-                revisión clínica.
+            {publishedThisRevision && (
+              <p className="text-body-sm text-ink-muted">
+                Esta versión ya se entregó. Para cambiar los textos, corregí la consulta y entregá la versión nueva.
               </p>
-            ) : (
-              <Button
-                disabled={!data.destination || !data.closed || !data.fields.length || !!pending || busy}
-                onClick={() => {
-                  setDraft(data)
-                  setSelected([])
-                  setReview(false)
-                  setError("")
-                }}
-              >
-                Preparar entrega
-              </Button>
+            )}
+            {canPrepare && !draft && (
+              <section className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface p-5 shadow-card">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <h2 className="text-section">Círculo de cuidado de {name}</h2>
+                  <p className="text-body-sm text-ink-muted">
+                    Habilitado por administración. Elegí qué textos de esta consulta ven el paciente y su familia.
+                  </p>
+                </div>
+                <Button
+                  disabled={!!pending || busy}
+                  onClick={() => {
+                    setDraft(data)
+                    setSelected([])
+                    setReview(false)
+                    setError("")
+                  }}
+                >
+                  Elegir textos para entregar
+                </Button>
+              </section>
             )}
           </>
         )}
         {message && (
-          <p role="status" className="rounded-lg border bg-green-50 p-3 text-green-950 break-words">
+          <p role="status" className="flex items-center gap-2 rounded-control border border-ok-border bg-ok-soft p-3 text-body-sm font-semibold text-ok-ink">
+            <Check aria-hidden="true" className="size-4" />
             {message}
           </p>
         )}
-        {error && !draft && !withdraw && <p role="alert">{error}</p>}
+        {error && verified && !draft && !withdraw && (
+          <p role="alert" className="rounded-control border border-danger-border bg-danger-soft p-3 text-body-sm font-medium text-danger-ink">
+            {error}
+          </p>
+        )}
         {pending && !draft && !withdraw && (
-          <Button disabled={busy} onClick={() => void send(pending, true)}>
+          <Button variant="outline" disabled={busy} onClick={() => void send(pending, true)}>
             Comprobar operación pendiente
           </Button>
         )}
         {draft && (
-          <section className="space-y-4 rounded-xl border bg-white p-4">
-            <h2 className="font-semibold">Seleccionar contenido · revisión {draft.revision}</h2>
-            <p className="text-sm">
-              Confirmada {sentence(dateLabel(draft.confirmedAt))} Cada campo se comparte completo, hasta
-              12.000 caracteres. Las opciones farmacológicas de IA y el resto del documento quedan excluidos.
-            </p>
-            {draft.fields.map((f) => (
-              <label key={f.field} className="block rounded-lg border p-3">
-                <span className="flex min-h-11 items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(f.field)}
-                    disabled={busy || !!pending}
-                    onChange={(e) => {
-                      setSelected((s) =>
-                        e.target.checked ? [...s, f.field] : s.filter((x) => x !== f.field),
-                      )
-                      setReview(false)
-                    }}
-                  />
-                  {deliveryLabels[f.field]}
-                </span>
-                <span className="block whitespace-pre-wrap break-words text-sm">{f.text}</span>
-              </label>
-            ))}
-            <Button disabled={!selected.length || busy || !!pending} onClick={() => setReview(true)}>
-              Revisar selección para publicar
-            </Button>
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => {
-                setDraft(null)
-                setReview(false)
-              }}
-            >
-              Cerrar preparación
-            </Button>
-          </section>
-        )}
-        <h2 className="text-xl font-semibold">Publicaciones persistidas</h2>
-        {data?.deliveries.length === 0 && <p>Sin publicaciones.</p>}
-        {data?.deliveries.map((d) => (
-          <details key={d.id} className="rounded-xl border bg-white p-4">
-            <summary className="min-h-11 cursor-pointer">
-              Revisión {d.revision} · {d.professional.name} · publicada {careDateTime(d.publishedAt)}
-            </summary>
-            <p className="text-sm break-words">
-              Referencia {d.id} · confirmación {dateLabel(d.confirmedAt)}
-            </p>
-            {d.items.map((i) => (
-              <section key={i.id} className="my-3">
-                <h3 className="font-semibold">
-                  {deliveryLabels[i.field]} ·{" "}
-                  {i.status.state === "available"
-                    ? "Compartida"
-                    : i.status.state === "withdrawn"
-                      ? "Retirada"
-                      : "Reemplazada"}
-                </h3>
-                <p className="whitespace-pre-wrap break-words text-sm">{i.text}</p>
-                {i.replacesItemId && (
-                  <p className="text-sm break-words">Reemplaza el elemento {i.replacesItemId}</p>
-                )}
-              </section>
-            ))}
-            {d.items.some((i) => i.status.state === "available") && (
+          <section aria-labelledby="elegir-titulo" className="space-y-4 rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
+            <div className="space-y-1">
+              <h2 id="elegir-titulo" className="text-section">
+                Elegí qué entregar
+              </h2>
+              <p className="text-body-sm text-ink-muted">
+                Cada texto se entrega completo, tal como quedó en la versión confirmada
+                {draft.confirmedAt ? ` el ${longDate(draft.confirmedAt)}` : ""}.
+              </p>
+            </div>
+            <fieldset>
+              <legend className="sr-only">Textos para entregar</legend>
+              <ul className="space-y-2">
+                {draft.fields.map((f) => {
+                  const checked = selected.includes(f.field)
+                  return (
+                    <li key={f.field}>
+                      <label
+                        className={cn(
+                          "flex cursor-pointer gap-3 rounded-control border p-4 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand",
+                          checked ? "border-brand bg-brand-soft" : "border-line bg-surface",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          className="mt-1 size-5 shrink-0 accent-[var(--brand)]"
+                          checked={checked}
+                          disabled={busy || !!pending}
+                          onChange={(e) => {
+                            setSelected((s) => (e.target.checked ? [...s, f.field] : s.filter((x) => x !== f.field)))
+                            setReview(false)
+                          }}
+                        />
+                        <span className="min-w-0 space-y-1">
+                          <span className="block text-body-sm font-semibold">{FIELD_LABELS[f.field]}</span>
+                          <span className="block whitespace-pre-wrap break-words text-body-sm text-ink-muted">{f.text}</span>
+                          {FIELD_HINTS[f.field] && <span className="block text-meta text-ink-muted">{FIELD_HINTS[f.field]}</span>}
+                        </span>
+                      </label>
+                    </li>
+                  )
+                })}
+              </ul>
+            </fieldset>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={!selected.length || busy || !!pending} onClick={() => setReview(true)}>
+                {selected.length === 1
+                  ? "Revisar y entregar 1 texto"
+                  : selected.length
+                    ? `Revisar y entregar ${selected.length} textos`
+                    : "Revisar y entregar"}
+              </Button>
               <Button
                 variant="outline"
-                disabled={busy || !!pending}
+                disabled={busy}
                 onClick={() => {
-                  setWithdraw(d)
-                  setReason("")
-                  setError("")
+                  setDraft(null)
+                  setReview(false)
                 }}
               >
-                Retirar publicación
+                Cancelar
               </Button>
-            )}
-          </details>
-        ))}
+            </div>
+          </section>
+        )}
+        <section aria-labelledby="entregas-titulo" className="space-y-3">
+          <h2 id="entregas-titulo" className="text-section">
+            {data?.deliveries.length ? "Entregas" : "Entregas anteriores"}
+          </h2>
+          {data?.deliveries.length === 0 && (
+            <p className="text-body-sm text-ink-muted">Todavía no entregaste textos de esta consulta.</p>
+          )}
+          {data?.deliveries.map((d) => (
+            <article key={d.id} className="space-y-3 rounded-card border border-line bg-surface p-5 shadow-card">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="text-body font-semibold">
+                    Versión {d.revision} · entregada el {careDateTime(d.publishedAt)}
+                  </p>
+                  <p className="text-body-sm text-ink-muted">Por {d.professional.name}</p>
+                </div>
+                {d.items.some((i) => i.status.state === "available") && (
+                  <Button
+                    variant="outline"
+                    disabled={busy || !!pending}
+                    onClick={() => {
+                      setWithdraw(d)
+                      setReason("")
+                      setError("")
+                    }}
+                  >
+                    <X aria-hidden="true" />
+                    Retirar entrega
+                  </Button>
+                )}
+              </div>
+              <ul className="space-y-3">
+                {d.items.map((i) => (
+                  <li key={i.id} className="space-y-1 border-t border-line pt-3 first:border-t-0 first:pt-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-body-sm font-semibold">{FIELD_LABELS[i.field]}</p>
+                      <StatusTag tone={i.status.state === "available" ? "success" : "neutral"}>
+                        {i.status.state === "available" ? "Compartida" : i.status.state === "withdrawn" ? "Retirada" : "Reemplazada"}
+                      </StatusTag>
+                    </div>
+                    {i.text && <p className="whitespace-pre-wrap break-words text-body-sm text-ink-muted">{i.text}</p>}
+                    {i.replacesItemId && <p className="text-meta text-ink-muted">Reemplaza el texto entregado antes.</p>}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </section>
       </div>
       <Dialog
         open={verified && (review || !!withdraw)}
@@ -298,118 +389,135 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
           }
         }}
       >
-        <DialogContent className="max-h-[85dvh] max-w-2xl overflow-y-auto">
-          <DialogTitle>{withdraw ? "Retirar publicación" : "Publicar selección revisada"}</DialogTitle>
-          <DialogDescription>
-            {data?.patient.name} · {data?.patient.hospitalName}. Confirmar registra esta acción.
-          </DialogDescription>
-          {withdraw ? (
-            <>
-              <p>
-                Retirar bloquea nuevas incorporaciones y detiene automatizaciones de estas fuentes. Conserva
-                lo ya incorporado y los resultados. No indica suspender un tratamiento ni recupera mensajes en
-                tránsito.
-              </p>
-              <label>
-                Motivo de retirada
-                <textarea
-                  className="mt-2 w-full rounded border p-2"
-                  maxLength={1000}
-                  value={reason}
-                  disabled={busy || !!pending}
-                  onChange={(e) => setReason(e.target.value)}
-                />
-              </label>
-            </>
-          ) : (
-            draft && (
+        <DialogContent className="flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden p-0">
+          <div className="border-b border-line px-5 py-4 pr-14 sm:px-6">
+            <DialogTitle className="text-section leading-tight tracking-normal">
+              {withdraw ? "Retirar la entrega" : selectedFields.length === 1 ? "Entregar 1 texto" : `Entregar ${selectedFields.length} textos`}
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-body-sm text-ink-muted">
+              {data?.patient.name} · {data?.patient.hospitalName}. Confirmar registra esta acción.
+            </DialogDescription>
+          </div>
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-5 sm:px-6">
+            {withdraw ? (
               <>
-                <p>
-                  Revisión {draft.revision} · confirmación {dateLabel(draft.confirmedAt)}
+                <p className="text-body-sm">
+                  Retirar evita que el círculo vuelva a incorporar estos textos y detiene lo que se organice a partir de ellos.
+                  Lo que ya incorporaron se conserva.
                 </p>
-                {draft.fields
-                  .filter((f) => selected.includes(f.field))
-                  .map((f) => (
-                    <section key={f.field}>
-                      <h3 className="font-semibold">{deliveryLabels[f.field]}</h3>
-                      <p className="whitespace-pre-wrap break-words text-sm">{f.text}</p>
-                      <p className="text-sm">
+                <p className="text-body-sm text-ink-muted">No indica suspender un tratamiento ni recupera mensajes ya enviados.</p>
+                <label className="block space-y-1.5">
+                  <span className="block text-body-sm font-semibold">Motivo</span>
+                  <Textarea
+                    className="field-input"
+                    maxLength={1000}
+                    value={reason}
+                    disabled={busy || !!pending}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </label>
+              </>
+            ) : (
+              draft && (
+                <>
+                  {selectedFields.map((f) => (
+                    <section key={f.field} className="space-y-1 border-t border-line pt-3 first:border-t-0 first:pt-0">
+                      <h3 className="text-body-sm font-semibold">{FIELD_LABELS[f.field]}</h3>
+                      <p className="whitespace-pre-wrap break-words text-body-sm">{f.text}</p>
+                      <p className="text-meta text-ink-muted">
                         {active(draft, f.field)
-                          ? `Reemplaza explícitamente el elemento ${active(draft, f.field)!.id}. Detiene su organización y exige revisar otra.`
-                          : "Agrega un nuevo elemento."}
+                          ? "Reemplaza el texto entregado antes y detiene lo que se organizó con él."
+                          : "Se agrega como texto nuevo."}
                       </p>
                     </section>
                   ))}
-                <p className="text-sm">
-                  Siguen vigentes los elementos omitidos:{" "}
-                  {draft.deliveries
-                    .flatMap((d) => d.items)
-                    .filter((i) => i.status.state === "available" && !selected.includes(i.field))
-                    .map((i) => deliveryLabels[i.field])
-                    .join(", ") || "ninguno"}
-                  .
-                </p>
-                <p className="text-sm">
-                  El círculo recibirá exactamente estos textos. No se crean horarios, recordatorios ni
-                  resultados. Esta revisión admite una sola selección publicada.
-                </p>
+                  <p className="text-body-sm text-ink-muted">
+                    Siguen vigentes los textos que no elegiste:{" "}
+                    {draft.deliveries
+                      .flatMap((d) => d.items)
+                      .filter((i) => i.status.state === "available" && !selected.includes(i.field))
+                      .map((i) => FIELD_LABELS[i.field])
+                      .join(", ") || "ninguno"}
+                    .
+                  </p>
+                  <p className="rounded-control bg-surface-muted p-3 text-body-sm">
+                    El círculo de {name} recibe exactamente estos textos. No se crean horarios, recordatorios ni resultados. Cada
+                    versión admite una sola entrega.
+                  </p>
+                </>
+              )
+            )}
+            {error && (
+              <p role="alert" className="text-body-sm font-medium text-danger-ink">
+                {error}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-4 sm:px-6">
+            {pending ? (
+              <>
+                <Button variant="outline" disabled={busy} onClick={() => void send(pending, true)}>
+                  Comprobar / reintentar la misma operación
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setPending(null)
+                    setDraft(null)
+                    setReview(false)
+                    setWithdraw(null)
+                    setRetry((n) => n + 1)
+                  }}
+                >
+                  Descartar preparación y consultar estado guardado
+                </Button>
               </>
-            )
-          )}
-          {error && (
-            <p role="alert" className="text-red-800">
-              {error}
-            </p>
-          )}
-          {pending ? (
-            <>
-              <button className={button} disabled={busy} onClick={() => void send(pending, true)}>
-                Comprobar / reintentar la misma operación
-              </button>
-              <button
-                className={button}
-                disabled={busy}
-                onClick={() => {
-                  setPending(null)
-                  setDraft(null)
-                  setReview(false)
-                  setWithdraw(null)
-                  setRetry((n) => n + 1)
-                }}
-              >
-                Descartar preparación y consultar estado guardado
-              </button>
-            </>
-          ) : (
-            <Button
-              disabled={busy || (!!withdraw && !reason.trim())}
-              onClick={() => {
-                if (withdraw)
-                  void send({
-                    action: "withdraw",
-                    operationId: crypto.randomUUID(),
-                    publicationId: withdraw.id,
-                    reason,
-                    reviewed: true,
-                  })
-                else if (draft)
-                  void send({
-                    action: "publish",
-                    operationId: crypto.randomUUID(),
-                    revision: draft.revision!,
-                    sessionVersion: draft.sessionVersion,
-                    reviewed: true,
-                    selection: draft.fields
-                      .filter((f) => selected.includes(f.field))
-                      .map((f) => ({ field: f.field, replacesItemId: active(draft, f.field)?.id ?? null })),
-                  })
-              }}
-            >
-              {withdraw ? "Confirmar retirada" : "Confirmar publicación"}
-            </Button>
-          )}
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setReview(false)
+                    setWithdraw(null)
+                  }}
+                >
+                  Volver
+                </Button>
+                <Button
+                  tone={withdraw ? "danger" : undefined}
+                  disabled={busy || (!!withdraw && !reason.trim())}
+                  onClick={() => {
+                    if (withdraw)
+                      void send({
+                        action: "withdraw",
+                        operationId: crypto.randomUUID(),
+                        publicationId: withdraw.id,
+                        reason,
+                        reviewed: true,
+                      })
+                    else if (draft)
+                      void send({
+                        action: "publish",
+                        operationId: crypto.randomUUID(),
+                        revision: draft.revision!,
+                        sessionVersion: draft.sessionVersion,
+                        reviewed: true,
+                        selection: draft.fields
+                          .filter((f) => selected.includes(f.field))
+                          .map((f) => ({ field: f.field, replacesItemId: active(draft, f.field)?.id ?? null })),
+                      })
+                  }}
+                >
+                  {withdraw ? <X aria-hidden="true" /> : <Check aria-hidden="true" />}
+                  {withdraw ? "Retirar entrega" : "Entregar"}
+                </Button>
+              </>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
-    </section>
+    </div>
   )
 }
