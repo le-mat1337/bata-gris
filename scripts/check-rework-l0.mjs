@@ -98,17 +98,18 @@ try {
 
   // 6. Diálogos: cerrar de 44 px rotulado «Cerrar»; confirmación propia con retorno de foco.
   await page.getByRole("button", { name: "Ver / editar ficha", exact: true }).click()
-  const modal = page.getByRole("dialog", { name: "Datos del paciente", exact: true }); await modal.waitFor()
+  // Desde L2 el diálogo lleva el nombre del paciente y la edición usa el formulario único (mockup 07).
+  const modal = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /Lucía Ejemplo/ }) }); await modal.waitFor()
   await modal.getByRole("button", { name: "Editar datos", exact: true }).click()
-  await modal.locator("#detail-firstName").fill("Cambio que se descarta")
-  const cancelEdit = modal.getByRole("button", { name: "Cancelar edición", exact: true })
+  await modal.locator("#edit-firstName").fill("Cambio que se descarta")
+  const cancelEdit = modal.getByRole("button", { name: "Cancelar", exact: true })
   await cancelEdit.focus(); await page.keyboard.press("Enter")
   const confirm = page.getByRole("alertdialog"); await confirm.waitFor()
   assert.equal(await confirm.getByRole("heading").innerText(), "¿Descartar los cambios sin guardar?")
   await page.waitForTimeout(400); await page.screenshot({ path: `${out}/confirmacion-1440.png` })
-  await confirm.getByRole("button", { name: "Cancelar", exact: true }).click(); await confirm.waitFor({ state: "hidden" })
-  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Cancelar edición", null, { timeout: 2000 }) // el foco vuelve al botón de origen
-  assert.equal(await modal.locator("#detail-firstName").inputValue(), "Cambio que se descarta", "Cancelar conserva lo escrito")
+  await confirm.getByRole("button", { name: "Seguir editando", exact: true }).click(); await confirm.waitFor({ state: "hidden" })
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Cancelar", null, { timeout: 2000 }) // el foco vuelve al botón de origen
+  assert.equal(await modal.locator("#edit-firstName").inputValue(), "Cambio que se descarta", "Seguir editando conserva lo escrito")
   await cancelEdit.click(); await confirm.getByRole("button", { name: "Descartar cambios", exact: true }).click(); await confirm.waitFor({ state: "hidden" })
   await modal.getByRole("button", { name: "Editar datos", exact: true }).waitFor()
   const closeButton = page.getByRole("dialog").getByRole("button", { name: "Cerrar", exact: true }).last()

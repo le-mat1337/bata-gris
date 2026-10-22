@@ -173,7 +173,7 @@ try {
     await crop(page, "bloque-pendientes", page.getByRole("heading", { name: /Por terminar/ }).locator("xpath=ancestor::section[1]"), { maxHeight: 420 })
     await crop(page, "bloque-pendientes", page.getByRole("heading", { name: /Por terminar/ }).locator("xpath=ancestor::section[1]"), { width: 390, maxHeight: 560 }) })
   await rec.step("inicio", "seguimiento", async () => {
-    await page.goto(base + "/"); await page.getByRole("button", { name: /Ver seguimiento/ }).first().click()
+    await page.goto(base + "/"); await page.getByRole("button", { name: /^Ver el seguimiento/ }).first().click()
     await page.getByRole("dialog").waitFor(); await shot(page, "inicio", "seguimiento", { full: false })
   })
   await rec.step("inicio", "busqueda", async () => {
@@ -184,7 +184,7 @@ try {
     await page.goto(base + "/")
     await page.route("**/api/patients/search", (r) => r.fulfill({ status: 503, contentType: "application/json", body: "{}" }))
     await page.getByRole("textbox", { name: "Buscar paciente por nombre o DNI" }).fill("Error ficticio")
-    await page.getByText("No se pudieron buscar pacientes.", { exact: false }).waitFor()
+    await page.getByText("No pudimos buscar pacientes.", { exact: false }).waitFor()
     await shot(page, "inicio", "busqueda-error", { widths: [1440], full: false })
     await page.unroute("**/api/patients/search")
   })
@@ -218,29 +218,28 @@ try {
   })
 
   // ── Pacientes ─────────────────────────────────────────────────────────────
-  await rec.step("pacientes", "lista", async () => { await page.goto(base + "/patients"); await page.getByText("Lucía Ejemplo").first().waitFor(); await shot(page, "pacientes", "lista")
+  await rec.step("pacientes", "lista", async () => { await page.goto(base + "/patients"); await page.locator('text="Lucía Ejemplo" >> visible=true').first().waitFor(); await shot(page, "pacientes", "lista")
     await crop(page, "titulo-pacientes", page.locator("main h1")) })
   for (const w of [1440, 390]) {
     await rec.step("pacientes", "vista-rapida", async () => {
       await page.setViewportSize({ width: w, height: w > 1000 ? 900 : 844 })
-      await page.goto(base + "/patients"); await page.getByText("Lucía Ejemplo").first().waitFor()
-      await page.getByRole("button", { name: /Ver ficha/ }).first().click(); await page.getByText("Últimas consultas").first().waitFor()
+      await page.goto(base + "/patients"); await page.locator('text="Lucía Ejemplo" >> visible=true').first().waitFor()
+      // Desde L2: «Vista rápida» abre un panel; editar es la segunda capa y el historial completo vive en la ficha.
+      await page.locator('button:has-text("Vista rápida") >> visible=true').first().click(); await page.getByText("Últimas consultas").first().waitFor(); await page.waitForTimeout(400)
       await shot(page, "pacientes", "vista-rapida", { widths: [w], full: false })
-      await page.getByRole("button", { name: "Ver todos los datos" }).first().click(); await page.getByRole("dialog", { name: /Datos del paciente/ }).waitFor()
+      await page.getByRole("button", { name: "Editar datos del paciente" }).click(); await page.getByRole("dialog", { name: /^Editar datos de/ }).waitFor(); await page.waitForTimeout(400)
       await shot(page, "pacientes", "datos", { widths: [w], full: false })
       await page.keyboard.press("Escape"); await page.waitForTimeout(400)
-      if (w < 1000) { await page.getByRole("button", { name: /Ver ficha/ }).first().click().catch(() => {}) }
-      await page.getByRole("button", { name: /Ver historial completo/ }).first().click(); await page.getByRole("dialog").last().waitFor()
+      await page.getByRole("link", { name: "Ver el historial en la ficha" }).click(); await page.getByRole("heading", { name: "Historial", exact: true }).waitFor(); await page.waitForTimeout(400)
       await shot(page, "pacientes", "historial", { widths: [w], full: false })
-      await page.keyboard.press("Escape")
     })
   }
   await rec.step("pacientes", "alta", async () => { await page.goto(base + "/patients/new"); await page.getByRole("dialog").waitFor(); await shot(page, "pacientes", "alta", { full: false }) })
-  await rec.step("paciente", "ficha", async () => { await page.goto(`${base}/patients/${lucia.patientId}`); await page.getByRole("heading", { name: "Historial de este paciente" }).waitFor(); await shot(page, "paciente", "ficha")
+  await rec.step("paciente", "ficha", async () => { await page.goto(`${base}/patients/${lucia.patientId}`); await page.getByRole("heading", { name: "Historial", exact: true }).waitFor(); await shot(page, "paciente", "ficha")
     await crop(page, "titulo-paciente", page.locator("main h1").locator("xpath=.."), { maxHeight: 220 }) })
   await rec.step("paciente", "edicion", async () => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto(`${base}/patients/${lucia.patientId}`); await page.getByRole("button", { name: "Editar ficha" }).click(); await page.waitForTimeout(500)
+    await page.goto(`${base}/patients/${lucia.patientId}`); await page.getByRole("button", { name: "Editar datos", exact: true }).click(); await page.getByRole("dialog").waitFor(); await page.waitForTimeout(500)
     await shot(page, "paciente", "edicion", { widths: [1440] })
   })
   await rec.step("paciente", "resumenes-cuidado", async () => { await page.goto(`${base}/patients/${lucia.patientId}/care-summaries`); await shot(page, "paciente", "resumenes-cuidado") })
@@ -254,7 +253,7 @@ try {
   await rec.step("nueva-consulta", "seleccion", async () => {
     await page.goto(base + "/consultations/new"); await page.getByRole("dialog").waitFor(); await page.getByRole("button", { name: /Lucía Ejemplo/ }).first().waitFor()
     await shot(page, "nueva-consulta", "seleccion", { full: false })
-    await page.getByRole("button", { name: "Nuevo paciente", exact: true }).click(); await page.getByRole("heading", { name: "Crear ficha e iniciar consulta" }).waitFor()
+    await page.getByRole("button", { name: "Nuevo paciente", exact: true }).click(); await page.getByRole("dialog", { name: "Nuevo paciente" }).getByText("Para iniciar la consulta").waitFor(); await page.waitForTimeout(400)
     await shot(page, "nueva-consulta", "alta-breve", { full: false })
     await crop(page, "dialogo-alta-breve", page.getByRole("dialog"), { maxHeight: 900 })
   })

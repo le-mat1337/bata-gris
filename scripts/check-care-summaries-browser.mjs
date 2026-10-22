@@ -680,7 +680,7 @@ try {
   await doctorPage.bringToFront()
   await doctorPage.goto(`${base}/patients/${f.patientA}`)
   await doctorPage
-    .getByRole("link", { name: "Resúmenes del cuidado", exact: true })
+    .getByRole("link", { name: "Ver resúmenes del cuidado", exact: true })
     .click()
   await doctorPage
     .getByRole("button", { name: "Abrir versión 1", exact: true })
@@ -929,7 +929,7 @@ try {
     404,
   )
   await doctorPage.waitForTimeout(16000)
-  await doctorPage.getByText(/No hay acceso vigente a este contenido/).waitFor()
+  await doctorPage.getByText(/No hay resúmenes disponibles para tu cuenta/).waitFor()
   assert.equal(
     await doctorPage
       .getByText("Seguimiento del período", { exact: true })
