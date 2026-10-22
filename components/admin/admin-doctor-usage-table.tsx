@@ -52,7 +52,7 @@ export function AdminDoctorUsageTable({ rows }: { rows: AdminDoctorUsageRow[] })
         <TableRow>
           <TableHead>Médico</TableHead>
           <TableHead className="text-right">Consultas</TableHead>
-          <TableHead className="text-right">Validadas</TableHead>
+          <TableHead className="text-right">Confirmadas</TableHead>
           <TableHead>Horas</TableHead>
           <TableHead>Modalidad</TableHead>
           <TableHead className="text-right">PDFs</TableHead>

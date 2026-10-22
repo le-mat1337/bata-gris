@@ -13,6 +13,7 @@ import { patientInputSchema } from "@/lib/patients/schema"
 import type { ConsultationPatient, NewConsultationPatientInput } from "@/lib/consultations/types"
 import { RegistryList } from "./registry-list"
 import { useViewCache, useConsultationCache } from "./list-memory"
+import { confirmAction } from "@/components/ui/confirm-dialog"
 
 export type PatientRecord = ConsultationPatient & { admin_version: number }
 const fields = {
@@ -225,11 +226,13 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
         <Button
           variant="outline"
           disabled={busy}
-          onClick={() => {
+          onClick={async () => {
             if (
-              window.confirm(
-                "¿Guardar esta ficha separada con el mismo documento? No se fusionarán registros ni historiales. Verificá la identidad antes de confirmar.",
-              )
+              await confirmAction({
+                title: "¿Guardar esta ficha separada con el mismo documento?",
+                description: "No se fusionarán registros ni historiales. Verificá la identidad antes de confirmar.",
+                confirmLabel: "Guardar ficha separada",
+              })
             )
               void save(true)
           }}
@@ -244,8 +247,9 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
           variant="outline"
           disabled={busy}
           onClick={async () => {
-            if (lock.current || !window.confirm("¿Descartar tus cambios locales y cargar la ficha guardada?"))
-              return
+            if (lock.current) return
+            const ok = await confirmAction({ title: "¿Descartar tus cambios locales y cargar la ficha guardada?", confirmLabel: "Cargar ficha guardada", tone: "danger" })
+            if (!ok || lock.current) return
             lock.current = true
             setBusy(true)
             try {
@@ -288,8 +292,8 @@ export function PatientEditor({ patient }: { patient?: PatientRecord }) {
           <Button
             variant="outline"
             disabled={busy}
-            onClick={() => {
-              if (dirty && !window.confirm("¿Descartar los cambios de la ficha?")) return
+            onClick={async () => {
+              if (dirty && !(await confirmAction({ title: "¿Descartar los cambios de la ficha?", confirmLabel: "Descartar cambios", tone: "danger" }))) return
               setValue(initial)
               setEditing(false)
               setError("")

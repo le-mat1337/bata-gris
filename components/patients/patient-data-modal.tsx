@@ -18,6 +18,7 @@ import {
 import { documentLabel } from "@/lib/patients/presentation"
 import { patientAge } from "@/lib/patients/directory"
 import { useWorkProtection } from "@/components/consultations/work-protection"
+import { confirmAction } from "@/components/ui/confirm-dialog"
 
 const labels: Record<keyof Registration, string> = {
   firstName: "Nombre",
@@ -144,9 +145,10 @@ export function PatientDataModal({
       })
     return () => controller.abort()
   }, [id, retry])
-  function leave(cancel = false) {
+  async function leave(cancel = false) {
     if (lock.current) return
-    if (editing && dirty && !window.confirm("¿Descartar los cambios sin guardar?")) return
+    if (editing && dirty && !(await confirmAction({ title: "¿Descartar los cambios sin guardar?", confirmLabel: "Descartar cambios", tone: "danger" }))) return
+    if (lock.current) return
     if (cancel && original) {
       setValue(original)
       setStudies(patient?.complementary_studies || "")
@@ -533,11 +535,13 @@ export function PatientDataModal({
               <Button
                 variant="outline"
                 disabled={busy}
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    window.confirm(
-                      "Existe otra ficha con el mismo documento. ¿Conservar esta ficha separada, sin fusionar historiales?",
-                    )
+                    await confirmAction({
+                      title: "¿Conservar esta ficha separada, sin fusionar historiales?",
+                      description: "Existe otra ficha con el mismo documento.",
+                      confirmLabel: "Conservar ficha separada",
+                    })
                   )
                     void save(true)
                 }}
@@ -548,11 +552,14 @@ export function PatientDataModal({
             {code === "version_conflict" && (
               <Button
                 variant="outline"
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    window.confirm(
-                      "La ficha cambió. ¿Descartar lo ingresado y cargar la versión guardada?",
-                    )
+                    await confirmAction({
+                      title: "¿Descartar lo ingresado y cargar la versión guardada?",
+                      description: "La ficha cambió.",
+                      confirmLabel: "Cargar versión guardada",
+                      tone: "danger",
+                    })
                   ) {
                     setCode("")
                     setRetry((n) => n + 1)

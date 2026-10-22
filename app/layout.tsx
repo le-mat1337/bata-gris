@@ -1,8 +1,15 @@
 import type React from "react"
 import type { Metadata } from "next"
+import { Inter } from "next/font/google"
 import "./globals.css"
 import { APP_NAME, APP_DESCRIPTION } from "@/lib/brand"
 import { ReminderSession } from "@/components/care/reminder-session"
+import { Toaster } from "@/components/ui/sonner"
+import { ConfirmHost } from "@/components/ui/confirm-dialog"
+
+// Tipografía del lado médico (rework L0): Inter tiene dígitos tabulares para horas, documentos y signos vitales.
+// El portal de cuidado conserva DM Sans y Syne desde su propio CSS.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" })
 
 export const metadata: Metadata = {
   title: APP_NAME,
@@ -17,8 +24,13 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es-AR" suppressHydrationWarning>
-      <body>{children}<ReminderSession /></body>
+    <html lang="es-AR" className={inter.variable} suppressHydrationWarning>
+      <body>
+        {children}
+        <ReminderSession />
+        <ConfirmHost />
+        <Toaster />
+      </body>
     </html>
   )
 }

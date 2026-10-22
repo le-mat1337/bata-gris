@@ -365,7 +365,7 @@ function Block({
           </h2>
           {!following && (
             <p className="mt-1 text-sm text-muted-foreground">
-              {kind === "pending" ? "Consultas con tareas pendientes" : "Las últimas consultas validadas"}
+              {kind === "pending" ? "Consultas con tareas pendientes" : "Las últimas consultas confirmadas"}
             </p>
           )}
         </div>
@@ -402,7 +402,7 @@ function Block({
           {kind === "pending"
             ? "No tenés consultas por terminar"
             : kind === "recent"
-              ? "Todavía no hay consultas validadas"
+              ? "Todavía no hay consultas confirmadas"
               : kind === "today"
                 ? "No hay seguimientos previstos para hoy"
                 : "No hay seguimientos previstos para próximos días"}

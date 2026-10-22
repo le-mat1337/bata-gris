@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { quickIdentitySchema, type QuickIdentity } from "@/lib/voice/identity"
 import { useWorkProtection } from "./work-protection"
 import { COUNTRIES } from "@/lib/patients/countries"
+import { NativeSelect } from "@/components/ui/native-select"
 
 export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStarted: (id: string) => void }) {
   const [identity, setIdentity] = useState<QuickIdentity>({
@@ -101,9 +102,10 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
               maxLength={150}
             />
           </label>
-          <label className="flex gap-2">
+          <label className="flex min-h-11 items-center gap-3">
             <input
               type="checkbox"
+              className="size-5 shrink-0 accent-[var(--brand)]"
               checked={identity.noLastName}
               onChange={(e) =>
                 setIdentity({
@@ -117,8 +119,8 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
           </label>
           <label className="block">
             Tipo de documento
-            <select
-              className="block w-full rounded border p-2"
+            <NativeSelect
+              className="mt-1"
               value={identity.documentType}
               onChange={(e) =>
                 setIdentity({ ...identity, documentType: e.target.value as typeof identity.documentType })
@@ -127,12 +129,12 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
               <option value="dni">Documento nacional</option>
               <option value="passport">Pasaporte</option>
               <option value="other">Otro documento</option>
-            </select>
+            </NativeSelect>
           </label>
           <label className="block">
             País emisor
-            <select
-              className="block w-full rounded border p-2"
+            <NativeSelect
+              className="mt-1"
               value={identity.documentCountry}
               onChange={(e) => setIdentity({ ...identity, documentCountry: e.target.value })}
             >
@@ -141,7 +143,7 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
                   {c.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="block">
             Número de documento
@@ -161,9 +163,9 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
           </label>
           <div>
             <label htmlFor="quick-patient-gender" className="block">Género</label>
-            <select
+            <NativeSelect
               id="quick-patient-gender"
-              className="block w-full rounded border p-2"
+              className="mt-1"
               value={identity.gender}
               onChange={(e) => setIdentity({ ...identity, gender: e.target.value as QuickIdentity["gender"] })}
             >
@@ -172,7 +174,7 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
               <option value="male">Masculino</option>
               <option value="non_binary">No binario</option>
               <option value="other">Otro</option>
-            </select>
+            </NativeSelect>
           </div>
         </fieldset>
         {!!matches.length && (

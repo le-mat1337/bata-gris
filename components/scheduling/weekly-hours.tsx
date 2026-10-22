@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { useWorkProtection } from "@/components/consultations/work-protection"
 import { weeklyHoursDataSchema, type ScheduleData } from "@/lib/scheduling/contracts"
 import { dateLabel, dayInZone, type Command } from "./schedule-utils"
+import { confirmAction } from "@/components/ui/confirm-dialog"
 
 const inputClass = "min-h-11 w-full rounded-lg border bg-white px-3 py-2"
 const weekdays = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"]
@@ -42,7 +43,7 @@ export function Availability({ data, day, disabled, command, onDirtyChange }: {
   useWorkProtection(dirty)
   useEffect(() => { onDirtyChange(dirty); return () => onDirtyChange(false) }, [dirty, onDirtyChange])
   function edit(next: Partial<Draft>) { onDirtyChange(true); setDraft({ ...value, ...next }); setPreview(null); setError("") }
-  function discard() { return !dirty || window.confirm("Tenés cambios sin guardar. ¿Querés descartarlos?") }
+  async function discard() { return !dirty || await confirmAction({ title: "Tenés cambios sin guardar. ¿Querés descartarlos?", confirmLabel: "Descartar cambios", tone: "danger" }) }
   async function save(kind: string, body: Record<string, unknown>) {
     if (await command(kind, body)) {
       if (kind === "weekly_hours") setDraft(null)
@@ -63,9 +64,10 @@ export function Availability({ data, day, disabled, command, onDirtyChange }: {
   }
   return <section className="space-y-6">
     {data.doctors.length > 1 && <label className="block text-sm font-medium">Médico
-      <select className={inputClass} value={doctor} disabled={locked} onChange={e => {
-        if (!discard()) return
-        setDoctor(e.target.value); setDraft(null); setDuration(null); setExceptionDirty(false); setExceptionKey(k => k + 1); setPreview(null); setError("")
+      <select className={inputClass} value={doctor} disabled={locked} onChange={async e => {
+        const next = e.target.value
+        if (!(await discard())) return
+        setDoctor(next); setDraft(null); setDuration(null); setExceptionDirty(false); setExceptionKey(k => k + 1); setPreview(null); setError("")
       }}>{data.doctors.map(d => <option key={d.id} value={d.id} disabled={!d.active}>{d.name}</option>)}</select>
     </label>}
     <form className="space-y-4" onSubmit={e => {
@@ -110,7 +112,7 @@ export function Availability({ data, day, disabled, command, onDirtyChange }: {
         <Button type="submit" disabled={!draft || stale}>Guardar horarios</Button>
       </fieldset>
     </form>
-    {stale && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm"><p>Los horarios cambiaron en otra sesión. Tu edición sigue acá; cargá la versión guardada antes de volver a editar.</p><Button variant="outline" disabled={locked} onClick={() => { if (discard()) { setDraft(null); setPreview(null); setError("") } }}>Cargar horarios guardados</Button></div>}
+    {stale && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm"><p>Los horarios cambiaron en otra sesión. Tu edición sigue acá; cargá la versión guardada antes de volver a editar.</p><Button variant="outline" disabled={locked} onClick={async () => { if (await discard()) { setDraft(null); setPreview(null); setError("") } }}>Cargar horarios guardados</Button></div>}
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {preview && <div role="region" aria-label="Revisión de horarios" className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
       <h3 className="font-semibold">Revisar antes de guardar</h3>

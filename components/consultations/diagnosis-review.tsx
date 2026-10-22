@@ -10,9 +10,10 @@ import { useWorkProtection } from "./work-protection"
 type Diagnosis = ConsultationDocument["diagnoses"][number]
 
 const diagnosisStatuses = [
-  { value: "confirmado", label: "Confirmado", selected: "border-green-700 bg-green-700 text-white", idle: "border-green-300 bg-green-50 text-green-900" },
-  { value: "provisional", label: "Presuntivo", selected: "border-amber-500 bg-amber-400 text-amber-950", idle: "border-amber-300 bg-amber-50 text-amber-900" },
-  { value: "descartado", label: "Descartado", selected: "border-rose-700 bg-rose-700 text-white", idle: "border-rose-300 bg-rose-50 text-rose-900" },
+  // Rework L0: sin amarillo ni rojo, para no confundirse con la prioridad orientativa.
+  { value: "confirmado", label: "Confirmado", selected: "border-ok bg-ok text-white", idle: "border-line bg-white text-ink-muted hover:bg-surface-muted" },
+  { value: "provisional", label: "Presuntivo", selected: "border-dashed border-brand bg-brand-soft text-brand-ink", idle: "border-line bg-white text-ink-muted hover:bg-surface-muted" },
+  { value: "descartado", label: "Descartado", selected: "border-neutral bg-neutral-tint text-neutral-ink", idle: "border-line bg-white text-ink-muted hover:bg-surface-muted" },
 ] as const
 
 function DiagnosisStatus({ label, value, onChange }: { label: string; value: Diagnosis["status"]; onChange: (value: Diagnosis["status"]) => void }) {

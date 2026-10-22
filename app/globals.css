@@ -2,8 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Tipografía del lado médico: Inter (rework L0). El portal de cuidado define DM Sans y Syne en su propio CSS. */
 body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-sans);
 }
 
 @layer utilities {
@@ -31,7 +32,7 @@ body {
     --destructive: 0 74% 42%;
     --destructive-foreground: 0 0% 100%;
     --border: 214.2857 31.8182% 91.3725%;
-    --input: 215 16% 47%;
+    --input: 220 13% 55%; /* = --field-border #7d879b (rework L0) */
     --ring: 243.3962 75.3555% 58.6275%;
     --chart-1: 243.3962 75.3555% 58.6275%;
     --chart-2: 197 37% 24%;
@@ -46,40 +47,6 @@ body {
     --sidebar-accent: 240 4.8% 95.9%;
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-  }
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 }
@@ -118,6 +85,27 @@ body {
     --danger: #b91c1c; --danger-ink: #991b1b; --danger-soft: #fef2f2; --danger-tint: #fee2e2; --danger-border: #e89999;
     --neutral: #475569; --neutral-ink: #334155; --neutral-soft: #f8fafc; --neutral-tint: #e2e8f0; --neutral-border: #94a3b8;
     --tone: var(--brand); --tone-ink: var(--brand-ink); --tone-soft: var(--brand-soft); --tone-icon: var(--brand-tint); --tone-border: var(--brand-border);
+
+    /* Rework L0 (docs/ux/rework). Tipografía: next/font define --font-inter en <html>. */
+    --font-sans: var(--font-inter, "Inter"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    /* Superficies, líneas y texto: un rol por token. */
+    --surface: #ffffff; --surface-muted: #f4f5f9;
+    --line: #e3e6ef; --line-strong: #c9cedb; --field-border: #7d879b; /* 3,6:1 sobre blanco */
+    --text: #1e293b; --text-muted: #4f5b70; --text-subtle: #667085;
+    /* Prioridad orientativa: una sola fuente para la consulta, el documento guardado y Métricas.
+       Los valores -soft coinciden con los fondos anteriores (*-50) de TRIAGE en contracts.ts. */
+    --priority-1: #dc2626; --priority-1-on: #ffffff; --priority-1-ink: #991b1b; --priority-1-soft: #fef2f2; --priority-1-border: #f3a6a6;
+    --priority-2: #c2410c; --priority-2-on: #ffffff; --priority-2-ink: #9a3412; --priority-2-soft: #fff7ed; --priority-2-border: #fdba74;
+    --priority-3: #facc15; --priority-3-on: #422006; --priority-3-ink: #854d0e; --priority-3-soft: #fefce8; --priority-3-border: #e2bd3a;
+    --priority-4: #15803d; --priority-4-on: #ffffff; --priority-4-ink: #166534; --priority-4-soft: #f0fdf4; --priority-4-border: #86c99e;
+    --priority-5: #1d4ed8; --priority-5-on: #ffffff; --priority-5-ink: #1e40af; --priority-5-soft: #eff6ff; --priority-5-border: #93b4f5;
+    --priority-none: #64748b; --priority-none-on: #ffffff; --priority-none-ink: #334155; --priority-none-soft: #f8fafc; --priority-none-border: #cbd5e1;
+    /* Contenedores, radios y sombras: un valor por rol. */
+    --container-page: 1440px; --container-reading: 960px; --container-workspace: 1800px;
+    --radius-control: 10px; --radius-card: 14px;
+    --shadow-card: 0 1px 2px #1e293b0d, 0 2px 8px #1e293b0a;
+    --shadow-overlay: 0 16px 40px #1e293b2e;
+    --shadow-bar: 0 -4px 16px #1e293b14;
   }
 }
 @layer components {
@@ -160,11 +148,11 @@ body {
   .metric-surface { @apply rounded-xl border bg-card shadow-sm; }
   .chart-fill { background: var(--brand); }
   .chart-fill[data-category="neutral"] { background: var(--neutral); }
-  .chart-fill[data-category="4"] { background: #15803d; }
-  .chart-fill[data-category="3"] { background: #facc15; box-shadow: inset 0 0 0 1px #854d0e; }
-  .chart-fill[data-category="2"] { background: #f97316; box-shadow: inset 0 0 0 1px #9a3412; }
-  .chart-fill[data-category="1"] { background: #dc2626; }
-  .chart-fill[data-category="5"] { background: #2563eb; }
+  .chart-fill[data-category="1"] { background: var(--priority-1); }
+  .chart-fill[data-category="2"] { background: var(--priority-2); }
+  .chart-fill[data-category="3"] { background: var(--priority-3); box-shadow: inset 0 0 0 1px #a16207; }
+  .chart-fill[data-category="4"] { background: var(--priority-4); }
+  .chart-fill[data-category="5"] { background: var(--priority-5); }
   .chart-fill[data-category="violet"] { background: #7c3aed; }
   .chart-fill[data-category="sky"] { background: #0369a1; }
   .chart-fill[data-category="indigo"] { background: var(--brand); }
@@ -200,7 +188,6 @@ body {
   .app-navigation:focus-visible { outline-color: var(--tone); }
   .brand-symbol { background: var(--brand); color: white; }
   .patient-avatar { background: var(--brand-soft); color: var(--brand-ink); }
-  .patient-tabs [data-state="active"] { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand); }
   .patient-row-selected { background: var(--brand-soft); box-shadow: inset 4px 0 0 var(--brand); }
   .patient-dialog { border-color: hsl(var(--border)); background: white; }
   .auth-surface { background: var(--brand-soft); }
@@ -257,28 +244,6 @@ body {
   .voice-finalize-bar { border-top: 2px solid hsl(var(--border)); }
 }
 
-/* Consultation workspace: independent identity rail, readable intermediate widths. */
-@layer components {
-  .consultation-workspace { @apply mx-auto max-w-[1720px] space-y-4 px-4 py-4 sm:px-6; }
-  .consultation-columns { @apply grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2.45fr)_minmax(290px,1fr)] lg:grid-rows-[auto_1fr]; }
-  .consultation-header { @apply order-none min-w-0 lg:col-start-1 lg:row-start-1; }
-  .consultation-main { @apply order-2 lg:col-start-1 lg:row-start-2; }
-  .consultation-patient { @apply order-1 min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2; }
-  .consultation-patient-body { @apply mt-2 max-h-[70dvh] min-h-0 flex-col rounded-xl border bg-white lg:sticky lg:top-4 lg:mt-0 lg:h-[calc(100dvh-var(--patient-top,96px)-16px)] lg:max-h-[calc(100dvh-var(--patient-top,96px)-16px)]; }
-  .consultation-patient-body > h2 { @apply bg-accent/40; }
-  .consultation-actions { @apply sticky bottom-0 z-20 flex flex-wrap items-center justify-end gap-3 border-t bg-white/95 p-4 shadow-sm; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
-  .consultation-actions button { @apply h-auto min-h-11 whitespace-normal; }
-  .summary-comparison { @apply grid min-w-0 gap-4 md:grid-cols-[minmax(0,2fr)_minmax(220px,1fr)] lg:grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(220px,1fr)]; }
-  .evaluation-workspace :is(input, textarea, select, button, [role="combobox"]) { scroll-margin-block: 1rem 9rem; }
-  .evaluation-comparison { @apply grid min-w-0 items-start gap-4 xl:grid-cols-2; }
-  .context-dialog-body { @apply grid min-h-0 overflow-y-auto overscroll-contain md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]; }
-  .context-dialog-body > section { @apply md:overflow-y-auto md:overscroll-contain; }
-  @media (max-width: 767px) {
-    .consultation-actions { position: static; }
-    .summary-comparison { @apply flex flex-col; }
-    .summary-comparison > :first-child { display: none; }
-  }
-}
 
 /* Color and density are scoped to the consultation flow and its dialogs. */
 @layer components {
@@ -286,4 +251,41 @@ body {
   .voice-flow .voice-section-title { @apply flex items-center gap-2 text-base font-semibold; }
   .voice-flow :is(textarea, input:not([type="checkbox"]):not([type="radio"]), select) { @apply border-input bg-white; }
   .voice-flow :is(textarea, input, select, button, summary) { scroll-margin-block: 1rem calc(var(--voice-footer-height, 0px) + 1rem); }
+}
+
+/* Componentes del rework L0 (docs/ux/rework/mockups/00-fundamentos). */
+@layer components {
+  /* Prioridad: número + etiqueta, nunca solo color (WCAG 1.4.1). */
+  [data-level="1"] { --pri: var(--priority-1); --pri-on: var(--priority-1-on); --pri-ink: var(--priority-1-ink); --pri-soft: var(--priority-1-soft); --pri-border: var(--priority-1-border); }
+  [data-level="2"] { --pri: var(--priority-2); --pri-on: var(--priority-2-on); --pri-ink: var(--priority-2-ink); --pri-soft: var(--priority-2-soft); --pri-border: var(--priority-2-border); }
+  [data-level="3"] { --pri: var(--priority-3); --pri-on: var(--priority-3-on); --pri-ink: var(--priority-3-ink); --pri-soft: var(--priority-3-soft); --pri-border: var(--priority-3-border); }
+  [data-level="4"] { --pri: var(--priority-4); --pri-on: var(--priority-4-on); --pri-ink: var(--priority-4-ink); --pri-soft: var(--priority-4-soft); --pri-border: var(--priority-4-border); }
+  [data-level="5"] { --pri: var(--priority-5); --pri-on: var(--priority-5-on); --pri-ink: var(--priority-5-ink); --pri-soft: var(--priority-5-soft); --pri-border: var(--priority-5-border); }
+  [data-level="none"] { --pri: var(--priority-none); --pri-on: var(--priority-none-on); --pri-ink: var(--priority-none-ink); --pri-soft: var(--priority-none-soft); --pri-border: var(--priority-none-border); }
+  .pri { display: inline-flex; align-items: center; gap: .5rem; min-height: 2rem; padding: .1875rem .75rem .1875rem .1875rem; border: 1px solid var(--pri-border); border-radius: 999px; background: var(--pri-soft); color: var(--pri-ink); font-size: .875rem; font-weight: 600; line-height: 1.25rem; white-space: nowrap; }
+  .pri-num { display: inline-grid; place-items: center; flex: none; width: 1.625rem; height: 1.625rem; border-radius: 999px; background: var(--pri); color: var(--pri-on); font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  [data-level="3"] .pri-num { box-shadow: inset 0 0 0 1.5px #a16207; }
+  [data-level="none"] .pri-num { background: transparent; color: var(--pri-ink); box-shadow: inset 0 0 0 1.5px var(--pri-border); }
+  /* Opción del selector de prioridad: el color queda en la opción elegida, no en todo el bloque. */
+  .pri-option { position: relative; display: flex; align-items: center; gap: .625rem; min-height: 3rem; padding: .375rem .75rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font-size: .875rem; font-weight: 600; line-height: 1.25rem; cursor: pointer; }
+  .pri-option:hover { background: var(--surface-muted); }
+  .pri-option:has(:checked) { background: var(--pri-soft); color: var(--pri-ink); border-color: transparent; box-shadow: inset 0 0 0 2px var(--pri-border); }
+  .pri-option:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .pri-option:has(:disabled) { cursor: not-allowed; opacity: .6; }
+
+  /* Etiqueta de estado: adjetivo + ícono, sin enlace (NHS tag). */
+  .tag { display: inline-flex; align-items: center; gap: .375rem; min-height: 1.75rem; padding: .125rem .625rem; border: 1px solid var(--tone-border); border-radius: 999px; background: var(--tone-soft); color: var(--tone-ink); font-size: .8125rem; font-weight: 600; line-height: 1.25rem; white-space: nowrap; }
+  .tag svg { width: .875rem; height: .875rem; flex: none; }
+  .tag-dashed { border-style: dashed; }
+
+  /* Campo único: mismo alto, borde y foco en inputs, textareas y selects nativos. */
+  .field-input { width: 100%; min-height: 2.75rem; padding: .625rem .875rem; border: 1px solid var(--field-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; line-height: 1.5rem; }
+  .field-input:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; border-color: var(--brand); }
+  .field-input:disabled { cursor: not-allowed; background: var(--surface-muted); color: var(--text-muted); }
+  .field-input[aria-invalid="true"] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+  select.field-input { appearance: none; padding-right: 2.5rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%234f5b70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .875rem center; }
+
+  /* Esqueleto de carga */
+  .skel { border-radius: 8px; background: linear-gradient(90deg, var(--surface-muted) 0%, #eceef4 50%, var(--surface-muted) 100%); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; }
+  @keyframes skel { from { background-position: 100% 0 } to { background-position: -100% 0 } }
 }

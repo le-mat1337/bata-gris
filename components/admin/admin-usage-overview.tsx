@@ -22,7 +22,7 @@ export function AdminUsageOverviewCards({ overview }: { overview: AdminUsageOver
       hint: `de ${overview.totalDoctors} con cuenta`,
     },
     { label: "Consultas totales", value: `${overview.totalConsultations}` },
-    { label: "Consultas validadas", value: `${overview.validatedConsultations}` },
+    { label: "Consultas confirmadas", value: `${overview.validatedConsultations}` },
     {
       label: "Horas registradas",
       value: `${overview.totalRecordingHours} h`,

@@ -156,7 +156,7 @@ export function ConsultationList({
   const ready = !error && !invalidDates && !!calendar && data
   const cards = [
     { status: undefined, title: "Consultas registradas", count: "all", icon: FileText },
-    { status: "validated", title: "Validadas", count: "validated", icon: Check },
+    { status: "validated", title: "Confirmadas", count: "validated", icon: Check },
     { status: "pending", title: "Por terminar", count: "pending", icon: Clock3 },
   ] as const
   const periodText =

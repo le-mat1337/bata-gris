@@ -178,7 +178,7 @@ export function PatientHistoryModal({
                 [
                   ["all", "Todas"],
                   ["pending", "Por terminar"],
-                  ["validated", "Validadas"],
+                  ["validated", "Confirmadas"],
                 ] as const
               ).map(([value, label]) => (
                 <Button

@@ -104,7 +104,7 @@ export default async function RecordsPage({
       </Link>
       <h1 className="page-banner tone-analysis text-3xl font-semibold">{title}</h1>
       <p className="text-sm text-muted-foreground">
-        Período: {periodLabel}. Consultas actualmente validadas.{" "}
+        Período: {periodLabel}. Consultas actualmente confirmadas.{" "}
         {params.get("state") === "provisional" ? "Diagnósticos provisionales." : ""}
       </p>
       {!data ? (

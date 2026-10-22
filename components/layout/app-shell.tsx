@@ -78,9 +78,9 @@ export function AppShell({
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "app-navigation flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-lg md:rounded-lg md:border-b-2 md:border-transparent px-1 md:px-3 py-2 text-xs sm:text-sm font-medium flex-col md:flex-row md:justify-start",
+          "app-navigation flex min-h-12 min-w-0 items-center justify-center gap-1 rounded-lg lg:rounded-lg lg:border-b-2 lg:border-transparent px-1 lg:px-3 py-2 text-xs sm:text-sm font-medium flex-col lg:flex-row lg:justify-start",
           tone,
-          active && "md:!border-current",
+          active && "lg:!border-current",
         )}
       >
         <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -100,8 +100,8 @@ export function AppShell({
           </a>
           <header className="shrink-0 border-b bg-card px-4 pt-[env(safe-area-inset-top)]">
             <div className="mx-auto flex max-w-[1440px] min-h-16 items-center justify-between gap-3">
-              <BrandMark size="md" className="md:[&>span:last-child]:text-2xl" />
-              <nav aria-label="Principal" className="hidden md:flex md:mr-auto md:ml-6 md:gap-1">
+              <BrandMark size="md" className="lg:[&>span:last-child]:text-2xl" />
+              <nav aria-label="Principal" className="hidden lg:flex lg:mr-auto lg:ml-6 lg:gap-1">
                 {navigation}
               </nav>
               <DropdownMenu>
@@ -159,7 +159,7 @@ export function AppShell({
               tabIndex={-1}
               className={cn(
                 "min-w-0",
-                !inConsultation && "pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0",
+                !inConsultation && "pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0",
               )}
             >
               {children}
@@ -177,7 +177,7 @@ export function AppShell({
           {!inConsultation && (
             <nav
               aria-label="Principal móvil"
-              className="fixed inset-x-0 bottom-0 z-30 grid grid-flow-col auto-cols-fr gap-1 border-t bg-card px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] md:hidden"
+              className="fixed inset-x-0 bottom-0 z-30 grid grid-flow-col auto-cols-fr gap-1 border-t bg-card px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] lg:hidden"
             >
               {navigation}
             </nav>

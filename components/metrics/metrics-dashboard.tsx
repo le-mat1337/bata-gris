@@ -17,13 +17,9 @@ import { useViewCache } from "@/components/patients/list-memory"
 import { peekView, readView } from "@/lib/view-cache"
 import { metricsRequest, type MetricsRequest } from "@/lib/metrics/cache"
 import { calendarLabel } from "@/lib/home/dates"
-const triageLabels: Record<string, string> = {
-  "1": "Inmediata",
-  "2": "Muy urgente",
-  "3": "Urgente",
-  "4": "Menos urgente",
-  "5": "No urgente",
-}
+import { PRIORITY_LEVELS, priorityLabel } from "@/lib/ui-priority"
+// Etiquetas de la misma fuente que la consulta (rework L0).
+const triageLabels: Record<string, string> = Object.fromEntries(PRIORITY_LEVELS.map((n) => [String(n), priorityLabel(n)]))
 const labels: Record<string, string> = {
   female: "Femenino",
   male: "Masculino",
@@ -195,7 +191,7 @@ function Bars({
         <p className="text-sm text-muted-foreground">
           {data.total
             ? "No hay datos disponibles para esta distribución en el período."
-            : "No hay consultas validadas en el período."}
+            : "No hay consultas confirmadas en el período."}
         </p>
       )}
       {rows.length > limit && (
@@ -255,12 +251,12 @@ function Metric({
       {
         title: "Pacientes atendidos",
         value: data.patients,
-        note: "Fichas únicas con consultas validadas",
+        note: "Fichas únicas con consultas confirmadas",
         Icon: UserRound,
         tone: "info",
       },
       {
-        title: "Consultas validadas",
+        title: "Consultas confirmadas",
         value: data.total,
         note: "Registradas en el período",
         Icon: ClipboardCheck,
@@ -269,14 +265,14 @@ function Metric({
       {
         title: "Con seguimiento indicado",
         value: data.followUp,
-        note: `${percent(data.followUp, data.total)} de ${data.total} consultas validadas`,
+        note: `${percent(data.followUp, data.total)} de ${data.total} consultas confirmadas`,
         Icon: CalendarDays,
         tone: "sky",
       },
       {
         title: "Con derivación aceptada",
         value: data.referrals,
-        note: `${percent(data.referrals, data.total)} de ${data.total} consultas validadas`,
+        note: `${percent(data.referrals, data.total)} de ${data.total} consultas confirmadas`,
         Icon: LogOut,
         tone: "violet",
       },
@@ -326,7 +322,7 @@ function Metric({
                 aria-pressed={state === s}
                 onClick={() => setState(s)}
               >
-                {s === "confirmado" ? "Confirmados" : "Provisionales"}
+                {s === "confirmado" ? "Confirmados" : "Presuntivos"}
               </Button>
             ))}
           </div>
@@ -336,7 +332,7 @@ function Metric({
         {block === "diagnosticos"
           ? "Diagnósticos del período; no indica enfermedades activas actuales"
           : block === "triage"
-            ? "Clasificación final validada por el médico"
+            ? "Clasificación final confirmada por el médico"
             : block === "seguimientos"
               ? `${data.followUp} consultas con seguimiento indicado · ${percent(data.followUp, data.total)}`
               : block === "derivaciones"

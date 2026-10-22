@@ -45,6 +45,7 @@ import {
 } from "./schedule-utils"
 import "react-big-calendar/lib/css/react-big-calendar.css"
 import "./schedule.css"
+import { confirmAction } from "@/components/ui/confirm-dialog"
 export { dayInZone } from "./schedule-utils"
 const CalendarGrid = dynamic(() => import("./calendar-grid"), {
   ssr: false,
@@ -203,8 +204,8 @@ export function Agenda({
     setReason("")
     setSelected(a)
   }
-  const closePanel = () => {
-    if (configure && availabilityDirty.current && !window.confirm("Tenés cambios sin guardar. ¿Querés descartarlos?")) return
+  const closePanel = async () => {
+    if (configure && availabilityDirty.current && !(await confirmAction({ title: "Tenés cambios sin guardar. ¿Querés descartarlos?", confirmLabel: "Descartar cambios", tone: "danger" }))) return
     if (!disabled) {
       setBooking(null)
       setSelected(null)
