@@ -1,5 +1,5 @@
 "use client"
-import { useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import Link from "next/link"
 import * as AlertDialog from "@radix-ui/react-alert-dialog"
 import { ArrowLeft, LogOut, X } from "lucide-react"
@@ -72,7 +72,6 @@ export const LOGOUT_TEXT = "Se descarta lo que no guardaste. La próxima vez que
 
 /** Confirmación de salida: el envío lo hace el formulario oculto del marco. */
 export function LogoutDialog({ open, onOpenChange, form, returnFocus }: { open: boolean; onOpenChange: (open: boolean) => void; form: string; returnFocus?: () => HTMLElement | null }) {
-  const [sending, setSending] = useState(false)
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
@@ -89,18 +88,18 @@ export function LogoutDialog({ open, onOpenChange, form, returnFocus }: { open: 
           <AlertDialog.Title className="text-[1.375rem]">Vas a cerrar sesión</AlertDialog.Title>
           <AlertDialog.Description className="mt-3 text-care-muted">{LOGOUT_TEXT}</AlertDialog.Description>
           <div className="mt-6 flex flex-col gap-2">
-            {/* Sin AlertDialog.Action: cerraría el diálogo y desmontaría el botón antes de enviar el formulario. */}
+            {/* Sin AlertDialog.Action: desmontaba el botón antes de enviar el formulario. Se envía y después se cierra,
+                para que el aviso de salida sin conexión (ReminderSession) quede accesible. */}
             <button
               type="button"
               className="cuidado-btn w-full"
-              disabled={sending}
               onClick={() => {
-                setSending(true)
                 ;(document.getElementById(form) as HTMLFormElement | null)?.requestSubmit()
+                onOpenChange(false)
               }}
             >
               <LogOut className="h-5 w-5" aria-hidden="true" />
-              {sending ? "Cerrando sesión…" : "Cerrar sesión"}
+              Cerrar sesión
             </button>
             <AlertDialog.Cancel className="cuidado-btn-outline w-full">Cancelar</AlertDialog.Cancel>
           </div>
