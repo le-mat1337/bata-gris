@@ -398,7 +398,13 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
               {data?.patient.name} · {data?.patient.hospitalName}. Confirmar registra esta acción.
             </DialogDescription>
           </div>
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-5 sm:px-6">
+          {/* Con textos largos el cuerpo se desplaza: enfocable para recorrerlo con teclado (WCAG 2.1.1). */}
+          <div
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-6"
+            tabIndex={0}
+            role="region"
+            aria-label={withdraw ? "Detalle del retiro" : "Textos que vas a entregar"}
+          >
             {withdraw ? (
               <>
                 <p className="text-body-sm">
