@@ -98,6 +98,8 @@ try {
     await c.close()
   }
 
+  // Inicio anterior a L7 (acordeones y puntaje) o hub «Hoy».
+  const legacyHome = async (p) => (await p.locator(".acc-head").count()) > 0
   // ── Camila: datos ficticios y recorrido ───────────────────────────────────
   const camila = await login("camila")
   fs.copyFileSync(camila, "/tmp/fidelidad-state-camila.json")
@@ -129,10 +131,18 @@ try {
     await rec.step("yo", "inicio", async () => { await go(p, "/cuidado"); await shot(p, "yo", "inicio") })
     await rec.step("circulo", "inicio", async () => { await go(p, `/cuidado/${f.circleAlex}`); await shot(p, "circulo", "inicio")
       await go(p, `/cuidado/${f.circleAlex}`)
-      await crop(p, "cuidado-barra", p.locator("nav.bnav"), { width: 390 })
-      await crop(p, "cuidado-encabezado", p.locator("header.topbar").locator("xpath=.."), { width: 390, maxHeight: 220 })
-      await crop(p, "cuidado-score", p.getByText(/score de cuidador/).locator("xpath=ancestor::*[contains(@class,'card') or self::section][1]"), { width: 390 })
-      await crop(p, "cuidado-acordeones", p.locator(".acc-head").first().locator("xpath=ancestor::*[3]"), { width: 390, maxHeight: 520 }) })
+      // Desde L7 el inicio es un hub: sin puntaje ni acordeones (las secciones tienen pantalla propia).
+      if (await legacyHome(p)) {
+        await crop(p, "cuidado-barra", p.locator("nav.bnav"), { width: 390 })
+        await crop(p, "cuidado-encabezado", p.locator("header.topbar").locator("xpath=.."), { width: 390, maxHeight: 220 })
+        await crop(p, "cuidado-score", p.getByText(/score de cuidador/).locator("xpath=ancestor::*[contains(@class,'card') or self::section][1]"), { width: 390 })
+        await crop(p, "cuidado-acordeones", p.locator(".acc-head").first().locator("xpath=ancestor::*[3]"), { width: 390, maxHeight: 520 })
+      } else {
+        await crop(p, "cuidado-barra", p.getByRole("navigation", { name: "Principal" }).filter({ visible: true }), { width: 390 })
+        await crop(p, "cuidado-encabezado", p.getByRole("heading", { level: 1 }).locator("xpath=ancestor::div[2]"), { width: 390, maxHeight: 220 })
+        rec.skip("fundamentos", "cuidado-score", "Retirado en L7: el inicio no muestra puntaje (CU-09)")
+        rec.skip("fundamentos", "cuidado-acordeones", "Retirados en L7: cada sección tiene pantalla propia")
+      } })
     await rec.step("circulo", "pantalla", async () => { await go(p, `/cuidado/${f.circleAlex}`); await shot(p, "circulo", "pantalla", { widths: [390, 1440], full: false }) })
     await rec.step("circulo", "todo-abierto", async () => {
       await go(p, `/cuidado/${f.circleAlex}`)
@@ -143,28 +153,40 @@ try {
     await rec.step("circulo", "marcar-hoy", async () => {
       await p.setViewportSize({ width: 390, height: 844 })
       await go(p, `/cuidado/${f.circleAlex}`)
-      await p.evaluate(() => document.querySelectorAll('.acc-head button[aria-expanded="false"]').forEach((b) => b.click()))
-      await p.waitForTimeout(1500)
-      await p.getByRole("button", { name: /marcar hoy/i }).first().click(); await p.waitForTimeout(700)
+      if (await legacyHome(p)) {
+        await p.evaluate(() => document.querySelectorAll('.acc-head button[aria-expanded="false"]').forEach((b) => b.click()))
+        await p.waitForTimeout(1500)
+        await p.getByRole("button", { name: /marcar hoy/i }).first().click()
+      } else await p.locator('section[aria-labelledby="hoy"]').getByRole("button", { name: /^Registrar / }).first().click()
+      await p.waitForTimeout(700)
       await shot(p, "circulo", "marcar-hoy", { widths: [390], full: false })
     })
     await rec.step("circulo", "detalle-medicacion", async () => {
       await p.setViewportSize({ width: 390, height: 844 })
       await go(p, `/cuidado/${f.circleAlex}`)
-      await p.evaluate(() => document.querySelectorAll('.acc-head button[aria-expanded="false"]').forEach((b) => b.click()))
-      await p.waitForTimeout(1500)
-      await p.locator("summary", { hasText: "ver detalle" }).first().click(); await p.waitForTimeout(900)
-      await p.locator("details[open]").first().scrollIntoViewIfNeeded()
+      if (await legacyHome(p)) {
+        await p.evaluate(() => document.querySelectorAll('.acc-head button[aria-expanded="false"]').forEach((b) => b.click()))
+        await p.waitForTimeout(1500)
+        await p.locator("summary", { hasText: "ver detalle" }).first().click(); await p.waitForTimeout(900)
+        await p.locator("details[open]").first().scrollIntoViewIfNeeded()
+      } else {
+        await go(p, `/cuidado/${f.circleAlex}/medicacion`)
+        await p.getByRole("button", { name: /Ver detalle/ }).first().click(); await p.waitForTimeout(1500)
+      }
       await shot(p, "circulo", "detalle-medicacion", { widths: [390], full: false })
     })
     await rec.step("circulo", "avisos", async () => {
       await go(p, `/cuidado/${f.circleAlex}`)
+      const legacy = await legacyHome(p)
+      // Desde L7 los avisos tienen pantalla propia.
+      if (!legacy) await go(p, `/cuidado/${f.circleAlex}/avisos`)
       await p.evaluate(() => document.querySelectorAll('.acc-head button[aria-expanded="false"]').forEach((b) => b.click()))
       await p.waitForTimeout(1200)
       await p.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)))
       await p.waitForTimeout(2500)
       await shot(p, "circulo", "avisos-desplegados", { widths: [390] })
-      await crop(p, "cuidado-panel-avisos", p.getByText(/Mis avisos y dispositivos/).first().locator("xpath=ancestor::details[1]"), { width: 390, maxHeight: 900 })
+      if (legacy) await crop(p, "cuidado-panel-avisos", p.getByText(/Mis avisos y dispositivos/).first().locator("xpath=ancestor::details[1]"), { width: 390, maxHeight: 900 })
+      else await crop(p, "cuidado-panel-avisos", p.getByRole("heading", { name: "Tus avisos" }).locator("xpath=ancestor::*[contains(@class,'cuidado-card')][1]"), { width: 390, maxHeight: 900 })
     })
     await rec.step("aviso", "no-disponible", async () => { await go(p, `/cuidado/avisos/${randomUUID()}`); await shot(p, "aviso", "no-disponible", { widths: [390] }) })
     await rec.step("diario", "circulo", async () => { await go(p, `/cuidado/${f.circleAlex}/diario`); await shot(p, "diario", "circulo") })

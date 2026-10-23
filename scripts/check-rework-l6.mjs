@@ -175,7 +175,8 @@ try {
     await context.setOffline(true)
     await page.getByRole("alert").filter({ hasText: "No pudimos comprobar tu acceso." }).waitFor()
     assert.equal(await page.getByRole("heading", { level: 1, name: "Alex Prueba" }).count(), 0, "el contenido sigue visible sin conexión")
-    assert.equal(await page.locator("[inert]").filter({ has: page.locator("#sc-inicio") }).count(), 1)
+    // Desde L7 el inicio es un hub propio (sin #sc-inicio): se comprueba que el contenido del círculo quede inerte.
+    assert.equal(await page.locator("[inert]").filter({ has: page.getByRole("heading", { level: 1, name: "Alex Prueba", includeHidden: true }) }).count(), 1)
     await shots(page, "sin-conexion"); await axe(page, "sin-conexion")
     await context.setOffline(false)
     await page.getByRole("button", { name: "Reintentar" }).click().catch(() => {})

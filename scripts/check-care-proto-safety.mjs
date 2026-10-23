@@ -37,19 +37,17 @@ try {
         if (!page.next) break
       }
   }
-  await p.goto(`${base}/cuidado/${circle}`)
-  await p.locator("#acc-indicaciones").waitFor()
-
   // Checklist: unchecked by default; when asked, the organization waits for zone + preview confirmation.
+  // Since rework L7 indications live in their own screen and the editor reviews before saving.
+  await p.goto(`${base}/cuidado/${circle}/indicaciones`)
+  await p.getByRole("heading", { level: 1, name: "Indicaciones" }).waitFor()
   const label = `QA indicación ficticia ${crypto.randomUUID().slice(0, 8)}`
-  if (!(await p.getByRole("button", { name: /agregar indicación/ }).isVisible())) await p.locator("#acc-indicaciones").getByRole("button").first().click()
-  await p.getByRole("button", { name: /agregar indicación/ }).click()
-  const form = p.locator("#form-indicacion")
-  await form.locator("#fi-texto").fill(label)
-  assert.equal(await form.locator("#fi-checklist").isChecked(), false)
-  await form.locator("#fi-checklist").check()
-  await form.getByRole("button", { name: "Guardar", exact: true }).click()
-  await form.getByRole("button", { name: "Confirmar" }).click()
+  await p.getByRole("button", { name: "Agregar indicación" }).click()
+  await p.locator("#fi-texto").fill(label)
+  assert.equal(await p.locator("#fi-checklist").isChecked(), false)
+  await p.locator("#fi-checklist").check()
+  await p.getByRole("button", { name: "Revisar", exact: true }).click()
+  await p.getByRole("button", { name: "Confirmar y guardar" }).click()
   const organize = p.getByRole("group", { name: "Organizar como checklist diario" })
   await organize.getByRole("list", { name: "Próximas ocasiones" }).waitFor()
   assert.equal(await organize.locator("select").inputValue(), "America/Argentina/Tucuman")
@@ -61,21 +59,21 @@ try {
   assert.equal(schedule.config.zone, "America/Argentina/Tucuman")
   pass("Checklist desmarcado por defecto; organiza solo tras confirmar zona (Tucumán, no la del navegador en Madrid) y ver las ocasiones")
 
-  // Marking today asks first and names the occasion; nothing is declared before «Confirmar».
-  const card = p.locator("#indicaciones-lista > div").filter({ hasText: label })
-  await card.getByRole("button", { name: "marcar hoy" }).click()
+  // Marking today asks first and names the occasion; nothing is declared before «Confirmar registro».
+  await p.goto(`${base}/cuidado/${circle}/habitos`)
+  const card = p.locator(`#hab-card-${schedule.id}`)
+  await card.getByRole("button", { name: `Registrar ${label} · Todo el día` }).click()
   const confirm = card.getByRole("group", { name: "Confirmar registro" })
-  assert.match(await confirm.innerText(), /¿Registrar «Diaria» de hoy .*solo el día.* según declaración/)
+  assert.match(await confirm.innerText(), new RegExp(`¿Registrar «${label} · Todo el día» de hoy \\(\\d{2}/\\d{2}/\\d{4}\\) como hecho\\? Es una declaración`))
   assert.equal(follow.filter((c) => c.action === "record").length, 0)
-  await confirm.getByRole("button", { name: "Confirmar" }).click()
-  await card.getByRole("button", { name: "✓ hecho" }).waitFor()
-  await card.getByRole("button", { name: "✓ hecho" }).click()
+  await confirm.getByRole("button", { name: "Confirmar registro" }).click()
+  await card.getByRole("button", { name: "Retirar" }).click()
   const undo = card.getByRole("group", { name: "Retirar registro" })
-  assert.match(await undo.innerText(), /«Diaria»/)
-  await undo.getByRole("button", { name: "sí, retirar" }).click()
-  await card.getByRole("button", { name: "marcar hoy" }).waitFor()
+  assert.match(await undo.innerText(), new RegExp(`«${label} · Todo el día»`))
+  await undo.getByRole("button", { name: "Retirar registro" }).click()
+  await card.getByRole("button", { name: `Registrar ${label} · Todo el día` }).waitFor()
   assert.deepEqual(follow.filter((c) => c.action === "record").map((c) => c.outcome), ["done", null])
-  pass("«marcar hoy» y deshacer piden confirmación nombrando la ocasión")
+  pass("Registrar y retirar piden confirmación nombrando la ocasión")
 
   const habits = await p.locator("#habitos-lista").innerText()
   assert(!/adherencia|racha|%/i.test(habits), habits)
@@ -142,8 +140,10 @@ try {
   pass("Pregunta sin fecha del hecho; «marcar resuelta» con aviso de que no es respuesta médica")
 
   // HAL-C07/OBS-C08: organizations are told apart by their text and show readable days.
-  await p.goto(`${base}/cuidado/${circle}`)
-  await p.locator("#hab-voz-btn").click()
+  // Since rework L7 the per-occasion history and the full organization live in Hábitos, inside
+  // «Registro completo y organización».
+  await p.goto(`${base}/cuidado/${circle}/habitos`)
+  await p.getByText("Registro completo y organización", { exact: true }).click()
   const options = await p.getByLabel("Seguimiento de la indicación").evaluate((s) => [...s.options].map((o) => o.text))
   assert(options.length > 1 && options.every((o) => !/\d{4}-\d{2}-\d{2}/.test(o)), options.join(" | "))
   assert(options.some((o) => o.includes(label.slice(0, 20))), "the checklist indication is named by its text")
