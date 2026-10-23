@@ -231,8 +231,9 @@ try {
     await page.getByRole("link", { name: /^Medicación/ }).click()
     await page.getByRole("heading", { level: 1, name: "Medicación" }).waitFor()
     assert.equal(await page.getByRole("main").getByRole("link", { name: "Inicio", exact: true }).getAttribute("href"), "/cuidado")
+    // «Anotar cómo estoy» (?nueva=1) abre la carga de una observación; desde L8 en su propia pantalla.
     await page.goto(`${base}/cuidado/diario?nueva=1`); await ready(page)
-    await page.getByRole("heading", { level: 1, name: "Diario" }).waitFor()
+    await page.getByRole("heading", { level: 1, name: "Nueva observación" }).waitFor()
     await context.close()
     ok("Persona titular: «Hola, Alex», «Lo de hoy» y «Lo que te dejó tu médico», dos acciones, el resto contraído en «Ver todo»; desde una sección se vuelve a «Inicio»")
   }
@@ -454,12 +455,14 @@ try {
   {
     const { context, page } = await open(390, "camila")
     await goto(page, `/cuidado/${C}/diario`)
-    await page.getByText(/síntomas de hoy/i).first().waitFor()
+    // Desde L8 los síntomas son observaciones del Diario, con su filtro y su nivel.
+    await page.getByRole("button", { name: "Nueva observación", exact: true }).waitFor()
+    await page.getByRole("button", { name: /^Síntomas \(\d+\)$/ }).waitFor()
     await axe(page, "diario")
     const storage = await page.evaluate(() => [...Object.keys(sessionStorage), ...Object.keys(localStorage)])
     assert(!storage.some((k) => /news|instruc|diario|gasto|salud|turno|habit|follow/i.test(k)), `almacenamiento: ${storage}`)
     await context.close()
-    ok("Los síntomas de hoy se registran en el Diario; nada clínico en sessionStorage ni localStorage")
+    ok("Los síntomas se registran en el Diario, con su filtro; nada clínico en sessionStorage ni localStorage")
   }
 
   assert.deepEqual(errors, [], `errores de página: ${errors.join(" | ")}`)

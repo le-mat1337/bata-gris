@@ -208,7 +208,8 @@ try {
     const { context, page } = await open(390, "camila")
     await context.addInitScript(() => { Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(Error("sin permiso")) } }) })
     await page.goto(`${base}/cuidado/${f.circleAlex}/diario`); await ready(page)
-    await page.getByRole("button", { name: /Mi resumen para preguntarle/ }).click()
+    // Desde L8, «Mi resumen para la consulta» se abre con «Ver y copiar».
+    await page.getByRole("button", { name: "Ver y copiar mi resumen para la consulta" }).click()
     await page.getByRole("button", { name: /Copiar para tenerlo a mano/ }).click()
     const alert = page.getByRole("alert").filter({ hasText: "No pudimos copiar" })
     await alert.waitFor()

@@ -193,7 +193,12 @@ try {
     await rec.step("diario", "nueva", async () => { await go(p, `/cuidado/${f.circleAlex}/diario?nueva=1`); await shot(p, "diario", "nueva", { widths: [390, 1440], full: false }) })
     await rec.step("diario", "enviar-medico", async () => {
       await p.setViewportSize({ width: 390, height: 844 })
-      await go(p, `/cuidado/${f.circleAlex}/diario`); await p.getByRole("button", { name: /Enviar al médico/i }).first().click(); await p.waitForTimeout(1500)
+      await go(p, `/cuidado/${f.circleAlex}/diario`)
+      // Desde L8, el resumen para el médico tiene pantalla propia.
+      const send = p.getByRole("button", { name: /Enviar al médico/i })
+      if (await send.count()) await send.first().click()
+      else await go(p, `/cuidado/${f.circleAlex}/diario/resumen`)
+      await p.waitForTimeout(1500)
       await shot(p, "diario", "enviar-medico", { widths: [390] })
     })
     await rec.step("diario", "yo", async () => { await go(p, "/cuidado/diario"); await shot(p, "diario", "yo", { widths: [390, 1440] }) })
