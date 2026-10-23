@@ -71,31 +71,6 @@
   margin-bottom: 10px;
 }
 
-.care-logo {
-  font-family: CareSyne, sans-serif;
-  font-size: 0.6875em;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #706a7c;
-}
-
-.care-sub {
-  font-size: 1em;
-  color: var(--care-muted);
-  line-height: 1.4;
-}
-.care-field {
-  margin-bottom: 10px;
-}
-.care-field label {
-  font-size: 1em;
-  color: var(--care-muted);
-  display: block;
-  margin-bottom: 4px;
-  font-weight: 400;
-  line-height: normal;
-}
 .care-input {
   width: 100%;
   height: auto !important;
@@ -322,30 +297,6 @@
   border-left-color: #2e8c58;
 }
 
-.care-dialog {
-  font-family: CareDM, sans-serif;
-  background: #fbfafd;
-  color: #211a2e;
-  border-radius: 14px;
-  padding: 24px;
-  width: calc(100% - 40px);
-  max-width: 380px;
-}
-.care-dialog p {
-  color: #655d70;
-}
-.care-dialog button {
-  font-family: CareDM, sans-serif;
-  font-weight: 500;
-  border-radius: 8px;
-  min-height: 44px;
-}
-.care-dialog button[type="submit"] {
-  background: linear-gradient(135deg, #c4537e, #7b6fd4);
-  color: #fff;
-  border: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .care-root * {
     transition: none !important;
@@ -380,32 +331,19 @@
 .care-follow-summary progress::-moz-progress-bar { background: #6353BE; border-radius: 4px; }
 
 /* CU-04 diary: the original's category chips, white cards and lavender fields. */
-.care-news,.care-summaries { margin-top:28px; min-width:0; scroll-margin-top:24px; }
-.care-section-heading { font-family:CareSyne,sans-serif; font-size:1.4rem; margin:0 0 10px; }
-.care-news .care-card,.care-summaries .care-card { padding:14px; border-radius:12px; margin:12px 0; }
-.care-summary-form fieldset { display:grid; gap:12px; min-width:0; }
-.care-news label,.care-summaries label { display:block; font-size:.9375rem; line-height:1.5; }
-.care-news input:not([type=checkbox]),.care-news select,.care-news textarea,
-.care-summaries input:not([type=checkbox]),.care-summaries select,.care-summaries textarea { display:block; min-height:44px; width:100%; min-width:0; padding:11px 13px; margin-top:5px; background:#f5f2fa; color:#211a2e; border:1px solid rgba(20,15,35,.14); border-radius:8px; font:inherit; }
-.care-news textarea,.care-summaries textarea { resize:vertical; }
-.care-summary-form { background:#f0ecf7; }
+.care-summaries { margin-top:28px; min-width:0; scroll-margin-top:24px; }
 
-.tag-symptom { background:#f5e2eb; color:#963453; }
-.tag-behavior,.tag-difficulty { background:#f6ecd9; color:#77530c; }
-.tag-positive { background:#e2f0e7; color:#256542; }
-.tag-question { background:#eee7fa; color:#60459a; }
+.care-summaries .care-card { padding:14px; border-radius:12px; margin:12px 0; }
+
+.care-summaries label { display:block; font-size:.9375rem; line-height:1.5; }
+.care-summaries input:not([type=checkbox]),.care-summaries select,.care-summaries textarea { display:block; min-height:44px; width:100%; min-width:0; padding:11px 13px; margin-top:5px; background:#f5f2fa; color:#211a2e; border:1px solid rgba(20,15,35,.14); border-radius:8px; font:inherit; }
+.care-summaries textarea { resize:vertical; }
+
 .care-literal { white-space:pre-wrap; overflow-wrap:anywhere; display:block; line-height:1.55; margin:9px 0; }
 
 .care-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-.care-news .care-check,.care-summaries .care-check { display:flex; align-items:flex-start; gap:10px; padding:10px 0; }
-.care-check input[type=checkbox] { flex-shrink:0; width:22px; height:22px; margin-top:2px; }
-.care-news-choice { border-bottom:1px solid var(--care-border); }
-.care-summary-list-item { display:block; text-align:left; width:100%; min-height:44px; padding:12px 0; border-bottom:1px solid var(--care-border); }
-.care-summary-list-item span { display:block; font-size:.85rem; color:var(--care-muted); margin-top:4px; }
-.care-summary-publication { padding:12px 0; border-bottom:1px solid var(--care-border); }
-.care-share-dialog { max-width:min(680px,calc(100vw - 24px)); max-height:90dvh; overflow-y:auto; font-family:CareDM,sans-serif; }
-.care-share-dialog .care-actions { display:flex; flex-wrap:wrap; gap:8px; }
-.care-news button:focus-visible,.care-summaries button:focus-visible,.care-summary-document summary:focus-visible { outline:3px solid #6353be; outline-offset:3px; }
+
+.care-summaries button:focus-visible,.care-summary-document summary:focus-visible { outline:3px solid #6353be; outline-offset:3px; }
 @media(max-width:360px) { .care-form-grid { grid-template-columns:1fr; } }
 .care-btn.care-btn-outline { background:transparent !important; color:var(--care-muted) !important; border:1px solid rgba(20,15,35,.18) !important; box-shadow:none; }
 .care-actions { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
@@ -462,63 +400,22 @@
 .care-wellbeing .care-card { overflow-wrap: anywhere; }
 .care-wellbeing fieldset { min-width: 0; }
 .care-wellbeing legend { font-size: .9375rem; font-weight: 500; padding: 0 4px; }
-.wellbeing-question { margin: 12px 0; padding-top: 10px; }
-.wellbeing-options { display: flex; flex-wrap: wrap; gap: 6px; }
-.care-wellbeing .wellbeing-options label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 14px; margin: 0; border: 1px solid var(--care-border); border-radius: 8px; background: #f3f0f8; color: var(--care-muted); font-size: 1.0625rem; cursor: pointer; }
-.care-wellbeing .wellbeing-options label.selected { border-color: #b23d68; background: rgba(196,83,126,.12); color: #9d315a; }
-.care-wellbeing .wellbeing-options input { width: 16px; height: 16px; min-height: 16px; margin: 0; accent-color: #9d315a; }
-.care-wellbeing .wellbeing-activity { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--care-border); }
+
 .care-wellbeing input:not([type=radio]), .care-wellbeing select, .care-wellbeing textarea { display: block; width: 100%; max-width: 100%; min-width: 0; padding: 11px 13px; border: 1px solid var(--care-border); border-radius: 8px; background: #f5f2fa; color: var(--care-text); font: inherit; margin: 5px 0 10px; min-height: 44px; }
 .care-wellbeing textarea { resize: vertical; }
-.wellbeing-note-form, .wellbeing-intro { background: #f5f2fa; }
-.wellbeing-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 6px; margin: 12px 0; }
-.wellbeing-day { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; border: 1px solid var(--care-border); border-radius: 8px; padding: 10px 4px; font-size: .8125rem; }
-.wellbeing-day .care-small-button { max-width: 100%; padding: 8px 4px; font-size: .75rem; }
-.wellbeing-note, .wellbeing-history-item { padding: 14px 0; border-bottom: 1px solid var(--care-border); }
+
 .care-wellbeing summary { cursor: pointer; min-height: 44px; padding: 10px 0; }
-.wellbeing-review { max-height: 85dvh; overflow-y: auto; overflow-wrap: anywhere; }
-.wellbeing-review .care-literal { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .care-wellbeing .care-actions { flex-wrap: wrap; }
-@media(max-width: 600px) { .wellbeing-days { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 
 /* Private dialogs are portaled outside the concealed panel, including exit animations. */
-html[data-wellbeing-access="blocked"] .wellbeing-review { display: none !important; visibility: hidden !important; pointer-events: none !important; transition: none !important; animation: none !important; }
 
 /* Acceso (sc-auth): mensajes, notas y alternancia como #auth-msg y #auth-toggle-txt del HTML. */
 
 /* /admin/cuidado con la piel de sc-admin-codigos: las piezas Tailwind de la gestión toman tarjetas,
    campos y botones del prototipo sin cambiar su lógica. */
-.admin-care .rounded-xl.border { background: #fff; border: 1px solid var(--border) !important; border-radius: var(--r) !important; box-shadow: var(--sh); }
-.admin-care .bg-slate-50, .admin-care .bg-green-50 { background: #f0ecf7 !important; }
-.admin-care h2, .admin-care h3 { font-family: var(--fh); font-size: 0.6875rem !important; font-weight: 700 !important; letter-spacing: .08em; text-transform: uppercase; color: var(--muted2); }
-.admin-care h4 { font-size: 1rem; font-weight: 500; }
-.admin-care input:not([type=checkbox]):not([type=radio]), .admin-care select, .admin-care textarea { padding: 11px 13px; border-radius: var(--rs) !important; border: 1px solid rgba(20,15,35,.1) !important; background: #f5f2fa !important; color: var(--text); font-size: 1rem; }
-.admin-care button { border-radius: var(--rs); border: 1px solid rgba(20,15,35,.12); background: transparent; color: var(--muted); padding: 10px 14px; font-weight: 500; min-height: 44px; cursor: pointer; }
-.admin-care button[type=submit] { background: var(--grad); color: #fff; border: 0; box-shadow: 0 6px 20px rgba(196,83,126,.28); }
-.admin-care label { color: var(--muted); }
-.admin-care .p-3 { padding: 12px !important; }
-.admin-care .p-4 { padding: 16px !important; }
-.admin-care .px-3 { padding-left: 12px !important; padding-right: 12px !important; }
-.admin-care .space-y-2 > * + * { margin-top: 8px !important; }
-.admin-care .space-y-3 > * + * { margin-top: 12px !important; }
-.admin-care .space-y-6 > * + * { margin-top: 24px !important; }
-.admin-care .mt-1 { margin-top: 4px !important; }
-.admin-care .flex { display: flex; }
-.admin-care .gap-2 { gap: 8px; }
-.admin-care .gap-3 { gap: 12px; }
-.admin-care .text-sm { font-size: 0.875rem; }
-.admin-care .text-xs { font-size: 0.75rem; }
-.admin-care .text-muted-foreground { color: var(--muted); }
 
 /* OBS-A4: phone in landscape (side bar with little height). The bar scrolls instead of cutting
    items, and the summary block that only fits on desktop is left out. Higher specificity than
    proto.css, which is imported later and also uses !important. */
-@media (min-width: 680px) {
-  .care-root nav.bnav { overflow-y: auto; overscroll-behavior: contain; }
-}
-@media (min-width: 680px) and (max-height: 520px) {
-  .care-root nav.bnav { padding: 8px 0 !important; gap: 0; }
-  .care-root nav.bnav .ni { padding: 6px 4px !important; }
-  .care-root nav.bnav .ni-ico { font-size: 1.25rem !important; }
-  .care-root nav.bnav .bnav-resumen-wrap { display: none !important; }
-}
+

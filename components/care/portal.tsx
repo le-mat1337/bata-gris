@@ -1,6 +1,7 @@
 "use client"
-import { Diario } from "./proto/diario"
-import { Gastos } from "./proto/gastos"
+import { DiarioScreen } from "./sections/diario"
+import { ResumenScreen } from "./sections/resumen"
+import { GastosScreen } from "./sections/gastos"
 import { CareReminders } from "./reminders-panel"
 import { ReminderOpening } from "./reminder-opening"
 import { CareAssistanceProvider, CareAssistanceSettings } from "./assistance-provider"
@@ -12,7 +13,7 @@ import { OwnTurnosScreen, TramitesScreen, TurnosScreen } from "./sections/turnos
 import { HabitsScreen } from "./sections/habits"
 import { MembersScreen } from "./sections/members"
 import { PageHead, ScreenBody } from "./sections/ui"
-export type CareScreen = "inicio" | "diario" | "gastos" | "medicacion" | "indicaciones" | "turnos" | "tramites" | "habitos" | "avisos" | "integrantes"
+export type CareScreen = "inicio" | "diario" | "resumen" | "gastos" | "medicacion" | "indicaciones" | "turnos" | "tramites" | "habitos" | "avisos" | "integrantes"
 // El marco comprueba el acceso (CU-02) y oculta el contenido mientras no puede hacerlo; acá solo se
 // elige la pantalla cuando la vista comprobada coincide con la persona pedida.
 export function CarePortal({ circleId, noticeId, screen = "inicio", startNew = false }: { circleId?: string; noticeId?: string; screen?: CareScreen; startNew?: boolean }) {
@@ -22,8 +23,8 @@ export function CarePortal({ circleId, noticeId, screen = "inicio", startNew = f
   const own = !circleId ? people.yo : null
   const patient = view.circle ?? own
   const common = { enabled: verified, onDenied: denied }
-  if (screen === "diario") return <Diario patient={patient ?? null} enabled={verified} onDenied={denied} profileName={profileName} startNew={startNew} />
-  if (screen === "gastos") return <Gastos patient={patient ?? null} />
+  if (screen === "diario") return <DiarioScreen key={`${view.account}:${patient?.circleId ?? "yo"}`} patient={patient ?? null} enabled={verified} onDenied={denied} profileName={profileName} startNew={startNew} />
+  if (screen === "gastos") return <GastosScreen key={`${view.account}:${patient?.circleId ?? "yo"}`} patient={patient ?? null} />
   if (screen === "turnos" && !patient) return <OwnTurnosScreen enabled={verified} />
   if (!patient) return <YoHub people={people} profileName={profileName} enabled={verified} />
   const key = `${view.account}:${patient.circleId}`
@@ -33,6 +34,7 @@ export function CarePortal({ circleId, noticeId, screen = "inicio", startNew = f
         <ReminderOpening id={noticeId} patient={patient} {...common} />
       </ScreenBody>
     )
+  if (screen === "resumen") return <ResumenScreen key={key} patient={patient} {...common} />
   if (screen === "medicacion") return <InstructionsScreen key={key} kind="medication" patient={patient} {...common} />
   if (screen === "indicaciones") return <InstructionsScreen key={key} kind="general" patient={patient} {...common} />
   if (screen === "turnos") return <TurnosScreen key={key} patient={patient} enabled={verified} />

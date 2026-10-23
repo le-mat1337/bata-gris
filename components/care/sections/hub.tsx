@@ -157,7 +157,7 @@ export function CircleHub({ patient, people, profileName, enabled, onDenied }: {
   const diario = esYo ? "/cuidado/diario" : `${base}/diario`
   const name = profileName ? firstName(profileName) : ""
   const others = people.familiares.map((p) => (p.homonym ? `${p.name} (${p.hospitalName})` : p.name))
-  const medico = <CareDeliveries patient={patient} enabled={enabled} onDenied={onDenied} onIncorporated={() => void instructions.reload()} turnos={turnos.items} simple={esYo} summaryHref={`${diario}#resumen`} />
+  const medico = <CareDeliveries patient={patient} enabled={enabled} onDenied={onDenied} onIncorporated={() => void instructions.reload()} turnos={turnos.items} simple={esYo} summaryHref={`${base}/diario/resumen`} />
   if (esYo)
     return (
       <CareAssistanceProvider circle={patient.circleId} enabled={enabled} onDenied={onDenied} settings={false}>

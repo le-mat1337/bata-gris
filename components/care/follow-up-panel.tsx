@@ -92,6 +92,7 @@ export function CareFollowUp({
   const [now, setNow] = useState(new Date()),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("")
+  const loadFailed = useRef(false)
   const [organize, setOrganize] = useState(false),
     [instruction, setInstruction] = useState("")
   const [modeChosen, setModeChosen] = useState(false)
@@ -173,7 +174,8 @@ export function CareFollowUp({
       } while (cursor)
       if (!alive.current || seq !== listSequence.current) return
       setSchedules(all)
-      setError("")
+      // Una lectura correcta solo borra un error de lectura: una validación a la vista no se pierde.
+      if (loadFailed.current) { loadFailed.current = false; setError("") }
       if (!selected && all.length) {
         const q=new URLSearchParams(window.location.search), target=all.find(s=>s.id===q.get("schedule")), day=q.get("date")
         setSelected(target?.id||all.find((s) => !s.closedAt)?.id || all[0].id)
@@ -183,6 +185,7 @@ export function CareFollowUp({
       if (alive.current && seq === listSequence.current) {
         setItems([])
         setLoadedRange(null)
+        loadFailed.current = true
         setError((e as Error).message)
       }
     }
@@ -205,11 +208,13 @@ export function CareFollowUp({
       setItems(data.occasions)
       setLoadedRange({ schedule: schedule.id, day })
       setNow(new Date(data.now))
-      setError("")
+      // Una lectura correcta solo borra un error de lectura: una validación a la vista no se pierde.
+      if (loadFailed.current) { loadFailed.current = false; setError("") }
     } catch (e) {
       if (alive.current && seq === sequence.current) {
         setItems([])
         setLoadedRange(null)
+        loadFailed.current = true
         setError((e as Error).message)
       }
     }

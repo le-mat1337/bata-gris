@@ -196,7 +196,7 @@ export function DateParts({ id, legend, value, onChange, disabled, invalid, desc
 }
 
 /** Opciones a la vista (sin desplegable) para pocas opciones. */
-export function Choices({ legend, name, options, value, onChange, hint, disabled }: { legend: string; name: string; options: readonly (readonly [string, string])[]; value: string | null; onChange: (v: string | null) => void; hint?: string; disabled?: boolean }) {
+export function Choices({ legend, name, options, value, onChange, hint, disabled, icons, allowNone = true }: { legend: string; name: string; options: readonly (readonly [string, string])[]; value: string | null; onChange: (v: string | null) => void; hint?: string; disabled?: boolean; icons?: Record<string, LucideIcon>; allowNone?: boolean }) {
   return (
     <fieldset disabled={disabled} aria-describedby={hint ? `${name}-ayuda` : undefined}>
       <legend className="cuidado-label">{legend}</legend>
@@ -209,8 +209,8 @@ export function Choices({ legend, name, options, value, onChange, hint, disabled
         {options.map(([key, label]) => {
           const on = value === key
           return (
-            <button key={key} type="button" aria-pressed={on} onClick={() => onChange(on ? null : key)} className={`cuidado-chip border ${on ? "border-care-purple bg-care-purple-soft text-care-purple-ink" : "border-care-line-strong bg-care-surface"}`}>
-              {on && <Check className="h-4 w-4" aria-hidden="true" />}
+            <button key={key} type="button" aria-pressed={on} onClick={() => onChange(on && allowNone ? null : key)} className={`cuidado-chip border ${on ? "border-care-purple bg-care-purple-soft text-care-purple-ink" : "border-care-line-strong bg-care-surface"}`}>
+              {on ? <Check className="h-4 w-4" aria-hidden="true" /> : (() => { const Icon = icons?.[key]; return Icon ? <Icon className="h-4 w-4" aria-hidden="true" /> : null })()}
               {label}
             </button>
           )

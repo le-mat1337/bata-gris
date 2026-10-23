@@ -9,12 +9,15 @@ export function CareSummaryViewer({
   enabled = true,
   onDenied,
   medical = false,
+  look = "legacy",
 }: {
   record: SummaryRecord
   exportUrl?: string
   enabled?: boolean
   onDenied: () => void
   medical?: boolean
+  // «cuidado»: aspecto del portal de cuidado (rework L8); el lado médico conserva el suyo.
+  look?: "legacy" | "cuidado"
 }) {
   const [message, setMessage] = useState(""),
     [fallback, setFallback] = useState(false),
@@ -86,6 +89,42 @@ export function CareSummaryViewer({
       if (alive.current) setBusy(false)
     }
   }
+  if (look === "cuidado")
+    return (
+      <div className="space-y-3">
+        <CareReader label="Escuchar resumen por secciones" sections={summarySections(record)} enabled={enabled}/>
+        {record.hasChanges && (
+          <p className="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem]" role="status">
+            Hay cambios posteriores en el círculo. Esta versión conserva el corte mostrado; podés preparar otra versión.
+          </p>
+        )}
+        {summarySections(record).map((s, i) => (
+          <details key={s.title} open={i < 2} className="rounded-2xl border border-care-line bg-care-surface px-4">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium">{s.title}</summary>
+            <div className="space-y-1 pb-3 text-[0.9375rem]">
+              {s.lines.map((line, j) => (
+                <p key={j} className="care-literal">{line}</p>
+              ))}
+            </div>
+          </details>
+        ))}
+        {exportUrl && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="cuidado-btn-outline min-h-11 px-4 text-[0.9375rem]" disabled={!enabled || busy} onClick={() => void exportFile("text")}>
+              Copiar resumen
+            </button>
+            <button type="button" className="cuidado-btn min-h-11 px-4 text-[0.9375rem]" disabled={!enabled || busy} onClick={() => void exportFile("pdf")}>
+              Descargar PDF
+            </button>
+          </div>
+        )}
+        {message && <p role="status" className="text-[0.9375rem]">{message}</p>}
+        <CareMessageAudio text={message}/>
+        {fallback && (
+          <textarea className="cuidado-field" aria-label="Resumen para copiar manualmente" readOnly value={summaryText(record)} onFocus={(e) => e.currentTarget.select()} rows={12} />
+        )}
+      </div>
+    )
   return (
     <div className="care-summary-document">
       <CareReader label="Escuchar resumen por secciones" sections={summarySections(record)} enabled={enabled}/>

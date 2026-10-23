@@ -15,6 +15,8 @@ import { CareSummaryViewer } from "./summary-viewer"
 import { CareRequestError, useCareIO } from "./use-care-io"
 import { CareReader, CareMessageAudio } from "./care-reader"
 import { CareFieldGuide, type GuidedField } from "./field-guide"
+import { Check, Info, Send } from "lucide-react"
+import { DateParts } from "./sections/ui"
 import { newsSpeech } from "@/lib/care/assistance-presentation"
 import {
   Dialog,
@@ -157,451 +159,267 @@ export function CareSummariesPanel({
     {id:"zone",label:"Zona de referencia del período",value:period.zone,set:v=>setPeriod(p=>({...p,zone:v})),required:true,options:[{value:"America/Argentina/Tucuman",label:"Argentina · Tucumán"},{value:"America/Mexico_City",label:"México · Ciudad de México"},{value:"Europe/Madrid",label:"España · Madrid"},{value:"UTC",label:"UTC"}]},
     {id:"olderQuestions",label:"Preguntas pendientes anteriores",value:period.olderQuestions?"yes":"no",set:v=>setPeriod(p=>({...p,olderQuestions:v==="yes"})),required:true,options:[{value:"yes",label:"Incluir pendientes anteriores"},{value:"no",label:"Solo el período elegido"}]},
   ]
+  // Tres pasos (mockup 19): período → qué incluir (vista previa, versión 0) → compartir (versión guardada).
+  const step = !record ? 1 : record.version === 0 ? 2 : 3
+  const STEPS = ["Período", "Qué incluir", "Compartir"]
+  const sm = "min-h-11 px-4 text-[0.9375rem]"
+  const presets = [["seven", "Últimos siete días"], ["thirty", "Últimos treinta días"], ["previous_month", "Mes anterior completo"], ["custom", "Período personalizado"]] as const
+  const zones = [["America/Argentina/Tucuman", "Argentina · Tucumán"], ["America/Mexico_City", "México · Ciudad de México"], ["Europe/Madrid", "España · Madrid"], ["UTC", "UTC"]] as const
+  const zoneOptions = zones.some(([z]) => z === period.zone) ? zones : ([...zones, [period.zone, period.zone]] as const)
+  const chip = (on: boolean) => `cuidado-chip border ${on ? "border-care-purple bg-care-purple-soft text-care-purple-ink" : "border-care-line-strong bg-care-surface"}`
+  const pick = (legend: string, options: readonly (readonly [string, string])[], value: string, set: (v: string) => void) => (
+    <fieldset>
+      <legend className="cuidado-label">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([v, l]) => (
+          <button key={v} type="button" aria-pressed={value === v} className={chip(value === v)} onClick={() => set(v)}>
+            {value === v && <Check className="h-4 w-4" aria-hidden="true" />}
+            {l}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  )
   return (
-    <section
-      className="care-summaries"
-      id="resumen"
-      aria-label="Preparar consulta"
-    >
-      <h2 className="care-section-heading">Mi resumen para la consulta</h2>
-      <p className="care-note">
-        Reuní lo registrado sobre {patient.name} · {patient.hospitalName}.
-        Prepararlo no comparte nada con el médico. Los integrantes autorizados
-        del círculo pueden consultar las versiones guardadas.
-      </p>
-      <form
-        className="care-card care-summary-form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void send({
-            action: "preview",
-            operationId: crypto.randomUUID(),
-            id: crypto.randomUUID(),
-            period,
-          })
-        }}
-      >
-        <fieldset disabled={disabled}>
-          <CareFieldGuide form="summary" draftId={periodDraft} fields={periodFields} revisionKey={JSON.stringify(period)} zone={period.zone} disabled={disabled}/>
-          <CareReader label="Escuchar período y pasos" enabled={!disabled} sections={[{title:"Preparar consulta",lines:[`${patient.name}. ${patient.hospitalName}.`,`Período elegido: ${periodFields[0].options?.find(o=>o.value===period.preset)?.label}. ${period.preset==="custom"?`Desde ${period.from || "Sin elegir"} hasta ${period.to || "Sin elegir"}, inclusive.`:"El servidor mostrará las fechas inclusivas concretas al preparar la vista previa."}`,`Zona: ${period.zone}.`,"Preparar no guarda una versión ni comparte. Después revisás la selección, guardás una versión y confirmás por separado Compartir en BataGris."]}]}/>
-          <label>
-            Período
-            <select
-              aria-label="Período"
-              value={period.preset}
-              onChange={(e) => {
-                setPeriod((p) => ({
-                  ...p,
-                  preset: e.target.value as SummaryPeriod["preset"],
-                  from: null,
-                  to: null,
-                }))
-                setPrevious(null)
-              }}
-            >
-              <option value="seven">Últimos siete días</option>
-              <option value="thirty">Últimos treinta días</option>
-              <option value="previous_month">Mes anterior completo</option>
-              <option value="custom">Período personalizado</option>
-            </select>
-          </label>
-          {period.preset === "custom" && (
-            <div className="care-form-grid">
-              <label>
-                Desde
-                <input
-                  aria-label="Período desde"
-                  type="date"
-                  value={period.from || ""}
-                  required
-                  onChange={(e) =>
-                    setPeriod((p) => ({ ...p, from: e.target.value }))
-                  }
-                />
-              </label>
-              <label>
-                Hasta, inclusive
-                <input
-                  aria-label="Período hasta, inclusive"
-                  type="date"
-                  value={period.to || ""}
-                  required
-                  onChange={(e) =>
-                    setPeriod((p) => ({ ...p, to: e.target.value }))
-                  }
-                />
-              </label>
-            </div>
-          )}
-          <label>
-            Zona de referencia
-            <input
-              aria-label="Zona de referencia"
-              required
-              value={period.zone}
-              onChange={(e) =>
-                setPeriod((p) => ({ ...p, zone: e.target.value }))
-              }
-              maxLength={100}
-            />
-          </label>
-          <p className="care-note">
-            Máximo 93 días inclusivos. Cada programación conserva su fecha local
-            y zona de origen. El servidor confirma las fechas de los períodos
-            rápidos.
-          </p>
-          <label className="care-check">
-            <input
-              type="checkbox"
-              checked={period.olderQuestions}
-              onChange={(e) =>
-                setPeriod((p) => ({ ...p, olderQuestions: e.target.checked }))
-              }
-            />
-            Reunir también preguntas pendientes anteriores, en una sección
-            separada
-          </label>
-          <button className="care-btn">Preparar vista previa</button>
-        </fieldset>
-      </form>
-      {message && (
-        <p className="care-alert" role="status">
-          {message}
-        </p>
-      )}
-      <CareMessageAudio text={message}/>
-      {uncertain && (
-        <button
-          className="care-btn care-btn-outline"
-          disabled={!enabled || busy}
-          onClick={() => void send(uncertain)}
-        >
-          Comprobar el mismo pedido
-        </button>
-      )}
-      {record?.version === 0 && (
-        <section className="care-card">
-          <h3>Elegí novedades y preguntas</h3>
-          <p>
-            Las indicaciones, ocasiones e indicadores se incluyen completos.
-            Excluir una nota no cambia esas cifras.
-          </p>
-          <CareReader label="Escuchar novedades y selección" enabled={!disabled} sections={record.document.news.map(n=>({title:`${selected.includes(n.id)?"Incluida":"Excluida"}: ${newsCategories[n.current.content.category]}`,lines:newsSpeech(n.current.content).flatMap(s=>s.lines)}))}/>
-          {record.document.news.map((n) => (
-            <label className="care-check care-news-choice" key={n.id}>
-              <input
-                type="checkbox"
-                disabled={disabled}
-                checked={selected.includes(n.id)}
-                onChange={(e) => {
-                  setSelected((ids) =>
-                    e.target.checked
-                      ? [...ids, n.id]
-                      : ids.filter((id) => id !== n.id),
-                  )
-                  setReviewed(false)
-                }}
-              />
-              <span>
-                <strong>{newsCategories[n.current.content.category]}</strong> ·{" "}
-                {newsWhen(n.current.content)}
-                <span className="care-literal">{n.current.content.text}</span>
-                {n.section === "older_question" && (
-                  <small>Pregunta pendiente anterior</small>
-                )}
-              </span>
-            </label>
-          ))}
-          {!record.document.news.length && (
-            <p>Sin novedades registradas para este alcance.</p>
-          )}
-        </section>
-      )}
-      {displayed && (
-        <CareSummaryViewer
-          key={displayed.id}
-          record={displayed}
-          enabled={enabled}
-          onDenied={onDenied}
-          exportUrl={
-            displayed.version ? `${base}?id=${displayed.id}` : undefined
-          }
-        />
-      )}
-      {record?.version === 0 && (
-        <div className="care-card">
-          <label className="care-check">
-            <input
-              type="checkbox"
-              disabled={disabled}
-              checked={reviewed}
-              onChange={(e) => setReviewed(e.target.checked)}
-            />
-            Revisé este paciente, las fechas, el corte y el contenido
-            seleccionado.
-          </label>
-          <button
-            className="care-btn"
-            disabled={disabled || !reviewed}
-            onClick={() =>
-              void send({
-                action: "save",
-                operationId: crypto.randomUUID(),
-                id: crypto.randomUUID(),
-                previewId: record.id,
-                selected,
-                previousId: previous,
-                reviewed: true,
-              })
-            }
-          >
-            Guardar versión revisada
-          </button>
-        </div>
-      )}
-      {record && record.version > 0 && (
-        <div className="care-card">
-          <h3>Versión {record.version} guardada</h3>
-          <CareReader label="Escuchar versión y destinatario" enabled={!disabled} sections={[{title:"Compartir una versión concreta",lines:[`Versión ${record.version}. Del ${record.document.period.from} al ${record.document.period.to}, inclusive.`,`Destinatario: ${chosen?.name || "Todavía no elegido"}.`,"Compartir requiere otra confirmación. No envía mensajes ni acredita lectura médica.",...(list?.recipients.map(r=>`Destinatario habilitado: ${r.name}`) || [])]}]}/>
-          <label>
-            Destinatario habilitado por administración
-            <select
-              aria-label="Destinatario habilitado por administración"
-              value={recipient}
-              disabled={disabled}
-              onChange={(e) => {
-                setRecipient(e.target.value)
-                setReplaces(null)
-              }}
-            >
-              <option value="">Elegí un médico</option>
-              {list?.recipients.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {!list?.recipients.length && (
-            <p>
-              Administración debe habilitar un médico destinatario de esta ficha
-              antes de compartir.
-            </p>
-          )}
-          {recipient && (
-            <label>
-              Publicación anterior que sustituye (opcional)
-              <select
-                aria-label="Publicación anterior que sustituye"
-                value={replaces || ""}
-                onChange={(e) => setReplaces(e.target.value || null)}
-              >
-                <option value="">Conservar publicaciones anteriores</option>
-                {list?.publications
-                  .filter(
-                    (p) =>
-                      p.authorizationId === recipient &&
-                      p.state === "active" &&
-                      p.summaryId !== record.id,
-                  )
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      Versión {p.version} · {careDateTime(p.at)}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          )}
-          <div className="care-actions">
-            <button
-              className="care-btn"
-              ref={shareButton}
-              disabled={disabled || !chosen}
-              onClick={() => setModal(true)}
-            >
-              Compartir en BataGris
-            </button>
-            <button
-              className="care-btn care-btn-outline"
-              disabled={disabled}
-              onClick={() => {
-                setPrevious(record.id)
-                setPeriod({ ...record.document.period, preset: "custom" })
-                setRecord(null)
-                setMessage(
-                  "Prepará otra vista previa del mismo período. Se conservará la relación con la versión anterior.",
-                )
-              }}
-            >
-              Preparar nueva versión
-            </button>
-          </div>
-        </div>
-      )}
-      <section className="care-card">
-        <h3>Versiones guardadas</h3>
-        {list?.summaries.map((s) => (
-          <button
-            key={s.id}
-            className="care-summary-list-item"
-            disabled={disabled}
-            onClick={() => {
-              setMessage("")
-              void load(s.id).catch(() =>
-                setMessage("No pudimos consultar la versión."),
-              )
-            }}
-          >
-            Versión {s.version} · {careDate(s.from)} a {careDate(s.to)}
-            <span>
-              {s.name} · {careDateTime(s.at)}
-            </span>
-          </button>
-        ))}
-        {list && !list.summaries.length && (
-          <p>Todavía no hay versiones guardadas.</p>
-        )}
-      </section>
-      <section className="care-card">
-        <h3>Publicaciones en BataGris</h3>
-        <p className="care-note">
-          Retirar una publicación conserva la autorización administrativa y la
-          historia. No recupera copias descargadas.
-        </p>
-        {list?.publications.map((p) => (
-          <article key={p.id} className="care-summary-publication">
-            <p>
-              Versión {p.version} · {p.recipient} ·{" "}
-              {p.state === "active"
-                ? "Disponible"
-                : p.state === "replaced"
-                  ? "Sustituida"
-                  : "Retirada"}
-            </p>
-            <p className="care-note">
-              Del {careDate(p.from)} al {careDate(p.to)}, inclusive · Compartió {p.name} · {careDateTime(p.at)}
-            </p>
-            {p.affected && (
-              <p className="care-alert">
-                Hay fuentes corregidas o retiradas después de esta publicación.
-                Su contenido original se conserva.
-              </p>
-            )}
-            {p.state !== "withdrawn" && (
-              <button
-                className="care-btn care-btn-outline"
-                disabled={disabled}
-                onClick={() => {
-                  setWithdraw(p.id)
-                  setReason("")
-                }}
-              >
-                Retirar publicación
-              </button>
-            )}
-          </article>
-        ))}
-        {list && !list.publications.length && <p>Sin publicaciones.</p>}
-        {withdraw && (
+    <div className="space-y-5" id="resumen">
+      <section className="cuidado-card space-y-5 p-5" aria-label="Preparar consulta">
+        <ol className="flex flex-wrap gap-x-5 gap-y-2" aria-label={`Paso ${step} de 3`}>
+          {STEPS.map((s, i) => {
+            const n = i + 1, done = n < step, on = n === step
+            return (
+              <li key={s} className={`flex items-center gap-2 ${on ? "font-medium text-care-ink" : "text-care-muted"}`}>
+                <span aria-hidden="true" className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[0.8125rem] ${on ? "bg-care-purple text-white" : done ? "bg-care-green-soft text-care-green-ink" : "bg-care-bg2"}`}>
+                  {done ? <Check className="h-4 w-4" /> : n}
+                </span>
+                {s}
+                <span className="sr-only">{done ? " (hecho)" : on ? " (paso actual)" : ""}</span>
+              </li>
+            )
+          })}
+        </ol>
+        {step === 1 && (
           <form
+            className="space-y-5"
             onSubmit={(e) => {
               e.preventDefault()
-              void send({
-                action: "withdraw",
-                operationId: crypto.randomUUID(),
-                id: withdraw,
-                expectedVersion: 1,
-                reason,
-              })
+              void send({ action: "preview", operationId: crypto.randomUUID(), id: crypto.randomUUID(), period })
             }}
           >
-            <label>
-              Motivo del retiro
-              <textarea
-                aria-label="Motivo del retiro de publicación"
-                required
-                value={reason}
-                maxLength={1000}
-                onChange={(e) => setReason(e.target.value)}
-              />
+            <p className="text-care-muted">
+              Reuní lo registrado sobre {patient.name} · {patient.hospitalName}. Prepararlo no comparte nada con el médico. Los integrantes autorizados del círculo pueden consultar las versiones guardadas.
+            </p>
+            <fieldset disabled={disabled} className="space-y-5">
+              <CareFieldGuide form="summary" draftId={periodDraft} fields={periodFields} revisionKey={JSON.stringify(period)} zone={period.zone} disabled={disabled} />
+              {pick("Período del resumen", presets, period.preset, (v) => {
+                setPeriod((p) => ({ ...p, preset: v as SummaryPeriod["preset"], from: null, to: null }))
+                setPrevious(null)
+              })}
+              {period.preset === "custom" && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <DateParts id="res-desde" legend="Desde, inclusive" value={period.from ?? ""} onChange={(v) => setPeriod((p) => ({ ...p, from: v || null }))} />
+                  <DateParts id="res-hasta" legend="Hasta, inclusive" value={period.to ?? ""} onChange={(v) => setPeriod((p) => ({ ...p, to: v || null }))} />
+                </div>
+              )}
+              {pick("Zona de referencia del período", zoneOptions, period.zone, (v) => setPeriod((p) => ({ ...p, zone: v })))}
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-care-line-strong p-4">
+                <input type="checkbox" className="mt-1 h-5 w-5 accent-[#5446B5]" checked={period.olderQuestions} onChange={(e) => setPeriod((p) => ({ ...p, olderQuestions: e.target.checked }))} />
+                <span>Reunir también preguntas pendientes anteriores, en una sección separada</span>
+              </label>
+              <p className="text-[0.875rem] text-care-muted">Máximo 93 días inclusivos. Cada programación conserva su fecha local y zona de origen. El servidor confirma las fechas de los períodos rápidos.</p>
+              <CareReader label="Escuchar período y pasos" enabled={!disabled} sections={[{title:"Preparar consulta",lines:[`${patient.name}. ${patient.hospitalName}.`,`Período elegido: ${periodFields[0].options?.find(o=>o.value===period.preset)?.label}. ${period.preset==="custom"?`Desde ${period.from || "Sin elegir"} hasta ${period.to || "Sin elegir"}, inclusive.`:"El servidor mostrará las fechas inclusivas concretas al preparar la vista previa."}`,`Zona: ${period.zone}.`,"Preparar no guarda una versión ni comparte. Después revisás la selección, guardás una versión y confirmás por separado Compartir en BataGris."]}]}/>
+              <button className="cuidado-btn w-full sm:w-auto">Preparar vista previa</button>
+            </fieldset>
+          </form>
+        )}
+        {step === 2 && record && (
+          <div className="space-y-4">
+            <div className="rounded-2xl bg-care-bg2 p-4">
+              <p className="text-[0.875rem] text-care-muted">Período</p>
+              <p className="font-medium">Del {careDate(record.document.period.from)} al {careDate(record.document.period.to)}, inclusive</p>
+              <button type="button" className="cuidado-btn-ghost -ml-3 mt-1 text-[0.9375rem]" disabled={disabled} onClick={() => setRecord(null)}>
+                Cambiar período
+              </button>
+            </div>
+            <h2 className="text-[1.0625rem] font-medium">Qué incluir</h2>
+            <p className="text-[0.9375rem] text-care-muted">
+              {selected.length} de {record.document.news.length} elegidas. Las indicaciones, ocasiones e indicadores se incluyen completos; excluir una nota no cambia esas cifras.
+            </p>
+            <CareReader label="Escuchar novedades y selección" enabled={!disabled} sections={record.document.news.map(n=>({title:`${selected.includes(n.id)?"Incluida":"Excluida"}: ${newsCategories[n.current.content.category]}`,lines:newsSpeech(n.current.content).flatMap(s=>s.lines)}))}/>
+            <div className="space-y-2">
+              {record.document.news.map((n) => {
+                const on = selected.includes(n.id)
+                return (
+                  <label key={n.id} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 ${on ? "border-care-purple bg-care-purple-soft" : "border-care-line-strong bg-care-surface"}`}>
+                    <input
+                      type="checkbox"
+                      className="mt-1 h-5 w-5 accent-[#5446B5]"
+                      disabled={disabled}
+                      checked={on}
+                      onChange={(e) => {
+                        setSelected((ids) => (e.target.checked ? [...ids, n.id] : ids.filter((id) => id !== n.id)))
+                        setReviewed(false)
+                      }}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[0.875rem] font-medium">{newsCategories[n.current.content.category]}{n.section === "older_question" ? " · pregunta pendiente anterior" : ""}</span>
+                      <span className="care-literal block">{n.current.content.text}</span>
+                      <span className="block text-[0.875rem] text-care-muted">{newsWhen(n.current.content)}</span>
+                    </span>
+                  </label>
+                )
+              })}
+              {!record.document.news.length && <p className="text-care-muted">Sin novedades registradas para este alcance.</p>}
+            </div>
+            {displayed && <details className="rounded-2xl border border-care-line px-4"><summary className="flex min-h-11 cursor-pointer items-center font-medium">Ver cómo queda el resumen</summary><div className="pb-4"><CareSummaryViewer key={displayed.id} record={displayed} enabled={enabled} onDenied={onDenied} look="cuidado" /></div></details>}
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-care-line-strong p-4">
+              <input type="checkbox" className="mt-1 h-5 w-5 accent-[#5446B5]" disabled={disabled} checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
+              <span>Revisé este paciente, las fechas, el corte y el contenido seleccionado.</span>
             </label>
-            <div className="care-actions">
-              <button className="care-btn" disabled={disabled}>
-                Confirmar retiro de publicación
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button type="button" className="cuidado-btn sm:flex-1" disabled={disabled || !reviewed} onClick={() => void send({ action: "save", operationId: crypto.randomUUID(), id: crypto.randomUUID(), previewId: record.id, selected, previousId: previous, reviewed: true })}>
+                Guardar esta versión
+              </button>
+              <button type="button" className="cuidado-btn-outline" disabled={disabled} onClick={() => setRecord(null)}>
+                Volver al período
+              </button>
+            </div>
+            <p className="flex items-start gap-2 text-[0.875rem] text-care-muted"><Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Guardar no comparte: el paso siguiente pide elegir el médico y confirmar.</p>
+          </div>
+        )}
+        {step === 3 && record && (
+          <div className="space-y-4">
+            <div className="rounded-2xl bg-care-bg2 p-4">
+              <p className="font-medium">Versión {record.version} · del {careDate(record.document.period.from)} al {careDate(record.document.period.to)}</p>
+              <p className="text-[0.875rem] text-care-muted">{record.document.news.length === 1 ? "1 elemento elegido" : `${record.document.news.length} elementos elegidos`}</p>
+            </div>
+            <details className="rounded-2xl border border-care-line px-4"><summary className="flex min-h-11 cursor-pointer items-center font-medium">Ver la versión</summary><div className="pb-4"><CareSummaryViewer key={record.id} record={record} enabled={enabled} onDenied={onDenied} exportUrl={`${base}?id=${record.id}`} look="cuidado" /></div></details>
+            <CareReader label="Escuchar versión y destinatario" enabled={!disabled} sections={[{title:"Compartir una versión concreta",lines:[`Versión ${record.version}. Del ${record.document.period.from} al ${record.document.period.to}, inclusive.`,`Destinatario: ${chosen?.name || "Todavía no elegido"}.`,"Compartir requiere otra confirmación. No envía mensajes ni acredita lectura médica.",...(list?.recipients.map(r=>`Destinatario habilitado: ${r.name}`) || [])]}]}/>
+            {list?.recipients.length ? (
+              pick("¿Con qué médico la compartís?", list.recipients.map((r) => [r.id, r.name] as const), recipient, (v) => { setRecipient(v); setReplaces(null) })
+            ) : (
+              <p className="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem]">Administración debe habilitar un médico destinatario de esta ficha antes de compartir.</p>
+            )}
+            {list?.recipients.length ? <p className="cuidado-hint -mt-2">Solo aparecen los médicos que habilitó administración.</p> : null}
+            {recipient && (list?.publications.some((p) => p.authorizationId === recipient && p.state === "active" && p.summaryId !== record.id)) && (
+              pick("¿Reemplaza una publicación anterior? (opcional)", [["", "Conservar publicaciones anteriores"] as const, ...list!.publications.filter((p) => p.authorizationId === recipient && p.state === "active" && p.summaryId !== record.id).map((p) => [p.id, `Versión ${p.version} · ${careDateTime(p.at)}`] as const)], replaces ?? "", (v) => setReplaces(v || null))
+            )}
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button type="button" className="cuidado-btn sm:flex-1" ref={shareButton} disabled={disabled || !chosen} onClick={() => setModal(true)}>
+                <Send className="h-5 w-5" aria-hidden="true" />
+                Compartir en Bata Gris
               </button>
               <button
                 type="button"
-                className="care-btn care-btn-outline"
-                onClick={() => setWithdraw(null)}
+                className="cuidado-btn-outline"
+                disabled={disabled}
+                onClick={() => {
+                  setPrevious(record.id)
+                  setPeriod({ ...record.document.period, preset: "custom" })
+                  setRecord(null)
+                  setMessage("Prepará otra vista previa del mismo período. Se conservará la relación con la versión anterior.")
+                }}
               >
-                Cancelar
+                Preparar nueva versión
               </button>
             </div>
-          </form>
+            <p className="flex items-start gap-2 text-[0.875rem] text-care-muted"><Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />No envía mensajes ni avisa al médico, y no acredita que lo haya leído. Podés retirar la publicación después; las copias ya descargadas no se pueden retirar.</p>
+          </div>
         )}
-        <button
-          className="care-btn care-btn-outline"
-          disabled={disabled}
-          onClick={() =>
-            void reload().catch(() => setMessage("No pudimos actualizar."))
-          }
-        >
-          Actualizar versiones y publicaciones
-        </button>
+        {message && <p className="rounded-2xl bg-care-bg2 px-4 py-3 text-[0.9375rem]" role="status">{message}</p>}
+        <CareMessageAudio text={message}/>
+        {uncertain && (
+          <button type="button" className={`cuidado-btn-outline ${sm}`} disabled={!enabled || busy} onClick={() => void send(uncertain)}>
+            Comprobar el mismo pedido
+          </button>
+        )}
+      </section>
+      <section className="cuidado-card p-5" aria-labelledby="res-versiones">
+        <details open={Boolean(withdraw)}>
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium" id="res-versiones">Versiones guardadas y publicaciones ({(list?.summaries.length ?? 0) + (list?.publications.length ?? 0)})</summary>
+          <div className="space-y-4 pt-2">
+            <div>
+              <h3 className="font-medium">Versiones guardadas</h3>
+              {list && !list.summaries.length && <p className="text-care-muted">Todavía no hay versiones guardadas.</p>}
+              <ul className="divide-y divide-care-line">
+                {list?.summaries.map((s) => (
+                  <li key={s.id}>
+                    <button type="button" className="flex min-h-12 w-full flex-col items-start justify-center py-2 text-left hover:underline" disabled={disabled} onClick={() => { setMessage(""); void load(s.id).catch(() => setMessage("No pudimos consultar la versión.")) }}>
+                      <span>Versión {s.version} · {careDate(s.from)} a {careDate(s.to)}</span>
+                      <span className="text-[0.875rem] text-care-muted">{s.name} · {careDateTime(s.at)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-medium">Publicaciones en Bata Gris</h3>
+              <p className="text-[0.875rem] text-care-muted">Retirar una publicación conserva la autorización administrativa y la historia. No recupera copias descargadas.</p>
+              {list && !list.publications.length && <p className="text-care-muted">Sin publicaciones.</p>}
+              <ul className="divide-y divide-care-line">
+                {list?.publications.map((p) => (
+                  <li key={p.id} className="space-y-1 py-3">
+                    <p>Versión {p.version} · {p.recipient} · {p.state === "active" ? "Disponible" : p.state === "replaced" ? "Sustituida" : "Retirada"}</p>
+                    <p className="text-[0.875rem] text-care-muted">Del {careDate(p.from)} al {careDate(p.to)}, inclusive · Compartió {p.name} · {careDateTime(p.at)}</p>
+                    {p.affected && <p className="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem]">Hay fuentes corregidas o retiradas después de esta publicación. Su contenido original se conserva.</p>}
+                    {p.state !== "withdrawn" && (
+                      <button type="button" className={`cuidado-btn-outline ${sm}`} disabled={disabled} onClick={() => { setWithdraw(p.id); setReason("") }}>
+                        Retirar publicación
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {withdraw && (
+                <form className="mt-3 space-y-3 rounded-2xl bg-care-danger-soft p-4" onSubmit={(e) => { e.preventDefault(); void send({ action: "withdraw", operationId: crypto.randomUUID(), id: withdraw, expectedVersion: 1, reason }) }}>
+                  <div>
+                    <label className="cuidado-label" htmlFor="res-retiro">Motivo del retiro</label>
+                    <textarea id="res-retiro" className="cuidado-field" aria-label="Motivo del retiro de publicación" required value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button className={`cuidado-btn ${sm}`} disabled={disabled}>Confirmar retiro de publicación</button>
+                    <button type="button" className={`cuidado-btn-outline ${sm}`} onClick={() => setWithdraw(null)}>Cancelar</button>
+                  </div>
+                </form>
+              )}
+            </div>
+            <button type="button" className={`cuidado-btn-ghost ${sm}`} disabled={disabled} onClick={() => void reload().catch(() => setMessage("No pudimos actualizar."))}>
+              Actualizar versiones y publicaciones
+            </button>
+          </div>
+        </details>
       </section>
       <Dialog open={modal && enabled} onOpenChange={setModal}>
         <DialogContent
-          className="care-dialog care-share-dialog"
+          className="cuidado-dialog"
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             if (enabled) shareButton.current?.focus()
           }}
         >
           <DialogHeader>
-            <DialogTitle>Compartir esta versión en BataGris</DialogTitle>
-            <DialogDescription>
-              {patient.name} · {patient.hospitalName}. Del{" "}
-              {careDate(record?.document.period.from)} al {careDate(record?.document.period.to)},
-              inclusive. Destinatario: {chosen?.name}. Versión {record?.version}
-              .
+            <DialogTitle className="cuidado-title text-[1.375rem]">Compartir esta versión en Bata Gris</DialogTitle>
+            <DialogDescription className="text-care-muted">
+              {patient.name} · {patient.hospitalName}. Del {careDate(record?.document.period.from)} al {careDate(record?.document.period.to)}, inclusive. Destinatario: {chosen?.name}. Versión {record?.version}.
             </DialogDescription>
           </DialogHeader>
           <CareReader label="Escuchar confirmación de publicación" enabled={enabled && modal} sections={[{title:"Confirmación de publicación",lines:[`${patient.name}. ${patient.hospitalName}. Versión ${record?.version}.`,`Del ${record?.document.period.from} al ${record?.document.period.to}, inclusive. Destinatario: ${chosen?.name}.`,"Confirmar publicación comparte esta versión revisada en BataGris. No significa que el médico la haya leído."]}]}/>
-          <p>
-            Se comparte exactamente la versión revisada, con su corte{" "}
-            {sentence(careDateTime(record?.document.cutoff, record?.document.period.zone))} No se envían mensajes ni se acredita
-            lectura. El acceso continúa si cambia la membresía de quien publica,
-            hasta retirar la publicación o revocar la autorización.
+          <p className="text-[0.9375rem]">
+            Se comparte exactamente la versión revisada, con su corte {sentence(careDateTime(record?.document.cutoff, record?.document.period.zone))} No se envían mensajes ni se acredita lectura. El acceso continúa si cambia la membresía de quien publica, hasta retirar la publicación o revocar la autorización.
           </p>
           {record && (
-            <CareSummaryViewer
-              record={record}
-              enabled={enabled}
-              onDenied={onDenied}
-            />
+            <details className="rounded-2xl border border-care-line px-4"><summary className="flex min-h-11 cursor-pointer items-center font-medium">Ver la versión</summary><div className="pb-4"><CareSummaryViewer record={record} enabled={enabled} onDenied={onDenied} look="cuidado" /></div></details>
           )}
-          <div className="care-actions">
-            <button
-              className="care-btn care-btn-outline"
-              disabled={busy}
-              onClick={() => setModal(false)}
-            >
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <button type="button" className="cuidado-btn-outline" disabled={busy} onClick={() => setModal(false)}>
               Cancelar
             </button>
             <button
-              className="care-btn"
+              type="button"
+              className="cuidado-btn sm:flex-1"
               disabled={disabled || !chosen}
               onClick={() =>
                 record &&
-                void send({
-                  action: "publish",
-                  operationId: crypto.randomUUID(),
-                  id: crypto.randomUUID(),
-                  summaryId: record.id,
-                  authorizationId: recipient,
-                  replacesId: replaces,
-                  reviewed: true,
-                })
+                void send({ action: "publish", operationId: crypto.randomUUID(), id: crypto.randomUUID(), summaryId: record.id, authorizationId: recipient, replacesId: replaces, reviewed: true })
               }
             >
               Confirmar publicación
@@ -609,6 +427,6 @@ export function CareSummariesPanel({
           </div>
         </DialogContent>
       </Dialog>
-    </section>
+    </div>
   )
 }

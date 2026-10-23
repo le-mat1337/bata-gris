@@ -1,6 +1,8 @@
 "use client"
 import { careDateTime, sentence } from "@/lib/care/datetime"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import Link from "next/link"
+import { CalendarDays, Check, ChevronLeft, Globe, History, Lock, Pencil, Plus, Trash2, X } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { CareReader } from "./care-reader"
 import { stopCareAudio } from "./care-audio"
@@ -8,6 +10,8 @@ import { useWellbeingIO } from "./use-wellbeing-io"
 import { CareRequestError } from "./use-care-io"
 import { shiftDay } from "@/lib/care/follow-up"
 import { careLocaleSchema } from "@/lib/care/assistance"
+import { zoneLabel } from "./proto/habit-confirm"
+import { Card, CardTitle, DateParts, Note, btnSm } from "./sections/ui"
 import {
   checkinQuestions, checkinLines, personalQuestion, wellbeingSections,
   wellbeingCommandSchema, wellbeingContextSchema, wellbeingDetailSchema, wellbeingListSchema, wellbeingReceiptSchema, wellbeingProblem,
@@ -17,7 +21,17 @@ import {
 type Draft = { id: string; version: number; kind: "checkin" | "note"; day: string; zone: string; referenceDay: string; zoneVersion: number; checkin: Partial<Checkin>; text: string }
 const actionLabels: Record<string, string> = { zone: "Zona personal guardada", checkin_create: "Check-in guardado", checkin_correct: "Check-in corregido", note_create: "Nota guardada", note_correct: "Nota corregida", delete: "Contenido eliminado" }
 const privacy = "Este espacio es de tu cuenta. No se comparte con integrantes del círculo ni personal médico por los permisos de la aplicación."
-export function WellbeingPanel({ context, enabled, onDenied, onContext }: { context: WellbeingContext; enabled: boolean; onDenied: () => void; onContext: (c: WellbeingContext) => void }) {
+// Espacio privado de la cuenta (CU-09). Un solo motor con tres vistas (rework L8): «hoy» (check-in y tus
+// últimos días, en Bienestar), «notas» (notas privadas, en el Diario) y «ajustes» (zona e idioma, en Mi perfil
+// de bienestar). La lógica de recibos, conflictos, corrección y eliminación es la misma en las tres.
+type Mode = "hoy" | "notas" | "ajustes"
+const dayName = (day: string) => new Date(day + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase())
+const optionLabel = (key: keyof Checkin, value: string | null | undefined) => (checkinQuestions.find(q => q.key === key)?.options as Record<string, string> | undefined)?.[value ?? ""] ?? ""
+/** Respuestas de un día en una línea, tal como se eligieron (sin puntaje). */
+export function checkinShort(c: Checkin) {
+  return [`Dormiste ${optionLabel("sleep", c.sleep).toLowerCase()}`, optionLabel("feeling", c.feeling), c.ownTime === "yes" ? `Tuviste un momento para vos${c.activity ? ` (${c.activity})` : ""}` : "Sin momento para vos", `No dabas más: ${optionLabel("overwhelmed", c.overwhelmed).toLowerCase()}`].join(" · ")
+}
+export function WellbeingPanel({ context, enabled, onDenied, onContext, mode = "hoy", gustos = [], noteExtra, noteAside, onSaved }: { context: WellbeingContext; enabled: boolean; onDenied: () => void; onContext: (c: WellbeingContext) => void; mode?: Mode; gustos?: string[]; noteExtra?: (locked: boolean) => ReactNode; noteAside?: (entry: WellbeingEntry) => ReactNode; onSaved?: (command: WellbeingCommand) => void }) {
   const io = useWellbeingIO(enabled, onDenied)
   const [checks, setChecks] = useState<WellbeingList | null>(null), [notes, setNotes] = useState<WellbeingList | null>(null)
   const [todayRecord, setTodayRecord] = useState<WellbeingEntry | null>(null)
@@ -109,7 +123,7 @@ export function WellbeingPanel({ context, enabled, onDenied, onContext }: { cont
     try {
       const result = wellbeingReceiptSchema.parse(await (recover ? io(`?view=receipt&operation=${command.operationId}`) : io("", command)))
       if (result.state === "pending") { setUncertain(true); setReview(null); setMessage("Todavía no hay un recibo confirmado. Podés reintentar el mismo pedido."); return }
-      setUncertain(false); setPending(null); setReview(null); setDraft(null)
+      setUncertain(false); setPending(null); setReview(null); setDraft(null); onSaved?.(command)
       setMessage(result.current?.deleted ? "Contenido eliminado. El recibo acredita la operación pasada y no restaura contenido." : `${actionLabels[command.action]}. Persistencia confirmada.`)
       setDetail(null); setSelected(null); setNotes(null); setChecks(null); setLoading(true)
       try { await reloadContext(); setRefresh(n => n + 1) } catch { onDenied() }
@@ -130,76 +144,137 @@ export function WellbeingPanel({ context, enabled, onDenied, onContext }: { cont
     : review.action === "delete" ? ["Eliminar quita el contenido de la base activa. No se conserva el texto ni respuestas anteriores. No hay papelera. Quedan referencias técnicas privadas para evitar que un reintento lo restaure. Las copias de respaldo tienen su propio ciclo de conservación."]
     : [`Día ${draft?.day}. Zona ${draft?.zone}.`, ...(review.action.startsWith("checkin") && "content" in review ? checkinLines(review.content) : "text" in review ? [review.text] : []), ...(draft?.version ? ["La corrección reemplaza el contenido anterior, que no se conserva como versión recuperable."] : [])]
   const stale = Boolean(draft?.version && detail?.entry.id === draft.id && detail.entry.version !== draft.version)
-  return <>
-    <section className="care-card wellbeing-intro"><p className="care-label">Espacio de {context.profile.name}</p><p>{privacy}</p><p className="care-note">Podés usarlo aunque ya no tengas pacientes vinculados. Es un lugar para registrar y reflexionar; no evalúa cómo cuidás.</p>{read("Escuchar sobre tu espacio", [privacy, "No necesitás completar un check-in para escribir una nota."])}</section>
-    <details className="care-card wellbeing-settings" open={!context.zone || undefined}><summary>Tu calendario y la voz</summary>
-      <p className="care-note">Zona personal: {context.zone ?? "sin confirmar"}. {context.today && `Hoy es ${context.today}.`} El dispositivo no cambia tu zona guardada.</p>
-      <label>Zona horaria personal<select aria-label="Zona horaria personal" value={zone} onChange={e => { stopCareAudio(); setZone(e.target.value) }} disabled={locked || Boolean(draft)}><option value="">Elegir zona</option>{zones.map(z => <option key={z} value={z}>{z}</option>)}</select></label>
-      {!context.zone && <p className="care-note">La opción inicial es una sugerencia de este dispositivo. Revisala antes de confirmar.</p>}
-      <button className="care-small-button" disabled={!zone || locked || Boolean(draft)} onClick={e => { reviewTrigger.current = e.currentTarget; setReview({ action: "zone", zone, expectedVersion: context.zoneVersion, operationId: crypto.randomUUID(), reviewed: true }) }}>Revisar zona</button>
-      <label>Idioma para escuchar<select aria-label="Idioma para escuchar" value={locale} disabled={locked} onChange={async e => {
-        stopCareAudio()
-        const value = careLocaleSchema.parse(e.target.value)
-        // Account preference only; never includes personal text or a circle.
-        try {
-          await io("", { locale: value }, "PUT")
-          await reloadContext()
-        } catch { onDenied() }
-      }}><option value="es-AR">Español · Argentina</option><option value="es-MX">Español · México</option><option value="es-ES">Español · España</option></select></label>
-      <p className="care-note">La lectura usa voces españolas que el navegador declara locales. Si no hay una compatible, el texto sigue disponible. No se garantiza funcionamiento sin conexión.</p>
-    </details>
-    <p className="care-note">Dictado privado no disponible. Podés escribir y escuchar el texto con una voz compatible.</p>
-    {message && <section className="care-card"><p role="status">{message}</p>{read("Escuchar resultado", [message])}</section>}
-    {uncertain && pending && <section className="care-card care-alert"><p>No cambies el pedido hasta comprobarlo. El recibo pertenece a tu cuenta.</p><div className="care-actions"><button className="care-btn" disabled={busy} onClick={() => void send(pending, true)}>Comprobar resultado</button><button className="care-btn care-btn-outline" disabled={busy} onClick={() => void send(pending)}>Reintentar mismo pedido</button></div></section>}
-    {loadError && <section className="care-card"><p role="alert">{loadError}</p><button className="care-small-button" onClick={() => setRefresh(n => n + 1)}>Reintentar lectura</button></section>}
-    {context.zone && <>
-      {!draft && <section className="care-card"><h2 className="care-label">Tu check-in de hoy · {context.today}</h2><p>{todayEntry ? "Registro guardado. Podés consultarlo o corregirlo." : "Sin registro de hoy. Podés registrar cuando quieras."}</p><div className="care-actions">
-        <button className="care-btn" disabled={locked || loading || Boolean(loadError)} onClick={() => todayEntry ? void openEntry(todayEntry) : begin("checkin")}>{todayEntry ? "Ver check-in de hoy" : "Registrar check-in"}</button>
-        <button className="care-btn care-btn-outline" disabled={locked} onClick={() => begin("note")}>Nueva nota privada</button>
-      </div></section>}
-      {draft && <section className="wellbeing-editor" ref={editor} tabIndex={-1} aria-label="Edición personal">
-        <h2 className="care-label">{draft.version ? "Edición en curso" : draft.kind === "checkin" ? "Nuevo check-in" : "Nueva nota privada"}</h2>
-        <p className="care-note">Nada se guarda al cerrar o navegar. Un borrador se descarta al salir de este espacio.</p>
-        <fieldset disabled={locked}><div className="care-card"><label>Día del registro<input type="date" value={draft.day} min={!draft.version ? context.earliestDay ?? undefined : undefined} max={!draft.version ? context.today ?? undefined : undefined} disabled={Boolean(draft.version) || draft.kind === "note"} onChange={e => updateDraft({ day: e.target.value })} /></label><p className="care-note">Zona: {draft.zone}. {draft.version ? "Día y zona originales conservados." : "Se permiten hoy y los treinta días anteriores."}</p></div>
-          {draft.kind === "checkin" ? <>
-            {read("Escuchar preguntas y opciones", checkinQuestions.flatMap(q => [personalQuestion(q.title, locale), Object.values(q.options).join(". ")]))}
-            {checkinQuestions.map(q => <fieldset key={q.key} className="care-card wellbeing-question"><legend>{personalQuestion(q.title, locale)}</legend><div className="wellbeing-options">{Object.entries(q.options).map(([value, label]) => <label key={value} className={draft.checkin[q.key] === value ? "selected" : ""}>
-              <input type="radio" name={`personal-${q.key}`} value={value} checked={draft.checkin[q.key] === value} onChange={() => updateDraft({ checkin: { ...draft.checkin, [q.key]: value, ...(q.key === "ownTime" && value === "no" ? { activity: null } : {}) } })} />{label}
-            </label>)}</div>
-              {q.key === "ownTime" && draft.checkin.ownTime === "yes" && <label className="wellbeing-activity">¿Qué hiciste? · opcional<input value={draft.checkin.activity ?? ""} maxLength={300} onChange={e => updateDraft({ checkin: { ...draft.checkin, activity: e.target.value || null } })} placeholder="Por ejemplo, leer o caminar" /></label>}
-            </fieldset>)}
-          </> : <div className="care-card wellbeing-note-form"><label>Tu nota privada<textarea aria-label="Tu nota privada" value={draft.text} maxLength={4000} rows={6} onChange={e => updateDraft({ text: e.target.value })} placeholder="Algo que querés recordar o simplemente escribir para vos…" /></label><p className="care-note">{draft.text.length} / 4.000 caracteres</p>{read("Escuchar borrador de nota", [draft.text || "Todavía no escribiste una nota."])}</div>}
+  const btnO = `cuidado-btn-outline ${btnSm}`, btnG = `cuidado-btn-ghost ${btnSm}`, field = "cuidado-field"
+  const status = <>
+    {message && <p role="status" className="rounded-2xl bg-care-bg2 px-4 py-3 text-[0.9375rem]">{message}</p>}
+    {uncertain && pending && <div role="alert" className="space-y-3 rounded-2xl bg-care-amber-soft p-4"><p>No cambies el pedido hasta comprobarlo. El recibo pertenece a tu cuenta.</p><div className="flex flex-wrap gap-2"><button type="button" className={`cuidado-btn ${btnSm}`} disabled={busy} onClick={() => void send(pending, true)}>Comprobar resultado</button><button type="button" className={btnO} disabled={busy} onClick={() => void send(pending)}>Reintentar mismo pedido</button></div></div>}
+    {loadError && <div role="alert" className="space-y-3 rounded-2xl bg-care-danger-soft p-4"><p>{loadError}</p><button type="button" className={btnO} onClick={() => setRefresh(n => n + 1)}>Reintentar lectura</button></div>}
+  </>
+  function reviewZone(e: { currentTarget: HTMLButtonElement }) { reviewTrigger.current = e.currentTarget; setReview({ action: "zone", zone, expectedVersion: context.zoneVersion, operationId: crypto.randomUUID(), reviewed: true }) }
+  const zoneCard = (first: boolean) => <Card label="wb-zona">
+    <CardTitle id="wb-zona" icon={Globe}>{first ? "Antes de tu primer registro" : "Tu zona horaria"}</CardTitle>
+    <p className="mt-2">{first ? "Confirmá tu zona horaria para que cada registro quede en el día correcto." : `Zona personal: ${context.zone ? zoneLabel(context.zone) : "sin confirmar"}. El dispositivo no cambia tu zona guardada.`}</p>
+    <div className="mt-3 space-y-1.5"><label className="cuidado-label" htmlFor="wb-zona-sel">Zona horaria personal</label>
+      <select id="wb-zona-sel" className={field} value={zone} onChange={e => { stopCareAudio(); setZone(e.target.value) }} disabled={locked || Boolean(draft)}><option value="">Elegir zona</option>{zones.map(z => <option key={z} value={z}>{zoneLabel(z)}{z === context.zone ? " (actual)" : ""}</option>)}</select>
+      {first && <p className="cuidado-hint">La opción inicial es la de este dispositivo. Revisala antes de confirmar.</p>}</div>
+    <button type="button" className={`${first ? "cuidado-btn" : "cuidado-btn-outline"} ${btnSm} mt-3`} disabled={!zone || locked || Boolean(draft)} onClick={reviewZone}><Globe className="h-5 w-5" aria-hidden="true" />{first ? "Revisar zona" : "Cambiar zona"}</button>
+  </Card>
+  const detailCard = detail && <Card label="wb-detalle" className="space-y-3">
+    <CardTitle id="wb-detalle" icon={Lock}>{detail.entry.kind === "checkin" ? `Check-in del ${dayName(detail.entry.day)}` : "Nota privada"}</CardTitle>
+    <p className="text-[0.875rem] text-care-muted">{dayName(detail.entry.day)} · hora de {zoneLabel(detail.entry.zone)} · versión {detail.entry.version}</p>
+    {"text" in detail.entry.content ? <p className="care-literal whitespace-pre-wrap">{detail.entry.content.text}</p> : <ul className="space-y-1">{checkinLines(detail.entry.content).map((line, i) => <li key={i} className="care-literal">{line}</li>)}</ul>}
+    {noteAside && detail.entry.kind === "note" && noteAside(detail.entry)}
+    <CareReader label="Escuchar registro guardado" enabled={enabled} locale={locale} sections={wellbeingSections(detail.entry)} />
+    <p className="text-[0.875rem] text-care-muted">Creado: {sentence(careDateTime(detail.entry.createdAt, detail.entry.zone, locale))} Último guardado: {sentence(careDateTime(detail.entry.updatedAt, detail.entry.zone, locale))}</p>
+    <div className="flex flex-wrap gap-2 border-t border-care-line pt-3"><button type="button" className={btnO} disabled={locked || Boolean(draft)} onClick={() => begin(detail.entry.kind, detail.entry.day, detail.entry)}><Pencil className="h-5 w-5" aria-hidden="true" />Corregir</button><button type="button" className={`${btnG} !text-care-danger-ink`} disabled={locked || Boolean(draft)} onClick={e => { stopCareAudio(); reviewTrigger.current = e.currentTarget; setReview({ action: "delete", operationId: crypto.randomUUID(), id: detail.entry.id, expectedVersion: detail.entry.version, reviewed: true }) }}><Trash2 className="h-5 w-5" aria-hidden="true" />Eliminar contenido</button><button type="button" className={btnG} onClick={() => { stopCareAudio(); setSelected(null); setDetail(null) }}><X className="h-5 w-5" aria-hidden="true" />Cerrar detalle</button></div>
+    <details><summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium"><History className="h-5 w-5 text-care-purple-ink" aria-hidden="true" />Historia de cambios</summary><div className="space-y-2 pt-1"><p className="text-[0.875rem] text-care-muted">Solo fechas, acciones y versiones. El contenido reemplazado no se conserva. Solo tu cuenta puede consultar esta historia.</p>{detail.history.map(h => <p key={h.version} className="text-[0.9375rem]">Versión {h.version} · {actionLabels[h.action]} · {careDateTime(h.at, detail.entry.zone, locale)}</p>)}{detail.next && <button type="button" className={btnG} onClick={async () => {
+      try { const result = wellbeingDetailSchema.parse(await io(`?view=detail&id=${detail.entry.id}&beforeVersion=${detail.next}`)); setDetail(d => d?.entry.id === result.entry.id ? { ...result, history: [...d.history, ...result.history.filter(h => !d.history.some(old => old.version === h.version))] } : d) } catch { setMessage("No pudimos consultar más historia.") }
+    }}>Más cambios</button>}</div></details>
+  </Card>
+  const editorTail = draft && <>
+    {stale && <p role="alert" className="rounded-2xl bg-care-danger-soft p-3 text-[0.9375rem]">Hay una versión más reciente. Tu borrador no se sobrescribió. Consultá lo guardado y cargalo para volver a editar.</p>}
+    {!draft.version && (draft.referenceDay !== context.today || draft.zoneVersion !== context.zoneVersion) && <div className="space-y-2 rounded-2xl bg-care-amber-soft p-3"><p>Cambió el calendario personal. Tu borrador sigue fechado el {dayName(draft.day)}.</p><button type="button" className={btnO} disabled={locked} onClick={() => updateDraft({ referenceDay: context.today!, zoneVersion: context.zoneVersion, zone: context.zone!, ...(draft.kind === "note" ? { day: context.today! } : {}) })}>Actualizar referencia para revisar</button></div>}
+    <div className="flex flex-col gap-2 sm:flex-row"><button type="button" className="cuidado-btn sm:flex-1" disabled={locked || stale} onClick={e => { reviewTrigger.current = e.currentTarget; prepare() }}>Revisar antes de guardar</button><button type="button" className="cuidado-btn-outline" disabled={locked} onClick={() => { stopCareAudio(); setDraft(null); setReview(null); setMessage("Borrador descartado. No se guardó.") }}>Descartar borrador</button></div>
+    {stale && detail && <button type="button" className={btnG} onClick={() => begin(detail.entry.kind, detail.entry.day, detail.entry)}>Cargar versión guardada y descartar borrador</button>}
+    <Note icon={Lock}>Nada se guarda al cerrar o navegar. Un borrador se descarta al salir de este espacio.</Note>
+  </>
+  // El check-in de hoy se muestra listo para responder: el borrador empieza con la primera respuesta.
+  const checkDraft = draft?.kind === "checkin" ? draft : null
+  const blank = !draft && !todayEntry && !detail && Boolean(context.zone) && !loading && !loadError
+  const answer = (key: keyof Checkin, value: string) => {
+    if (!checkDraft) begin("checkin")
+    updateDraft({ checkin: { ...(checkDraft?.checkin ?? {}), [key]: value, ...(key === "ownTime" && value === "no" ? { activity: null } : {}) } })
+  }
+  const checkinForm = (checkDraft || blank) && <section ref={checkDraft ? editor : undefined} tabIndex={-1} aria-labelledby="wb-checkin" className="cuidado-card space-y-5 p-5 focus:outline-none">
+    <h2 id="wb-checkin" className="text-[1.0625rem] font-medium">{checkDraft?.version ? `Corregir el check-in del ${dayName(checkDraft.day)}` : `Check-in · ${dayName(checkDraft?.day ?? context.today!)}`}</h2>
+    <fieldset disabled={locked} className="space-y-5">
+      {checkDraft && !checkDraft.version && <DateParts id="wb-dia" legend="Día del registro" value={checkDraft.day} onChange={v => v && updateDraft({ day: v })} describedBy="wb-dia-ayuda" />}
+      {checkDraft && !checkDraft.version && <p id="wb-dia-ayuda" className="cuidado-hint -mt-3">Hoy o los treinta días anteriores · hora de {zoneLabel(checkDraft.zone)}.</p>}
+      {read("Escuchar preguntas y opciones", checkinQuestions.flatMap(q => [personalQuestion(q.title, locale), Object.values(q.options).join(". ")]))}
+      {checkinQuestions.map(q => <fieldset key={q.key} className="space-y-2"><legend className="font-medium">{personalQuestion(q.title, locale)}</legend><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{Object.entries(q.options).map(([value, label]) => { const on = checkDraft?.checkin[q.key] === value; return <label key={value} className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border px-3 text-center ${on ? "border-care-purple bg-care-purple-soft font-medium text-care-purple-ink" : "border-care-line-strong bg-care-surface"} has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-care-purple`}>
+        <input type="radio" className="sr-only" name={`personal-${q.key}`} value={value} checked={on} onChange={() => answer(q.key, value)} />{on && <Check className="h-4 w-4" aria-hidden="true" />}{label}
+      </label> })}</div>
+        {q.key === "ownTime" && checkDraft?.checkin.ownTime === "yes" && <div className="space-y-2 rounded-2xl bg-care-bg2 p-4">
+          {gustos.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label="Tus gustos">{gustos.map(g => { const v = g.replace(/^[^\p{L}]+/u, ""); const on = checkDraft.checkin.activity === v; return <button type="button" key={g} aria-pressed={on} className={`cuidado-chip border ${on ? "border-care-purple bg-care-purple-soft text-care-purple-ink" : "border-care-line-strong bg-care-surface"}`} onClick={() => updateDraft({ checkin: { ...checkDraft.checkin, activity: on ? null : v } })}>{on && <Check className="h-4 w-4" aria-hidden="true" />}{v}</button> })}</div>}
+          <label className="cuidado-label" htmlFor="wb-actividad">¿Qué hiciste? (opcional)</label>
+          <input id="wb-actividad" className={field} value={checkDraft.checkin.activity ?? ""} maxLength={300} onChange={e => updateDraft({ checkin: { ...checkDraft.checkin, activity: e.target.value || null } })} placeholder="Por ejemplo, leer o caminar" />
+        </div>}
+      </fieldset>)}
+    </fieldset>
+    {checkDraft ? editorTail : <Note icon={Lock}>Se guarda en tu cuenta. No se comparte con tu familia ni con el médico.</Note>}
+  </section>
+  const savedToday = todayEntry && !draft && <Card label="wb-hoy">
+    <p id="wb-hoy" className="flex items-center gap-2 font-medium text-care-green-ink"><Check className="h-5 w-5" aria-hidden="true" />Check-in de hoy guardado</p>
+    {!("text" in todayEntry.content) && <p className="mt-1">{checkinShort(todayEntry.content)}.</p>}
+    <div className="mt-3 flex flex-wrap gap-2"><button type="button" className={btnO} disabled={locked || loading || Boolean(loadError)} onClick={() => void openEntry(todayEntry)}>Ver y corregir</button></div>
+  </Card>
+  const days = checks && <Card label="wb-dias">
+    <CardTitle id="wb-dias" icon={CalendarDays} extra={<span className="cuidado-tag bg-care-bg2 text-care-ink">{checks.items.length} de 7 días registrados</span>}>Tus últimos días</CardTitle>
+    <p className="mt-1 text-[0.875rem] text-care-muted">Del {dayName(checks.from!).toLowerCase()} al {dayName(checks.to!).toLowerCase()}, inclusive · tus respuestas tal como las elegiste, sin puntajes.</p>
+    <ul className="mt-1 divide-y divide-care-line">{Array.from({ length: 7 }, (_, i) => shiftDay(checks.to!, -i)).map(day => { const entry = checks.items.find(e => e.day === day); const allowed = !entry && day >= context.earliestDay! && day <= context.today!; return <li key={day} className="flex flex-wrap items-start justify-between gap-2 py-3">
+      <span className="min-w-0 flex-1"><time dateTime={day} className="block font-medium">{dayName(day)}</time><span className={`block text-[0.9375rem] ${entry ? "" : "text-care-muted"}`}>{entry && !("text" in entry.content) ? checkinShort(entry.content) : "Sin registro"}</span></span>
+      {(entry || allowed) && <button type="button" className={btnG} disabled={locked || Boolean(draft)} onClick={() => entry ? void openEntry(entry) : begin("checkin", day)}>{entry ? "Ver" : "Registrar"}<span className="sr-only"> {dayName(day)}</span></button>}
+    </li> })}</ul>
+    <div className="mt-2 flex flex-wrap gap-2 border-t border-care-line pt-3"><button type="button" className={btnO} disabled={locked || !end || end <= "1900-01-13"} onClick={() => { stopCareAudio(); setPeriodEnd(shiftDay(end!, -7)); setChecks(null) }}><ChevronLeft className="h-5 w-5" aria-hidden="true" />Siete días anteriores</button>{periodEnd && <button type="button" className={btnG} disabled={locked} onClick={() => { stopCareAudio(); setPeriodEnd("") }}>Volver a hoy</button>}</div>
+    <details className="mt-2"><summary className="flex min-h-11 cursor-pointer items-center text-[0.9375rem] text-care-purple-ink">Ver otra semana</summary><div className="pt-1"><DateParts id="wb-hasta" legend="Siete días hasta" value={end ?? ""} disabled={locked} onChange={v => { if (!v) return; stopCareAudio(); setPeriodEnd(v); setChecks(null) }} /></div></details>
+    {checks.items.length > 0 && read("Escuchar los siete días", [`Del ${checks.from} al ${checks.to}. ${checks.items.length} de siete días con registro.`, ...checks.items.flatMap(e => wellbeingSections(e).flatMap(s => s.lines))])}
+    <Note>Un día sin registro no cuenta como un día malo: solo no se registró.</Note>
+  </Card>
+  const noteDraft = draft?.kind === "note" ? draft : null
+  const [shown, setShown] = useState(3)
+  const notesBlock = <Card label="wb-notas" className="space-y-3">
+    <CardTitle id="wb-notas" icon={Lock} extra={<span className="cuidado-tag bg-care-green-soft text-care-green-ink">Solo vos</span>}>Tus notas privadas</CardTitle>
+    <p className="text-care-muted">Lo que escribas acá no lo ve tu familia ni el médico. No necesitás hacer un check-in para escribir.</p>
+    {!context.zone ? <p className="text-[0.9375rem]">Para escribir notas, primero confirmá tu zona horaria en <Link className="cuidado-link" href="/cuidado/bienestar">Bienestar</Link>.</p>
+      : !noteDraft ? <button type="button" className={`cuidado-btn ${btnSm}`} disabled={locked || Boolean(draft)} onClick={() => begin("note")}><Plus className="h-5 w-5" aria-hidden="true" />Nueva nota privada</button>
+      : <section ref={editor} tabIndex={-1} aria-label="Edición personal" className="space-y-4 rounded-2xl bg-care-bg2 p-4 focus:outline-none">
+        <h3 className="font-medium">{noteDraft.version ? "Corregir nota" : "Nueva nota privada"}</h3>
+        <fieldset disabled={locked} className="space-y-4">
+          <div><label className="cuidado-label" htmlFor="wb-nota">Tu nota</label><textarea id="wb-nota" className={field} value={noteDraft.text} maxLength={4000} rows={5} onChange={e => updateDraft({ text: e.target.value })} placeholder="Escribí lo que necesitás soltar…" /><p className="cuidado-hint mt-1.5">{noteDraft.text.length} / 4.000 caracteres</p></div>
+          {!noteDraft.version && noteExtra?.(locked)}
+          {read("Escuchar borrador de nota", [noteDraft.text || "Todavía no escribiste una nota."])}
         </fieldset>
-        {stale && <p className="care-alert" role="alert">Hay una versión más reciente. Tu borrador no se sobrescribió. Consultá lo guardado y cargalo para volver a editar.</p>}
-        {!draft.version && (draft.referenceDay !== context.today || draft.zoneVersion !== context.zoneVersion) && <div className="care-alert"><p>Cambió el calendario personal. Tu borrador sigue fechado en {draft.day}.</p><button className="care-small-button" disabled={locked} onClick={() => updateDraft({ referenceDay: context.today!, zoneVersion: context.zoneVersion, zone: context.zone!, ...(draft.kind === "note" ? { day: context.today! } : {}) })}>Actualizar referencia para revisar</button></div>}
-        <div className="care-actions"><button className="care-btn" disabled={locked || stale} onClick={e => { reviewTrigger.current = e.currentTarget; prepare() }}>Revisar antes de guardar</button><button className="care-btn care-btn-outline" disabled={locked} onClick={() => { stopCareAudio(); setDraft(null); setReview(null); setMessage("Borrador descartado. No se guardó.") }}>Descartar borrador</button></div>
-        {stale && detail && <button className="care-small-button" onClick={() => begin(detail.entry.kind, detail.entry.day, detail.entry)}>Cargar versión guardada y descartar borrador</button>}
+        {editorTail}
       </section>}
-      {loading && <p role="status">Consultando tus registros…</p>}
-      <section className="care-card"><h2 className="care-label">Tus últimos días</h2><label>Ver siete días hasta<input type="date" value={end ?? ""} min="1900-01-07" max="2199-12-31" disabled={locked} onChange={e => { stopCareAudio(); setPeriodEnd(e.target.value); setChecks(null) }} /></label>
-        <div className="care-actions"><button className="care-small-button" disabled={locked || !end || end <= "1900-01-13"} onClick={() => { stopCareAudio(); setPeriodEnd(shiftDay(end!, -7)); setChecks(null) }}>Siete días anteriores</button><button className="care-small-button" disabled={locked} onClick={() => { stopCareAudio(); setPeriodEnd("") }}>Volver a hoy</button></div>
-        {checks && <><p className="care-note">Del {checks.from} al {checks.to}, inclusive · {checks.items.length} de 7 días con registro. Días de calendario, sin puntajes.</p><div className="wellbeing-days">{Array.from({ length: 7 }, (_, i) => shiftDay(checks.to!, i - 6)).map(day => { const entry = checks.items.find(e => e.day === day); return <div className="wellbeing-day" key={day}><time dateTime={day}>{day.slice(8)}/{day.slice(5,7)}</time><span>{entry ? "Registrado" : "Sin registro"}</span><button className="care-small-button" disabled={locked || Boolean(draft) || !entry && (day < context.earliestDay! || day > context.today!)} onClick={() => entry ? void openEntry(entry) : begin("checkin", day)}>{entry ? "Consultar" : "Registrar"}<span className="sr-only"> {day}</span></button></div> })}</div>
-        {checks.items.length > 0 && <details><summary>Respuestas declaradas en este período</summary>{checks.items.map(e => <div key={e.id} className="wellbeing-history-item"><strong>{e.day}</strong>{!("text" in e.content) && checkinLines(e.content).map((line, i) => <p key={i}>{line}</p>)}</div>)}{read("Escuchar los siete días", [`Del ${checks.from} al ${checks.to}. ${checks.items.length} de siete días con registro.`, ...checks.items.flatMap(e => wellbeingSections(e).flatMap(s => s.lines))])}</details>}</>}
-      </section>
-      <section className="care-card"><h2 className="care-label">Tus notas privadas</h2><p className="care-note">Independientes del check-in y de tus pacientes. Las más recientes aparecen primero; cada nota muestra su fecha de escritura.</p>
-        {!notes?.items.length && !loading && !loadError && <p>Todavía no hay notas en esta página.</p>}
-        {notes?.items.map(e => <article className="wellbeing-note" key={e.id}><p className="care-note">Escrita el {e.day} · versión {e.version}</p><p className="care-literal">{"text" in e.content ? e.content.text : ""}</p><button className="care-small-button" disabled={locked || Boolean(draft)} onClick={() => void openEntry(e)}>Abrir nota<span className="sr-only"> {e.id.slice(0,8)}</span></button></article>)}
-        <div className="care-actions">{noteTrail.length > 0 && <button className="care-small-button" disabled={locked} onClick={() => { setNoteCursor(noteTrail[noteTrail.length - 1]); setNoteTrail(t => t.slice(0,-1)); setNotes(null) }}>Página anterior de notas</button>}{notes?.next && <button className="care-small-button" disabled={locked} onClick={() => { setNoteTrail(t => [...t, noteCursor]); setNoteCursor(notes.next); setNotes(null) }}>Más notas</button>}</div>
-      </section>
-      {detail && <section className="care-card wellbeing-detail" aria-label="Registro personal guardado"><h2>{detail.entry.kind === "checkin" ? "Check-in guardado" : "Nota privada guardada"}</h2>
-        <p className="care-note">{detail.entry.day} · {detail.entry.zone} · versión {detail.entry.version}</p>
-        {wellbeingSections(detail.entry).flatMap(s => s.lines).map((line, i) => <p className="care-literal" key={i}>{line}</p>)}
-        <CareReader label="Escuchar registro guardado" enabled={enabled} locale={locale} sections={wellbeingSections(detail.entry)} />
-        <p className="care-note">Creado: {sentence(careDateTime(detail.entry.createdAt, detail.entry.zone, locale))} Último guardado: {sentence(careDateTime(detail.entry.updatedAt, detail.entry.zone, locale))}</p>
-        <div className="care-actions"><button className="care-btn care-btn-outline" disabled={locked || Boolean(draft)} onClick={() => begin(detail.entry.kind, detail.entry.day, detail.entry)}>Corregir registro</button><button className="care-small-button" disabled={locked || Boolean(draft)} onClick={e => { stopCareAudio(); reviewTrigger.current = e.currentTarget; setReview({ action: "delete", operationId: crypto.randomUUID(), id: detail.entry.id, expectedVersion: detail.entry.version, reviewed: true }) }}>Eliminar contenido</button><button className="care-small-button" onClick={() => { stopCareAudio(); setSelected(null); setDetail(null) }}>Cerrar detalle</button></div>
-        <details><summary>Historia de cambios</summary><p className="care-note">Solo fechas, acciones y versiones. El contenido reemplazado no se conserva. Solo tu cuenta puede consultar esta historia.</p>{detail.history.map(h => <p key={h.version}>Versión {h.version} · {actionLabels[h.action]} · {careDateTime(h.at, detail.entry.zone, locale)}</p>)}{detail.next && <button className="care-small-button" onClick={async () => {
-          try { const result = wellbeingDetailSchema.parse(await io(`?view=detail&id=${detail.entry.id}&beforeVersion=${detail.next}`)); setDetail(d => d?.entry.id === result.entry.id ? { ...result, history: [...d.history, ...result.history.filter(h => !d.history.some(old => old.version === h.version))] } : d) } catch { setMessage("No pudimos consultar más historia.") }
-        }}>Más cambios</button>}</details>
-      </section>}
+    {notes && notes.items.length > 0 && <ul className="divide-y divide-care-line">{notes.items.slice(0, noteTrail.length || noteCursor ? notes.items.length : shown).map(e => <li key={e.id} className="space-y-1 py-3">
+      <p className="text-[0.875rem] text-care-muted">Escrita el {dayName(e.day)} · versión {e.version}</p>
+      <p className="care-literal whitespace-pre-wrap">{"text" in e.content ? e.content.text : ""}</p>
+      {noteAside?.(e)}
+      <button type="button" className={`${btnG} -ml-3`} disabled={locked || Boolean(draft)} onClick={() => void openEntry(e)}>Abrir nota<span className="sr-only"> del {dayName(e.day)}</span></button>
+    </li>)}</ul>}
+    {notes && !notes.items.length && !loading && !loadError && <p className="text-care-muted">Todavía no escribiste notas.</p>}
+    <div className="flex flex-wrap gap-2">{!noteTrail.length && !noteCursor && notes && notes.items.length > shown && <button type="button" className={btnG} onClick={() => setShown(notes.items.length)}>Ver todas en esta página ({notes.items.length})</button>}{noteTrail.length > 0 && <button type="button" className={btnG} disabled={locked} onClick={() => { setNoteCursor(noteTrail[noteTrail.length - 1]); setNoteTrail(t => t.slice(0, -1)); setNotes(null) }}>Notas más recientes</button>}{notes?.next && <button type="button" className={btnG} disabled={locked} onClick={() => { setNoteTrail(t => [...t, noteCursor]); setNoteCursor(notes.next); setNotes(null) }}>Notas anteriores</button>}</div>
+    {detail?.entry.kind === "note" && detailCard}
+  </Card>
+  const localeCard = <Card label="wb-idioma" className="space-y-3">
+    <CardTitle id="wb-idioma" icon={Globe}>Idioma para escuchar</CardTitle>
+    <select aria-label="Idioma para escuchar" className={field} value={locale} disabled={locked} onChange={async e => {
+      stopCareAudio()
+      const value = careLocaleSchema.parse(e.target.value)
+      // Account preference only; never includes personal text or a circle.
+      try {
+        await io("", { locale: value }, "PUT")
+        await reloadContext()
+      } catch { onDenied() }
+    }}><option value="es-AR">Español · Argentina</option><option value="es-MX">Español · México</option><option value="es-ES">Español · España</option></select>
+    <p className="text-[0.875rem] text-care-muted">La lectura usa voces españolas que el navegador declara locales. Si no hay una compatible, el texto sigue disponible. No se garantiza funcionamiento sin conexión. El dictado privado todavía no está disponible.</p>
+  </Card>
+  const reviewDialog = <Dialog open={Boolean(review) && enabled} onOpenChange={open => { if (!open) { stopCareAudio(); setReview(null) } }}><DialogContent className="cuidado-dialog" onCloseAutoFocus={e => { e.preventDefault(); reviewTrigger.current?.focus() }}><DialogTitle className="cuidado-title text-[1.375rem]">{review?.action === "delete" ? "Eliminar contenido personal" : "Revisar antes de confirmar"}</DialogTitle><DialogDescription className="text-care-muted">{privacy} Cerrar esta revisión no guarda.</DialogDescription>
+    <div className="space-y-2">{reviewLines.map((line, i) => <p className="care-literal" key={i}>{line}</p>)}</div>{read("Escuchar revisión", reviewLines)}
+    <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row"><button type="button" className="cuidado-btn-outline" disabled={busy} onClick={() => { stopCareAudio(); setReview(null) }}>Volver sin guardar</button><button type="button" className="cuidado-btn" disabled={busy || Boolean(pending)} onClick={() => review && void send(review)}>{busy ? "Comprobando guardado…" : review?.action === "delete" ? "Confirmar eliminación" : "Confirmar guardado"}</button></DialogFooter>
+  </DialogContent></Dialog>
+  if (mode === "ajustes") return <>{status}{zoneCard(false)}{localeCard}<Note icon={Lock}>{privacy}</Note>{reviewDialog}</>
+  if (mode === "notas") return <>{status}{notesBlock}{reviewDialog}</>
+  return <>
+    {status}
+    {!context.zone && zoneCard(true)}
+    {context.zone && <>
+      {loading && !checks && <p role="status" className="text-care-muted">Consultando tus registros…</p>}
+      {savedToday}
+      {checkinForm}
+      {detail?.entry.kind === "checkin" && detailCard}
+      {days}
     </>}
-    <Dialog open={Boolean(review) && enabled} onOpenChange={open => { if (!open) { stopCareAudio(); setReview(null) } }}><DialogContent className="care-dialog wellbeing-review" onCloseAutoFocus={e => { e.preventDefault(); reviewTrigger.current?.focus() }}><DialogTitle>{review?.action === "delete" ? "Eliminar contenido personal" : "Revisar antes de confirmar"}</DialogTitle><DialogDescription>{privacy} Cerrar esta revisión no guarda.</DialogDescription>
-      {reviewLines.map((line, i) => <p className="care-literal" key={i}>{line}</p>)}{read("Escuchar revisión", reviewLines)}
-      <DialogFooter><button className="care-btn care-btn-outline" disabled={busy} onClick={() => { stopCareAudio(); setReview(null) }}>Volver sin guardar</button><button className="care-btn" disabled={busy || Boolean(pending)} onClick={() => review && void send(review)}>{busy ? "Comprobando guardado…" : review?.action === "delete" ? "Confirmar eliminación" : "Confirmar guardado"}</button></DialogFooter>
-    </DialogContent></Dialog>
+    {reviewDialog}
   </>
 }
