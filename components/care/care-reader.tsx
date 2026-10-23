@@ -3,7 +3,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { speechParts, type CareLocale } from "@/lib/care/assistance"
 import type { SummarySection } from "@/lib/care/summary-presentation"
 import { useCareAssistance } from "./assistance-provider"
+import { Volume2 } from "lucide-react"
 import { claimCareAudio } from "./care-audio"
+// Lectura local en el lenguaje del portal (L7): botones con rótulo y sin emoji; los controles finos quedan contraídos.
+const btn = "cuidado-btn-outline min-h-11 px-4 text-[0.9375rem]", note = "text-[0.9375rem] text-care-muted"
 export function CareReader({ sections, label = "Escuchar", enabled = true, locale: personalLocale }: { sections: SummarySection[]; label?: string; enabled?: boolean; locale?: CareLocale }) {
   const assistance = useCareAssistance(), locale = personalLocale || assistance?.locale || "es-AR", allowed = enabled && (assistance?.enabled ?? true)
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]), [section, setSection] = useState(0), [part, setPart] = useState(0), [count, setCount] = useState(0)
@@ -62,33 +65,35 @@ export function CareReader({ sections, label = "Escuchar", enabled = true, local
     say(Math.min(from, Math.max(0, parts.length - 1)))
   }
   if (!sections.length) return null
-  return <div className="care-reader" data-reader={label}>
-    <div className="care-audio-actions">
-      <button type="button" className="care-small-button" disabled={!allowed || !voice} onClick={() => play(0)}><span aria-hidden="true">🔊</span> {label}</button>
+  return <div className="min-w-0 space-y-2 rounded-2xl border border-care-line bg-care-surface p-3 [overflow-wrap:anywhere]" data-reader={label}>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className={btn} disabled={!allowed || !voice} onClick={() => play(0)}><Volume2 className="h-5 w-5" aria-hidden="true" />{label}</button>
       {(state === "reading" || state === "paused") && <>
-        <button type="button" className="care-small-button" disabled={!allowed} onClick={() => {
+        <button type="button" className={btn} disabled={!allowed} onClick={() => {
           // Chrome Android ignores speechSynthesis.pause(): pausing really stops and keeps the place.
           if (state === "reading") { cancel(); setState("paused"); setMessage("Lectura en pausa. Continuar repite esta parte desde el principio.") }
           else play(section, part)
         }}>{state === "reading" ? "Pausar lectura" : "Continuar lectura"}</button>
-        <button type="button" className="care-small-button" onClick={stop}>Detener lectura</button>
+        <button type="button" className={btn} onClick={stop}>Detener lectura</button>
       </>}
     </div>
     <details>
-      <summary>Secciones y controles de escucha</summary>
-      {!voice && <p className="care-note">No hay una voz española local disponible en este navegador. El texto sigue disponible; comprobá las voces del dispositivo.</p>}
-      {voice && <p className="care-note">Voz: {voice.name} · {voice.lang}{voice.lang.toLowerCase() !== locale.toLowerCase() ? " · alternativa en español" : ""}</p>}
-      <label>Sección para escuchar<select aria-label="Sección para escuchar" value={Math.min(section, sections.length - 1)} onChange={e => { stop(); setSection(Number(e.target.value)); setPart(0) }}>{sections.map((s,i) => <option key={i} value={i}>{i+1}. {s.title}</option>)}</select></label>
-      <div className="care-audio-actions">
-        <button type="button" className="care-small-button" disabled={!voice || !allowed} onClick={() => play(section)}>Leer esta sección</button>
-        <button type="button" className="care-small-button" disabled={!voice || !allowed} onClick={() => play(section,part)}>Repetir parte</button>
-        <button type="button" className="care-small-button" disabled={!voice || !allowed || section === 0} onClick={() => play(section - 1)}>Sección anterior</button>
-        <button type="button" className="care-small-button" disabled={!voice || !allowed || section >= sections.length-1} onClick={() => play(section + 1)}>Sección siguiente</button>
+      <summary className="flex min-h-11 cursor-pointer items-center text-[0.9375rem] text-care-purple-ink">Secciones y controles de escucha</summary>
+      <div className="space-y-3 pt-1">
+        {!voice && <p className={note}>No hay una voz española local disponible en este navegador. El texto sigue disponible; comprobá las voces del dispositivo.</p>}
+        {voice && <p className={note}>Voz: {voice.name} · {voice.lang}{voice.lang.toLowerCase() !== locale.toLowerCase() ? " · alternativa en español" : ""}</p>}
+        <label className="block space-y-1.5"><span className="cuidado-label">Sección para escuchar</span><select className="cuidado-field" aria-label="Sección para escuchar" value={Math.min(section, sections.length - 1)} onChange={e => { stop(); setSection(Number(e.target.value)); setPart(0) }}>{sections.map((s,i) => <option key={i} value={i}>{i+1}. {s.title}</option>)}</select></label>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={btn} disabled={!voice || !allowed} onClick={() => play(section)}>Leer esta sección</button>
+          <button type="button" className={btn} disabled={!voice || !allowed} onClick={() => play(section,part)}>Repetir parte</button>
+          <button type="button" className={btn} disabled={!voice || !allowed || section === 0} onClick={() => play(section - 1)}>Sección anterior</button>
+          <button type="button" className={btn} disabled={!voice || !allowed || section >= sections.length-1} onClick={() => play(section + 1)}>Sección siguiente</button>
+        </div>
+        <label className="block space-y-1.5"><span className="cuidado-label">Velocidad</span><select className="cuidado-field" aria-label="Velocidad de lectura" value={rate} onChange={e => { stop(); setRate(Number(e.target.value)) }}><option value={0.8}>Lenta</option><option value={1}>Normal</option><option value={1.2}>Rápida</option></select></label>
       </div>
-      <label>Velocidad<select aria-label="Velocidad de lectura" value={rate} onChange={e => { stop(); setRate(Number(e.target.value)) }}><option value={0.8}>Lenta</option><option value={1}>Normal</option><option value={1.2}>Rápida</option></select></label>
     </details>
-    {spoken && <div className="care-spoken" aria-live="off"><strong>{sections[section]?.title} · Parte {part+1} de {count} · {state === "paused" ? "En pausa" : state === "reading" ? "Leyendo" : "Lectura detenida"}</strong><p>{spoken}</p></div>}
-    {message && <p className="care-note" aria-live="off">{message}</p>}
+    {spoken && <div className="rounded-xl border-l-[3px] border-care-purple bg-care-purple-soft p-3" aria-live="off"><strong>{sections[section]?.title} · Parte {part+1} de {count} · {state === "paused" ? "En pausa" : state === "reading" ? "Leyendo" : "Lectura detenida"}</strong><p className="whitespace-pre-wrap">{spoken}</p></div>}
+    {message && <p className={note} aria-live="off">{message}</p>}
   </div>
 }
 export function CareMessageAudio({ text }: { text: string }) {

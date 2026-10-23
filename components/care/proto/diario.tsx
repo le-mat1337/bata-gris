@@ -7,7 +7,9 @@ import { CareSummariesPanel } from "../summaries-panel"
 import { CareAssistanceProvider } from "../assistance-provider"
 import { css } from "./css"
 import { Screen, Topbar, useToast } from "./shell"
-import { NewsCard, NewsDetail, NewsForm, useNews, whenText } from "./news"
+import { NIVEL_PILL, NewsCard, NewsDetail, NewsForm, useNews, whenText, type Nivel } from "./news"
+import { useCircleItems } from "./items"
+import type { CareInstruction } from "@/lib/care/instructions"
 import { useInstructions } from "./use-instructions"
 import { usePrivateNotes } from "./own-wellbeing"
 import { usePersonalProfile } from "./profile"
@@ -87,6 +89,46 @@ export function Diario({
   )
 }
 
+/* «Síntomas de hoy» con su nivel, traído del inicio (rework L7). El Diario se rediseña en L8. */
+function SintomasHoy({ patient, enabled, onDenied, records }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void; records: CareInstruction[] | null }) {
+  const symptoms = useNews(patient, enabled, onDenied, "category=symptom")
+  const niveles = useCircleItems(patient, "sintoma_nivel", enabled)
+  const [form, setForm] = useState(false)
+  const nivelDe = (newsId: string) => niveles.items?.find((i) => i.data.newsId === newsId)?.data.nivel as Nivel | undefined
+  const today = new Date().toLocaleDateString("en-CA")
+  const todaySymptoms = (symptoms.items ?? []).filter((n) => !n.current.withdrawn && (n.current.content.date ?? n.creator.at.slice(0, 10)) === today)
+  return (
+    <section aria-labelledby="sintomas-hoy" className="gap" id="sintomas">
+      <h2 id="sintomas-hoy" className="slabel slabel-familiar">
+        síntomas de hoy 🌡️
+      </h2>
+      <div id="sintomas-lista">
+        {todaySymptoms.map((n) => (
+          <div key={n.id} className="card c-dark" style={css("margin-bottom:8px")}>
+            <div style={css("display:flex;justify-content:space-between;align-items:center;margin-bottom:8px")}>
+              <span style={css("font-size:0.8125rem;color:var(--muted)")}>{n.current.content.precision === "day" ? whenText(n) : `${whenText(n).replace(" ", " · ")}hs`}</span>
+              {nivelDe(n.id) && <span className={NIVEL_PILL[nivelDe(n.id)!]}>{nivelDe(n.id)}</span>}
+            </div>
+            <div className="care-literal" style={css("font-size:0.9375rem;color:rgba(20,15,35,.75);line-height:1.5;margin:0")}>
+              {n.current.content.text}
+            </div>
+            <NewsDetail n={n} news={symptoms} instructions={records} />
+          </div>
+        ))}
+      </div>
+      {form ? (
+        <div style={css("margin-bottom:8px")}>
+          <NewsForm news={symptoms} instructions={records} fixed="symptom" white={false} title="Registrar síntomas de hoy" placeholder="¿Cómo estuvo hoy? Dolor, cansancio, ánimo, apetito..." levels={(newsId, nivel) => niveles.write(null, { newsId, nivel })} onDone={() => setForm(false)} />
+        </div>
+      ) : (
+        <button type="button" className="btn b-out" disabled={!enabled} onClick={() => setForm(true)} style={css("font-size:0.9375rem;margin-bottom:4px")}>
+          ➕ registrar síntomas
+        </button>
+      )}
+    </section>
+  )
+}
+
 function DiarioCircle({ patient, enabled, onDenied, startNew, profileName }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void; startNew: boolean; profileName: string | null }) {
   const news = useNews(patient, enabled, onDenied)
   const instructions = useInstructions(patient, enabled, onDenied)
@@ -132,6 +174,7 @@ function DiarioCircle({ patient, enabled, onDenied, startNew, profileName }: { p
             <NewsForm news={news} instructions={instructions.records} onDone={() => setForm(false)} />
           </div>
         )}
+        <SintomasHoy patient={patient} enabled={enabled} onDenied={onDenied} records={instructions.records} />
         <div className="slabel">
           esta semana · <span id="d-cnt">{week.length}</span> observaciones
         </div>

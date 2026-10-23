@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { wellbeingContextSchema, wellbeingListSchema, type Checkin, type WellbeingEntry } from "@/lib/care/wellbeing"
 
-// Datos propios de la cuenta (CU-09) para el score y «tu bienestar» de Inicio.
+// Datos propios de la cuenta (CU-09) para «Tu espacio» del Inicio (sin puntaje desde el rework L7).
 // Solo se leen; el contenido privado no se muestra en el contexto de un paciente.
 export type OwnWellbeing = { today: string | null; checkins: WellbeingEntry[]; lastNote: string | null } | null
 export function useOwnWellbeing(enabled: boolean) {
@@ -47,67 +47,6 @@ export function checkinScore(entries: WellbeingEntry[]) {
   const own = Math.round((100 * hist.filter((h) => h.ownTime === "yes").length) / hist.length)
   return { score: Math.round((sleep + feel + own) / 3), sleep, feel, own }
 }
-// renderResumenBienestarInicio (9302).
-export function wellbeingSummary(entries: WellbeingEntry[]) {
-  const sorted = [...entries].sort((a, b) => a.day.localeCompare(b.day))
-  const s = checkinScore(sorted)
-  if (!s) return { score: "—", title: "Todavía sin datos", sub: "Hacé tu primer check-in para empezar a ver esto" }
-  let racha = 0
-  for (let i = sorted.length - 1; i >= 0; i--) {
-    const sl = asCheckin(sorted[i]).sleep
-    if (sl === "bad" || sl === "very_bad") racha++
-    else break
-  }
-  return {
-    score: String(s.score),
-    title: s.score < 40 ? "Necesita atención esta semana" : s.score < 70 ? "Moderado esta semana" : "Bien esta semana",
-    sub:
-      racha >= 2
-        ? `Llevás ${racha} días seguidos durmiendo mal`
-        : s.feel < 40
-          ? "Tu ánimo estuvo bajo esta semana"
-          : s.own < 30
-            ? "Casi no tuviste tiempo para vos"
-            : "Seguís sosteniendo tu propio cuidado",
-  }
-}
-const daysSince = (day: string | null, today: string | null) =>
-  day && today ? Math.floor((Date.parse(today + "T12:00:00Z") - Date.parse(day + "T12:00:00Z")) / 86400000) : null
-// cuidadorScoreCalcular (6203): perfil, cómo te sentís, diario y gastos; cada uno vale 25.
-export function caregiverScore(own: OwnWellbeing, hasPatients: boolean, hasName: boolean) {
-  const lastCheck = own?.checkins.map((e) => e.day).sort().at(-1) ?? null
-  const dc = daysSince(lastCheck, own?.today ?? null)
-  const dd = daysSince(own?.lastNote ?? null, own?.today ?? null)
-  const parts = [
-    { key: "perfil", pts: (hasPatients ? 13 : 0) + (hasName ? 12 : 0), dias: null as number | null },
-    { key: "bienestar", pts: dc === null ? 0 : dc <= 1 ? 25 : dc <= 3 ? 18 : dc <= 7 ? 10 : 3, dias: dc },
-    { key: "diario", pts: dd === null ? 0 : dd <= 2 ? 25 : dd <= 7 ? 15 : dd <= 14 ? 8 : 2, dias: dd },
-    { key: "gastos", pts: 0, dias: null as number | null },
-  ]
-  const score = parts.reduce((a, p) => a + p.pts, 0)
-  const peor = [...parts].sort((a, b) => a.pts - b.pts)[0]
-  const nudge =
-    peor.key === "bienestar"
-      ? peor.dias === null
-        ? "Todavía no contaste cómo te sentís — arrancá cuando quieras."
-        : peor.dias <= 1
-          ? null
-          : `Hace ${peor.dias} día${peor.dias === 1 ? "" : "s"} que no contás cómo te sentís.`
-      : peor.key === "diario"
-        ? peor.dias === null
-          ? "Todavía no escribiste nada en tu diario."
-          : peor.dias <= 2
-            ? null
-            : `Hace ${peor.dias} días que no escribís en tu diario.`
-        : peor.key === "gastos"
-          ? "Todavía no cargaste ningún gasto."
-          : peor.pts < 25
-            ? "Te falta terminar de completar tu perfil."
-            : null
-  const href = { perfil: "/cuidado/perfil", bienestar: "/cuidado/bienestar", diario: "/cuidado/bienestar#notas", gastos: "/cuidado/gastos" }[peor.key]
-  return { score, nudge, href, color: score >= 75 ? "#3CA0A0" : score >= 40 ? "#e0a94a" : "#C4537E" }
-}
-
 // Notas privadas (CU-09) para «notas libres · solo para vos» del diario.
 export function usePrivateNotes(enabled: boolean) {
   const [items, setItems] = useState<WellbeingEntry[] | null>(null)

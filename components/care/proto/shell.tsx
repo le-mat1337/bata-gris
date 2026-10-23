@@ -1,7 +1,6 @@
 "use client"
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { Check, CircleAlert, Info, X } from "lucide-react"
-import { css } from "./css"
 
 /* ── Pantalla (.sc.on) ── */
 export function Screen({ id, style, children }: { id: string; style?: CSSProperties; children: ReactNode }) {
@@ -93,77 +92,4 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       </div>
     </ToastContext.Provider>
   )
-}
-
-/* ── Acordeón de Inicio (.gap.acc, accToggle 3733) ── */
-export function Acc({
-  id,
-  label,
-  familiar = true,
-  labelId,
-  add,
-  open,
-  onToggle,
-  children,
-}: {
-  id: string
-  label: ReactNode
-  familiar?: boolean
-  labelId?: string
-  add?: ReactNode
-  open: boolean
-  onToggle: () => void
-  children: ReactNode
-}) {
-  return (
-    <div className={`gap acc${open ? " open" : ""}`} id={id}>
-      <div className="acc-head">
-        <button
-          type="button"
-          className={`slabel${familiar ? " slabel-familiar" : ""}`}
-          id={labelId}
-          style={css("margin-bottom:0;background:none;border:none;padding:0;cursor:pointer;text-align:left;flex:1")}
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={onToggle}
-        >
-          {label}
-        </button>
-        <div style={css("display:flex;align-items:center;gap:8px")}>
-          {add}
-          <span className="acc-chev" aria-hidden="true" onClick={onToggle}>
-            ▾
-          </span>
-        </div>
-      </div>
-      <div className="acc-body" id={`${id}-body`}>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-// Estado de acordeones abiertos, recordado por pantalla (no es dato de salud).
-export function useAccState(key: string) {
-  const [open, setOpen] = useState<Record<string, boolean>>({})
-  useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(`bg-acc-${key}`)
-      // sessionStorage solo existe en el cliente; se restaura al montar.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (raw) setOpen(JSON.parse(raw))
-    } catch {}
-  }, [key])
-  const toggle = useCallback(
-    (id: string, value?: boolean) =>
-      setOpen((o) => {
-        const next = { ...o, [id]: value ?? !o[id] }
-        try {
-          sessionStorage.setItem(`bg-acc-${key}`, JSON.stringify(next))
-        } catch {}
-        return next
-      }),
-    [key],
-  )
-  return [open, toggle] as const
 }

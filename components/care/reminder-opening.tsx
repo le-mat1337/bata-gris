@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { careDate, careDateTime, sentence } from "@/lib/care/datetime"
+import { zoneLabel } from "./proto/habit-confirm"
 import { z } from "zod"
 import { useCareIO } from "./use-care-io"
 import { carePatientSummarySchema } from "@/lib/care/contracts"
@@ -8,18 +9,26 @@ import { occasionSchema, occasionState } from "@/lib/care/follow-up"
 import { instructionRevisionSchema } from "@/lib/care/instructions"
 import { reminderReasons, reminderStates } from "@/lib/care/reminders"
 import { useCareAssistance } from "./assistance-provider"
-import { InstructionSummary } from "./instruction-summary"
+import Link from "next/link"
+import { ArrowLeft, Bell, SlidersHorizontal } from "lucide-react"
+import type { CarePatientSummary } from "@/lib/care/contracts"
+import { InstructionSummary, instructionLabel } from "./instruction-summary"
+import { useFollow } from "./proto/use-follow"
+import { OccasionRow, occasionLabel } from "./sections/today"
 const openingSchema=z.object({patient:carePatientSummarySchema,scheduleId:z.string().uuid(),date:z.string(),key:z.string(),occasion:occasionSchema.nullable(),source:instructionRevisionSchema,noticeAt:z.string().datetime({offset:true}),expiresAt:z.string().datetime({offset:true}),zone:z.string(),state:z.string(),reason:z.string().nullable()}).strict()
-export function ReminderOpening({id,enabled,onDenied}:{id:string;enabled:boolean;onDenied:()=>void}) {
+// Aviso abierto como pantalla propia (mockup 16): qué recuerda, para quién y cuándo; registrar pide
+// confirmar la ocasión y abrir el aviso no registra nada (CU-06).
+export function ReminderOpening({id,patient,enabled,onDenied}:{id:string;patient:CarePatientSummary;enabled:boolean;onDenied:()=>void}) {
+  const follow=useFollow(patient,enabled,onDenied)
   const locale=useCareAssistance()?.locale||"es-AR"
   const io=useCareIO(`/api/care/reminders/${id}`,enabled,onDenied)
   const [data,setData]=useState<z.infer<typeof openingSchema>|null>(null),[error,setError]=useState("")
-  // Opened from a notification: the card sits below the circle header, so bring it into view once (HAL-C09).
+  // Opened from a notification: focus the heading once (HAL-C09).
   const heading=useRef<HTMLHeadingElement>(null),shown=useRef<string|null>(null)
   useEffect(()=>{
     if((!data&&!error)||shown.current===id)return
     shown.current=id
-    heading.current?.scrollIntoView({block:"start"})
+    // Es una pantalla propia: el título ya está arriba, solo recibe el foco.
     heading.current?.focus({preventScroll:true})
   },[data,error,id])
   useEffect(()=>{
@@ -29,16 +38,30 @@ export function ReminderOpening({id,enabled,onDenied}:{id:string;enabled:boolean
     const timer=setInterval(()=>{if(enabled)void read()},15000)
     return()=>{active=false;clearInterval(timer)}
   },[enabled,io])
-  return <section className="care-card care-opening" aria-label="Ocasión del recordatorio"><h2 ref={heading} tabIndex={-1}>Tu recordatorio</h2>
-    {error&&<p role="alert">{error}</p>}
-    {!data&&!error&&<p>Comprobando ocasión…</p>}
-    {data&&<><p><strong>{data.patient.name}</strong> · {data.patient.hospitalName}</p><p>{careDate(data.date)} · {data.occasion?.label} · {data.zone}</p>
-      <p>Hora de la ocasión: {sentence(data.occasion?.at?careDateTime(data.occasion.at,data.zone,locale):"sin hora en la organización")} Aviso personal: {careDateTime(data.noticeAt,data.zone,locale)} · {data.zone}.</p>
-      <p>Estado del aviso: {reminderStates[data.state as keyof typeof reminderStates]||data.state}. {data.reason&&reminderReasons[data.reason]}</p>
-      <p className="care-note">Abrir o descartar este aviso no registra lo ocurrido. El aviso no valida ni modifica la pauta.</p>
-      <InstructionSummary content={data.source.content} revision={data.source}/>
-      {data.occasion&&<p>{occasionState(data.occasion,data.zone,new Date())}</p>}
-      <a className="care-btn" href={`/cuidado/${data.patient.circleId}?schedule=${data.scheduleId}&date=${data.date}&occasion=${encodeURIComponent(data.key)}#seguimiento`}>Ver esta ocasión en Seguimiento</a>
-    </>}
-  </section>
+  const habit=data?follow.habits?.find(h=>h.schedule.id===data.scheduleId):undefined
+  const occasion=habit?.today.find(o=>o.key===data?.key)
+  const name=data?instructionLabel(data.source.content,data.source.professionalSource):""
+  const hour=data?careDateTime(data.noticeAt,data.zone,locale).split(/,\s*/).pop():""
+  const followHref=data?`/cuidado/${data.patient.circleId}/habitos?schedule=${data.scheduleId}&date=${data.date}&occasion=${encodeURIComponent(data.key)}#seguimiento`:"#"
+  return <div className="space-y-5">
+    <div className="space-y-1">
+      <Link href={`/cuidado/${patient.circleId}`} className="cuidado-btn-ghost -ml-3 text-[0.9375rem]"><ArrowLeft className="h-5 w-5" aria-hidden="true"/>Inicio de {patient.name.split(/\s+/)[0]}</Link>
+      <h1 ref={heading} tabIndex={-1} className="cuidado-title text-[1.75rem] leading-tight focus:outline-none lg:text-[2rem]">Recordatorio</h1>
+      <p className="text-care-muted">{patient.name} · {patient.hospitalName}</p>
+    </div>
+    {error&&<p role="alert" className="rounded-2xl bg-care-danger-soft p-4">{error}</p>}
+    {!data&&!error&&<p role="status" className="text-care-muted">Comprobando el aviso…</p>}
+    {data&&<section className="cuidado-card space-y-3 p-5" aria-label="Ocasión del recordatorio">
+      <p className="flex items-center gap-2 font-medium text-care-purple-ink"><Bell className="h-5 w-5" aria-hidden="true"/>Aviso de las {hour}</p>
+      <h2 className="care-literal text-[1.375rem] font-medium">{name}</h2>
+      <p className="text-care-muted">{careDate(data.date)}{data.occasion?` · ${occasionLabel(data.occasion)}`:""} · hora de {zoneLabel(data.zone)}</p>
+      <p className="text-[0.9375rem]">Hora de la ocasión: {sentence(data.occasion?.at?careDateTime(data.occasion.at,data.zone,locale):"sin hora en la organización")} Estado del aviso: {reminderStates[data.state as keyof typeof reminderStates]||data.state}. {data.reason&&reminderReasons[data.reason]&&sentence(reminderReasons[data.reason])}</p>
+      {data.occasion&&<p className="font-medium">{occasionState(data.occasion,data.zone,new Date())}</p>}
+      {habit&&occasion?<ul className="divide-y divide-care-line border-y border-care-line"><OccasionRow habit={habit} occasion={occasion} name={name} follow={follow} enabled={enabled}/></ul>:null}
+      <Link className="cuidado-btn-outline w-full" href={followHref}><Bell className="h-5 w-5" aria-hidden="true"/>Ver en Hábitos y avisos</Link>
+      <details><summary className="flex min-h-11 cursor-pointer items-center text-[0.9375rem]">Pauta recibida</summary><InstructionSummary content={data.source.content} revision={data.source}/></details>
+    </section>}
+    <p className="text-[0.875rem] text-care-muted">Un aviso es un recordatorio: abrirlo o descartarlo no registra lo ocurrido y no valida ni modifica la pauta. Registrar pide confirmar la ocasión.</p>
+    <Link href={`/cuidado/${patient.circleId}/avisos`} className="cuidado-btn-ghost -ml-3 text-[0.9375rem]"><SlidersHorizontal className="h-5 w-5" aria-hidden="true"/>Ajustar mis avisos</Link>
+  </div>
 }

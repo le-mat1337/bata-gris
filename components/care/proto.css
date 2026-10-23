@@ -19,33 +19,6 @@ html:has(.care-root) body { background: var(--care-bg); }
 .care-root .care-heading { padding: 20px 18px 6px; }
 @media(min-width:680px){
   .care-root .scroll, .care-root .care-heading { width:100%; box-sizing:border-box; max-width:960px; margin-left:auto; margin-right:auto; padding-left:24px; padding-right:24px; }
-  /* Inicio como tablero de dos columnas hasta su rediseño (L7). Los índices asumen el orden
-     actual de #sc-inicio .scroll; si se agrega o saca un bloque, hay que volver a contar. */
-  .care-root #sc-inicio .scroll {
-    max-width:1100px;
-    display:grid;
-    grid-template-columns:1.4fr 1fr;
-    gap:20px;
-    align-content:start;
-  }
-  .care-root #sc-inicio .scroll > .gap { margin-top:0; }
-  .care-root #sc-inicio .scroll > :nth-child(1),
-  .care-root #sc-inicio .scroll > :nth-child(2),
-  .care-root #sc-inicio .scroll > :nth-child(3),
-  .care-root #sc-inicio .scroll > :nth-child(4) { grid-column:1/-1; }
-  .care-root #sc-inicio .scroll > :nth-child(5),
-  .care-root #sc-inicio .scroll > :nth-child(6),
-  .care-root #sc-inicio .scroll > :nth-child(7),
-  .care-root #sc-inicio .scroll > :nth-child(8),
-  .care-root #sc-inicio .scroll > :nth-child(9) { grid-column:1; }
-  .care-root #sc-inicio .scroll > :nth-child(10),
-  .care-root #sc-inicio .scroll > :nth-child(11),
-  .care-root #sc-inicio .scroll > :nth-child(12),
-  .care-root #sc-inicio .scroll > :nth-child(13),
-  .care-root #sc-inicio .scroll > :nth-child(14) { grid-column:2; }
-  .care-root #sc-inicio .care-heading, .care-root #sc-inicio #proximo-turno-card, .care-root #sc-inicio #accesos-rapidos-wrap, .care-root #sc-inicio #cuidador-score-wrap {
-    max-width:1100px; margin-left:auto; margin-right:auto; box-sizing:border-box; width:100%;
-  }
 }
 /* ── Feedback de voz estilo iOS: se ve/siente sin necesitar leer texto ── */
 @keyframes bg-pulso-escucha {

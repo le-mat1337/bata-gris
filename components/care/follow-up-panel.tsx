@@ -381,7 +381,7 @@ export function CareFollowUp({
   ]:[]
   return (
     <section className="care-follow" id="seguimiento" aria-label="Seguimiento cotidiano">
-      <a className="care-back" href="#recordatorios">Configurar mis recordatorios personales</a>
+      <a className="care-back" href={`/cuidado/${patient.circleId}/avisos`}>Configurar mis recordatorios personales</a>
       <h2 ref={sectionHeading} tabIndex={-1} className="care-label">
         Hábitos de seguimiento
       </h2>

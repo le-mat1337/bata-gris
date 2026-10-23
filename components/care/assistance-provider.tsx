@@ -4,9 +4,12 @@ import { careLocale, careLocaleSchema, type CareLocale } from "@/lib/care/assist
 import { stopCareAudio } from "./care-audio"
 import { systemPromptActive } from "./system-prompt"
 type Capabilities = { locale: CareLocale; now: string; enabled: boolean; simulation: boolean }
-type Assistance = { locale: CareLocale; enabled: boolean; remote: boolean; circle: string; request: (suffix?: string, init?: RequestInit) => Promise<Response>; clock: () => Promise<string> }
+type Assistance = { locale: CareLocale; enabled: boolean; remote: boolean; circle: string; request: (suffix?: string, init?: RequestInit) => Promise<Response>; clock: () => Promise<string>; prefs: Prefs }
+type Prefs = { ready: boolean; simulation: boolean; message: string; choose: (value: string) => void }
 const Context = createContext<Assistance | null>(null)
 export const useCareAssistance = () => useContext(Context)
+// `settings` en false deja la preferencia y el aviso de simulación a cargo de la pantalla
+// (CareAssistanceSettings y CareAssistanceSimulation), en el lugar que su diseño les da.
 export function CareAssistanceProvider({ circle, enabled, onDenied, children, settings = true }: { circle: string; enabled: boolean; onDenied: () => void; children: ReactNode; settings?: boolean }) {
   const [caps, setCaps] = useState<Capabilities | null>(null), [message, setMessage] = useState("")
   const allowed = useRef(enabled), epoch = useRef(0), controllers = useRef(new Set<AbortController>())
@@ -68,7 +71,8 @@ export function CareAssistanceProvider({ circle, enabled, onDenied, children, se
     } catch { if (allowed.current && epoch.current === generation) setMessage("No pudimos guardar la preferencia. Se conserva la anterior.") }
     finally { controllers.current.delete(controller) }
   }
-  return <Context.Provider value={{ circle, enabled, remote: Boolean(caps?.enabled), locale: caps?.locale || "es-AR", request, clock }}>
+  const prefs = { ready: Boolean(caps), simulation: Boolean(caps?.simulation), message, choose: (value: string) => void preference(value) }
+  return <Context.Provider value={{ circle, enabled, remote: Boolean(caps?.enabled), locale: caps?.locale || "es-AR", request, clock, prefs }}>
     {settings && <details className="care-assistance-settings">
       <summary>Voz e idioma</summary>
       <label>Cómo preferís escuchar y usar la asistencia
@@ -80,7 +84,32 @@ export function CareAssistanceProvider({ circle, enabled, onDenied, children, se
       {!caps?.enabled && <p className="care-note">Foto y transcripción no disponibles en este entorno. La carga manual y la lectura compatible siguen disponibles.</p>}
       {message && <p role="status">{message}</p>}
     </details>}
-    {caps?.simulation && <p className="care-alert" role="status">Prueba local: extracción y transcripción simuladas. No es reconocimiento real.</p>}
+    {settings && caps?.simulation && <p className="care-alert" role="status">{SIMULATION}</p>}
     {children}
   </Context.Provider>
+}
+const SIMULATION = "Prueba local: extracción y transcripción simuladas. No es reconocimiento real."
+const LOCALES = [["es-AR", "Español · Argentina (vos)"], ["es-MX", "Español · México (tú)"], ["es-ES", "Español · España (tú)"]] as const
+/** Aviso de extracción simulada, junto a la carga desde foto, voz o texto. */
+export function CareAssistanceSimulation() {
+  const a = useCareAssistance()
+  return a?.prefs.simulation ? <p className="rounded-2xl bg-care-amber-soft px-4 py-3 text-[0.9375rem]" role="status">{SIMULATION}</p> : null
+}
+/** Preferencia de voz e idioma de la cuenta, como bloque contraído al final de la pantalla. */
+export function CareAssistanceSettings() {
+  const a = useCareAssistance()
+  if (!a) return null
+  return <details className="cuidado-card p-5">
+    <summary className="flex min-h-11 cursor-pointer items-center font-medium">Voz e idioma</summary>
+    <div className="mt-3 space-y-3">
+      <label className="block space-y-1.5"><span className="cuidado-label">Cómo preferís escuchar y usar la asistencia</span>
+        <select className="cuidado-field" aria-label="Idioma de la asistencia" value={a.locale} disabled={!a.enabled || !a.prefs.ready} onChange={e => a.prefs.choose(e.target.value)}>
+          {LOCALES.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+        </select>
+      </label>
+      <p className="text-[0.9375rem] text-care-muted">Es una preferencia de tu cuenta. No cambia al paciente, la pauta ni su zona horaria. La lectura usa voces que el navegador declara locales; su disponibilidad depende del dispositivo. No se garantiza uso sin conexión.</p>
+      {!a.remote && <p className="text-[0.9375rem] text-care-muted">Foto y transcripción no disponibles en este entorno. La carga manual y la lectura compatible siguen disponibles.</p>}
+      {a.prefs.message && <p role="status" className="text-[0.9375rem]">{a.prefs.message}</p>}
+    </div>
+  </details>
 }

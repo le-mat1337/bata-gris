@@ -277,6 +277,11 @@ body {
   .cuidado-btn-ghost:hover { background: var(--care-purple-soft); }
   :is(.cuidado-btn, .cuidado-btn-outline, .cuidado-btn-ghost):disabled, :is(.cuidado-btn, .cuidado-btn-outline)[aria-disabled="true"] { cursor: not-allowed; opacity: .55; box-shadow: none; }
   .cuidado-nav-item { color: var(--care-ink); text-decoration: none; }
+  /* Desplegables del portal: un summary en flex pierde el marcador nativo; el chevron indica abrir y cerrar. */
+  .care-frame details > summary.flex { list-style: none; column-gap: .5rem; }
+  .care-frame details > summary.flex::-webkit-details-marker { display: none; }
+  .care-frame details > summary.flex:not(.flex-col)::after { content: ""; flex-shrink: 0; width: .5rem; height: .5rem; margin-left: auto; margin-right: .25rem; border-right: 2px solid var(--care-muted); border-bottom: 2px solid var(--care-muted); transform: translateY(-2px) rotate(45deg); }
+  .care-frame details[open] > summary.flex:not(.flex-col)::after { transform: translateY(2px) rotate(-135deg); }
   .cuidado-link { color: var(--care-purple-ink); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
   .cuidado-field { width: 100%; min-height: 3rem; padding: .75rem 1rem; border: 1px solid var(--care-line-strong); border-radius: 12px; background: var(--care-surface); color: var(--care-ink); font-family: var(--care-font); font-size: 1rem; line-height: 1.5rem; }
   .cuidado-field::placeholder { color: var(--care-subtle); }

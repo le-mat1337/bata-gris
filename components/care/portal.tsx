@@ -1,20 +1,53 @@
 "use client"
-import { InicioCirculo, InicioYo } from "./proto/inicio"
 import { Diario } from "./proto/diario"
 import { Gastos } from "./proto/gastos"
+import { CareReminders } from "./reminders-panel"
+import { ReminderOpening } from "./reminder-opening"
+import { CareAssistanceProvider, CareAssistanceSettings } from "./assistance-provider"
+import { firstName } from "./proto/people"
 import { useCareView } from "./frame/access"
-export type CareScreen = "inicio" | "diario" | "gastos"
+import { CircleHub, YoHub, circleBase } from "./sections/hub"
+import { InstructionsScreen } from "./sections/instructions"
+import { OwnTurnosScreen, TramitesScreen, TurnosScreen } from "./sections/turnos"
+import { HabitsScreen } from "./sections/habits"
+import { MembersScreen } from "./sections/members"
+import { PageHead, ScreenBody } from "./sections/ui"
+export type CareScreen = "inicio" | "diario" | "gastos" | "medicacion" | "indicaciones" | "turnos" | "tramites" | "habitos" | "avisos" | "integrantes"
 // El marco comprueba el acceso (CU-02) y oculta el contenido mientras no puede hacerlo; acá solo se
 // elige la pantalla cuando la vista comprobada coincide con la persona pedida.
 export function CarePortal({ circleId, noticeId, screen = "inicio", startNew = false }: { circleId?: string; noticeId?: string; screen?: CareScreen; startNew?: boolean }) {
   const { view, verified, people, denied } = useCareView(circleId ?? null, noticeId ?? null)
   if (!view) return null
-  const common = { people, profileName: view.session.profile?.name ?? null, enabled: verified }
+  const profileName = view.session.profile?.name ?? null
   const own = !circleId ? people.yo : null
   const patient = view.circle ?? own
-  const person = patient ? [people.yo, ...people.familiares].find((p) => p?.circleId === patient.circleId) : null
-  if (screen === "diario") return <Diario patient={patient ?? null} enabled={verified} onDenied={denied} profileName={common.profileName} startNew={startNew} />
+  const common = { enabled: verified, onDenied: denied }
+  if (screen === "diario") return <Diario patient={patient ?? null} enabled={verified} onDenied={denied} profileName={profileName} startNew={startNew} />
   if (screen === "gastos") return <Gastos patient={patient ?? null} />
-  if (patient && person) return <InicioCirculo key={`${view.account}:${patient.circleId}`} {...common} patient={patient} person={person} noticeId={noticeId} onDenied={denied} />
-  return <InicioYo {...common} />
+  if (screen === "turnos" && !patient) return <OwnTurnosScreen enabled={verified} />
+  if (!patient) return <YoHub people={people} profileName={profileName} enabled={verified} />
+  const key = `${view.account}:${patient.circleId}`
+  if (noticeId)
+    return (
+      <ScreenBody key={key}>
+        <ReminderOpening id={noticeId} patient={patient} {...common} />
+      </ScreenBody>
+    )
+  if (screen === "medicacion") return <InstructionsScreen key={key} kind="medication" patient={patient} {...common} />
+  if (screen === "indicaciones") return <InstructionsScreen key={key} kind="general" patient={patient} {...common} />
+  if (screen === "turnos") return <TurnosScreen key={key} patient={patient} enabled={verified} />
+  if (screen === "tramites") return <TramitesScreen key={key} patient={patient} enabled={verified} />
+  if (screen === "habitos") return <HabitsScreen key={key} patient={patient} {...common} />
+  if (screen === "integrantes") return <MembersScreen key={key} patient={patient} {...common} />
+  if (screen === "avisos")
+    return (
+      <CareAssistanceProvider key={key} circle={patient.circleId} enabled={verified} onDenied={denied} settings={false}>
+        <ScreenBody>
+          <PageHead title={`Avisos de ${firstName(patient.name)}`} sub="Recordatorios en tus dispositivos" back={{ href: `${circleBase(patient)}/habitos`, label: "Hábitos y avisos" }} />
+          <CareReminders patient={patient} {...common} />
+          <CareAssistanceSettings />
+        </ScreenBody>
+      </CareAssistanceProvider>
+    )
+  return <CircleHub key={key} patient={patient} people={people} profileName={profileName} {...common} />
 }

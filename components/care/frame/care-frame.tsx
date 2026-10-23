@@ -14,23 +14,30 @@ import { CloseButton, LogoutDialog, Mascota } from "./pieces"
 
 const LOGOUT_FORM = "care-logout"
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-type Screen = "inicio" | "diario" | "gastos" | "bienestar" | "para-vos" | "red" | "perfil" | "otra"
+// Secciones de una persona (rework L7): cuelgan de Inicio y se conservan al cambiar de persona.
+const SECTIONS = ["medicacion", "indicaciones", "turnos", "tramites", "habitos", "avisos", "integrantes"] as const
+type Section = (typeof SECTIONS)[number]
+const isSection = (v: string | undefined): v is Section => SECTIONS.includes(v as Section)
+type Screen = "inicio" | "diario" | "gastos" | "bienestar" | "para-vos" | "red" | "perfil" | "otra" | Section
 type Route = { screen: Screen; person: "yo" | "pedida" | string | null; bare: boolean }
 
 export function careRoute(pathname: string): Route {
   const [, a, b] = pathname.split("/").filter(Boolean)
   if (!a) return { screen: "inicio", person: "yo", bare: false }
-  if (a === "diario" || a === "gastos") return { screen: a, person: "yo", bare: false }
+  if (a === "diario" || a === "gastos" || a === "turnos") return { screen: a, person: "yo", bare: false }
   if (a === "bienestar" || a === "para-vos" || a === "red") return { screen: a, person: null, bare: false }
   if (a === "perfil" || a === "bienvenida" || a === "agregar") return { screen: "perfil", person: null, bare: true }
   if (a === "avisos") return { screen: "inicio", person: "pedida", bare: false }
-  if (UUID.test(a)) return { screen: b === "diario" || b === "gastos" ? b : "inicio", person: a, bare: false }
+  if (UUID.test(a)) return { screen: b === "diario" || b === "gastos" || isSection(b) ? b : "inicio", person: a, bare: false }
   return { screen: "otra", person: null, bare: false }
 }
 
 const hrefFor = (person: string, screen: Screen) => {
   const base = person === "yo" ? "/cuidado" : `/cuidado/${person}`
-  return screen === "diario" || screen === "gastos" ? `${base}/${screen}` : base
+  if (screen === "diario" || screen === "gastos") return `${base}/${screen}`
+  // «Yo» sin círculo propio solo tiene sus turnos; el resto de las secciones vuelve a su inicio.
+  if (isSection(screen)) return person === "yo" ? (screen === "turnos" ? "/cuidado/turnos" : base) : `${base}/${screen}`
+  return base
 }
 
 // Un color por persona, como hasta ahora; el texto usa la variante oscura (AA).
@@ -139,7 +146,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
   const cared = people.familiares.map((p) => firstName(p.name))
   const wide = route.screen === "inicio"
   const width = wide ? "max-w-[1100px]" : "max-w-[960px]"
-  const activeMain = (s: Screen) => route.screen === s
+  const activeMain = (s: Screen) => route.screen === s || (s === "inicio" && isSection(route.screen))
   const moreActive = route.screen === "para-vos" || route.screen === "red"
 
   const logoutForm = (
