@@ -1,4 +1,5 @@
 // Real local Auth/Postgres/Storage. Only deliberate network loss/delay is injected.
+// Interfaz del rework (L8): observaciones en el Diario, resumen para el médico en su pantalla de tres pasos.
 import fs from "node:fs"
 import assert from "node:assert/strict"
 import { randomUUID, randomBytes, createHash } from "node:crypto"
@@ -179,11 +180,11 @@ async function context(person) {
       : r.abort(),
   )
   const page = await ctx.newPage()
-  await page.goto(`${base}/login?care=1`)
+  await page.goto(`${base}/login?care=1&modo=ingresar`, { waitUntil: "networkidle" })
   await page.getByLabel("Tu email", { exact: true }).fill(person.email)
   await page.getByLabel("Contraseña", { exact: true }).fill(person.password)
-  await page.getByRole("button", { name: "Ingresar →", exact: true }).click()
-  await page.waitForURL((u) => u.pathname !== "/login")
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click()
+  await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60000 })
   return { ctx, page }
 }
 const { emptyNews } = load("lib/care/news.ts")
@@ -209,12 +210,12 @@ async function body(response, status = 200) {
   assert.equal(response.status(), status, await response.text())
   return response.json()
 }
-async function snap(page, name, selector = ".care-news") {
+async function snap(page, name, selector = "main") {
   await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" })
   const violations = await page.evaluate(async () =>
     (
       await axe.run(document, {
-        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] },
       })
     ).violations.map((v) => ({
       id: v.id,
@@ -238,41 +239,44 @@ async function snap(page, name, selector = ".care-news") {
   )
   visual.push({ name, width: page.viewportSize().width, overflow: false })
 }
+const diario = (circle = f.circleA) => `${base}/cuidado/${circle}/diario`
+async function newObservation(page, kind) {
+  await page.getByRole("button", { name: "Nueva observación", exact: true }).first().click()
+  await page.getByRole("heading", { level: 1, name: "Nueva observación" }).waitFor()
+  await page.getByRole("group", { name: "Qué querés anotar" }).getByRole("button", { name: kind, exact: true }).click()
+  return page.getByLabel(kind === "Pregunta" ? "¿Qué querés preguntar?" : "¿Qué observaste?", { exact: true })
+}
+async function logout(page) {
+  const rail = page.getByRole("complementary", { name: "Menú del portal" })
+  if (await rail.isVisible()) await rail.getByRole("button", { name: "Salir", exact: true }).click()
+  else {
+    await page.getByRole("button", { name: "Más", exact: true }).click()
+    await page.getByRole("dialog").getByRole("button", { name: "Salir", exact: true }).click()
+  }
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cerrar sesión", exact: true }).click()
+}
 try {
   const { ctx: ownerCtx, page } = await context(owner)
-  await page.goto(`${base}/cuidado/${f.circleA}`)
-  await page
-    .getByRole("button", { name: "+ Agregar nueva observación", exact: true })
-    .waitFor()
-  const panel = page.getByRole("region", { name: "Novedades compartidas" })
-  await panel
-    .getByRole("button", { name: "+ Agregar nueva observación", exact: true })
-    .click()
-  await panel.getByRole("button", { name: "Pregunta", exact: true }).click()
+  await page.goto(diario())
   const text =
     "¿Cómo organizamos la próxima consulta? <script>window.cu04Unsafe=true</script>"
-  await panel.getByLabel("Relato o pregunta", { exact: true }).fill(text)
-  const handle = await panel
-    .getByLabel("Relato o pregunta", { exact: true })
-    .elementHandle()
+  const question = await newObservation(page, "Pregunta")
+  await question.fill(text)
+  const handle = await question.elementHandle()
   await page.waitForTimeout(16000)
   assert(
     await handle.evaluate((el) => el === document.activeElement),
     "Polling preserves focused node",
   )
-  assert.equal(
-    await panel.getByLabel("Relato o pregunta", { exact: true }).inputValue(),
-    text,
-  )
+  assert.equal(await question.inputValue(), text)
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await snap(page, `news-form-${width}`)
   }
   await page.setViewportSize({ width: 390, height: 900 })
-  await panel
-    .getByRole("button", { name: "Guardar novedad", exact: true })
-    .click()
-  await panel.getByText("Novedad guardada.", { exact: true }).waitFor()
+  await page.getByRole("button", { name: "Revisar", exact: true }).click()
+  await page.getByRole("button", { name: "Confirmar y guardar", exact: true }).click()
+  await page.getByRole("status").filter({ hasText: "Observación guardada" }).first().waitFor()
   assert.equal(await page.evaluate(() => window.cu04Unsafe), undefined)
   const initial = await rpc(carer, "care_news_read", { p_circle: f.circleA })
   assert.equal(initial.items.length, 1)
@@ -280,10 +284,10 @@ try {
   assert.equal(initial.items[0].creator.id, owner.id)
   assert.equal(initial.items[0].current.content.date, null)
   await page.reload()
-  await panel.getByText(text, { exact: true }).waitFor()
+  await page.getByText(text, { exact: true }).first().waitFor()
   const { ctx: carerCtx, page: otherPage } = await context(carer)
-  await otherPage.goto(`${base}/cuidado/${f.circleA}`)
-  await otherPage.getByText(text, { exact: true }).waitFor()
+  await otherPage.goto(diario())
+  await otherPage.getByText(text, { exact: true }).first().waitFor()
   await body(await carerCtx.request.get(care("news")), 200)
   await page.bringToFront()
   pass(
@@ -366,12 +370,9 @@ try {
     200,
   )
   await page.reload()
-  await panel
-    .getByRole("button", { name: "+ Agregar nueva observación", exact: true })
-    .click()
-  await panel
-    .getByLabel("Relato o pregunta", { exact: true })
-    .fill("Respuesta perdida después de commit")
+  const lostField = await newObservation(page, "Nota")
+  await lostField.fill("Respuesta perdida después de commit")
+  await page.getByRole("button", { name: "Revisar", exact: true }).click()
   let lost = false, finishLoss
   const committedLoss = new Promise(resolve => { finishLoss = resolve })
   await page.route("**/news", async (route) => {
@@ -382,18 +383,12 @@ try {
       finishLoss()
     } else await route.continue()
   })
-  await panel
-    .getByRole("button", { name: "Guardar novedad", exact: true })
-    .click()
-  await panel
-    .getByRole("button", { name: "Comprobar el mismo pedido", exact: true })
-    .waitFor()
+  await page.getByRole("button", { name: "Confirmar y guardar", exact: true }).click()
+  await page.getByRole("button", { name: "Comprobar", exact: true }).waitFor()
   await committedLoss
   await page.unroute("**/news")
-  await panel
-    .getByRole("button", { name: "Comprobar el mismo pedido", exact: true })
-    .click()
-  await panel.getByText("Novedad guardada.", { exact: true }).waitFor()
+  await page.getByRole("button", { name: "Comprobar", exact: true }).click()
+  await page.getByRole("status").filter({ hasText: "Observación guardada" }).first().waitFor()
   const all = await rpc(owner, "care_news_read", { p_circle: f.circleA })
   assert.equal(
     all.items.filter(
@@ -483,6 +478,7 @@ try {
     ).status,
     200,
   )
+  await page.goto(`${diario()}/resumen`)
   const summary = page.getByRole("region", {
     name: "Preparar consulta",
     exact: true,
@@ -502,11 +498,12 @@ try {
     )
     .check()
   await summary
-    .getByRole("button", { name: "Guardar versión revisada", exact: true })
+    .getByRole("button", { name: "Guardar esta versión", exact: true })
     .click()
   await summary
-    .getByRole("heading", { name: "Versión 1 guardada", exact: true })
+    .getByText("Versión guardada para preparar la consulta.", { exact: false })
     .waitFor()
+  await summary.getByText(/^Versión 1 · del /).waitFor()
   const listing = await rpc(owner, "care_summary_list", { p_circle: f.circleA })
   const summaryId = listing.summaries[0].id
   let record = summaryRecordSchema.parse(
@@ -528,7 +525,7 @@ try {
   })
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
-    await snap(page, `summary-${width}`, ".care-summaries")
+    await snap(page, `summary-${width}`)
   }
   await page.setViewportSize({ width: 390, height: 900 })
   const canonical = summaryText(record)
@@ -540,6 +537,8 @@ try {
     ).text(),
     canonical,
   )
+  // La versión guardada se lee, copia y descarga desde «Ver la versión».
+  await summary.locator("summary").filter({ hasText: "Ver la versión" }).click()
   await page.evaluate(() =>
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -643,17 +642,19 @@ try {
     "Authorization alone has no content",
   )
   await page.bringToFront()
-  await summary
+  const versions = page.getByRole("region", { name: /Versiones guardadas y publicaciones/ })
+  await versions.locator("summary").click()
+  await versions
     .getByRole("button", {
       name: "Actualizar versiones y publicaciones",
       exact: true,
     })
     .click()
+  const recipients = summary.getByRole("group", { name: "¿Con qué médico la compartís?" })
+  await recipients.getByRole("button").first().click()
+  assert.equal(await recipients.getByRole("button").count(), 1, "Solo el médico habilitado")
   await summary
-    .getByLabel("Destinatario habilitado por administración", { exact: true })
-    .selectOption(aid)
-  await summary
-    .getByRole("button", { name: "Compartir en BataGris", exact: true })
+    .getByRole("button", { name: "Compartir en Bata Gris", exact: true })
     .click()
   await page.getByRole("dialog").waitFor()
   assert.equal(
@@ -663,8 +664,13 @@ try {
   )
   await page.keyboard.press("Escape")
   await page.getByRole("dialog").waitFor({ state: "hidden" })
+  assert.equal(
+    await summary.getByRole("button", { name: "Compartir en Bata Gris", exact: true }).evaluate((e) => e === document.activeElement),
+    true,
+    "El foco vuelve a «Compartir»",
+  )
   await summary
-    .getByRole("button", { name: "Compartir en BataGris", exact: true })
+    .getByRole("button", { name: "Compartir en Bata Gris", exact: true })
     .click()
   await page
     .getByRole("dialog")
@@ -968,53 +974,35 @@ try {
   )
   // Context loss while editing; no offline/autosave persistence, delayed response cannot cross patient.
   await page.bringToFront()
-  await page.goto(`${base}/cuidado/${f.circleA}`)
-  await panel
-    .getByRole("button", { name: "+ Agregar nueva observación", exact: true })
-    .click()
-  await panel
-    .getByLabel("Relato o pregunta", { exact: true })
-    .fill("Borrador no guardado CU04")
+  await page.goto(diario())
+  const draft = await newObservation(page, "Nota")
+  await draft.fill("Borrador no guardado CU04")
   await ownerCtx.setOffline(true)
   await page.waitForTimeout(300)
-  assert.equal(await panel.isVisible(), false)
+  assert.equal(await draft.isVisible(), false)
   await ownerCtx.setOffline(false)
-  await panel.getByLabel("Relato o pregunta", { exact: true }).waitFor()
-  assert.equal(
-    await panel.getByLabel("Relato o pregunta", { exact: true }).inputValue(),
-    "Borrador no guardado CU04",
-  )
+  await draft.waitFor()
+  assert.equal(await draft.inputValue(), "Borrador no guardado CU04")
+  // Cambiar de persona desde las personas de arriba descarta el borrador; volver atrás no lo recupera.
   await page
-    .getByRole("link", {
-      name: "Cuido a: Alex Prueba, Hospital CU04 Sur",
-      exact: true,
-    })
+    .getByRole("navigation", { name: "Personas" })
+    .getByRole("link", { name: /Hospital CU04 Sur/ })
     .click()
-  await page
-    .getByRole("heading", { name: "Observaciones y preguntas", exact: true })
-    .waitFor()
+  await page.waitForURL((u) => u.pathname.includes(f.circleB))
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
   assert.equal(
     await page.getByText("Borrador no guardado CU04", { exact: true }).count(),
     0,
   )
   await page.goBack()
-  await panel
-    .getByRole("button", { name: "+ Agregar nueva observación", exact: true })
-    .waitFor()
-  assert.equal(
-    await panel.getByLabel("Relato o pregunta", { exact: true }).count(),
-    0,
-  )
+  await page.getByRole("button", { name: "Nueva observación", exact: true }).first().waitFor()
+  assert.equal(await page.getByLabel("¿Qué observaste?", { exact: true }).count(), 0)
   const stored = await page.evaluate(() => ({
     local: Object.values(localStorage),
     session: Object.values(sessionStorage),
   }))
   assert(!JSON.stringify(stored).includes("Borrador no guardado"))
-  await page.getByRole("button", { name: "Salir", exact: true }).click()
-  await page
-    .getByRole("alertdialog")
-    .getByRole("button", { name: "Cerrar sesión", exact: true })
-    .click()
+  await logout(page)
   await page.waitForURL(/login/)
   await body(await ownerCtx.request.get(care("news")), 401)
   pass(
@@ -1024,6 +1012,14 @@ try {
   fs.writeFileSync("/tmp/cu04-fixtures.json", JSON.stringify(f, null, 2), {
     mode: 0o600,
   })
+} catch (e) {
+  // Diagnóstico privado: capturas en la evidencia y texto visible solo en /tmp (0600).
+  for (const [n, c] of contexts.entries())
+    for (const pg of c.pages()) {
+      await pg.screenshot({ path: `${out}/failure-${n}.png` }).catch(() => {})
+      fs.writeFileSync(`/tmp/cu04-browser-${n}.txt`, await pg.locator("body").innerText().catch(() => ""), { mode: 0o600 })
+    }
+  throw e
 } finally {
   await Promise.all(contexts.map((c) => c.close()))
   await browser.close()
