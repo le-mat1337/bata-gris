@@ -1,4 +1,6 @@
 // Real local Auth/Postgres/Storage. Only deliberate network loss/delay is injected.
+// Interfaz del rework (L7): el registro completo de seguimiento vive en Hábitos, dentro de «Registro completo y
+// organización»; el resto del panel conserva sus controles.
 import fs from "node:fs"
 import assert from "node:assert/strict"
 import { randomUUID, randomBytes, createHash } from "node:crypto"
@@ -164,12 +166,32 @@ async function context(person) {
       : r.abort(),
   )
   const page = await ctx.newPage()
-  await page.goto(`${base}/login?care=1`)
+  await page.goto(`${base}/login?care=1&modo=ingresar`, { waitUntil: "networkidle" })
   await page.getByLabel("Tu email", { exact: true }).fill(person.email)
   await page.getByLabel("Contraseña", { exact: true }).fill(person.password)
-  await page.getByRole("button", { name: "Ingresar →", exact: true }).click()
-  await page.waitForURL((u) => u.pathname !== "/login")
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click()
+  await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60000 })
   return { ctx, page }
+}
+// Hábitos con el registro completo abierto (el desplegable se abre solo con ?schedule=).
+async function openFollow(page) {
+  const box = page.locator("details").filter({ has: page.locator("summary", { hasText: "Registro completo y organización" }) })
+  await box.waitFor()
+  if (!(await box.evaluate((d) => d.open))) await box.locator("summary").first().click()
+  await page.getByRole("heading", { name: "Hábitos de seguimiento", exact: true }).waitFor()
+}
+async function habits(page, circle) {
+  await page.goto(`${base}/cuidado/${circle}/habitos`)
+  await openFollow(page)
+}
+async function logout(page) {
+  const rail = page.getByRole("complementary", { name: "Menú del portal" })
+  if (await rail.isVisible()) await rail.getByRole("button", { name: "Salir", exact: true }).click()
+  else {
+    await page.getByRole("button", { name: "Más", exact: true }).click()
+    await page.getByRole("dialog").getByRole("button", { name: "Salir", exact: true }).click()
+  }
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cerrar sesión", exact: true }).click()
 }
 const { emptyContent } = load("lib/care/instructions.ts")
 const { dayInZone, shiftDay } = load("lib/care/follow-up.ts")
@@ -222,7 +244,7 @@ async function snap(page, name) {
   const violations = await page.evaluate(async () =>
     (
       await axe.run(document, {
-        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] },
       })
     ).violations.map((v) => ({
       id: v.id,
@@ -262,8 +284,7 @@ try {
   const a = await context(owner),
     b = await context(carer)
   const page = a.page
-  await page.goto(`${base}/cuidado/${f.circleA}`)
-  await page.getByRole("heading", { name: "Hábitos de seguimiento", exact: true }).waitFor()
+  await habits(page, f.circleA)
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await snap(page, `empty-${width}`)
@@ -309,7 +330,7 @@ try {
     .check()
   await page.getByRole("button", { name: "Confirmar seguimiento", exact: true }).click()
   await page
-    .getByText("Declaración guardada y compartida con el círculo.", {
+    .getByText("Seguimiento organizado y compartido con el círculo.", {
       exact: true,
     })
     .waitFor()
@@ -381,6 +402,7 @@ try {
   await a.ctx.unroute("**/follow-up")
   assert.equal((await read(carer, sid)).occasions[0].version, 1)
   await page.reload()
+  await openFollow(page)
   await page
     .getByRole("button", { name: "Consultar / corregir registro", exact: true })
     .first()
@@ -695,15 +717,16 @@ try {
   })
   await page.getByRole("button", { name: "← Día anterior", exact: true }).click()
   await lateSeen
-  await page.goto(`${base}/cuidado/${f.circleB}`)
+  await page.goto(`${base}/cuidado/${f.circleB}/habitos`)
   releaseLate()
-  await page.getByRole("heading", { name: "Hábitos de seguimiento", exact: true }).waitFor()
+  await openFollow(page)
   assert.equal(await page.locator(".care-follow-occasion").count(), 0)
   await a.ctx.unroute(lateMatcher)
-  await page.goto(`${base}/cuidado/${f.circleA}`)
+  await habits(page, f.circleA)
   pass("Delayed real occasion response cannot populate another patient context")
   // Browser context lifecycle: drafts stay in memory only, account/patient navigation drops them.
   await page.reload()
+  await openFollow(page)
   await page
     .getByRole("button", {
       name: "Organizar una indicación revisada",
@@ -718,16 +741,14 @@ try {
     .click()
   await page.getByLabel("Indicación revisada").selectOption(ci.instructionId)
   await page.getByLabel("Inicio del seguimiento", { exact: true }).fill(shiftDay(today, 2))
-  await page.goto(`${base}/cuidado/${f.circleB}`)
-  await page.getByRole("heading", { name: "Hábitos de seguimiento", exact: true }).waitFor()
+  await habits(page, f.circleB)
   assert.equal(await page.getByLabel("Inicio del seguimiento", { exact: true }).count(), 0)
   await page.goBack()
-  await page.getByRole("heading", { name: "Hábitos de seguimiento", exact: true }).waitFor()
+  await openFollow(page)
   assert.equal(await page.getByLabel("Inicio del seguimiento", { exact: true }).count(), 0)
   const cache = await page.evaluate(() => Object.values(localStorage).join(" "))
   assert(!cache.includes("Medicación ficticia CU03"))
-  await b.page.goto(`${base}/cuidado/${f.circleA}`)
-  await b.page.getByRole("heading", { name: "Hábitos de seguimiento", exact: true }).waitFor()
+  await habits(b.page, f.circleA)
   const revoke = ok(
     await svc.rpc("care_admin_command", {
       p_actor: admin.id,
@@ -758,9 +779,8 @@ try {
   pass(
     "Browser zone Asia/Tokyo differs from schedule; controlled next-day clock updates Hoy without overnight wait",
   )
-  await page.getByRole("button", { name: "Salir", exact: true }).click()
-  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click()
-  await page.waitForURL((u) => u.pathname === "/login")
+  await logout(page)
+  await page.waitForURL((u) => u.pathname.startsWith("/login"))
   assert.equal(await page.locator(".care-follow").count(), 0)
   const demo = {
     ...ic,
