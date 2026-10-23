@@ -9,6 +9,7 @@ import { shiftDay } from "@/lib/care/follow-up"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { CareAssistanceProvider, CareAssistanceSettings } from "../assistance-provider"
 import { WellbeingPanel } from "../wellbeing-panel"
+import { stopCareAudio } from "../care-audio"
 import { useToast } from "../proto/shell"
 import type { CareNews } from "@/lib/care/news"
 import { useNews, whenText } from "../proto/news"
@@ -113,6 +114,7 @@ const RECS = [
   { words: ["lloré", "triste", "tristeza", "angustia", "angustiada"], t: "«Está bien no estar bien»", tipo: "historia real", min: "4 min" },
   { words: ["gracias", "vale la pena", "feliz", "contenta", "me alegró", "sonrió"], t: "«Cómo sostener los momentos buenos»", tipo: "reflexión", min: "3 min" },
 ]
+const OFFLINE_NOTES = "No pudimos comprobar tu espacio privado. Reintentá con conexión."
 const recFor = (text: string) => RECS.find((r) => r.words.some((w) => text.toLowerCase().includes(w)))
 
 export function PrivateNotesBlock({ enabled }: { enabled: boolean }) {
@@ -120,20 +122,41 @@ export function PrivateNotesBlock({ enabled }: { enabled: boolean }) {
   const profile = usePersonalProfile(enabled)
   const [context, setContext] = useState<WellbeingContext | null>(null)
   const [error, setError] = useState("")
+  const [verified, setVerified] = useState(false)
   const [mood, setMood] = useState<string | null>(null)
+  // Como en Bienestar (CU-09): el espacio personal se vuelve a comprobar cada 15 s y al volver a la pantalla.
+  // Mientras no se puede comprobar, las notas quedan ocultas e inertes y el borrador sigue en memoria; si la
+  // cuenta ya no tiene espacio o la sesión venció, se descartan. Un cambio de día llega al borrador.
   const load = useCallback(async () => {
     try {
-      const r = await fetch("/api/care/wellbeing?view=context", { cache: "no-store" })
-      if (!r.ok) throw Error(r.status === 404 ? "Tu espacio privado no está habilitado para esta cuenta." : "No pudimos abrir tus notas privadas. Reintentá.")
+      const r = await fetch("/api/care/wellbeing?view=context", { cache: "no-store", signal: AbortSignal.timeout(8000) })
+      if (!r.ok) {
+        if ([401, 403, 404].includes(r.status)) setContext(null)
+        throw Error(r.status === 401 ? "La sesión venció. Volvé a ingresar." : r.status === 404 ? "Tu espacio privado no está habilitado para esta cuenta." : OFFLINE_NOTES)
+      }
       setContext(wellbeingContextSchema.parse(await r.json()))
+      setVerified(true)
       setError("")
     } catch (e) {
-      setContext(null)
-      setError((e as Error).message)
+      stopCareAudio()
+      setVerified(false)
+      setError(e instanceof Error && e.name === "Error" ? e.message : OFFLINE_NOTES)
     }
   }, [])
   useEffect(() => {
-    if (enabled) void Promise.resolve().then(load)
+    if (!enabled) return
+    const again = () => {
+      if (!document.hidden) void load()
+    }
+    void Promise.resolve().then(load)
+    const timer = setInterval(again, 15000)
+    for (const e of ["focus", "online", "pageshow"]) window.addEventListener(e, again)
+    document.addEventListener("visibilitychange", again)
+    return () => {
+      clearInterval(timer)
+      for (const e of ["focus", "online", "pageshow"]) window.removeEventListener(e, again)
+      document.removeEventListener("visibilitychange", again)
+    }
   }, [enabled, load])
   const saved = (command: WellbeingCommand) => {
     if (command.action !== "note_create" || !mood || !("id" in command)) return
@@ -173,28 +196,35 @@ export function PrivateNotesBlock({ enabled }: { enabled: boolean }) {
       </>
     )
   }
-  if (error)
-    return (
-      <Card label="notas-err">
-        <CardTitle id="notas-err" icon={Lock}>
-          Tus notas privadas
-        </CardTitle>
-        <ErrorBox onRetry={() => void load()}>{error}</ErrorBox>
-      </Card>
-    )
-  if (!context) return <div className="cuidado-skel h-40" aria-hidden="true" />
+  const failure = error && (
+    <Card label="notas-err">
+      <CardTitle id="notas-err" icon={Lock}>
+        Tus notas privadas
+      </CardTitle>
+      <ErrorBox onRetry={() => void load()}>{error}</ErrorBox>
+    </Card>
+  )
+  if (!context) return failure || <div className="cuidado-skel h-40" aria-hidden="true" />
   return (
-    <WellbeingPanel
-      key={context.profile.userId}
-      mode="notas"
-      context={context}
-      enabled={enabled}
-      onDenied={() => setError("Tu acceso cambió. Volvé a abrir el Diario.")}
-      onContext={setContext}
-      onSaved={saved}
-      noteAside={aside}
-      noteExtra={(locked) => <Choices legend="¿Cómo te sentís? (opcional)" name="nota-animo" options={MOODS} value={mood} disabled={locked} onChange={setMood} />}
-    />
+    <>
+      {failure}
+      <div hidden={!verified} inert={!verified} style={{ display: verified ? "contents" : undefined }}>
+        <WellbeingPanel
+          key={context.profile.userId}
+          mode="notas"
+          context={context}
+          enabled={enabled && verified}
+          onDenied={() => {
+            setVerified(false)
+            setError("Tu acceso cambió. Volvé a abrir el Diario.")
+          }}
+          onContext={setContext}
+          onSaved={saved}
+          noteAside={aside}
+          noteExtra={(locked) => <Choices legend="¿Cómo te sentís? (opcional)" name="nota-animo" options={MOODS} value={mood} disabled={locked} onChange={setMood} />}
+        />
+      </div>
+    </>
   )
 }
 
