@@ -7,7 +7,7 @@ import { localTestSettings } from "./lib/local-test-settings.mjs"
 import { load } from "./lib/load-ts.mjs"
 const { emptyDocument } = load("lib/voice/contracts.ts"), { validWav } = load("lib/voice/audio.ts")
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "/home/mat/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.mjs")
-const settings = localTestSettings(), base = "http://127.0.0.1:3120", out = "docs/ux/evidence/voice"
+const settings = localTestSettings(), base = "http://127.0.0.1:3120", out = process.env.VOICE_OUTPUT || "docs/ux/evidence/voice"
 fs.mkdirSync(out, { recursive: true })
 const sql = q => execFileSync("psql", [settings.DB_URL, "-X", "-v", "ON_ERROR_STOP=1", "-At"], { input: q, encoding: "utf8" }).trim()
 const literal = s => "'" + s.replaceAll("'", "''") + "'"
@@ -45,7 +45,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "es-AR", permissions: ["microphone"] })
   page = await context.newPage(); page.setDefaultTimeout(35000); page.on("pageerror", e => errors.push(e.message)); page.on("dialog", d => d.accept())
   await page.goto(base + "/login"); await page.getByLabel("Email", { exact: true }).fill(email); await page.getByLabel("Contraseña", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click(); await page.waitForURL(base + "/")
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click(); await page.waitForURL(base + "/")
   await page.getByRole("button", { name: "Nueva consulta", exact: true }).click(); await page.getByRole("button", { name: "Nuevo paciente", exact: true }).click()
   await page.getByLabel("Nombre", { exact: true }).fill("Lucía"); await page.getByLabel("Apellido", { exact: true }).fill("Ficticia"); await page.getByLabel("Número de documento").fill("30123456")
   await page.getByRole("button", { name: "Crear ficha e iniciar consulta", exact: true }).click(); await page.waitForURL(/\/consultations\/[0-9a-f-]{36}$/)
@@ -69,8 +69,8 @@ try {
   ok("Alta breve y terminar grabación inicia el procesamiento automáticamente")
   await page.reload(); await page.getByText("Preparando tu consulta…", { exact: true }).waitFor(); await completeJobs()
   await page.getByLabel("Resumen clínico", { exact: true }).waitFor(); assert.match(await page.getByLabel("Resumen clínico", { exact: true }).inputValue(), /Niega fiebre/)
-  assert.equal(await page.getByLabel("Prioridad", { exact: true }).locator("option").count(), 6)
-  await page.getByLabel("Prioridad", { exact: true }).selectOption("2")
+  assert.equal(await page.getByRole("group", { name: "Prioridad", exact: true }).getByRole("radio").count(), 6)
+  await page.getByRole("radio", { name: "2 · Muy urgente", exact: true }).check()
   await page.getByLabel("Fundamento de la prioridad", { exact: true }).fill("Prioridad corregida por el profesional de prueba.")
   await page.getByText("Borrador guardado", { exact: true }).waitFor()
   await page.screenshot({ path: out + "/revision-1440.png", fullPage: true })
@@ -78,7 +78,8 @@ try {
   await page.screenshot({ path: out + "/revision-320.png", fullPage: true });
   await page.getByRole("button", { name: "Finalizar consulta", exact: true }).scrollIntoViewIfNeeded()
   await page.screenshot({ path: out + "/revision-320-viewport.png" });
-  const color = await page.getByRole("heading", { name: "Prioridad orientativa", exact: true }).evaluate(h => getComputedStyle(h.parentElement).backgroundColor)
+  // Rework L0: el naranja queda en la opción elegida, no en todo el bloque.
+  const color = await page.getByRole("group", { name: "Prioridad", exact: true }).locator("label:has(input:checked)").evaluate(n => getComputedStyle(n).backgroundColor)
   assert.equal(color, "rgb(255, 247, 237)", "orange priority styling must be compiled"); await page.setViewportSize({ width: 1440, height: 1000 })
   let lost = false
   await page.route(`**/api/consultations/${first}`, async route => {
@@ -117,7 +118,7 @@ try {
   await page.getByRole("button", { name: "Preparar consulta", exact: true }).click(); await page.getByText("Preparando tu consulta…", { exact: true }).waitFor()
   await completeJobs(); await page.getByLabel("Resumen clínico", { exact: true }).waitFor()
   ok("Recuperación de audio confirmado tras recargar durante una grabación")
-  await page.getByLabel("Prioridad", { exact: true }).selectOption("")
+  await page.getByRole("radio", { name: "Información insuficiente", exact: true }).check()
   await page.getByRole("button", { name: "Finalizar consulta", exact: true }).click(); await page.getByText("Consulta guardada en el historial", { exact: true }).waitFor()
   const patient = sql(`select patient_id from consultations where id='${first}';`)
   const history = await page.request.post(`${base}/api/patients/${patient}/history`, { data: { page: 1 } }); assert.equal(history.status(), 200); assert.equal((await history.json()).rows.length, 3)

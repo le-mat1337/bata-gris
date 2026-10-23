@@ -16,7 +16,7 @@ export type MetricBlock = z.infer<typeof blockSchema>
 export const BLOCK_LABELS: Record<MetricBlock, string> = {
   cohorte: "Indicadores principales",
   diagnosticos: "Diagnósticos registrados",
-  triage: "Triage registrado en las consultas",
+  triage: "Prioridad orientativa registrada",
   seguimientos: "Seguimientos indicados",
   derivaciones: "Derivaciones aceptadas",
   edad: "Edad",

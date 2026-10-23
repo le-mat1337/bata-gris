@@ -245,7 +245,7 @@ try {
   await page.getByLabel("Email", { exact: true }).fill(a.email)
   await page.getByLabel("Contraseña", { exact: true }).fill(a.password)
   await page
-    .getByRole("button", { name: "Iniciar sesión", exact: true })
+    .getByRole("button", { name: "Ingresar", exact: true })
     .click()
   await page.waitForURL(base + "/")
   await page.goto(base + "/patients")
@@ -696,7 +696,7 @@ try {
   await other.getByLabel("Email", { exact: true }).fill(b.email)
   await other.getByLabel("Contraseña", { exact: true }).fill(b.password)
   await other
-    .getByRole("button", { name: "Iniciar sesión", exact: true })
+    .getByRole("button", { name: "Ingresar", exact: true })
     .click()
   await other.waitForURL(base + "/")
   await other.goto(base + "/patients")

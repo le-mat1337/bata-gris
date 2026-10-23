@@ -20,11 +20,12 @@ import {
 } from "@/lib/care/instructions"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { actionLabels, instructionTitle } from "./instruction-summary"
-import { css } from "./proto/css"
 import { preparePhoto, PhotoPrepareError } from "@/lib/care/image-prepare"
 import type { AssistReference } from "@/lib/care/assistance"
 import { CareFieldGuide, type GuidedField } from "./field-guide"
 import { CareReader, CareMessageAudio } from "./care-reader"
+import { Check } from "lucide-react"
+import { DateParts } from "./sections/ui"
 
 export type EditorTarget = {
   kind: InstructionContent["kind"]
@@ -343,54 +344,53 @@ export function InstructionEditor({
   ] : [{id:"reason",label:"Motivo declarado del cambio",value:reason,set:setReason,max:1000,required:true}]
   // Notas del prototipo: 🩷 la del familiar (paciente) y 🤍 la de quien cuida. Cada cuenta escribe la propia.
   const own = patient.role === "patient"
-  const ownNoteLabel = own ? "🩷 Nota del familiar sobre este medicamento" : "🤍 Tu nota como cuidadora"
   const ownNotePlaceholder = own
     ? "Lo que nota el familiar · ej: le cae mal con el estómago vacío..."
     : "Tu observación · ej: recordar darlo con el desayuno, tiene alergia al..."
-  const ownNoteLabelStyle = own
-    ? "display:block;font-size:0.8125rem;color:#C2457F;margin-bottom:4px"
-    : "display:block;font-size:0.8125rem;color:rgba(20,15,35,.48);margin-bottom:4px"
+  const fieldClass = "cuidado-field"
+  const err = (fid: string) => ({ "aria-invalid": invalid === fid || undefined, "aria-describedby": invalid === fid ? `${id}-error` : undefined })
   return (
     <div
       ref={root}
-      className="card c-dark"
+      className="cuidado-card space-y-5 p-5"
       id={m ? "form-medicamento" : "form-indicacion"}
-      style={css("margin-bottom:10px")}
+      role="region"
       aria-label={
         target.action === "create"
           ? `Nueva carga de ${target.kind === "medication" ? "medicación" : "indicación"} para ${patient.name}`
           : `${actionLabels[target.action]} · ${patient.name}`
       }
     >
-      <h3 tabIndex={-1} ref={heading} style={css("font-size:0.9375rem;font-weight:500;color:rgba(20,15,35,.7);margin-bottom:10px")}>
+      <h2 tabIndex={-1} ref={heading} className="text-[1.125rem] font-medium focus:outline-none">
         {phase === "uncertain"
           ? "Comprobar guardado"
           : conflict
             ? "Hay otra versión guardada"
-            : target.action === "create"
-              ? m
-                ? "💊 Nuevo medicamento"
-                : "Nueva indicación médica"
-              : target.action === "correct"
-                ? `✏️ Corregir ${instructionTitle(content)}`
-                : `${target.action === "suspend" ? "⏸️ Pausar" : target.action === "resume" ? "▶️ Reanudar" : "🗑️ Sacar"} ${instructionTitle(content)}`}
-      </h3>
+            : review
+              ? "Confirmá antes de guardar"
+              : target.action === "create"
+                ? m
+                  ? "Paso 1 de 2 · Completar"
+                  : "Paso 1 de 2 · Completar"
+                : target.action === "correct"
+                  ? `Corregir ${instructionTitle(content)}`
+                  : `${target.action === "suspend" ? "Pausar" : target.action === "resume" ? "Reanudar" : "Sacar de la lista"}: ${instructionTitle(content)}`}
+      </h2>
       <CareMessageAudio text={error} />
       {error && (
-        <div className="abar a-rose" role="alert" style={css("margin-bottom:10px")}>
-          <div className="as" id={`${id}-error`}>{error}</div>
-        </div>
+        <p role="alert" id={`${id}-error`} className="rounded-2xl bg-care-danger-soft p-3 text-[0.9375rem]">
+          {error}
+        </p>
       )}
       {conflict && (
-        <div style={css("margin-bottom:10px")}>
-          <p className="as" style={css("margin-bottom:8px")}>
+        <div className="space-y-3">
+          <p>
             Tu edición sigue acá. Versión guardada: {conflict.current.version}, de {conflict.current.reviewer.name}: {regimen(conflict.current.content)}
           </p>
-          <div style={css("display:flex;gap:8px")}>
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="btn b-out"
-              style={css("font-size:0.9375rem")}
+              className="cuidado-btn-outline"
               onClick={() => {
                 if (conflict.current.state === "archived" || !editingContent) {
                   onCancel()
@@ -410,13 +410,12 @@ export function InstructionEditor({
             {editingContent && conflict.current.state !== "archived" && (
               <button
                 type="button"
-                className="btn b-grad"
-                style={css("font-size:0.9375rem")}
+                className="cuidado-btn"
                 onClick={() => {
                   setVersion(conflict.current.version)
                   setConflict(null)
                   setReview(false)
-                  setError("Conservaste tu edición. Tocá Guardar para revisarla sobre la versión más reciente.")
+                  setError("Conservaste tu edición. Tocá Revisar para verla sobre la versión más reciente.")
                 }}
               >
                 Conservar la mía
@@ -426,217 +425,181 @@ export function InstructionEditor({
         </div>
       )}
       {phase === "uncertain" && (
-        <div style={css("display:flex;gap:8px;margin-bottom:10px")}>
-          <button type="button" className="btn b-grad" style={css("font-size:0.9375rem")} disabled={!enabled} onClick={() => void reconcile()}>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => void reconcile()}>
             Comprobar resultado
           </button>
           {absent && (
-            <button type="button" className="btn b-out" style={css("font-size:0.9375rem")} disabled={!enabled} onClick={() => pending.current && void send(pending.current)}>
+            <button type="button" className="cuidado-btn-outline" disabled={!enabled} onClick={() => pending.current && void send(pending.current)}>
               Reintentar
             </button>
           )}
         </div>
       )}
+      {!conflict && phase !== "uncertain" && review && (
+        <div className="space-y-3 rounded-2xl bg-care-purple-soft p-4">
+          <p className="font-medium">
+            {target.kind === "medication" || !editingContent ? `${instructionTitle(content)}` : (content.receivedText ?? "")}
+          </p>
+          <p>{editingContent ? regimen(content) : `${actionLabels[target.action]}: ${reason}`}</p>
+          <p className="text-[0.9375rem] text-care-muted">
+            {content.professional ? `Indicó ${content.professional} · para` : "Para"} {patient.name}. Es lo que cargaste vos: queda como carga familiar revisada, no como una confirmación médica.
+          </p>
+        </div>
+      )}
       {!conflict && phase !== "uncertain" && (
-        <fieldset disabled={locked || review} style={css("border:none;padding:0;margin:0;min-width:0")}>
+        <fieldset disabled={locked || review} className={`min-w-0 space-y-5 ${review ? "hidden" : ""}`}>
           {editingContent && m && (
             <>
-              <input
-                ref={first}
-                className="inp"
-                id="med-nombre"
-                aria-invalid={invalid === "med-nombre" || undefined}
-                aria-describedby={invalid === "med-nombre" ? `${id}-error` : undefined}
-                aria-label="Nombre del medicamento"
-                placeholder="Nombre · ej: Enalapril 10mg"
-                maxLength={200}
-                value={m.name}
-                onChange={(e) => med("name", e.target.value)}
-                style={css("margin-bottom:8px")}
-              />
-              <div style={css("display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px")}>
-                <input
-                  className="inp"
-                  id="med-dosis"
-                  aria-label="Dosis"
-                  placeholder="Dosis · ej: 1 comprimido, 5ml"
-                  maxLength={200}
-                  value={m.dose ?? ""}
-                  onChange={(e) => med("dose", e.target.value)}
-                  style={css("color:var(--muted)")}
-                />
-                <ProfessionalPicker value={content.professional} options={professionals} onChange={(v) => field("professional", v)} placeholder="Médico que lo indicó..." other="➕ otro / escribir" inputPlaceholder="Nombre del médico" id="med-medico" />
+              <div>
+                <label className="cuidado-label" htmlFor="med-nombre">
+                  Nombre del medicamento
+                </label>
+                <input ref={first} className={fieldClass} id="med-nombre" {...err("med-nombre")} placeholder="ej: Enalapril 10 mg" maxLength={200} value={m.name} onChange={(e) => med("name", e.target.value)} />
               </div>
-              <div style={css("font-size:0.8125rem;color:var(--muted);margin-bottom:6px")} id="med-frec-label">
-                Frecuencia
+              <div>
+                <label className="cuidado-label" htmlFor="med-dosis">
+                  Dosis
+                </label>
+                <input className={fieldClass} id="med-dosis" aria-describedby="med-dosis-ayuda" placeholder="ej: 1 comprimido, 5 ml" maxLength={200} value={m.dose ?? ""} onChange={(e) => med("dose", e.target.value)} />
+                <p id="med-dosis-ayuda" className="cuidado-hint mt-1.5">
+                  Como figura en la receta. Si no se sabe, queda «No informada».
+                </p>
               </div>
-              <div style={css("display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px")} id="med-frec-opts" role="group" aria-labelledby="med-frec-label">
-                {frequencyChips.map(([key, label]) => {
-                  const on = m.frequency === key
-                  return (
-                    <button
-                      type="button"
-                      key={key}
-                      className="med-frec-btn"
-                      aria-pressed={on}
-                      onClick={() =>
-                        setContent((c) => ({
-                          ...c,
-                          medication: {
-                            ...c.medication!,
-                            frequency: on ? null : key,
-                            customFrequency: key === "custom" && !on ? c.medication!.customFrequency : null,
-                          },
-                        }))
-                      }
-                      style={css(on ? CHIP_ON : CHIP)}
-                    >
+              <div role="group" aria-labelledby="med-frec-label" aria-describedby="med-frec-ayuda" id="med-frec-opts">
+                <p className="cuidado-label" id="med-frec-label">
+                  Frecuencia
+                </p>
+                <p id="med-frec-ayuda" className="cuidado-hint mb-2">
+                  «2 veces por día» no es lo mismo que «cada 12 horas»: elegí lo que dice la indicación.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {frequencyChips.map(([key, label]) => {
+                    const on = m.frequency === key
+                    return (
+                      <button
+                        type="button"
+                        key={key}
+                        className={`med-frec-btn cuidado-chip border ${on ? "border-care-purple bg-care-purple-soft text-care-purple-ink" : "border-care-line-strong bg-care-surface"}`}
+                        aria-pressed={on}
+                        onClick={() =>
+                          setContent((c) => ({
+                            ...c,
+                            medication: {
+                              ...c.medication!,
+                              frequency: on ? null : key,
+                              customFrequency: key === "custom" && !on ? c.medication!.customFrequency : null,
+                            },
+                          }))
+                        }
+                      >
+                        {on && <Check className="h-4 w-4" aria-hidden="true" />}
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+                {m.frequency === "custom" && (
+                  <div className="mt-3">
+                    <label className="cuidado-label" htmlFor="med-frec-custom">
+                      Otra frecuencia
+                    </label>
+                    <input className={fieldClass} id="med-frec-custom" {...err("med-frec-custom")} placeholder="ej: cada 6 horas, lunes y viernes" maxLength={500} value={m.customFrequency ?? ""} onChange={(e) => med("customFrequency", e.target.value)} />
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="cuidado-label" htmlFor="med-momento">
+                  Momento del día (opcional)
+                </label>
+                <select className={fieldClass} id="med-momento" value={m.moment ?? ""} onChange={(e) => med("moment", e.target.value)}>
+                  <option value="">Sin momento indicado</option>
+                  {MOMENTS.map(([value, label]) => (
+                    <option key={value} value={value}>
                       {label}
-                    </button>
-                  )
-                })}
+                    </option>
+                  ))}
+                  {m.moment && !MOMENTS.some(([v]) => v === m.moment) && <option value={m.moment}>{m.moment}</option>}
+                </select>
               </div>
-              {m.frequency === "custom" && (
-                <input
-                  className="inp"
-                  id="med-frec-custom"
-                aria-invalid={invalid === "med-frec-custom" || undefined}
-                aria-describedby={invalid === "med-frec-custom" ? `${id}-error` : undefined}
-                  aria-label="Frecuencia personalizada"
-                  placeholder="Personalizar · ej: cada 6 horas, lunes y viernes..."
-                  maxLength={500}
-                  value={m.customFrequency ?? ""}
-                  onChange={(e) => med("customFrequency", e.target.value)}
-                  style={css("margin-bottom:8px")}
-                />
-              )}
-              <select
-                className="inp"
-                id="med-momento"
-                aria-label="Momento del día"
-                value={m.moment ?? ""}
-                onChange={(e) => med("moment", e.target.value)}
-                style={css("color:var(--muted);margin-bottom:8px")}
-              >
-                <option value="">Momento del día (opcional)</option>
-                {MOMENTS.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-                {m.moment && !MOMENTS.some(([v]) => v === m.moment) && <option value={m.moment}>{m.moment}</option>}
-              </select>
-              <div style={css("margin-bottom:10px")}>
-                <div style={css("font-size:0.8125rem;color:var(--muted);margin-bottom:6px")}>Duración del tratamiento</div>
-                <div style={css("display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px")}>
-                  <div>
-                    <label htmlFor="med-desde" style={css("font-size:0.75rem;color:var(--muted)")}>
-                      Desde
-                    </label>
-                    <input className="inp" id="med-desde" aria-invalid={invalid === "med-desde" || undefined} aria-describedby={invalid === "med-desde" ? `${id}-error` : undefined} type="date" min="1900-01-01" max="2199-12-31" value={m.startDate ?? ""} onChange={(e) => dates("startDate", e.target.value)} style={css("color:var(--muted)")} />
-                  </div>
-                  <div>
-                    <label htmlFor="med-ndias" style={css("font-size:0.75rem;color:var(--muted)")}>
-                      Cantidad de días
-                    </label>
-                    <input className="inp" id="med-ndias" aria-invalid={invalid === "med-ndias" || undefined} aria-describedby={invalid === "med-ndias" ? `${id}-error` : undefined} type="number" min="1" max="36500" placeholder="ej: 10" value={m.durationDays ?? ""} onChange={(e) => dates("durationDays", e.target.value)} style={css("color:var(--muted)")} />
-                  </div>
+              <div className="space-y-3">
+                <DateParts key={`desde-${version}`} id="med-desde" legend="Desde" value={m.startDate} onChange={(v) => dates("startDate", v)} invalid={invalid === "med-desde"} describedBy={invalid === "med-desde" ? `${id}-error` : undefined} />
+                <div>
+                  <label className="cuidado-label" htmlFor="med-ndias">
+                    Cantidad de días (opcional)
+                  </label>
+                  <input className={`${fieldClass} num`} style={{ maxWidth: "10rem" }} id="med-ndias" {...err("med-ndias")} type="number" min="1" max="36500" placeholder="ej: 10" value={m.durationDays ?? ""} onChange={(e) => dates("durationDays", e.target.value)} />
                 </div>
-                <div style={css("display:flex;align-items:center;gap:8px;margin-bottom:6px")}>
-                  <div style={css("flex:1;height:1px;background:rgba(20,15,35,.06)")} />
-                  <div style={css("font-size:0.75rem;color:var(--muted2)")}>o elegí fecha de fin</div>
-                  <div style={css("flex:1;height:1px;background:rgba(20,15,35,.06)")} />
-                </div>
-                <input className="inp" id="med-hasta" aria-invalid={invalid === "med-hasta" || undefined} aria-describedby={invalid === "med-hasta" ? `${id}-error` : undefined} aria-label="Fecha de fin" type="date" min={m.startDate || "1900-01-01"} max="2199-12-31" value={m.endDate ?? ""} onChange={(e) => dates("endDate", e.target.value)} style={css("color:var(--muted);margin-bottom:4px")} />
-                <div id="med-duracion-display" style={css("font-size:0.8125rem;color:var(--green-t);min-height:16px;margin-top:4px")}>
+                <DateParts key={`hasta-${version}`} id="med-hasta" legend="O la fecha de fin (opcional)" value={m.endDate} onChange={(v) => dates("endDate", v)} invalid={invalid === "med-hasta"} describedBy={invalid === "med-hasta" ? `${id}-error` : undefined} />
+                <p id="med-duracion-display" className="min-h-5 text-[0.9375rem] text-care-green-ink">
                   {m.startDate && m.endDate && m.durationDays && m.endDate >= m.startDate
-                    ? `✓ ${m.durationDays} día${m.durationDays === 1 ? "" : "s"} · del ${longDate(m.startDate)} al ${longDate(m.endDate)}`
+                    ? `${m.durationDays} día${m.durationDays === 1 ? "" : "s"} · del ${longDate(m.startDate)} al ${longDate(m.endDate)}`
                     : ""}
-                </div>
+                </p>
               </div>
+              <ProfessionalPicker label="Médico que lo indicó" value={content.professional} options={professionals} onChange={(v) => field("professional", v)} placeholder="No sé o no se indicó" other="Otro (escribir)" inputPlaceholder="Nombre del médico" id="med-medico" />
               {!own && (
-                <>
-                  <label htmlFor="med-nota-otro" style={css("display:block;font-size:0.8125rem;color:#C2457F;margin-bottom:4px")}>
-                    🩷 Nota del familiar sobre este medicamento
+                <div>
+                  <label className="cuidado-label" htmlFor="med-nota-otro">
+                    Nota de la persona cuidada
                   </label>
-                  <textarea className="inp" id="med-nota-otro" rows={2} readOnly value={otherNote ?? ""} placeholder="La escribe tu familiar desde su cuenta" style={css("margin-bottom:8px;resize:none;line-height:1.5")} />
-                </>
+                  <textarea className={fieldClass} id="med-nota-otro" rows={2} readOnly value={otherNote ?? ""} placeholder="La escribe desde su cuenta" />
+                </div>
               )}
-              <label htmlFor="med-nota" style={css(ownNoteLabelStyle)}>
-                {ownNoteLabel}
-              </label>
-              <textarea
-                className="inp"
-                id="med-nota"
-                rows={2}
-                maxLength={2000}
-                placeholder={ownNotePlaceholder}
-                value={content.note ?? ""}
-                onChange={(e) => field("note", e.target.value)}
-                style={css("margin-bottom:12px;resize:none;line-height:1.5")}
-              />
+              <div>
+                <label className="cuidado-label" htmlFor="med-nota">
+                  {own ? "Tu nota sobre este medicamento (opcional)" : "Tu nota como cuidadora (opcional)"}
+                </label>
+                <textarea className={fieldClass} id="med-nota" rows={2} maxLength={2000} placeholder={ownNotePlaceholder} value={content.note ?? ""} onChange={(e) => field("note", e.target.value)} />
+              </div>
               {own && (
-                <>
-                  <label htmlFor="med-nota-otro" style={css("display:block;font-size:0.8125rem;color:rgba(20,15,35,.48);margin-bottom:4px")}>
-                    🤍 Nota de quien cuida
+                <div>
+                  <label className="cuidado-label" htmlFor="med-nota-otro">
+                    Nota de quien cuida
                   </label>
-                  <textarea className="inp" id="med-nota-otro" rows={2} readOnly value={otherNote ?? ""} placeholder="La escribe quien te cuida desde su cuenta" style={css("margin-bottom:12px;resize:none;line-height:1.5")} />
-                </>
+                  <textarea className={fieldClass} id="med-nota-otro" rows={2} readOnly value={otherNote ?? ""} placeholder="La escribe quien te cuida desde su cuenta" />
+                </div>
               )}
             </>
           )}
           {editingContent && !m && (
             <>
-              <input
-                ref={first}
-                className="inp"
-                id="fi-texto"
-                aria-invalid={invalid === "fi-texto" || undefined}
-                aria-describedby={invalid === "fi-texto" ? `${id}-error` : undefined}
-                aria-label="Indicación"
-                placeholder="Ej: Dieta sin sal, reposo, ejercicio..."
-                maxLength={8000}
-                value={content.receivedText ?? ""}
-                onChange={(e) => field("receivedText", e.target.value)}
-                style={css("margin-bottom:8px")}
-              />
-              <div style={css("margin-bottom:8px")}>
-                <ProfessionalPicker value={content.professional} options={professionals} onChange={(v) => field("professional", v)} placeholder="Médico que la indicó..." other="➕ otro / escribir" inputPlaceholder="Médico que la indicó" id="fi-medico" />
+              <div>
+                <label className="cuidado-label" htmlFor="fi-texto">
+                  Indicación
+                </label>
+                <input ref={first} className={fieldClass} id="fi-texto" {...err("fi-texto")} placeholder="ej: Dieta sin sal, reposo, ejercicio" maxLength={8000} value={content.receivedText ?? ""} onChange={(e) => field("receivedText", e.target.value)} />
               </div>
-              <input className="inp" id="fi-fecha" aria-invalid={invalid === "fi-fecha" || undefined} aria-describedby={invalid === "fi-fecha" ? `${id}-error` : undefined} aria-label="Fecha de la indicación" type="date" min="1900-01-01" max="2199-12-31" value={content.indicationDate ?? ""} onChange={(e) => field("indicationDate", e.target.value)} style={css("margin-bottom:10px")} />
+              <ProfessionalPicker label="Médico que la indicó" value={content.professional} options={professionals} onChange={(v) => field("professional", v)} placeholder="No sé o no se indicó" other="Otro (escribir)" inputPlaceholder="Médico que la indicó" id="fi-medico" />
+              <DateParts key={`fi-${version}`} id="fi-fecha" legend="Fecha de la indicación (opcional)" value={content.indicationDate} onChange={(v) => field("indicationDate", v)} invalid={invalid === "fi-fecha"} describedBy={invalid === "fi-fecha" ? `${id}-error` : undefined} />
               {target.action === "create" && (
-                <label style={css("display:flex;align-items:center;gap:8px;font-size:0.8125rem;color:var(--muted);margin-bottom:10px;cursor:pointer")}>
-                  <input type="checkbox" id="fi-checklist" checked={checklist} onChange={(e) => setChecklist(e.target.checked)} style={css("width:15px;height:15px;accent-color:var(--rose)")} />
-                  Organizar como checklist diario (después confirmás la zona y las ocasiones)
+                <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-care-line-strong p-4">
+                  <input type="checkbox" id="fi-checklist" className="mt-1 h-5 w-5 accent-[#5446B5]" checked={checklist} onChange={(e) => setChecklist(e.target.checked)} />
+                  <span>
+                    <span className="block font-medium">Organizar como checklist diario</span>
+                    <span className="block text-[0.875rem] text-care-muted">Después de guardar confirmás la zona y las próximas ocasiones.</span>
+                  </span>
                 </label>
               )}
             </>
           )}
           {editingContent && (
-            <div style={css("margin-bottom:10px")}>
-              <label htmlFor="fi-archivo" style={css("font-size:0.8125rem;color:var(--muted);display:block;margin-bottom:6px")}>
-                Adjuntar foto o PDF (receta, estudio) · opcional
+            <div>
+              <label className="cuidado-label" htmlFor="fi-archivo">
+                Foto o PDF de la receta o el estudio (opcional)
               </label>
-              <input
-                className="inp"
-                id="fi-archivo"
-                type="file"
-                accept={attachmentTypes.join(",")}
-                style={css("padding:8px;font-size:0.8125rem")}
-                onChange={(e) => void chooseAttachment(e.target, e.target.files?.[0] ?? null)}
-              />
+              <input className={`${fieldClass} text-[0.9375rem]`} id="fi-archivo" type="file" accept={attachmentTypes.join(",")} onChange={(e) => void chooseAttachment(e.target, e.target.files?.[0] ?? null)} />
               {preparing && (
-                <div role="status" style={css("margin-top:8px;font-size:0.8125rem;color:var(--muted)")}>
+                <p role="status" className="mt-2 text-[0.875rem] text-care-muted">
                   Preparando la foto en este dispositivo…
-                </div>
+                </p>
               )}
               {(file || attachment) && (
-                <div style={css("margin-top:8px;font-size:0.8125rem;color:var(--muted)")}>
-                  📎 {file?.name ?? attachment?.name}{" "}
+                <p className="mt-2 flex items-center gap-2 text-[0.9375rem]">
+                  {file?.name ?? attachment?.name}
                   <button
                     type="button"
-                    style={css("background:none;border:none;color:var(--muted2);cursor:pointer;font-size:0.9375rem")}
-                    aria-label="Quitar adjunto"
+                    className="cuidado-btn-ghost h-11 px-3"
                     onClick={() => {
                       setFile(null)
                       setAttachment(null)
@@ -644,88 +607,88 @@ export function InstructionEditor({
                       if (input) input.value = ""
                     }}
                   >
-                    ✕
+                    Quitar adjunto
                   </button>
-                </div>
+                </p>
               )}
             </div>
           )}
           {editingContent && (
-            <details className="proto-more" style={css("margin-bottom:12px;font-size:0.8125rem;color:var(--muted)")}>
-              <summary style={css("cursor:pointer;margin-bottom:6px")}>más datos (opcional)</summary>
-              {m && (
-                <input className="inp" aria-label="Unidad" placeholder="Unidad · ej: mg, ml" maxLength={100} value={m.unit ?? ""} onChange={(e) => med("unit", e.target.value)} style={css("margin-bottom:8px")} />
-              )}
-              {m && (
-                <textarea className="inp" aria-label="Texto recibido" placeholder="Texto recibido · tal como te lo indicaron" rows={2} maxLength={8000} value={content.receivedText ?? ""} onChange={(e) => field("receivedText", e.target.value)} style={css("margin-bottom:8px;resize:none;line-height:1.5")} />
-              )}
-              <input className="inp" aria-label="Fuente" placeholder="Fuente · ej: receta, mensaje del médico" maxLength={500} value={content.source ?? ""} onChange={(e) => field("source", e.target.value)} style={css("margin-bottom:8px")} />
-              {m && (
-                <input className="inp" aria-label="Fecha de la indicación" type="date" min="1900-01-01" max="2199-12-31" value={content.indicationDate ?? ""} onChange={(e) => field("indicationDate", e.target.value)} style={css("margin-bottom:8px")} />
-              )}
-              <CareReader label="Escuchar paciente y acción" sections={[{ title: "Carga", lines: [`Para ${patient.name}. Hospital: ${patient.hospitalName}.`, actionLabels[target.action], "Guardar comparte esta carga con integrantes autorizados del círculo."] }]} enabled={enabled} />
-              <CareFieldGuide form="instruction" draftId={id} fields={fields} revisionKey={JSON.stringify({ content, reason, version })} disabled={locked} onEvidence={(r) => setEvidence((v) => [...v.filter((x) => x.operationId !== r.operationId), r])} />
+            <details className="proto-more">
+              <summary className="flex min-h-11 cursor-pointer items-center font-medium">Más datos (opcional)</summary>
+              <div className="mt-3 space-y-4">
+                {m && (
+                  <div>
+                    <label className="cuidado-label" htmlFor={`${id}-unidad`}>
+                      Unidad
+                    </label>
+                    <input className={fieldClass} id={`${id}-unidad`} placeholder="ej: mg, ml" maxLength={100} value={m.unit ?? ""} onChange={(e) => med("unit", e.target.value)} />
+                  </div>
+                )}
+                {m && (
+                  <div>
+                    <label className="cuidado-label" htmlFor={`${id}-texto`}>
+                      Texto recibido, tal como te lo indicaron
+                    </label>
+                    <textarea className={fieldClass} id={`${id}-texto`} rows={2} maxLength={8000} value={content.receivedText ?? ""} onChange={(e) => field("receivedText", e.target.value)} />
+                  </div>
+                )}
+                <div>
+                  <label className="cuidado-label" htmlFor={`${id}-fuente`}>
+                    De dónde sale
+                  </label>
+                  <input className={fieldClass} id={`${id}-fuente`} placeholder="ej: receta, mensaje del médico" maxLength={500} value={content.source ?? ""} onChange={(e) => field("source", e.target.value)} />
+                </div>
+                {m && <DateParts key={`ind-${version}`} id={`${id}-fecha`} legend="Fecha de la indicación" value={content.indicationDate} onChange={(v) => field("indicationDate", v)} />}
+                <CareReader label="Escuchar paciente y acción" sections={[{ title: "Carga", lines: [`Para ${patient.name}. Hospital: ${patient.hospitalName}.`, actionLabels[target.action], "Guardar comparte esta carga con integrantes autorizados del círculo."] }]} enabled={enabled} />
+                <CareFieldGuide form="instruction" draftId={id} fields={fields} revisionKey={JSON.stringify({ content, reason, version })} disabled={locked} onEvidence={(r) => setEvidence((v) => [...v.filter((x) => x.operationId !== r.operationId), r])} />
+              </div>
             </details>
           )}
           {!editingContent && (
-            <>
-              <div style={css("font-size:0.8125rem;color:var(--muted);margin-bottom:8px")}>{regimen(content)}</div>
-              <textarea
-                ref={firstText}
-                className="inp"
-                id="care-change-reason"
-                aria-label="Qué te indicaron"
-                rows={2}
-                maxLength={1000}
-                placeholder={target.action === "archive" ? "¿Por qué lo sacás? · ej: terminó el tratamiento" : "¿Qué te indicaron? · ej: lo indicó la doctora en la consulta"}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                style={css("margin-bottom:12px;resize:none;line-height:1.5")}
-              />
-            </>
+            <div className="space-y-3">
+              <p className="text-care-muted">{regimen(content)}</p>
+              <div>
+                <label className="cuidado-label" htmlFor="care-change-reason">
+                  {target.action === "archive" ? "¿Por qué lo sacás?" : "¿Qué te indicaron?"}
+                </label>
+                <textarea
+                  ref={firstText}
+                  className={fieldClass}
+                  id="care-change-reason"
+                  rows={2}
+                  maxLength={1000}
+                  placeholder={target.action === "archive" ? "ej: terminó el tratamiento" : "ej: lo indicó la doctora en la consulta"}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </div>
+            </div>
           )}
         </fieldset>
       )}
-      {!conflict && phase !== "uncertain" && review && (
-        <div className="abar a-blue" style={css("margin-bottom:10px")}>
-          <div>
-            <div className="at" style={css("color:var(--blue-t)")}>Confirmá antes de guardar</div>
-            <div className="as">
-              {target.kind === "medication" || !editingContent ? `${instructionTitle(content)} · ` : ""}
-              {editingContent ? regimen(content) : `${actionLabels[target.action]}: ${reason}`}
-              {content.professional ? ` · ${content.professional}` : ""} · para {patient.name}. Es lo que cargaste vos, no una validación médica.
-            </div>
-          </div>
-        </div>
-      )}
       {!conflict && phase !== "uncertain" && (
-        <div style={css("display:flex;gap:8px")}>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row">
           {review ? (
             <>
-              <button type="button" className="btn b-grad" style={css("font-size:0.9375rem")} disabled={locked} onClick={confirm}>
-                {phase === "saving" ? "Guardando…" : "Confirmar"}
+              <button type="button" className="cuidado-btn-outline" disabled={locked} onClick={() => setReview(false)}>
+                Volver a editar
               </button>
-              <button type="button" className="btn b-out" style={css("font-size:0.9375rem")} disabled={locked} onClick={() => setReview(false)}>
-                Corregir
+              <button type="button" className="cuidado-btn flex-1" disabled={locked} onClick={confirm}>
+                {phase === "saving" ? "Guardando…" : "Confirmar y guardar"}
               </button>
             </>
           ) : (
             <>
-              <button type="button" className="btn b-grad" style={css("font-size:0.9375rem")} disabled={locked || preparing} onClick={startReview}>
-                Guardar
-              </button>
-              <button type="button" className="btn b-out" style={css("font-size:0.9375rem")} disabled={locked} onClick={onCancel}>
+              <button type="button" className="cuidado-btn-outline" disabled={locked} onClick={onCancel}>
                 Cancelar
+              </button>
+              <button type="button" className="cuidado-btn flex-1" disabled={locked || preparing} onClick={startReview}>
+                {editingContent ? "Revisar" : "Revisar el cambio"}
               </button>
             </>
           )}
         </div>
-      )}
-      {/* Visible next to the button too; the alert above already announces it. */}
-      {error && !review && !conflict && phase === "editing" && (
-        <p aria-hidden="true" style={css("font-size:0.8125rem;color:var(--rose-t);margin-top:8px")}>
-          {error}
-        </p>
       )}
     </div>
   )
@@ -742,31 +705,27 @@ function problemField(problem: string): string | null {
   if (problem.startsWith("Revisá la fecha de la indicación")) return "fi-fecha"
   return null
 }
-const CHIP =
-  "padding:5px 10px;border-radius:6px;font-size:0.8125rem;font-family:inherit;cursor:pointer;background:rgba(20,15,35,.06);border:1px solid rgba(20,15,35,.12);color:var(--muted)"
-// medFrecSel (9681): seleccionado rosa. #e87fb4 queda a 1,8:1; se usa el mismo tono a ≥3:1.
-const CHIP_ON =
-  "padding:5px 10px;border-radius:6px;font-size:0.8125rem;font-family:inherit;cursor:pointer;background:rgba(212,83,126,.18);border:1px solid rgba(212,83,126,.5);color:#C2457F"
 const frequencyChips = [
-  ["once_daily", "1 vez / día"],
-  ["every_8h", "cada 8 hs"],
-  ["every_12h", "cada 12 hs"],
-  ["twice_daily", "2 veces / día"],
-  ["three_daily", "3 veces / día"],
-  ["custom", "personalizar"],
+  ["once_daily", "1 vez por día"],
+  ["twice_daily", "2 veces por día"],
+  ["three_daily", "3 veces por día"],
+  ["every_8h", "Cada 8 horas"],
+  ["every_12h", "Cada 12 horas"],
+  ["custom", "Otra"],
 ] as const
 export const MOMENTS = [
-  ["mañana", "🌅 Mañana"],
-  ["mediodía", "🍽️ Mediodía"],
-  ["tarde", "☀️ Tarde"],
-  ["noche", "🌙 Noche"],
-  ["con comida", "🥘 Con comida"],
-  ["en ayunas", "💧 En ayunas"],
+  ["mañana", "Mañana"],
+  ["mediodía", "Mediodía"],
+  ["tarde", "Tarde"],
+  ["noche", "Noche"],
+  ["con comida", "Con las comidas"],
+  ["en ayunas", "En ayunas"],
 ] as const
 const longDate = (v: string) => new Date(v + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "long" })
 
-// Selector «Médico que lo indicó» del prototipo: médicos ya cargados + «otro / escribir».
+// «Médico que lo indicó»: médicos ya cargados + «Otro (escribir)».
 function ProfessionalPicker({
+  label,
   value,
   options,
   onChange,
@@ -775,6 +734,7 @@ function ProfessionalPicker({
   inputPlaceholder,
   id,
 }: {
+  label: string
   value: string | null
   options: string[]
   onChange: (value: string) => void
@@ -787,10 +747,12 @@ function ProfessionalPicker({
   const [writing, setWriting] = useState(Boolean(value && !known.includes(value)))
   return (
     <div>
+      <label className="cuidado-label" htmlFor={`${id}-sel`}>
+        {label}
+      </label>
       <select
-        className="inp"
+        className="cuidado-field"
         id={`${id}-sel`}
-        aria-label={placeholder.replace("...", "")}
         value={writing ? "__otro__" : (value ?? "")}
         onChange={(e) => {
           if (e.target.value === "__otro__") {
@@ -801,7 +763,6 @@ function ProfessionalPicker({
             onChange(e.target.value)
           }
         }}
-        style={css("color:var(--muted)")}
       >
         <option value="">{placeholder}</option>
         {known.map((n) => (
@@ -812,7 +773,12 @@ function ProfessionalPicker({
         <option value="__otro__">{other}</option>
       </select>
       {writing && (
-        <input className="inp" id={id} aria-label={inputPlaceholder} placeholder={inputPlaceholder} maxLength={200} value={value ?? ""} onChange={(e) => onChange(e.target.value)} style={css("color:var(--muted);margin-top:6px")} />
+        <div className="mt-3">
+          <label className="cuidado-label" htmlFor={id}>
+            {inputPlaceholder}
+          </label>
+          <input className="cuidado-field" id={id} maxLength={200} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
+        </div>
       )}
     </div>
   )

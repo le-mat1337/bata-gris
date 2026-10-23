@@ -67,7 +67,7 @@ async function login(d) {
   await page.goto(base + "/login")
   await page.getByLabel("Email", { exact: true }).fill(d.email)
   await page.getByLabel("Contraseña", { exact: true }).fill(d.password)
-  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click()
   await page.waitForURL((url) => url.pathname !== "/login")
   return { ctx, page }
 }
@@ -504,7 +504,8 @@ try {
     assert.ifError((await admin.from("admin_users").insert({ user_id: a.id, email: a.email })).error)
     console.log("Paso cuentas: admin")
     await page.goto(base + "/admin")
-    await page.getByText("Administración de BataGris", { exact: true }).waitFor()
+    await page.getByRole("heading", { name: "Administración", exact: true, level: 1 }).waitFor()
+    await page.getByRole("button", { name: "Invitar personal", exact: true }).click()
     const inviteEmail = `ux06-invitado-${randomUUID()}@example.test`
     await page.getByLabel("Email", { exact: true }).fill(inviteEmail)
     await page.getByLabel("Nombre y apellido", { exact: true }).fill("Invitado ficticio UX Seis")
@@ -520,14 +521,14 @@ try {
     const password = randomBytes(24).toString("base64url")
     console.log("Paso cuentas: abrir invitacion")
     await guest.goto(base + invitePath)
-    await guest.getByLabel("Contraseña (mínimo 12 caracteres)", { exact: true }).fill(password)
-    await guest.getByLabel("Repetir contraseña").fill(password)
-    await guest.getByRole("button", { name: "Aceptar invitación y crear cuenta" }).click()
+    await guest.getByLabel("Contraseña nueva", { exact: true }).fill(password)
+    await guest.getByLabel("Repetí la contraseña", { exact: true }).fill(password)
+    await guest.getByRole("button", { name: "Activar cuenta", exact: true }).click()
     console.log("Paso cuentas: esperar login")
     await guest.waitForURL(/\/login/)
     console.log("Paso cuentas: abrir invitacion")
     await guest.goto(base + invitePath)
-    await guest.getByText("Invitación no disponible", { exact: true }).waitFor()
+    await guest.getByText("Este enlace ya no se puede usar", { exact: true }).waitFor()
     const invited = (await admin.from("doctors").select("id").eq("email", inviteEmail).single()).data
     assert(invited)
     console.log("Paso cuentas: login invitado")
@@ -536,8 +537,8 @@ try {
     await invitedSession.page
       .getByLabel("Nombre y apellido", { exact: true })
       .fill("Perfil ficticio actualizado UX06")
-    await invitedSession.page.getByRole("button", { name: "Guardar perfil" }).click()
-    await invitedSession.page.waitForURL(base + "/")
+    await invitedSession.page.getByRole("button", { name: "Guardar cambios", exact: true }).click()
+    await invitedSession.page.getByText("Perfil guardado.", { exact: true }).waitFor()
     assert.equal(
       (await admin.from("doctors").select("name").eq("id", invited.id).single()).data.name,
       "Perfil ficticio actualizado UX06",
@@ -558,14 +559,14 @@ try {
     const nextPassword = randomBytes(24).toString("base64url")
     console.log("Paso cuentas: abrir reset")
     await guest.goto(base + resetPath)
-    await guest.getByLabel("Nueva contraseña (mínimo 12 caracteres)").fill(nextPassword)
-    await guest.getByLabel("Repetir contraseña").fill(nextPassword)
-    await guest.getByRole("button", { name: "Actualizar contraseña" }).click()
+    await guest.getByLabel("Contraseña nueva", { exact: true }).fill(nextPassword)
+    await guest.getByLabel("Repetí la contraseña", { exact: true }).fill(nextPassword)
+    await guest.getByRole("button", { name: "Guardar contraseña", exact: true }).click()
     console.log("Paso cuentas: esperar login")
     await guest.waitForURL(/\/login/)
     console.log("Paso cuentas: abrir reset")
     await guest.goto(base + resetPath)
-    await guest.getByText("Enlace no disponible", { exact: true }).waitFor()
+    await guest.getByText("Este enlace ya no se puede usar", { exact: true }).waitFor()
     const renewed = await login({ email: inviteEmail, password: nextPassword })
     assert.equal(new URL(renewed.page.url()).pathname, "/")
     console.log("Paso cuentas: recargar admin")
@@ -601,9 +602,9 @@ try {
       assert.equal((await anonymous.request.get(base + path)).status(), 401)
     }
     await guest.goto(base + "/invite/inexistente-ficticio")
-    await guest.getByText("Invitación no disponible", { exact: true }).waitFor()
+    await guest.getByText("Este enlace ya no se puede usar", { exact: true }).waitFor()
     await guest.goto(base + "/reset-password/inexistente-ficticio")
-    await guest.getByText("Enlace no disponible", { exact: true }).waitFor()
+    await guest.getByText("Este enlace ya no se puede usar", { exact: true }).waitFor()
     check(
       "Perfil ausente devuelve 403; APIs anónimas 401; invitación/reset inexistentes con mensajes genéricos",
     )

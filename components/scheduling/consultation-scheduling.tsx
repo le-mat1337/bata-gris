@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { CalendarDays } from "lucide-react"
+import { DayInput, isCompleteDay } from "@/components/ui/day-input"
 import { useWorkProtection } from "@/components/consultations/work-protection"
 export function ConsultationScheduling({
   id,
@@ -17,9 +18,7 @@ export function ConsultationScheduling({
   const [message, setMessage] = useState("")
   const [busy, setBusy] = useState(false)
   const [uncertain, setUncertain] = useState(false)
-  const [attention, setAttention] = useState<{ id: string; version: number; state: string } | null>(
-    null,
-  )
+  const [attention, setAttention] = useState<{ id: string; version: number; state: string } | null>(null)
   const [waiting, setWaiting] = useState<{ id: string; version: number; label: string }[]>([])
   const op = useRef<Record<string, unknown> | null>(null)
   const lock = useRef(false)
@@ -45,10 +44,7 @@ export function ConsultationScheduling({
       c.abort()
     }
   }, [id, confirmed])
-  async function save(
-    kind: "request" | "finish" | "link",
-    target?: { id: string; version: number },
-  ) {
+  async function save(kind: "request" | "finish" | "link", target?: { id: string; version: number }) {
     if (lock.current) return
     lock.current = true
     setBusy(true)
@@ -100,62 +96,79 @@ export function ConsultationScheduling({
       setBusy(false)
     }
   }
+  const linkable = !confirmed && !attention ? waiting : []
+  // En el borrador solo aparece si hay algo que hacer: una atención en curso o un turno en espera.
+  if (!confirmed && attention?.state !== "in_progress" && !linkable.length && !message && !uncertain) return null
   return (
-    <section className="space-y-3 rounded-xl border p-4">
-      <h2 className="font-semibold">Atención y próximo control</h2>
+    <section
+      aria-labelledby="control-titulo"
+      className="space-y-4 rounded-card border border-line bg-surface p-5 shadow-card sm:p-6"
+    >
+      <h2 id="control-titulo" className="text-section">
+        {confirmed ? "Próximo control" : "Atención"}
+      </h2>
       {attention?.state === "in_progress" && (
         <Button variant="outline" disabled={busy || uncertain} onClick={() => void save("finish")}>
           Terminar atención y continuar escribiendo
         </Button>
       )}
-      {!confirmed &&
-        !attention &&
-        waiting.map((a) => (
-          <Button
-            key={a.id}
-            disabled={busy || uncertain}
-            variant="outline"
-            onClick={() => void save("link", a)}
-          >
-            Vincular esta consulta y atender · {a.label}
-          </Button>
-        ))}
+      {linkable.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {linkable.map((a) => (
+            <Button key={a.id} disabled={busy || uncertain} variant="outline" onClick={() => void save("link", a)}>
+              Vincular esta consulta y atender · {a.label}
+            </Button>
+          ))}
+        </div>
+      )}
       {confirmed && (
         <>
-          <Button asChild variant="outline">
-            <Link href={`/schedule?patient=${patientId}&source=${id}`}>Agendar próximo turno</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href={`/schedule?patient=${patientId}&source=${id}`}>
+                <CalendarDays aria-hidden="true" />
+                Agendar próximo turno
+              </Link>
+            </Button>
+          </div>
           <form
-            className="flex flex-wrap items-end gap-3"
+            className="space-y-2"
             onSubmit={(e) => {
               e.preventDefault()
+              if (!isCompleteDay(due)) {
+                setMessage("Escribí una fecha completa: día, mes y año.")
+                return
+              }
               void save("request")
             }}
           >
-            <label>
-              Solicitar control a secretaría antes del
-              <Input
-                type="date"
-                required
+            <fieldset className="space-y-2" aria-describedby="control-ayuda">
+              <legend className="text-body-sm font-semibold">O pedile a secretaría que lo coordine antes del</legend>
+              <DayInput
+                id="control-fecha"
                 value={due}
-                onChange={(e) => setDue(e.target.value)}
+                onChange={setDue}
                 disabled={busy || uncertain}
+                after={
+                  <Button type="submit" variant="secondary" tone="brand" disabled={busy || uncertain}>
+                    Pedir a secretaría
+                  </Button>
+                }
               />
-            </label>
-            <Button disabled={busy || uncertain}>Delegar coordinación</Button>
+            </fieldset>
+            <p id="control-ayuda" className="text-body-sm text-ink-muted">
+              Secretaría recibe solo la fecha límite, no el texto clínico. Reservar un control es opcional.
+            </p>
           </form>
-          <p className="text-sm text-muted-foreground">
-            El texto clínico de seguimiento no se comparte con secretaría. Podés finalizar sin
-            reservar un control.
-          </p>
         </>
       )}
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role="status" className="text-body-sm font-medium">
+          {message}
+        </p>
+      )}
       {uncertain && (
-        <Button
-          disabled={busy}
-          onClick={() => void save(op.current?.kind === "request" ? "request" : "finish")}
-        >
+        <Button disabled={busy} onClick={() => void save(op.current?.kind === "request" ? "request" : "finish")}>
           Comprobar operación
         </Button>
       )}

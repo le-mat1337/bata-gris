@@ -1,3 +1,5 @@
+// Interfaz del rework (L4/L6/L7): Administración en secciones, invitación y restablecimiento del cuidado con
+// requisitos a la vista, personas arriba, «Salir» con confirmación y el inicio de cada persona.
 import fs from "node:fs"
 import assert from "node:assert/strict"
 import { randomUUID, randomBytes } from "node:crypto"
@@ -119,17 +121,13 @@ async function context() {
 }
 async function login(page, person, care = false, next = "") {
   await page.goto(
-    `${base}/login${care ? "?care=1" : ""}${next ? `${care ? "&" : "?"}next=${encodeURIComponent(next)}` : ""}`,
+    `${base}/login${care ? "?care=1&modo=ingresar" : ""}${next ? `${care ? "&" : "?"}next=${encodeURIComponent(next)}` : ""}`,
+    { waitUntil: "networkidle" },
   )
   await page.getByLabel(care ? "Tu email" : "Email", { exact: true }).fill(person.email)
   await page.getByLabel("Contraseña", { exact: true }).fill(person.password)
-  await page
-    .getByRole("button", {
-      name: care ? "Ingresar →" : "Iniciar sesión",
-      exact: true,
-    })
-    .click()
-  await page.waitForURL((u) => u.pathname !== "/login")
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click()
+  await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60000 })
 }
 async function command(ctx, cmd) {
   const response = await ctx.request.post(`${base}/api/admin/care/commands`, {
@@ -166,7 +164,7 @@ async function snapshot(page, name) {
   await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" })
   const scan = await page.evaluate(async () => {
     const r = await axe.run(document, {
-      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] },
     })
     return r.violations.map((v) => ({
       id: v.id,
@@ -190,23 +188,35 @@ async function snapshot(page, name) {
     mask: [page.getByRole("textbox", { name: "Enlace creado", exact: true })],
   })
 }
+// Personas arriba: el enlace de cada persona cuidada (no «Yo» ni «Sumar»).
+const people = (page) => page.getByRole("navigation", { name: "Personas" }).getByRole("link", { name: /Alex Prueba/ })
+async function openLogout(page) {
+  const rail = page.getByRole("complementary", { name: "Menú del portal" })
+  if (await rail.isVisible()) await rail.getByRole("button", { name: "Salir", exact: true }).click()
+  else {
+    await page.getByRole("button", { name: "Más", exact: true }).click()
+    await page.getByRole("dialog").getByRole("button", { name: "Salir", exact: true }).click()
+  }
+  await page.getByRole("alertdialog").waitFor()
+}
+const cuidado = (u) => u.pathname === "/cuidado" || u.pathname.startsWith("/cuidado/perfil")
 let member, adminContext, careContext
 try {
   adminContext = await context()
   const ap = await adminContext.newPage()
   await login(ap, admin)
   assert.equal(new URL(ap.url()).pathname, "/admin")
-  await ap.getByRole("link", { name: "Accesos de cuidado", exact: true }).click()
+  await ap.getByRole("navigation", { name: "Secciones de administración" }).getByRole("link", { name: "Cuidado", exact: true }).click()
   await ap.getByLabel("Hospital activo").selectOption(fixtures.hospitalA)
   await ap.getByLabel("Nombre o documento de la ficha").fill("Alex")
   await ap.getByRole("button", { name: "Buscar fichas", exact: true }).click()
-  await ap.locator("button").filter({ hasText: fixtures.patientA }).click()
+  await ap.locator(`[data-patient-id="${fixtures.patientA}"]`).click()
   const email = `cu01-new-${randomUUID()}@example.invalid`,
     password = randomBytes(18).toString("hex")
-  await ap.getByLabel("Correo destinatario", { exact: true }).fill(email)
-  await ap.getByLabel("Nombre del destinatario").fill("Camila Prueba")
+  await ap.getByLabel("Correo de quien recibe", { exact: true }).fill(email)
+  await ap.getByLabel("Nombre de quien recibe").fill("Camila Prueba")
   await ap.getByLabel("Relación de cuidado").fill("Familia")
-  await ap.getByLabel("Quién autorizó").selectOption("patient")
+  await ap.getByRole("group", { name: "Quién autorizó" }).getByRole("radio", { name: /^Paciente/ }).check()
   await ap.getByLabel("Referencia administrativa").fill("Autorización ficticia comprobada")
   await ap.getByRole("button", { name: "Crear invitación", exact: true }).click()
   const linkBox = ap.getByRole("textbox", {
@@ -232,9 +242,11 @@ try {
   }
   await cp.getByLabel("Contraseña", { exact: true }).fill(password)
   await cp.getByLabel("Confirmá la contraseña").fill(password)
-  await cp.getByRole("button", { name: "Crear cuenta →" }).click()
-  await cp.waitForURL(`${base}/cuidado`)
-  await cp.locator(".care-patient-link").waitFor()
+  await cp.getByRole("button", { name: "Crear cuenta" }).click()
+  // Cuenta nueva: empieza por el perfil en dos pasos (L6); el acceso ya quedó creado.
+  await cp.waitForURL((u) => u.pathname === "/cuidado/perfil")
+  await cp.goto(`${base}/cuidado`)
+  await people(cp).first().waitFor()
   const user = ok(
     await svc
       .from("care_invitations")
@@ -256,14 +268,14 @@ try {
   for (const width of [320, 390, 1440]) {
     await cp.setViewportSize({ width, height: 900 })
     await cp.goto(`${base}/cuidado`)
-    await cp.locator(".care-patient-link").waitFor()
+    await people(cp).first().waitFor()
     await snapshot(cp, `list-${width}`)
-    await cp.locator(".care-patient-link").focus()
+    await people(cp).first().focus()
     await cp.keyboard.press("Enter")
-    await cp.locator(".care-detail").waitFor()
+    await cp.waitForURL((u) => u.pathname === `/cuidado/${member.circleId}`)
+    await cp.getByRole("heading", { level: 1 }).first().waitFor()
     await snapshot(cp, `detail-${width}`)
-    await cp.getByRole("button", { name: "Salir", exact: true }).click()
-    await cp.getByRole("alertdialog").waitFor()
+    await openLogout(cp)
     await snapshot(cp, `logout-${width}`)
     await cp.keyboard.press("Escape")
     await cp.getByRole("alertdialog").waitFor({ state: "hidden" })
@@ -280,16 +292,15 @@ try {
   assert.equal(second.status, 200)
   fixtures.circleB = second.circleId
   await cp.goto(base + second.link)
-  await cp.getByRole("button", { name: "Aceptar invitación →" }).click()
-  await cp.waitForURL(`${base}/cuidado`)
-  await cp.locator(".care-patient-link").nth(1).waitFor()
+  await cp.getByRole("button", { name: "Aceptar invitación" }).click()
+  await cp.waitForURL(cuidado)
   const session = await (await careContext.request.get(`${base}/api/care/session`)).json()
   assert.equal(session.patients.length, 2)
   assert.deepEqual(new Set(session.patients.map((p) => p.role)), new Set(["patient", "caregiver"]))
   assert(session.patients.every((p) => Object.keys(p).length === 7))
   await cp.goto(base + second.link)
-  await cp.getByRole("button", { name: "Aceptar invitación →" }).click()
-  await cp.waitForURL(`${base}/cuidado`)
+  await cp.getByRole("button", { name: "Aceptar invitación" }).click()
+  await cp.waitForURL(cuidado)
   const normal = createClient(s.API_URL, s.ANON_KEY, {
     auth: { persistSession: false },
   })
@@ -441,8 +452,8 @@ try {
   const pc = await context(),
     pp = await pc.newPage()
   await login(pp, { email: partialEmail, password: partialPass }, true, pi.link)
-  await pp.getByRole("button", { name: "Aceptar invitación →" }).click()
-  await pp.waitForURL(`${base}/cuidado`)
+  await pp.getByRole("button", { name: "Aceptar invitación" }).click()
+  await pp.waitForURL(cuidado)
   await pc.close()
   pass(
     "SIMULATED failure after REAL Auth creation: no membership until later real login and acceptance; no account deletion",
@@ -453,14 +464,13 @@ try {
       dc = await context(),
       dp = await dc.newPage()
     await login(dp, person, true, di.link)
-    await dp.getByRole("button", { name: "Aceptar invitación →" }).click()
-    await dp.waitForURL(`${base}/cuidado`)
-    await dp.getByRole("link", { name: "Ir al trabajo", exact: true }).click()
+    await dp.getByRole("button", { name: "Aceptar invitación" }).click()
+    await dp.waitForURL(cuidado)
+    await dp.goto(`${base}/cuidado`)
+    await dp.getByRole("complementary", { name: "Menú del portal" }).getByRole("link", { name: "Ir al trabajo", exact: true }).click()
     await dp.waitForURL(base + (person === admin ? "/admin" : "/"))
-    if (person === doctor) await dp.getByRole("button", { name: "Mi cuenta" }).click()
-    await dp
-      .getByRole(person === doctor ? "menuitem" : "link", { name: "Mi cuidado", exact: true })
-      .waitFor()
+    await dp.getByRole("button", { name: /Mi cuenta$/ }).click()
+    await dp.getByRole("menuitem", { name: "Mi cuidado", exact: true }).waitFor()
     await dc.close()
   }
   pass(
@@ -482,7 +492,7 @@ try {
   const newPass = randomBytes(18).toString("hex")
   await rpage.getByLabel("Nueva contraseña").fill(newPass)
   await rpage.getByLabel("Confirmá la contraseña").fill(newPass)
-  await rpage.getByRole("button", { name: "Guardar contraseña →" }).click()
+  await rpage.getByRole("button", { name: "Guardar contraseña" }).click()
   await rpage.getByText("Contraseña guardada.", { exact: false }).waitFor()
   assert.equal(
     ok(await svc.from("care_password_resets").select("status").eq("id", rp.id).single()).status,
@@ -504,7 +514,7 @@ try {
   await careContext.clearCookies()
   await login(cp, member, true)
   await cp.goto(`${base}/cuidado/${member.circleId}`)
-  await cp.locator(".care-detail").waitFor()
+  await cp.getByRole("heading", { level: 1 }).first().waitFor()
   await cp.route("**/api/care/**", (route) =>
     route.fulfill({
       status: 503,
@@ -513,13 +523,13 @@ try {
     }),
   )
   await cp.evaluate(() => window.dispatchEvent(new Event("focus")))
-  await cp.locator('.care-alert[role="alert"]').filter({hasText:'No pudimos comprobar tu acceso.'}).waitFor()
+  await cp.getByRole("alert").filter({ hasText: "No pudimos comprobar tu acceso." }).waitFor()
   for (const node of await cp.getByText("Alex Prueba", { exact: true }).all())
     assert.equal(await node.isVisible(), false, "Unverified content must be hidden")
   await snapshot(cp, "network-error-1440")
   await cp.unroute("**/api/care/**")
   await cp.getByRole("button", { name: "Reintentar", exact: true }).click()
-  await cp.locator(".care-detail").waitFor()
+  await people(cp).first().waitFor()
   const membership = ok(
     await svc
       .from("care_memberships")
@@ -544,30 +554,35 @@ try {
     404,
   )
   await cp.waitForURL(`${base}/cuidado`, { timeout: 23000 })
-  await cp.locator(".care-patient-link").waitFor()
-  assert.equal(await cp.locator(".care-patient-link").count(), 1)
+  await cp.getByRole("heading", { level: 1 }).first().waitFor()
+  // Queda solo su propio círculo (Hospital CU Sur, como «Yo»): ninguna persona del círculo revocado.
+  assert.equal(await cp.getByRole("navigation", { name: "Personas" }).getByRole("link", { name: /Hospital CU Norte/ }).count(), 0)
   await cp.goBack()
   await cp.waitForURL(`${base}/cuidado`)
-  await cp.locator(".care-patient-link").waitFor()
+  assert.equal(await cp.getByRole("navigation", { name: "Personas" }).getByRole("link", { name: /Hospital CU Norte/ }).count(), 0)
   pass(
     "SIMULATED read failure hides identity; retry recovers; REAL revocation removes detail within 15s using same session; back navigation cannot restore it",
   )
   ok(await svc.from("hospitals").update({ active: false }).eq("id", fixtures.hospitalB))
   await cp.evaluate(() => window.dispatchEvent(new Event("focus")))
-  await cp.getByRole("heading", { name: "No tenés accesos de cuidado habilitados" }).waitFor()
+  // Con perfil propio y sin contextos activos queda su espacio, sin datos de personas (CU-09).
+  await cp.waitForFunction(async () => (await (await fetch("/api/care/session", { cache: "no-store" })).json()).patients.length === 0)
+  await cp.getByRole("heading", { level: 1 }).first().waitFor()
+  assert.equal(await cp.getByText("Hospital CU Sur").filter({ visible: true }).count(), 0)
   for (const width of [320, 390, 1440]) {
     await cp.setViewportSize({ width, height: 900 })
     await snapshot(cp, `empty-${width}`)
   }
   ok(await svc.from("hospitals").update({ active: true }).eq("id", fixtures.hospitalB))
   await cp.evaluate(() => window.dispatchEvent(new Event("online")))
-  await cp.locator(".care-patient-link").waitFor()
+  await cp.waitForFunction(async () => (await (await fetch("/api/care/session", { cache: "no-store" })).json()).patients.length === 1)
   pass(
     "Inactive hospital removes only its contexts; existing profile shows explicit empty state; reconnection revalidates",
   )
-  await cp.getByRole("button", { name: "Salir", exact: true }).click()
-  await cp.getByRole("button", { name: "Cerrar sesión", exact: true }).click()
-  await cp.waitForURL(`${base}/login?care=1`)
+  await cp.goto(`${base}/cuidado`)
+  await openLogout(cp)
+  await cp.getByRole("alertdialog").getByRole("button", { name: "Cerrar sesión", exact: true }).click()
+  await cp.waitForURL((u) => u.pathname.startsWith("/login"))
   await login(cp, member, true, "https://evil.invalid")
   assert.equal(new URL(cp.url()).pathname, "/cuidado")
   pass("Logout and care-only login have no loop; external next discarded")

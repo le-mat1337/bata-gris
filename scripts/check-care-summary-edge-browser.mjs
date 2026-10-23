@@ -1,4 +1,5 @@
 // Complements the main suite using its fictitious local fixtures. No remote services.
+// Interfaz del rework (L8): corregir y retirar desde el detalle de la observación en el Diario.
 import fs from "node:fs"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
@@ -14,7 +15,7 @@ const base = "http://127.0.0.1:3125",
   f = JSON.parse(fs.readFileSync("/tmp/cu04-fixtures.json"))
 const { emptyNews } = load("lib/care/news.ts")
 const results = []
-const out = "docs/cuidador/evidence/cu-04/edges"
+const out = process.env.CARE_EVIDENCE_OUT || "docs/cuidador/evidence/cu-04/edges"
 fs.mkdirSync(out, { recursive: true })
 const pass = (name) => {
   results.push(name)
@@ -98,13 +99,13 @@ async function context(key) {
       : r.abort(),
   )
   const p = await c.newPage()
-  await p.goto(base + "/login?care=1")
+  await p.goto(base + "/login?care=1&modo=ingresar", { waitUntil: "networkidle" })
   await p.getByLabel("Tu email", { exact: true }).fill(f.accounts[key].email)
   await p
     .getByLabel("Contraseña", { exact: true })
     .fill(f.accounts[key].password)
-  await p.getByRole("button", { name: "Ingresar →", exact: true }).click()
-  await p.waitForURL((u) => u.pathname != "/login")
+  await p.getByRole("button", { name: "Ingresar", exact: true }).click()
+  await p.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60000 })
   return { c, p }
 }
 try {
@@ -120,58 +121,39 @@ try {
     ).status,
     200,
   )
-  await p.goto(base + "/cuidado/" + f.circleA)
-  const panel = p.getByRole("region", { name: "Novedades compartidas" })
-  await panel
-    .locator("article")
-    .filter({ hasText: text })
-    .getByRole("button", { name: "Corregir", exact: true })
-    .click()
-  await panel
-    .getByLabel("Relato o pregunta", { exact: true })
-    .fill(text + " corregida")
-  await panel
-    .getByLabel("Motivo del cambio", { exact: true })
-    .fill("Corrección de prueba navegada")
-  await panel
-    .getByRole("button", { name: "Guardar novedad", exact: true })
-    .click()
-  await panel.getByText("Novedad guardada.", { exact: true }).waitFor()
-  await panel
-    .locator("article")
-    .filter({ hasText: text })
-    .getByRole("button", { name: "Retirar", exact: true })
-    .click()
+  const diario = (circle) => base + "/cuidado/" + circle + "/diario"
+  const status = (t) => p.getByRole("status").filter({ hasText: t }).first().waitFor()
+  await p.goto(diario(f.circleA) + "?ver=" + n.newsId)
+  await p.getByText(text, { exact: true }).first().waitFor()
+  await p.getByRole("button", { name: "Corregir", exact: true }).click()
+  await p.getByLabel("¿Qué observaste?", { exact: true }).fill(text + " corregida")
+  await p.getByLabel("Motivo de la corrección", { exact: true }).fill("Corrección de prueba navegada")
+  await p.getByRole("button", { name: "Revisar", exact: true }).click()
+  await p.getByText("Motivo: Corrección de prueba navegada.", { exact: false }).waitFor()
+  await p.getByRole("button", { name: "Confirmar y guardar", exact: true }).click()
+  await status("Observación corregida")
+  const history = p.getByRole("region", { name: "Historia" })
+  await history.getByText("Versión 2 ·", { exact: false }).waitFor()
+  await p.getByRole("button", { name: "Retirar", exact: true }).click()
   assert(
-    await panel
-      .getByLabel("Motivo del cambio", { exact: true })
+    await p
+      .getByLabel("Motivo del retiro", { exact: true })
       .evaluate((el) => el === document.activeElement),
     "Withdrawal focuses its reason",
   )
-  await panel
-    .getByLabel("Motivo del cambio", { exact: true })
-    .fill("Retiro de prueba navegada")
-  await panel
-    .getByRole("button", { name: "Confirmar retiro", exact: true })
-    .click()
-  await panel.getByText(/Novedad retirada\. Las publicaciones/).waitFor()
-  await panel.getByLabel("Incluir retiradas").check()
-  await panel
-    .getByRole("button", { name: "Filtrar novedades", exact: true })
-    .click()
-  await panel
-    .locator("article")
-    .filter({ hasText: text })
-    .getByRole("button", { name: "Historia", exact: true })
-    .click()
-  const history = panel.getByRole("region", { name: "Historia de la novedad" })
-  await history
-    .getByRole("heading", { name: "Versión 3 · Retirada", exact: true })
-    .waitFor()
-  assert.equal(await history.getByRole("heading", { level: 4 }).count(), 3)
+  assert(await p.getByRole("button", { name: "Confirmar retiro", exact: true }).isDisabled(), "Sin motivo no se retira")
+  await p.getByLabel("Motivo del retiro", { exact: true }).fill("Retiro de prueba navegada")
+  await p.getByRole("button", { name: "Confirmar retiro", exact: true }).click()
+  await status("Observación retirada")
+  const revisions = await rpc(owner, "care_news_read", { p_circle: f.circleA, p_id: n.newsId })
+  assert.equal(revisions.history.length, 3)
+  assert(revisions.history.some((r) => r.withdrawn && r.reason === "Retiro de prueba navegada"))
+  await p.goto(diario(f.circleA))
+  await p.getByRole("button", { name: "Nueva observación", exact: true }).first().waitFor()
+  assert.equal(await p.getByText(text + " corregida", { exact: true }).count(), 0, "La retirada deja de verse en el Diario")
   await p.screenshot({ path: out + "/news-history-390.png", fullPage: true })
   pass(
-    "Correction, withdrawal with reason and three immutable revisions through actual UI",
+    "Correction with review, withdrawal that requires and focuses its reason, three immutable revisions; withdrawn item leaves the Diario",
   )
   // Genuine response, intentionally delivered after switching to the other authorized patient.
   let ready, release
@@ -187,19 +169,13 @@ try {
   await p.reload({ waitUntil: "domcontentloaded" })
   await waiting
   await p
-    .getByRole("link", {
-      name: "Cuido a: Alex Prueba, Hospital CU04 Sur",
-      exact: true,
-    })
+    .getByRole("navigation", { name: "Personas" })
+    .getByRole("link", { name: /Hospital CU04 Sur/ })
     .click()
-  await p.waitForURL("**/cuidado/" + f.circleB)
+  await p.waitForURL("**/cuidado/" + f.circleB + "/diario")
   release()
   await p
-    .getByRole("region", { name: "Novedades compartidas" })
-    .getByText(
-      "Sin novedades registradas con estos filtros. No significa que no haya habido síntomas.",
-      { exact: true },
-    )
+    .getByText(/^Todavía no hay observaciones\./)
     .waitFor()
   assert.equal(await p.getByText(text, { exact: true }).count(), 0)
   await p.unroute(target)

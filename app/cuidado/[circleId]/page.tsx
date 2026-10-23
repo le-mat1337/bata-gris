@@ -1,4 +1,5 @@
 import { CarePortalPage } from "@/components/care/portal-page"
+export const metadata = { title: "Inicio" }
 export default async function CareCirclePage({
   params,
 }: {

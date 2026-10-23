@@ -1,7 +1,6 @@
 "use client"
 import { useEffect, useState } from "react"
 import { COUNTRIES, countryName, fold } from "@/lib/patients/countries"
-import { Input } from "@/components/ui/input"
 export function CountryPicker({
   id,
   value,
@@ -10,6 +9,7 @@ export function CountryPicker({
   invalid,
   onBlur,
   disabled,
+  describedBy,
 }: {
   id: string
   value: string[]
@@ -18,6 +18,7 @@ export function CountryPicker({
   invalid?: boolean
   onBlur?: () => void
   disabled?: boolean
+  describedBy?: string
 }) {
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
@@ -49,24 +50,26 @@ export function CountryPicker({
       }}
     >
       {multiple && value.length > 0 && (
-        <div className="mb-1 flex flex-wrap gap-1">
+        <div className="mb-2 flex flex-wrap gap-2">
           {value.map((code) => (
             <button
               type="button"
               key={code}
               disabled={disabled}
-              className="rounded bg-primary/10 px-2 py-1 text-sm text-primary"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-surface-muted px-3 text-body-sm font-semibold hover:bg-brand-soft"
               aria-label={`Quitar ${countryName(code)}`}
               onClick={() => onChange(value.filter((v) => v !== code))}
             >
-              {countryName(code)} ×
+              {countryName(code)}
+              <span aria-hidden="true">×</span>
             </button>
           ))}
         </div>
       )}
-      <Input
+      <input
         id={id}
-        className="pr-10 sm:h-9 sm:min-h-9"
+        className="field-input pr-11"
+        autoComplete="off"
         role="combobox"
         aria-expanded={open}
         aria-controls={`${id}-list`}
@@ -75,10 +78,10 @@ export function CountryPicker({
           open && choices[active] ? `${id}-${choices[active].code}` : undefined
         }
         aria-invalid={invalid}
-        aria-describedby={invalid ? `${id}-error` : undefined}
+        aria-describedby={[invalid && `${id}-error`, describedBy].filter(Boolean).join(" ") || undefined}
         disabled={disabled}
         value={open ? query : multiple ? "" : value.map(countryName).join("")}
-        placeholder="Buscar país…"
+        placeholder={multiple && value.length ? "Agregar otro país" : "Buscar país"}
         onFocus={() => setOpen(true)}
         onChange={(e) => {
           setQuery(e.target.value)
@@ -108,7 +111,7 @@ export function CountryPicker({
         <button
           type="button"
           disabled={disabled}
-          className="absolute right-1 top-0 flex size-10 items-center justify-center text-lg text-muted-foreground sm:size-9"
+          className="absolute right-0 top-0 flex size-11 items-center justify-center rounded-control text-lg text-ink-muted hover:bg-surface-muted"
           aria-label="Quitar país seleccionado"
           onClick={() => onChange([])}
         >
@@ -119,7 +122,7 @@ export function CountryPicker({
         <ul
           id={`${id}-list`}
           role="listbox"
-          className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-md border bg-white p-1 shadow-lg"
+          className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-control border border-line bg-surface p-1 shadow-overlay"
         >
           {choices.map((c, i) => (
             <li
@@ -127,7 +130,7 @@ export function CountryPicker({
               role="option"
               aria-selected={i === active}
               key={c.code}
-              className={`cursor-pointer rounded px-3 py-2 text-sm ${i === active ? "bg-accent" : ""}`}
+              className={`flex min-h-11 cursor-pointer items-center rounded-control px-3 text-body-sm ${i === active ? "bg-brand-soft text-brand-ink" : ""}`}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => choose(c.code)}
             >
@@ -135,7 +138,7 @@ export function CountryPicker({
               {!query && c.code === "AR" ? " · Frecuente" : ""}
             </li>
           ))}
-          {!choices.length && <li className="p-2 text-sm">Sin coincidencias</li>}
+          {!choices.length && <li className="px-3 py-2 text-body-sm text-ink-muted">Ningún país coincide</li>}
         </ul>
       )}
     </div>

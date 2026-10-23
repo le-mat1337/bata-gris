@@ -9,7 +9,7 @@ import {
   type InstructionRevision,
 } from "@/lib/care/instructions"
 
-// Carga de indicaciones del círculo (lógica de CU-02 extraída de instructions-panel).
+// Carga de indicaciones del círculo (lógica de CU-02, antes en el panel de indicaciones retirado en L6).
 export function useInstructions(patient: CarePatientSummary, enabled: boolean, onDenied: () => void) {
   const [records, setRecords] = useState<CareInstruction[] | null>(null)
   const [error, setError] = useState("")

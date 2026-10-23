@@ -89,7 +89,7 @@ export function initialConsultationFilters(
   }
 }
 export const DIRECTORY_LABELS: Record<ConsultationStatus, string> = {
-  draft: "Pendiente",
+  draft: "Por terminar",
   validated: "Confirmada",
 }
 

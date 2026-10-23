@@ -109,7 +109,7 @@ try {
   await page.goto(`${base}/login`)
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Contraseña", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click()
   await page.waitForURL(base + "/")
   await page.clock.setFixedTime(new Date())
   for (const scene of ["inicio", "consulta"]) {

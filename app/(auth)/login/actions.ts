@@ -19,30 +19,39 @@ function parseCredentials(formData: FormData) {
   })
 }
 
-// Errores genéricos hacia el usuario: nunca detalles internos ni datos de la cuenta.
-const GENERIC_ERROR =
-  "Credenciales inválidas o error de autenticación. Verificá email y contraseña."
+type Attempt = { ok: true; destination: string } | { ok: false; reason: "credentials" | "device" }
 
-export async function signIn(formData: FormData) {
-  const next = careLoginReturn(formData.get("next"))
-  const suffix = `${next ? `&next=${encodeURIComponent(next)}` : ""}${formData.get("care") === "1" ? "&care=1" : ""}`
+async function attempt(formData: FormData, next: unknown): Promise<Attempt> {
   const parsed = parseCredentials(formData)
-  if (!parsed.success) {
-    redirect(`/login?error=${encodeURIComponent(GENERIC_ERROR)}${suffix}`)
-  }
+  if (!parsed.success) return { ok: false, reason: "credentials" }
 
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data)
-
-  if (error) {
-    redirect(`/login?error=${encodeURIComponent(GENERIC_ERROR)}${suffix}`)
-  }
+  if (error) return { ok: false, reason: "credentials" }
 
   try { await unbindBrowser(data.user!.id) } catch {
-      await supabase.auth.signOut({scope:"local"})
-    redirect(`/login?error=${encodeURIComponent("No pudimos comprobar los avisos de este navegador. Reintentá con conexión.")}${suffix}`)
+    await supabase.auth.signOut({scope:"local"})
+    return { ok: false, reason: "device" }
   }
-  redirect(await loginDestination(supabase, data.user!, next))
+  return { ok: true, destination: await loginDestination(supabase, data.user!, next) }
+}
+
+export type StaffSignInState = { error?: "credentials" | "device"; attempt?: number }
+
+// Ingreso del portal de cuidado (mockup 15): como el profesional, responde sin recargar y el error
+// queda en la pantalla, nunca en la dirección. Conserva el retorno a una invitación o a un aviso.
+export async function signInCare(prev: StaffSignInState, formData: FormData): Promise<StaffSignInState> {
+  const result = await attempt(formData, careLoginReturn(formData.get("next")))
+  if (!result.ok) return { error: result.reason, attempt: (prev.attempt ?? 0) + 1 }
+  redirect(result.destination)
+}
+
+// Ingreso profesional (mockup 02): responde sin recargar, así el email queda escrito y
+// nunca pasa por la dirección. Un único mensaje: no revela si la cuenta existe.
+export async function signInStaff(prev: StaffSignInState, formData: FormData): Promise<StaffSignInState> {
+  const result = await attempt(formData, null)
+  if (!result.ok) return { error: result.reason, attempt: (prev.attempt ?? 0) + 1 }
+  redirect(result.destination)
 }
 
 // El registro público está DESHABILITADO (signup cerrado). El alta de médicos ocurre

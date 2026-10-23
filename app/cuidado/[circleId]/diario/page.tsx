@@ -1,4 +1,5 @@
 import { CarePortalPage } from "@/components/care/portal-page"
+export const metadata = { title: "Diario" }
 export default async function CareCircleDiaryPage({
   params,
   searchParams,

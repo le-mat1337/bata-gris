@@ -26,7 +26,7 @@ try {
     await page.goto("/login")
     await page.getByLabel("Email", { exact: true }).fill(demo.accounts[role].email)
     await page.getByLabel("Contraseña", { exact: true }).fill(demo.accounts[role].password)
-    await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+    await page.getByRole("button", { name: "Ingresar", exact: true }).click()
     await page.waitForURL((url) => url.pathname !== "/login")
     await page.goto(`/schedule?day=${demo.day}`)
     await page.getByText("Seleccioná un espacio libre para reservar", { exact: true }).waitFor()

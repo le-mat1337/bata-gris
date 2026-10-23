@@ -1,125 +1,233 @@
-"use client"
-import { useEffect, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { TimePicker } from "./time-picker"
-import { NewPatientModal } from "@/components/patients/new-patient-modal"
-import type { ScheduleData, Appointment, FollowupRequest } from "@/lib/scheduling/contracts"
-import { dateLabel, localTime, type Command } from "./schedule-utils"
-const inputClass = "min-h-11 w-full rounded-lg border bg-white px-3 py-2"
+"use client";
+import { useEffect, useState, type ReactNode } from "react";
+import { CalendarDays, Check, Info, UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { DayInput, isCompleteDay } from "@/components/ui/day-input";
+import { StatusTag } from "@/components/ui/status-tag";
+import { confirmAction } from "@/components/ui/confirm-dialog";
+import { TimePicker } from "./time-picker";
+import { NewPatientModal } from "@/components/patients/new-patient-modal";
+import type {
+  ScheduleData,
+  Appointment,
+  FollowupRequest,
+} from "@/lib/scheduling/contracts";
+import { dayInWords, patientDocument, searchQuery } from "@/lib/ui-patient";
+import { cn } from "@/lib/utils";
+import {
+  dateLabel,
+  dueLabel,
+  localTime,
+  shortDayLabel,
+  type Command,
+} from "./schedule-utils";
+
+const DURATIONS = [15, 20, 30, 45, 60];
+
 function PatientPicker({
   value,
   onChange,
   disabled,
+  locked,
+  onCreate,
 }: {
-  value: string
-  onChange: (id: string) => void
-  disabled: boolean
+  value: string;
+  onChange: (id: string) => void;
+  disabled: boolean;
+  locked: boolean;
+  onCreate?: () => void;
 }) {
-  const [query, setQuery] = useState("")
-  const [rows, setRows] = useState<{ id: string; full_name: string; dni: string | null }[]>([])
-  const [error, setError] = useState("")
-  const [selectedName, setSelectedName] = useState({ id: "", name: "" })
+  const [query, setQuery] = useState("");
+  const [rows, setRows] = useState<
+    { id: string; full_name: string; dni: string | null }[]
+  >([]);
+  const [error, setError] = useState("");
+  const [selected, setSelected] = useState({
+    id: "",
+    name: "",
+    dni: null as string | null,
+  });
   useEffect(() => {
-    if (!value) return
-    const c = new AbortController()
+    if (!value) return;
+    const c = new AbortController();
     fetch(`/api/patients/${value}`, { signal: c.signal })
       .then(async (r) => {
-        const d = await r.json()
-        if (!r.ok) throw Error(d.error)
-        setSelectedName({ id: value, name: d.patient.full_name })
+        const d = await r.json();
+        if (!r.ok) throw Error(d.error);
+        setSelected({
+          id: value,
+          name: d.patient.full_name,
+          dni: d.patient.dni ?? null,
+        });
       })
       .catch(() => {
-        if (!c.signal.aborted) setError("Paciente no disponible")
-      })
-    return () => c.abort()
-  }, [value])
+        if (!c.signal.aborted) setError("Paciente no disponible");
+      });
+    return () => c.abort();
+  }, [value]);
   useEffect(() => {
-    const c = new AbortController()
+    const c = new AbortController();
     const t = setTimeout(() => {
       fetch("/api/patients/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({ query: searchQuery(query) }),
         signal: c.signal,
       })
         .then(async (r) => {
-          const d = await r.json()
-          if (!r.ok) throw Error(d.error)
-          setRows(d.patients)
-          setError("")
+          const d = await r.json();
+          if (!r.ok) throw Error(d.error);
+          setRows(d.patients);
+          setError("");
         })
         .catch(() => {
-          if (!c.signal.aborted) setError("No se pudieron buscar pacientes")
-        })
-    }, 250)
+          if (!c.signal.aborted) setError("No se pudieron buscar pacientes");
+        });
+    }, 250);
     return () => {
-      clearTimeout(t)
-      c.abort()
-    }
-  }, [query])
-  return (
-    <div className="space-y-2">
-      {!value && (
-        <label>
-          Buscar paciente
-          <Input
-            value={query}
-            disabled={disabled}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Nombre o documento"
-          />
-        </label>
-      )}
-      {value ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3">
-          <div>
-            <span className="block text-xs text-indigo-600">Paciente seleccionado</span>
-            <strong className="text-sm">
-              {selectedName.id === value
-                ? selectedName.name
-                : (rows.find((r) => r.id === value)?.full_name ?? "Paciente seleccionado")}
-            </strong>
-          </div>
+      clearTimeout(t);
+      c.abort();
+    };
+  }, [query]);
+  if (value) {
+    const row = rows.find((r) => r.id === value);
+    const name = selected.id === value ? selected.name : row?.full_name;
+    const dni = selected.id === value ? selected.dni : row?.dni;
+    return (
+      <div className="flex items-center gap-3 rounded-control border border-brand-border bg-brand-soft p-3">
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-body font-semibold">
+            {name ?? "Paciente elegido"}
+          </p>
+          {name && (
+            <p className="text-body-sm text-ink-muted tabular-nums">
+              {patientDocument({ dni })}
+            </p>
+          )}
+        </div>
+        {!locked && (
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             disabled={disabled}
             onClick={() => onChange("")}
           >
             Cambiar
           </Button>
-        </div>
-      ) : (
-        <div
-          className="max-h-52 overflow-y-auto rounded-xl border bg-white"
-          role="group"
-          aria-label="Resultados de pacientes"
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      <div className="space-y-1.5">
+        <label
+          htmlFor="turno-buscar"
+          className="block text-body-sm font-semibold"
         >
-          {rows.map((r) => (
-            <button
-              type="button"
-              key={r.id}
-              disabled={disabled}
-              onClick={() => onChange(r.id)}
-              className="block w-full border-b px-3 py-3 text-left text-sm last:border-0 hover:bg-indigo-50 focus:bg-indigo-50"
-            >
-              <strong className="block">{r.full_name}</strong>
-              <span className="text-xs text-muted-foreground">{r.dni || "Sin documento"}</span>
-            </button>
-          ))}
-          {!rows.length && (
-            <p className="p-3 text-sm text-muted-foreground">
-              {query ? "No se encontraron pacientes." : "Buscá por nombre o documento."}
-            </p>
-          )}
-        </div>
+          Buscar paciente
+        </label>
+        <Input
+          id="turno-buscar"
+          value={query}
+          disabled={disabled}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Nombre o documento"
+        />
+      </div>
+      <div
+        className="max-h-56 overflow-y-auto rounded-control border border-line"
+        role="group"
+        aria-label="Resultados de pacientes"
+      >
+        {rows.map((r) => (
+          <button
+            type="button"
+            key={r.id}
+            disabled={disabled}
+            onClick={() => onChange(r.id)}
+            className="block min-h-11 w-full border-b border-line px-3 py-2 text-left last:border-0 hover:bg-surface-muted focus-visible:bg-surface-muted"
+          >
+            <span className="block text-body-sm font-semibold">
+              {r.full_name}
+            </span>
+            <span className="block text-meta text-ink-muted tabular-nums">
+              {patientDocument({ dni: r.dni })}
+            </span>
+          </button>
+        ))}
+        {!rows.length && (
+          <p className="p-3 text-body-sm text-ink-muted">
+            {query
+              ? "No se encontraron pacientes."
+              : "Buscá por nombre o documento."}
+          </p>
+        )}
+      </div>
+      {onCreate && (
+        <Button
+          type="button"
+          variant="ghost"
+          tone="brand"
+          className="-ml-3"
+          disabled={disabled}
+          onClick={onCreate}
+        >
+          <UserPlus aria-hidden="true" />
+          Nuevo paciente
+        </Button>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="text-body-sm text-danger-ink">
+          {error}
+        </p>
+      )}
     </div>
-  )
+  );
 }
+
+function Choice({
+  name,
+  checked,
+  onChange,
+  disabled,
+  children,
+  className,
+}: {
+  name: string;
+  checked: boolean;
+  onChange: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <label className="cursor-pointer">
+      <input
+        type="radio"
+        name={name}
+        className="peer sr-only"
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+      />
+      <span
+        className={cn(
+          "flex min-h-11 items-center justify-center rounded-control border px-3 text-body-sm font-semibold tabular-nums peer-focus-visible:ring-2 peer-focus-visible:ring-brand peer-focus-visible:ring-offset-2 peer-disabled:opacity-50",
+          checked
+            ? "border-brand bg-brand text-white"
+            : "border-line-strong bg-surface hover:bg-surface-muted",
+          className,
+        )}
+      >
+        {children}
+      </span>
+    </label>
+  );
+}
+
 export function Booking({
   data,
   day,
@@ -133,61 +241,74 @@ export function Booking({
   disabled,
   command,
   onClose,
+  feedback,
 }: {
-  data: ScheduleData
-  day: string
-  initialPatient?: string
-  initialDoctor?: string
-  initialStart?: string
-  walkin?: boolean
-  appointment?: Appointment
-  request?: FollowupRequest
-  sourceConsultationId?: string
-  disabled: boolean
-  command: Command
-  onClose: () => void
+  data: ScheduleData;
+  day: string;
+  initialPatient?: string;
+  initialDoctor?: string;
+  initialStart?: string;
+  walkin?: boolean;
+  appointment?: Appointment;
+  request?: FollowupRequest;
+  sourceConsultationId?: string;
+  disabled: boolean;
+  command: Command;
+  onClose: () => void;
+  feedback?: ReactNode;
 }) {
-  const [patient, setPatient] = useState(initialPatient ?? "")
+  const [patient, setPatient] = useState(initialPatient ?? "");
   const [doctor, setDoctor] = useState(
     appointment?.doctor_id ??
       initialDoctor ??
       request?.requester_id ??
       data.doctors.find((d) => d.active)?.id ??
       "",
-  )
-  const [date, setDate] = useState(appointment?.service_day ?? day)
+  );
+  const [date, setDate] = useState(appointment?.service_day ?? day);
   const [minutes, setMinutes] = useState(
     appointment?.starts_at
-      ? (Date.parse(appointment.ends_at!) - Date.parse(appointment.starts_at)) / 60000
+      ? (Date.parse(appointment.ends_at!) - Date.parse(appointment.starts_at)) /
+          60000
       : (data.doctors.find((d) => d.id === doctor)?.minutes ?? 30),
-  )
-  const slotKey = `${doctor}:${date}:${minutes}:${appointment?.id ?? ""}`
+  );
+  const validDate = isCompleteDay(date);
+  const slotKey = `${doctor}:${date}:${minutes}:${appointment?.id ?? ""}`;
   const [slotResult, setSlotResult] = useState<{
-    key: string
-    rows: { start: string; label: string }[]
-  }>({ key: "", rows: [] })
-  const slots = slotResult.key === slotKey ? slotResult.rows : []
+    key: string;
+    rows: { start: string; label: string }[];
+  }>({ key: "", rows: [] });
+  const slots = slotResult.key === slotKey ? slotResult.rows : [];
   const [selection, setSelection] = useState({
     key: slotKey,
     value: initialStart ?? appointment?.starts_at ?? "",
-  })
-  const chosen = selection.key === slotKey ? selection.value : ""
-  const start = slots.find((s) => Date.parse(s.start) === Date.parse(chosen))?.start ?? ""
-  const setStart = (value: string) => setSelection({ key: slotKey, value })
-  const [slotFailure, setSlotFailure] = useState({ key: "", message: "" })
-  const slotError = slotFailure.key === slotKey ? slotFailure.message : ""
-  const [overbook, setOverbook] = useState(appointment?.overbook ?? false)
-  const [creating, setCreating] = useState(false)
-  const [reason, setReason] = useState("")
+  });
+  const chosen = selection.key === slotKey ? selection.value : "";
+  const start =
+    slots.find((s) => Date.parse(s.start) === Date.parse(chosen))?.start ?? "";
+  const setStart = (value: string) => setSelection({ key: slotKey, value });
+  const [slotFailure, setSlotFailure] = useState({ key: "", message: "" });
+  const slotError = slotFailure.key === slotKey ? slotFailure.message : "";
+  const [overbook, setOverbook] = useState(appointment?.overbook ?? false);
+  const [creating, setCreating] = useState(false);
+  const [reason, setReason] = useState("");
   const [time, setTime] = useState(
     initialStart || appointment?.starts_at
       ? localTime(initialStart ?? appointment!.starts_at!, data.hospital.zone)
       : "09:00",
-  )
-  const [room, setRoom] = useState(appointment?.room ?? "")
+  );
+  const [room, setRoom] = useState(appointment?.room ?? "");
+  const zone = data.hospital.zone;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(
+    new Date(),
+  );
+  const activeDoctors = data.doctors.filter((d) => d.active);
+  const doctorName = data.doctors.find((d) => d.id === doctor)?.name ?? "";
+  const needsReason =
+    overbook || !!appointment || (!!request && request.requester_id !== doctor);
   useEffect(() => {
-    if (!doctor || !date) return
-    const c = new AbortController()
+    if (!doctor || !isCompleteDay(date)) return;
+    const c = new AbortController();
     fetch(
       `/api/scheduling?mode=slots&doctor=${doctor}&day=${date}&minutes=${minutes}${appointment ? `&exclude=${appointment.id}` : ""}`,
       {
@@ -195,23 +316,46 @@ export function Booking({
       },
     )
       .then(async (r) => {
-        const d = await r.json()
-        if (!r.ok) throw Error(d.error)
-        setSlotResult({ key: slotKey, rows: d.slots })
-        setSlotFailure({ key: slotKey, message: "" })
+        const d = await r.json();
+        if (!r.ok) throw Error(d.error);
+        setSlotResult({ key: slotKey, rows: d.slots });
+        setSlotFailure({ key: slotKey, message: "" });
       })
       .catch(() => {
         if (!c.signal.aborted)
-          setSlotFailure({ key: slotKey, message: "No se pudo comprobar la disponibilidad" })
-      })
-    return () => c.abort()
-  }, [doctor, date, minutes, appointment, slotKey, data])
+          setSlotFailure({
+            key: slotKey,
+            message: "No se pudo comprobar la disponibilidad",
+          });
+      });
+    return () => c.abort();
+  }, [doctor, date, minutes, appointment, slotKey, data]);
+  const end = (from: string) =>
+    localTime(new Date(Date.parse(from) + minutes * 60000).toISOString(), zone);
+  const summary = walkin
+    ? ""
+    : overbook && validDate && time
+      ? `${shortDayLabel(date, today).replace(/^./, (c) => c.toUpperCase())}, ${time} · sobreturno · ${doctorName}`
+      : start
+        ? `${shortDayLabel(date, today).replace(/^./, (c) => c.toUpperCase())}, ${localTime(start, zone)} a ${end(start)} · ${doctorName}`
+        : "";
+  const slotMessage =
+    slotError ||
+    (!validDate
+      ? "Escribí una fecha completa: día, mes y año."
+      : slotResult.key !== slotKey
+        ? "Comprobando horarios…"
+        : !slots.length
+          ? "Sin horarios libres para esta duración. Probá otra fecha."
+          : chosen && !start
+            ? "El horario elegido ya no está libre. Elegí otro."
+            : "");
   return (
     <>
       <form
-        className="space-y-4"
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(e) => {
-          e.preventDefault()
+          e.preventDefault();
           void command(walkin ? "walk_in" : "appointment", {
             id: appointment?.id ?? crypto.randomUUID(),
             version: appointment?.version ?? 0,
@@ -227,199 +371,316 @@ export function Booking({
                   ...(sourceConsultationId && !request && !appointment
                     ? { sourceConsultationId }
                     : {}),
-                  ...(request ? { requestId: request.id, requestVersion: request.version } : {}),
+                  ...(request
+                    ? { requestId: request.id, requestVersion: request.version }
+                    : {}),
                 }
               : {}),
-          })
+          });
         }}
       >
-        <h2 className="text-lg font-semibold">
-          {appointment
-            ? "Reprogramar turno"
-            : request
-              ? "Resolver solicitud de control"
-              : "Nuevo turno o llegada"}
-        </h2>
-        {request && (
-          <p>
-            Solicitado por {request.requester_name} · Plazo: {request.due_date}. Si cambiás el
-            médico, indicá el motivo.
-          </p>
-        )}
-        <fieldset disabled={disabled} className="space-y-3">
-          <PatientPicker
-            value={patient}
-            onChange={setPatient}
-            disabled={disabled || !!appointment || !!request || !!sourceConsultationId}
-          />
-          {!patient && !appointment && !request && !sourceConsultationId && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={disabled}
-              onClick={() => setCreating(true)}
-            >
-              Agregar paciente
-            </Button>
-          )}
-          <label className="block">
-            Médico
-            <select
-              className={inputClass}
-              required
-              value={doctor}
-              onChange={(e) => {
-                setDoctor(e.target.value)
-                setMinutes(data.doctors.find((d) => d.id === e.target.value)?.minutes ?? 30)
-              }}
-            >
-              {data.doctors
-                .filter((d) => d.active)
-                .map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-          {!walkin && (
-            <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label>
-                  Fecha
-                  <Input
-                    type="date"
-                    required
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                  />
-                  {date && (
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      {dateLabel(date)}
-                    </span>
-                  )}
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">
+          {feedback}
+          <fieldset disabled={disabled} className="space-y-6">
+            {request && (
+              <p className="flex items-start gap-2 rounded-control border border-brand-border bg-brand-soft p-3 text-body-sm">
+                <Info
+                  className="mt-0.5 size-4 shrink-0 text-brand-ink"
+                  aria-hidden="true"
+                />
+                <span>
+                  Control pedido por {request.requester_name}, antes del{" "}
+                  {dayInWords(request.due_date)}. Si cambiás el médico, indicá
+                  el motivo.
+                </span>
+              </p>
+            )}
+            <section aria-labelledby="turno-paciente" className="space-y-3">
+              <h3 id="turno-paciente" className="text-block">
+                Paciente
+              </h3>
+              <PatientPicker
+                value={patient}
+                onChange={setPatient}
+                disabled={disabled}
+                locked={!!appointment || !!request || !!sourceConsultationId}
+                onCreate={
+                  !appointment && !request && !sourceConsultationId
+                    ? () => setCreating(true)
+                    : undefined
+                }
+              />
+            </section>
+            <section aria-labelledby="turno-cuando" className="space-y-4">
+              <h3 id="turno-cuando" className="text-block">
+                {walkin ? "Con quién" : "Cuándo"}
+              </h3>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="turno-medico"
+                  className="block text-body-sm font-semibold"
+                >
+                  Médico
                 </label>
-                <label>
-                  Duración (minutos)
-                  <Input
-                    type="number"
-                    min={5}
-                    max={480}
-                    required
-                    value={minutes}
-                    onChange={(e) => setMinutes(Number(e.target.value))}
-                  />
-                </label>
+                <NativeSelect
+                  id="turno-medico"
+                  required
+                  value={doctor}
+                  onChange={(e) => {
+                    setDoctor(e.target.value);
+                    setMinutes(
+                      data.doctors.find((d) => d.id === e.target.value)
+                        ?.minutes ?? 30,
+                    );
+                  }}
+                >
+                  {activeDoctors.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </NativeSelect>
               </div>
-              {data.role === "doctor" && (
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={overbook}
-                    onChange={(e) => {
-                      if (e.target.checked && start) setTime(localTime(start, data.hospital.zone))
-                      if (!e.target.checked) setStart(slots.find(s => s.label === time)?.start ?? "")
-                      setOverbook(e.target.checked)
-                    }}
-                  />
-                  Autorizar sobreturno / fuera de horario
-                </label>
-              )}
-              {overbook ? (
-                <label className="block">
-                  Hora del hospital
-                  <TimePicker label="Hora del hospital" value={time} onChange={setTime} disabled={disabled} />
-                </label>
-              ) : (
-                <label className="block">
-                  Horario disponible
-                  <TimePicker label="Horario disponible" value={start} onChange={setStart}
-                    options={slots.map(s => ({ value: s.start, label: s.label }))}
-                    disabled={disabled} loading={slotResult.key !== slotKey && !slotError} />
-                  {slotError ||
-                    (slotResult.key !== slotKey
-                      ? "Comprobando horarios…"
-                      : !slots.length
-                        ? "Sin horarios disponibles para esta duración. Elegí otra fecha."
-                        : chosen && !start
-                          ? "El horario elegido no está disponible. Seleccioná una alternativa."
-                          : "")}
-                  {start && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      Finaliza a las{" "}
-                      {localTime(
-                        new Date(Date.parse(start) + minutes * 60000).toISOString(),
-                        data.hospital.zone,
-                      )}
-                    </p>
+              {!walkin && (
+                <>
+                  <fieldset className="space-y-1.5">
+                    <legend className="text-body-sm font-semibold">
+                      Fecha
+                    </legend>
+                    <DayInput
+                      id="turno-fecha"
+                      value={date}
+                      onChange={setDate}
+                      invalid={!!date && !validDate}
+                      describedBy="turno-fecha-texto"
+                      after={
+                        <p
+                          id="turno-fecha-texto"
+                          className="pb-2.5 text-body-sm text-ink-muted first-letter:uppercase"
+                        >
+                          {validDate
+                            ? `${dateLabel(date)}${date === today ? " · hoy" : ""}`
+                            : ""}
+                        </p>
+                      }
+                    />
+                  </fieldset>
+                  <fieldset className="space-y-1.5">
+                    <legend className="text-body-sm font-semibold">
+                      Duración
+                    </legend>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {DURATIONS.map((m) => (
+                        <Choice
+                          key={m}
+                          name="turno-duracion"
+                          checked={minutes === m}
+                          onChange={() => setMinutes(m)}
+                        >
+                          {m} min
+                        </Choice>
+                      ))}
+                      <label className="flex items-center gap-2 text-body-sm">
+                        <span className="sr-only">
+                          Otra duración en minutos
+                        </span>
+                        <Input
+                          type="number"
+                          min={5}
+                          max={480}
+                          className="w-24 tabular-nums"
+                          placeholder="Otra"
+                          value={DURATIONS.includes(minutes) ? "" : minutes}
+                          onChange={(e) =>
+                            e.target.value && setMinutes(Number(e.target.value))
+                          }
+                        />
+                        <span className="text-ink-muted" aria-hidden="true">
+                          min
+                        </span>
+                      </label>
+                    </div>
+                  </fieldset>
+                  {data.role === "doctor" && (
+                    <label className="flex min-h-11 items-start gap-3 py-1">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]"
+                        checked={overbook}
+                        onChange={(e) => {
+                          if (e.target.checked && start)
+                            setTime(localTime(start, zone));
+                          if (!e.target.checked)
+                            setStart(
+                              slots.find((s) => s.label === time)?.start ?? "",
+                            );
+                          setOverbook(e.target.checked);
+                        }}
+                      />
+                      <span>
+                        <span className="block text-body-sm font-semibold">
+                          Dar sobreturno o atender fuera de horario
+                        </span>
+                        <span className="block text-body-sm text-ink-muted">
+                          Elegís la hora a mano y anotás el motivo.
+                        </span>
+                      </span>
+                    </label>
                   )}
-                </label>
+                  {overbook ? (
+                    <div className="space-y-1.5">
+                      <span className="block text-body-sm font-semibold">
+                        Hora del hospital
+                      </span>
+                      <TimePicker
+                        label="Hora del hospital"
+                        value={time}
+                        onChange={setTime}
+                        disabled={disabled}
+                      />
+                    </div>
+                  ) : (
+                    <fieldset
+                      className="space-y-1.5"
+                      aria-describedby="turno-horarios-estado"
+                    >
+                      <legend className="text-body-sm font-semibold">
+                        Horarios libres
+                      </legend>
+                      {slots.length > 0 && (
+                        <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                          {slots.map((s) => (
+                            <Choice
+                              key={s.start}
+                              name="turno-horario"
+                              checked={start === s.start}
+                              onChange={() => setStart(s.start)}
+                            >
+                              {s.label}
+                            </Choice>
+                          ))}
+                        </div>
+                      )}
+                      <p
+                        id="turno-horarios-estado"
+                        role="status"
+                        className="text-body-sm text-ink-muted"
+                      >
+                        {slotMessage ||
+                          (start
+                            ? `Termina a las ${end(start)}. La disponibilidad se vuelve a comprobar al guardar.`
+                            : "Elegí un horario.")}
+                      </p>
+                    </fieldset>
+                  )}
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="turno-consultorio"
+                      className="block text-body-sm font-semibold"
+                    >
+                      Consultorio{" "}
+                      <span className="font-normal text-ink-muted">
+                        (opcional)
+                      </span>
+                    </label>
+                    <Input
+                      id="turno-consultorio"
+                      value={room}
+                      maxLength={120}
+                      onChange={(e) => setRoom(e.target.value)}
+                    />
+                  </div>
+                  {needsReason && (
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="turno-motivo-cambio"
+                        className="block text-body-sm font-semibold"
+                      >
+                        Motivo administrativo del cambio o excepción
+                      </label>
+                      <Input
+                        id="turno-motivo-cambio"
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        maxLength={300}
+                        required
+                        aria-describedby="turno-motivo-cambio-ayuda"
+                      />
+                      <p
+                        id="turno-motivo-cambio-ayuda"
+                        className="text-body-sm text-ink-muted"
+                      >
+                        Sin información clínica.
+                      </p>
+                    </div>
+                  )}
+                </>
               )}
-              <details className="rounded-lg border p-3 text-sm">
-                <summary className="cursor-pointer text-muted-foreground">
-                  Consultorio (opcional)
-                </summary>
-                <div className="mt-3">
-                  {" "}
-                  <label>
-                    Consultorio (opcional)
-                    <Input value={room} maxLength={120} onChange={(e) => setRoom(e.target.value)} />
-                  </label>
-                </div>
-              </details>
-              {(overbook || !!appointment || (!!request && request.requester_id !== doctor)) && (
-                <label className="block">
-                  Motivo administrativo del cambio o excepción
-                  <Input
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    maxLength={300}
-                    required={
-                      overbook || !!appointment || (!!request && request.requester_id !== doctor)
-                    }
-                  />
-                </label>
-              )}
-            </>
+            </section>
+          </fieldset>
+        </div>
+        <div className="shrink-0 space-y-3 border-t border-line px-5 py-4">
+          {summary && (
+            <p className="flex items-center gap-2 text-body-sm font-semibold tabular-nums">
+              <CalendarDays
+                className="size-4 text-brand-ink"
+                aria-hidden="true"
+              />
+              {summary}
+            </p>
           )}
-          <div className="schedule-panel-actions flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               type="submit"
-              disabled={!patient || !doctor || (!walkin && (overbook ? !time : !start))}
+              disabled={
+                disabled ||
+                !patient ||
+                !doctor ||
+                (!walkin && (!validDate || (overbook ? !time : !start)))
+              }
             >
+              <Check aria-hidden="true" />
               {walkin ? "Registrar llegada" : "Guardar turno"}
             </Button>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cerrar
+              Cancelar
             </Button>
           </div>
-        </fieldset>
+        </div>
       </form>
       {creating && (
         <NewPatientModal
           onClose={() => setCreating(false)}
           onComplete={(p) => {
-            setPatient(p.id)
-            setCreating(false)
+            setPatient(p.id);
+            setCreating(false);
           }}
         />
       )}
     </>
-  )
+  );
 }
+
 export function RequestCard({
   request: r,
+  today,
   disabled,
   command,
   onBook,
 }: {
-  request: FollowupRequest
-  disabled: boolean
-  command: Command
-  onBook: () => void
+  request: FollowupRequest;
+  today: string;
+  disabled: boolean;
+  command: Command;
+  onBook: () => void;
 }) {
-  const [draft, setDraft] = useState<{ contact: string; version: number } | null>(null)
-  const contact = draft?.contact ?? r.contact
+  const [draft, setDraft] = useState<{
+    contact: string;
+    version: number;
+  } | null>(null);
+  const contact = draft?.contact ?? r.contact;
+  const due = dueLabel(r.due_date, today);
+  const noteId = `control-nota-${r.id}`;
   async function save(state: "in_progress" | "cancelled") {
     if (
       await command("request_status", {
@@ -429,34 +690,65 @@ export function RequestCard({
         contact,
       })
     )
-      setDraft(null)
+      setDraft(null);
   }
   return (
-    <article className="space-y-3 rounded-xl border p-4">
-      <h3 className="font-semibold">{r.patient_name}</h3>
-      <p>
-        Control solicitado por {r.requester_name} · Hasta {r.due_date} ·{" "}
-        {r.state === "in_progress" ? "En gestión" : "Pendiente"}
+    <article
+      className="space-y-4 rounded-card border border-line bg-surface p-5 shadow-card"
+      aria-labelledby={`control-${r.id}`}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 id={`control-${r.id}`} className="break-words text-block">
+            {r.patient_name}
+          </h3>
+          <p className="text-body-sm text-ink-muted">
+            Pedido por {r.requester_name}
+          </p>
+        </div>
+        <StatusTag tone={r.state === "in_progress" ? "brand" : "warning"}>
+          {r.state === "in_progress" ? "En gestión" : "Pendiente"}
+        </StatusTag>
+      </div>
+      <p className="flex flex-wrap items-center gap-2 text-body-sm">
+        <CalendarDays className="size-4 text-ink-muted" aria-hidden="true" />
+        <span>
+          Antes del <strong>{dayInWords(r.due_date)}</strong>
+        </span>
+        <StatusTag tone={due.tone}>{due.text}</StatusTag>
       </p>
       {r.legacy_id && (
-        <p>
-          Cita anterior para revisar: {r.legacy_schedule?.date} {r.legacy_schedule?.time}. Todavía
-          no ocupa un horario.
+        <p className="text-body-sm">
+          Cita anterior para revisar:{" "}
+          {r.legacy_schedule?.date ? dayInWords(r.legacy_schedule.date) : ""}{" "}
+          {r.legacy_schedule?.time ?? ""}. Todavía no ocupa un horario.
         </p>
       )}
-      <label className="block text-sm">
-        Contacto / coordinación administrativa
-        <Input
+      <div className="space-y-1.5">
+        <label htmlFor={noteId} className="block text-body-sm font-semibold">
+          Nota de coordinación
+        </label>
+        <textarea
+          id={noteId}
+          className="field-input"
+          rows={2}
           maxLength={300}
           value={contact}
+          aria-describedby={`${noteId}-ayuda`}
           onChange={(e) =>
-            setDraft((old) => ({ contact: e.target.value, version: old?.version ?? r.version }))
+            setDraft((old) => ({
+              contact: e.target.value,
+              version: old?.version ?? r.version,
+            }))
           }
-          placeholder="Sin información clínica"
+          placeholder="Por ejemplo: se llamó el lunes, prefiere turnos a la mañana"
         />
-      </label>
+        <p id={`${noteId}-ayuda`} className="text-body-sm text-ink-muted">
+          Solo datos administrativos, sin información clínica.
+        </p>
+      </div>
       {draft && draft.version !== r.version && (
-        <p role="status" className="text-sm text-amber-800">
+        <p role="status" className="text-body-sm text-caution-ink">
           La solicitud cambió mientras escribías. Tu nota se conserva.{" "}
           <Button variant="link" onClick={() => setDraft(null)}>
             Cargar la versión actual
@@ -465,16 +757,36 @@ export function RequestCard({
       )}
       <div className="flex flex-wrap gap-2">
         <Button disabled={disabled} onClick={onBook}>
+          <CalendarDays aria-hidden="true" />
           Asignar turno
         </Button>
-        <Button variant="outline" disabled={disabled} onClick={() => void save("in_progress")}>
-          Guardar gestión
+        <Button
+          variant="outline"
+          disabled={disabled}
+          onClick={() => void save("in_progress")}
+        >
+          Guardar nota
         </Button>
-        <Button variant="outline" disabled={disabled} onClick={() => void save("cancelled")}>
+        <Button
+          variant="ghost"
+          tone="danger"
+          disabled={disabled}
+          onClick={async () => {
+            if (
+              await confirmAction({
+                title: `¿Cerrar la solicitud de control de ${r.patient_name}?`,
+                description: "Deja de figurar en Controles pendientes.",
+                confirmLabel: "Cerrar solicitud",
+                tone: "danger",
+              })
+            )
+              void save("cancelled");
+          }}
+        >
           Cerrar solicitud
         </Button>
       </div>
     </article>
-  )
+  );
 }
-export { Availability } from "./weekly-hours"
+export { Availability } from "./weekly-hours";

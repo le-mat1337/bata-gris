@@ -9,7 +9,7 @@ const s = JSON.parse(fs.readFileSync("/tmp/patient-registration-supabase.json", 
 assert.equal(s.API_URL, "http://127.0.0.1:55321")
 const base = process.env.PATIENT_WORKSPACE_URL || "http://127.0.0.1:3114"
 assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/)
-const out = "docs/ux/evidence/patient-workspace"
+const out = process.env.PATIENT_WORKSPACE_OUTPUT || "docs/ux/evidence/patient-workspace"
 fs.mkdirSync(out, { recursive: true })
 const results = []
 const check = (label) => {
@@ -106,7 +106,7 @@ try {
   await page.goto(base + "/login")
   await page.getByLabel("Email", { exact: true }).fill(a.email)
   await page.getByLabel("Contraseña", { exact: true }).fill(a.password)
-  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click()
   await page.waitForURL(base + "/")
   assert.equal(
     (await page.request.post(`${base}/api/patients/${other}/history`, { data: {} })).status(),
@@ -241,7 +241,7 @@ try {
     await dialog.getByRole("button", { name: "Ocultar resumen", exact: true }).count(),
     1,
   )
-  await dialog.getByRole("button", { name: "Validadas", exact: true }).click()
+  await dialog.getByRole("button", { name: "Confirmadas", exact: true }).click()
   await dialog.getByText("Control ficticio 4", { exact: true }).waitFor()
   assert.equal(await dialog.locator("article").count(), 2)
   await dialog.getByRole("button", { name: "Todas", exact: true }).click()

@@ -113,7 +113,7 @@ try {
   await page.goto(base + "/login")
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Contraseña", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click()
   await page.waitForURL(base + "/")
   // Open in place from each entry point. Cancellation must preserve URL and focus.
   for (const route of ["/", "/consultations"]) {
@@ -291,7 +291,7 @@ try {
   const saved = (await (await page.request.get(base + `/api/consultations/${id}`)).json()).consultation
   assert.equal(saved.status, "summarized")
   assert.equal(await page.getByRole("button", { name: "Ver transcripción", exact: true }).isDisabled(), true)
-  await page.getByRole("button", { name: "Reintentar análisis", exact: true }).click()
+  await page.getByRole("button", { name: "Reintentar preparación", exact: true }).click()
   await page
     .getByText("Resumen guardado. No se pudo generar el análisis.", {
       exact: false,
@@ -330,7 +330,7 @@ try {
     )
     await route.fulfill({ status: 200, json: { success: true } })
   })
-  await page.getByRole("button", { name: "Reintentar análisis", exact: true }).click()
+  await page.getByRole("button", { name: "Reintentar preparación", exact: true }).click()
   await page.getByRole("heading", { name: "Evaluación médica", exact: true }).waitFor()
   await page.unroute("**/api/clinical-analysis")
   // One active section, inline editing, protected decision changes and preserved draft buffers.

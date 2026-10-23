@@ -1,80 +1,12 @@
 "use client"
 import { useEffect, useState } from "react"
 import type { CareInstruction } from "@/lib/care/instructions"
-import type { Occasion } from "@/lib/care/follow-up"
 import { careDate } from "@/lib/care/datetime"
-import { css } from "./css"
 import { useToast } from "./shell"
-import { DEFAULT_FOLLOW_ZONE, type FollowState, type Habit, type PreviewOccasion } from "./use-follow"
+import { DEFAULT_FOLLOW_ZONE, type FollowState, type PreviewOccasion } from "./use-follow"
 
-// CU-03: declarar un resultado o crear una organización compartida requiere una confirmación explícita
-// que nombre la ocasión (o la zona y las próximas ocasiones). El toque del prototipo solo la abre.
-const BOX = "margin-top:8px;padding:10px 12px;border-radius:8px;background:rgba(83,74,183,.07);font-size:0.8125rem;color:var(--text);line-height:1.45"
-const ROW = "display:flex;gap:8px;margin-top:8px"
-
-export function MarkConfirm({ habit, occasion, follow, onClose }: { habit: Habit; occasion: Occasion; follow: FollowState; onClose: () => void }) {
-  const toast = useToast()
-  const [busy, setBusy] = useState(false)
-  async function confirm() {
-    setBusy(true)
-    try {
-      await follow.declare(habit, occasion, "done")
-      toast(`Registrado: ${occasion.label}`)
-      await follow.reload()
-      onClose()
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <div role="group" aria-label="Confirmar registro" style={css(BOX)}>
-      ¿Registrar «{occasion.label}» de hoy ({careDate(occasion.date)}, solo el día) como realizada, según declaración? No reemplaza una revisión médica.
-      <div style={css(ROW)}>
-        <button type="button" className="pill-ok" disabled={busy} style={css("border:none;cursor:pointer")} onClick={() => void confirm()}>
-          Confirmar
-        </button>
-        <button type="button" className="pill-m" disabled={busy} style={css("border:none;cursor:pointer")} onClick={onClose}>
-          Cancelar
-        </button>
-      </div>
-    </div>
-  )
-}
-
-export function UndoConfirm({ habit, follow, onClose }: { habit: Habit; follow: FollowState; onClose: () => void }) {
-  const toast = useToast()
-  const [busy, setBusy] = useState(false)
-  const last = [...habit.today].reverse().find((o) => o.history[0]?.outcome === "done")
-  async function confirm() {
-    if (!last) return onClose()
-    setBusy(true)
-    try {
-      await follow.declare(habit, last, null)
-      toast("Registro de hoy retirado")
-      await follow.reload()
-      onClose()
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <div role="group" aria-label="Retirar registro" style={css(BOX)}>
-      ¿Retirar el registro de «{last?.label ?? "hoy"}»? La historia se conserva.
-      <div style={css(ROW)}>
-        <button type="button" className="pill-r" disabled={busy} style={css("border:none;cursor:pointer")} onClick={() => void confirm()}>
-          sí, retirar
-        </button>
-        <button type="button" className="pill-m" disabled={busy} style={css("border:none;cursor:pointer")} onClick={onClose}>
-          no
-        </button>
-      </div>
-    </div>
-  )
-}
+// CU-03: crear una organización compartida requiere una confirmación explícita con la zona y las
+// próximas ocasiones. Declarar una ocasión se confirma en sections/today.tsx.
 
 const ZONES = [
   ["America/Argentina/Tucuman", "Argentina · Tucumán"],
@@ -82,6 +14,14 @@ const ZONES = [
   ["Europe/Madrid", "España · Madrid"],
   ["UTC", "UTC"],
 ]
+
+/** Zona legible: la de la lista, o «País · Ciudad» a partir del identificador IANA. */
+export function zoneLabel(zone: string) {
+  const known = ZONES.find(([value]) => value === zone)?.[1]
+  if (known) return known
+  const parts = zone.split("/").slice(1).map((p) => p.replace(/_/g, " "))
+  return parts.length ? parts.join(" · ") : zone
+}
 
 export function ChecklistConfirm({ record, follow, onDone, onCancel }: { record: CareInstruction; follow: FollowState; onDone: () => void; onCancel: () => void }) {
   const toast = useToast()
@@ -111,41 +51,60 @@ export function ChecklistConfirm({ record, follow, onDone, onCancel }: { record:
       await follow.reload()
       onDone()
     } catch (e) {
-      toast((e as Error).message)
+      toast((e as Error).message, "error")
     } finally {
       setBusy(false)
     }
   }
   return (
-    <div role="group" aria-label="Organizar como checklist diario" style={css(BOX)}>
-      Organizar como checklist diario, compartido con el círculo. Es organización familiar: no modifica la pauta recibida.
-      <label style={css("display:block;margin-top:8px")}>
-        Zona horaria compartida
-        <select className="inp" value={zone} disabled={busy} onChange={(e) => setZone(e.target.value)} style={css("margin-top:4px")}>
+    <div role="group" aria-label="Organizar como checklist diario" className="space-y-4 rounded-2xl bg-care-purple-soft p-4">
+      <p className="text-[0.9375rem]">Se arma un checklist diario compartido con el círculo. Es organización familiar: no modifica la pauta recibida.</p>
+      <div>
+        <label className="cuidado-label" htmlFor={`zona-${record.id}`}>
+          Zona horaria compartida
+        </label>
+        <select id={`zona-${record.id}`} className="cuidado-field" value={zone} disabled={busy} onChange={(e) => setZone(e.target.value)} aria-describedby={`zona-${record.id}-ayuda`}>
           {ZONES.map(([v, l]) => (
             <option key={v} value={v}>
               {l}
             </option>
           ))}
         </select>
-      </label>
-      {error && <div role="alert" style={css("margin-top:6px;color:var(--rose-t)")}>{error}</div>}
-      {!preview && !error && <div role="status" style={css("margin-top:6px")}>Preparando las próximas ocasiones…</div>}
-      {preview && (
-        <ul style={css("margin:6px 0 0;padding-left:18px")} aria-label="Próximas ocasiones">
-          {preview.slice(0, 7).map((o, i) => (
-            <li key={i}>
-              {careDate(o.date)} · {o.label}
-              {o.anomaly ? " · cancelada: hora ambigua o inexistente" : ""}
-            </li>
-          ))}
-        </ul>
+        <p id={`zona-${record.id}-ayuda`} className="cuidado-hint mt-1.5">
+          Todos los integrantes ven las mismas ocasiones, en esta zona.
+        </p>
+      </div>
+      {error && (
+        <p role="alert" className="text-care-danger-ink">
+          {error}
+        </p>
       )}
-      <div style={css(ROW)}>
-        <button type="button" className="pill-ok" disabled={busy || !preview} style={css("border:none;cursor:pointer")} onClick={() => void confirm()}>
-          Confirmar organización
+      {!preview && !error && (
+        <p role="status" className="text-care-muted">
+          Preparando las próximas ocasiones…
+        </p>
+      )}
+      {preview && (
+        <div>
+          <p className="font-medium">Próximas ocasiones</p>
+          <ul className="mt-1 divide-y divide-care-line" aria-label="Próximas ocasiones">
+            {preview.slice(0, 7).map((o, i) => (
+              <li key={i} className="flex flex-wrap justify-between gap-2 py-2">
+                <span>{careDate(o.date)}</span>
+                <span className="text-care-muted">
+                  {o.label}
+                  {o.anomaly ? " · cancelada: hora ambigua o inexistente" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="cuidado-btn min-h-11 px-4 text-[0.9375rem]" disabled={busy || !preview} onClick={() => void confirm()}>
+          {busy ? "Guardando…" : "Confirmar organización"}
         </button>
-        <button type="button" className="pill-m" disabled={busy} style={css("border:none;cursor:pointer")} onClick={onCancel}>
+        <button type="button" className="cuidado-btn-outline min-h-11 px-4 text-[0.9375rem]" disabled={busy} onClick={onCancel}>
           Cancelar
         </button>
       </div>

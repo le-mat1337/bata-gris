@@ -1,29 +1,24 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Activity, ArrowRight, CalendarDays, ClipboardCheck, LogOut, UserRound } from "lucide-react"
+import { Activity, ArrowRight, BarChart3, CalendarDays, Check, ClipboardCheck, Info, LogOut, SlidersHorizontal, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { NativeSelect } from "@/components/ui/native-select"
+import { DayInput, isCompleteDay } from "@/components/ui/day-input"
+import { EmptyState } from "@/components/ui/empty-state"
+import { PriorityBadge } from "@/components/ui/priority-badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { PopulationPreferences } from "./population-preferences"
-import {
-  BLOCK_LABELS,
-  metricsPeriod,
-  metricsSchema,
-  shiftDay,
-  type ClinicalMetrics,
-  type MetricBlock,
-} from "@/lib/metrics/clinical"
+import { BLOCK_LABELS, metricsPeriod, metricsSchema, shiftDay, type ClinicalMetrics, type MetricBlock } from "@/lib/metrics/clinical"
 import { useViewCache } from "@/components/patients/list-memory"
 import { peekView, readView } from "@/lib/view-cache"
 import { metricsRequest, type MetricsRequest } from "@/lib/metrics/cache"
-import { calendarLabel } from "@/lib/home/dates"
-const triageLabels: Record<string, string> = {
-  "1": "Inmediata",
-  "2": "Muy urgente",
-  "3": "Urgente",
-  "4": "Menos urgente",
-  "5": "No urgente",
-}
+import { PRIORITY_LEVELS } from "@/lib/ui-priority"
+import type { Priority } from "@/lib/voice/contracts"
+import { cn } from "@/lib/utils"
+import { periodWords } from "@/lib/metrics/period-words"
+
 const labels: Record<string, string> = {
   female: "Femenino",
   male: "Masculino",
@@ -31,17 +26,26 @@ const labels: Record<string, string> = {
   other: "Otro",
   unknown: "No informado",
 }
-function barCategory(block: MetricBlock, key: string) {
-  if (["unknown", "Anónima", "Sin informar", "No informada", "No informado", "Sin especificar"].includes(key)) return "neutral"
-  if (block === "triage") return key
-  if (block === "visitas" && key === "Reconsulta") return "violet"
-  if (block === "genero") return ({ female: "violet", male: "info", non_binary: "sky", other: "sky" } as Record<string, string>)[key] ?? "neutral"
-  return block === "diagnosticos" ? "sky" : "info"
+const MISSING = ["unknown", "Anónima", "Sin informar", "No informada", "No informado", "Sin especificar"]
+// Clases completas para que Tailwind las genere; la 3 lleva borde para contrastar con el fondo claro.
+const PRIORITY_BAR: Record<string, string> = {
+  "1": "bg-priority-1",
+  "2": "bg-priority-2",
+  "3": "bg-priority-3 shadow-[inset_0_0_0_1px_var(--priority-3-ink)]",
+  "4": "bg-priority-4",
+  "5": "bg-priority-5",
 }
-const percent = (n: number, base: number) =>
-  base
-    ? `${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 }).format((100 * n) / base)}%`
-    : "Sin datos"
+/** Color de la barra: prioridad con su token, faltantes en neutro y el resto en la marca. */
+function barColor(block: MetricBlock, key: string, state: string) {
+  if (MISSING.includes(key)) return "bg-neutral"
+  if (block === "triage") return PRIORITY_BAR[key] ?? "bg-neutral"
+  if (block === "diagnosticos") return state === "confirmado" ? "bg-ok" : "bg-brand"
+  return "bg-brand"
+}
+const percent = (n: number, base: number) => (base ? `${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 }).format((100 * n) / base)} %` : "—")
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+/** Nombre del diagnóstico sin el sufijo técnico «· Sin código». */
+const dxLabel = (label: string) => label.replace(/\s*·\s*Sin código$/, "")
 function useMetric({ key, url }: MetricsRequest) {
   const cache = useViewCache()
   const [data, setData] = useState<ClinicalMetrics | null>(() => peekView(cache, key) ?? null),
@@ -83,132 +87,138 @@ function useMetric({ key, url }: MetricsRequest) {
     },
   }
 }
-function RecordsLink({
-  block,
-  query,
-  state,
-  rowKey,
-  children,
-  compact = false,
-}: {
-  block: string
-  query: string
-  state: string
-  rowKey?: string
-  children: React.ReactNode
-  compact?: boolean
-}) {
+function RecordsLink({ block, query, state, rowKey, children, className }: { block: string; query: string; state: string; rowKey?: string; children: ReactNode; className?: string }) {
   const params = new URLSearchParams(query)
   params.set("block", block)
   params.set("state", state)
   if (rowKey) params.set("key", rowKey)
   return (
-    <Link
-      className={`inline-flex ${compact ? "min-h-0" : "min-h-11"} items-center gap-2 text-sm font-medium text-brand-ink underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand`}
-      href={`/metrics/records?${params}`}
-    >
+    <Link className={cn("inline-flex min-h-11 items-center gap-1.5 text-body-sm font-semibold text-brand-ink hover:underline", className)} href={`/metrics/records?${params}`}>
       {children}
-      <ArrowRight className="h-4 w-4 shrink-0" />
     </Link>
   )
 }
-function Bars({
-  data,
-  block,
-  query,
-  state,
-}: {
-  data: ClinicalMetrics
-  block: MetricBlock
-  query: string
-  state: string
-}) {
+function Row({ label, count, base, color, href }: { label: ReactNode; count: number; base: number; color: string; href?: (children: ReactNode) => ReactNode }) {
+  const text = <span className={cn("inline-flex min-h-11 min-w-0 items-center gap-2 break-words", !count && "text-ink-muted")}>{label}</span>
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_5rem]">
+      <div className="min-w-0 text-body-sm">{href && count ? href(label) : text}</div>
+      <div className="col-span-2 row-start-2 h-2.5 overflow-hidden rounded-full bg-surface-muted sm:col-span-1 sm:col-start-2 sm:row-start-1" aria-hidden="true">
+        <div className={cn("h-full rounded-full", color)} style={{ width: `${base ? (100 * count) / base : 0}%` }} />
+      </div>
+      <p className={cn("text-right text-body-sm tabular-nums", count ? "font-semibold" : "text-ink-muted")}>
+        {count} · {percent(count, base)}
+      </p>
+    </li>
+  )
+}
+function Bars({ data, block, query, state }: { data: ClinicalMetrics; block: MetricBlock; query: string; state: string }) {
   const [showAll, setShowAll] = useState(false)
   let rows = [...data.rows]
-  if (block === "triage")
-    rows = ["1", "2", "3", "4", "5"].map(
-      (key) => rows.find((r) => r.key === key) ?? { key, label: key, count: 0 },
-    )
-  if (block === "edad")
-    rows = [
-      "0–17 años",
-      "18–29 años",
-      "30–44 años",
-      "45–59 años",
-      "60–74 años",
-      "75 años o más",
-      "No informada",
-    ].map((key) => rows.find((r) => r.key === key) ?? { key, label: key, count: 0 })
-  if (block === "seguimientos")
-    rows = ["Indicado", "No requerido", "Sin informar"].map(
-      (key) => rows.find((r) => r.key === key) ?? { key, label: key, count: 0 },
-    )
-  if (block === "cobertura")
-    rows = ["Con cobertura", "Sin cobertura", "No informada"].map(
-      (key) => rows.find((r) => r.key === key) ?? { key, label: key, count: 0 },
-    )
+  const fixed = (keys: string[]) => keys.map((key) => rows.find((r) => r.key === key) ?? { key, label: key, count: 0 })
+  if (block === "triage") rows = fixed(PRIORITY_LEVELS.map(String))
+  if (block === "edad") rows = fixed(["0–17 años", "18–29 años", "30–44 años", "45–59 años", "60–74 años", "75 años o más", "No informada"])
+  if (block === "seguimientos") rows = fixed(["Indicado", "No requerido", "Sin informar"])
+  if (block === "cobertura") rows = fixed(["Con cobertura", "Sin cobertura", "No informada"])
   const limit = block === "edad" ? 7 : 5
   const shown = showAll ? rows : rows.slice(0, limit)
   const drillable = ["diagnosticos", "triage", "derivaciones"].includes(block)
   return (
-    <div className="space-y-3">
-      <div className="space-y-3" role="list" aria-label={BLOCK_LABELS[block]}>
+    <div className="space-y-2">
+      <ul className="space-y-1" aria-label={BLOCK_LABELS[block]}>
         {shown.map((r) => (
-          <div
+          <Row
             key={r.key}
-            role="listitem"
-            className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(110px,1fr)_minmax(60px,1.6fr)_auto]"
-          >
-            <span className="col-span-2 break-words sm:col-span-1">
-              {drillable ? (
-                <RecordsLink block={block} query={query} state={state} rowKey={r.key} compact>
-                  {block === "triage" && (
-                    <span
-                      aria-hidden="true"
-                      className="chart-fill size-3.5 shrink-0 rounded-full"
-                      data-category={r.key}
-                    />
-                  )}
-                  {block === "triage" ? triageLabels[r.key] : (labels[r.label] ?? r.label)}
-                </RecordsLink>
-              ) : (
-                (labels[r.label] ?? r.label)
-              )}
-            </span>
-            <div aria-hidden="true" className="h-3.5 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="chart-fill h-full rounded-full"
-                data-category={barCategory(block, r.key)}
-                style={{
-                  width: `${data.base ? (100 * r.count) / data.base : 0}%`,
-                }}
-              />
-            </div>
-            <span className="text-right tabular-nums">
-              {r.count} · {percent(r.count, data.base)}
-            </span>
-          </div>
+            count={r.count}
+            base={data.base}
+            color={barColor(block, r.key, state)}
+            label={block === "triage" ? <PriorityBadge level={Number(r.key) as Priority} /> : block === "diagnosticos" ? dxLabel(r.label) : (labels[r.label] ?? r.label)}
+            href={
+              drillable
+                ? (label) => (
+                    <RecordsLink block={block} query={query} state={state} rowKey={r.key} className="text-ink hover:text-brand-ink">
+                      {label}
+                    </RecordsLink>
+                  )
+                : undefined
+            }
+          />
         ))}
-      </div>
-
-      {!data.base && (
-        <p className="text-sm text-muted-foreground">
-          {data.total
-            ? "No hay datos disponibles para esta distribución en el período."
-            : "No hay consultas validadas en el período."}
+        {block === "triage" && (
+          <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_5rem]">
+            <span className={cn("inline-flex min-h-11 items-center text-body-sm", !data.unclassified && "text-ink-muted")}>
+              <PriorityBadge level={null} />
+            </span>
+            <p className="col-span-1 hidden text-body-sm text-ink-muted sm:block">Se cuenta aparte</p>
+            <p className={cn("text-right text-body-sm tabular-nums", data.unclassified ? "font-semibold" : "text-ink-muted")}>{data.unclassified}</p>
+          </li>
+        )}
+      </ul>
+      {!data.base && (block !== "triage" || !data.unclassified) && (
+        <p className="flex items-center gap-2 rounded-control bg-surface-muted p-3 text-body-sm text-ink-muted">
+          <Info className="size-4 shrink-0" aria-hidden="true" />
+          {data.total ? "No hay datos para esta distribución en el período." : "No hay consultas confirmadas en el período."}
         </p>
       )}
       {rows.length > limit && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setShowAll(!showAll)}
-          aria-expanded={showAll}
-        >
+        <Button variant="ghost" tone="brand" className="-ml-3" onClick={() => setShowAll(!showAll)} aria-expanded={showAll}>
           {showAll ? "Mostrar menos" : `Ver las ${rows.length} categorías`}
         </Button>
       )}
     </div>
+  )
+}
+const SUBTITLE: Partial<Record<MetricBlock, string>> = {
+  triage: "La que confirmó el médico al finalizar. No es Manchester formal.",
+  diagnosticos: "Del período; no indica enfermedades activas hoy.",
+  seguimientos: "Si la consulta dejó un control previsto.",
+  derivaciones: "Por especialidad.",
+  edad: "En la última consulta del período.",
+  cobertura: "Dato actual de la ficha; puede cambiar después de la consulta.",
+  genero: "De pacientes identificados.",
+  visitas: "Si fue la primera consulta del paciente o una reconsulta.",
+}
+const LINK: Partial<Record<MetricBlock, string>> = { triage: "Ver consultas", diagnosticos: "Ver registros", seguimientos: "Ver seguimientos", derivaciones: "Ver derivaciones" }
+function how(block: MetricBlock, data: ClinicalMetrics, state: string): ReactNode[] {
+  if (block === "diagnosticos")
+    return [
+      "Una persona puede figurar en varias filas. Los descartados no se cuentan.",
+      `${data.compatible} de ${data.total} consultas con resultado compatible: ${data.diagnosed} con diagnósticos y ${data.emptyDiagnoses} sin diagnósticos. ${data.unavailable} sin resultado disponible.`,
+      `${plural(data.anonymous, "consulta anónima excluida", "consultas anónimas excluidas")}. Se cuenta una vez por ficha, diagnóstico y estado (${state === "confirmado" ? "confirmado" : "presuntivo"}).`,
+    ]
+  if (block === "triage")
+    return [
+      "Una consulta por fila, con la prioridad de su versión confirmada.",
+      "Describe la consulta, no un riesgo permanente del paciente.",
+      `«Información insuficiente» es una prioridad registrada y se cuenta aparte de los porcentajes. Resultado histórico no disponible: ${data.unavailable}.`,
+    ]
+  if (block === "seguimientos")
+    return [
+      "Las fechas previstas no son turnos confirmados.",
+      ...(data.incomplete > 0 ? [`${plural(data.incomplete, "registro histórico incompleto", "registros históricos incompletos")}: seguimiento indicado sin fecha.`] : []),
+    ]
+  if (block === "derivaciones") return ["«Aceptada» es la decisión médica registrada.", "«Otra», «Sin especificar» y los textos anteriores se cuentan como categorías aparte."]
+  return [`${plural(data.anonymous, "consulta anónima excluida", "consultas anónimas excluidas")}. Cada ficha se cuenta una sola vez.`]
+}
+function baseNote(block: MetricBlock, data: ClinicalMetrics, state: string) {
+  if (block === "diagnosticos") return `Base: ${plural(data.base, "paciente", "pacientes")} con al menos un diagnóstico ${state === "confirmado" ? "confirmado" : "presuntivo"}.`
+  if (block === "triage") return `Base: ${plural(data.base, "consulta", "consultas")} con prioridad 1 a 5. Información insuficiente: ${data.unclassified}.`
+  if (["edad", "cobertura", "genero"].includes(block)) return `Base: ${plural(data.base, "paciente", "pacientes")}.`
+  return `Base: ${plural(data.base, "consulta", "consultas")}.`
+}
+function BlockSkeleton({ block, nested }: { block: MetricBlock; nested?: boolean }) {
+  return (
+    <section aria-busy="true" aria-label={BLOCK_LABELS[block]} className={cn("space-y-4", !nested && "rounded-card border border-line bg-surface p-5 shadow-card")}>
+      <Skeleton className="h-6 w-1/2" />
+      <div className="space-y-3">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-4 w-full" />
+        ))}
+      </div>
+      <p role="status" className="sr-only">
+        Cargando {BLOCK_LABELS[block]}…
+      </p>
+    </section>
   )
 }
 function Metric({
@@ -217,19 +227,25 @@ function Metric({
   query,
   state,
   setState,
+  onData,
 }: {
   block: MetricBlock
   query: string
   state: string
   setState: (s: string) => void
   request: MetricsRequest
+  onData?: (emptyKey: string) => void
 }) {
   const { data, error, retry } = useMetric(request)
+  useEffect(() => {
+    if (data) onData?.(data.total === 0 ? request.key : "")
+  }, [data, onData, request.key])
+  const nested = ["edad", "cobertura", "genero"].includes(block)
   if (error)
     return (
-      <section className="rounded-lg border bg-white p-5">
-        <h2 className="font-semibold">{BLOCK_LABELS[block]}</h2>
-        <p role="alert" className="my-3 text-sm">
+      <section className={cn("space-y-3", !nested && "rounded-card border border-line bg-surface p-5 shadow-card")}>
+        <h2 className="text-section">{BLOCK_LABELS[block]}</h2>
+        <p role="alert" className="text-body-sm">
           No se pudo consultar este bloque. No equivale a cero registros.
         </p>
         <Button variant="outline" onClick={retry}>
@@ -237,198 +253,127 @@ function Metric({
         </Button>
       </section>
     )
-  if (!data)
-    return (
-      <section
-        aria-busy="true"
-        aria-label={BLOCK_LABELS[block]}
-        className="min-h-40 animate-pulse rounded-lg border bg-white p-5"
-      >
-        <h2>{BLOCK_LABELS[block]}</h2>
-        <p role="status" className="mt-5 text-sm text-muted-foreground">
-          Cargando…
-        </p>
-      </section>
-    )
+  if (!data) return block === "cohorte" ? <BlockSkeleton block={block} /> : <BlockSkeleton block={block} nested={nested} />
   if (block === "cohorte") {
     const cards = [
-      {
-        title: "Pacientes atendidos",
-        value: data.patients,
-        note: "Fichas únicas con consultas validadas",
-        Icon: UserRound,
-        tone: "info",
-      },
-      {
-        title: "Consultas validadas",
-        value: data.total,
-        note: "Registradas en el período",
-        Icon: ClipboardCheck,
-        tone: "success",
-      },
-      {
-        title: "Con seguimiento indicado",
-        value: data.followUp,
-        note: `${percent(data.followUp, data.total)} de ${data.total} consultas validadas`,
-        Icon: CalendarDays,
-        tone: "sky",
-      },
-      {
-        title: "Con derivación aceptada",
-        value: data.referrals,
-        note: `${percent(data.referrals, data.total)} de ${data.total} consultas validadas`,
-        Icon: LogOut,
-        tone: "violet",
-      },
+      { title: "Pacientes atendidos", value: data.patients, note: "Fichas con al menos una consulta confirmada", Icon: Users },
+      { title: "Consultas confirmadas", value: data.total, note: "En el período", Icon: ClipboardCheck },
+      { title: "Con seguimiento indicado", value: data.followUp, note: `${percent(data.followUp, data.total)} de ${plural(data.total, "consulta", "consultas")}`, Icon: CalendarDays },
+      { title: "Con derivación aceptada", value: data.referrals, note: `${percent(data.referrals, data.total)} de ${plural(data.total, "consulta", "consultas")}`, Icon: LogOut },
     ]
     return (
-      <div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {cards.map(({ title, value, note, Icon, tone }) => (
-            <section
-              key={title}
-              data-tone={tone}
-              className="tone-card flex items-start gap-4 rounded-xl border p-4 shadow-sm"
-            >
-              <div className="tone-icon rounded-full p-3">
-                <Icon className="h-7 w-7" strokeWidth={1.6} />
+      <div className="space-y-2">
+        <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Indicadores principales">
+          {cards.map(({ title, value, note, Icon }) => (
+            <li key={title} className="flex items-start gap-3 rounded-card border border-line bg-surface p-4 shadow-card">
+              <span className="hidden size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-ink sm:grid" aria-hidden="true">
+                <Icon className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-title-sm font-bold tabular-nums">{value}</p>
+                <h2 className="text-body-sm font-semibold">{title}</h2>
+                <p className="text-meta text-ink-muted">{note}</p>
               </div>
-              <div>
-                <p className="text-4xl font-bold tracking-tight">{value}</p>
-                <h2 className="mt-1 text-sm font-medium">{title}</h2>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">{note}</p>
-              </div>
-            </section>
+            </li>
           ))}
-        </div>
-        <p className="method-note mt-2">
-          {data.anonymous} consultas anónimas excluidas de los indicadores por paciente.{" "}
-          {data.pendingReferrals} consultas con decisión de derivación pendiente o sin informar.
+        </ul>
+        <p className="text-body-sm text-ink-muted">
+          Solo cuentan consultas confirmadas. Las anónimas ({data.anonymous}) no entran en los indicadores por paciente;{" "}
+          {plural(data.pendingReferrals, "consulta tiene", "consultas tienen")} la derivación pendiente o sin informar.
         </p>
       </div>
     )
   }
-  const patients = ["diagnosticos", "edad", "cobertura", "genero"].includes(block)
+  const id = `metrica-${block}`
+  const Heading = nested ? "h3" : "h2"
   return (
-    <section
-      className={`flex min-w-0 flex-col ${["edad", "cobertura", "genero"].includes(block) ? "px-2 py-1" : "metric-surface p-5"}`}
-    >
-      <div className="mb-1 flex flex-wrap items-start justify-between gap-3">
-        <h2 className="text-xl font-semibold tracking-tight">{BLOCK_LABELS[block]}</h2>
+    <section aria-labelledby={id} className={cn("flex min-w-0 flex-col gap-4", !nested && "rounded-card border border-line bg-surface p-5 shadow-card")}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-0.5">
+          <Heading id={id} className={nested ? "text-block" : "text-section"}>
+            {BLOCK_LABELS[block]}
+          </Heading>
+          {SUBTITLE[block] && <p className="text-body-sm text-ink-muted">{SUBTITLE[block]}</p>}
+        </div>
         {block === "diagnosticos" && (
-          <div aria-label="Estado del diagnóstico" className="flex gap-1">
-            {["confirmado", "provisional"].map((s) => (
-              <Button
+          <div role="group" aria-label="Estado del diagnóstico" className="inline-flex rounded-control border border-line bg-surface-muted p-1">
+            {(["confirmado", "provisional"] as const).map((s) => (
+              <button
                 key={s}
-                tone={s === "confirmado" ? "success" : "warning"}
-                size="sm"
-                variant={state === s ? "default" : "outline"}
+                type="button"
                 aria-pressed={state === s}
                 onClick={() => setState(s)}
+                className={cn(
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-body-sm font-semibold",
+                  state === s ? "bg-surface text-ink shadow-card" : "text-ink-muted hover:text-ink",
+                )}
               >
-                {s === "confirmado" ? "Confirmados" : "Provisionales"}
-              </Button>
+                {state === s && <Check className="size-4 text-ok" aria-hidden="true" />}
+                {s === "confirmado" ? "Confirmados" : "Presuntivos"}
+              </button>
             ))}
           </div>
         )}
       </div>
-      <p className="mb-5 text-sm text-muted-foreground">
-        {block === "diagnosticos"
-          ? "Diagnósticos del período; no indica enfermedades activas actuales"
-          : block === "triage"
-            ? "Clasificación final validada por el médico"
-            : block === "seguimientos"
-              ? `${data.followUp} consultas con seguimiento indicado · ${percent(data.followUp, data.total)}`
-              : block === "derivaciones"
-                ? `Por especialidad · ${data.referrals} consultas`
-                : block === "edad"
-                  ? "Edad en la última consulta del período"
-                  : block === "cobertura"
-                    ? "Información actual de la ficha; puede cambiar después de la consulta"
-                    : "Información de pacientes identificados"}
-      </p>
       <Bars data={data} block={block} query={query} state={state} />
-      <div className="method-note mt-4">
-        <p>
-          Base: {data.base} {patients ? "pacientes únicos" : "consultas"}
-          {block === "diagnosticos"
-            ? ` con al menos un diagnóstico ${state}`
-            : block === "triage"
-              ? "con clasificación final"
-              : ""}
-          .
-        </p>
-        {block === "diagnosticos" && (
-          <>
-            <p>Una persona puede figurar en varias categorías. Descartados excluidos.</p>
-            <p>
-              {data.compatible} de {data.total} consultas con resultado compatible: {data.diagnosed}{" "}
-              con diagnósticos registrados y {data.emptyDiagnoses} con lista vacía.{" "}
-              {data.unavailable} con resultado no disponible.
-            </p>
-          </>
-        )}
-        {block === "triage" && (
-          <>
-            <p>
-              Sin clasificación declarada: {data.unclassified} consultas. Resultado histórico no
-              disponible: {data.unavailable}.
-            </p>
-            <p>Describe la consulta, no un riesgo permanente del paciente.</p>
-          </>
-        )}
-        {block === "seguimientos" && (
-          <>
-            <p>Las fechas previstas no son turnos confirmados.</p>
-            {data.incomplete > 0 && (
-              <p className="text-amber-800">
-                {data.incomplete} registros históricos incompletos: seguimiento indicado sin fecha.
-              </p>
-            )}
-          </>
-        )}
-        {block === "derivaciones" && (
-          <p>
-            Aceptada indica la decisión médica registrada. OTRA, Sin especificar y valores
-            históricos son categorías diferentes.
-          </p>
-        )}
-        {patients && (
-          <p>
-            {data.anonymous} consultas anónimas excluidas.{" "}
-            {block === "diagnosticos"
-              ? "Conteo por ficha, diagnóstico y estado."
-              : "Cada ficha se cuenta una sola vez."}
-          </p>
-        )}
-      </div>
-      {["diagnosticos", "triage", "seguimientos", "derivaciones"].includes(block) && (
-        <div className="mt-1 self-end">
-          <RecordsLink block={block} query={query} state={state}>
-            {block === "diagnosticos"
-              ? "Ver registros"
-              : block === "triage"
-                ? "Ver consultas"
-                : block === "seguimientos"
-                  ? "Ver seguimientos"
-                  : "Ver derivaciones"}
-          </RecordsLink>
+      <div className="space-y-1 border-t border-line pt-3">
+        <p className="text-body-sm text-ink-muted">{baseNote(block, data, state)}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <details className="text-body-sm">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-brand-ink">
+              <Info className="size-4" aria-hidden="true" />
+              Cómo se cuenta
+            </summary>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-ink-muted">
+              {how(block, data, state).map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          </details>
+          {LINK[block] && (
+            <RecordsLink block={block} query={query} state={state}>
+              {LINK[block]}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </RecordsLink>
+          )}
         </div>
-      )}
+      </div>
     </section>
   )
 }
-export function MetricsDashboard({
-  enabled,
-  preferenceError,
-}: {
-  enabled: readonly string[]
-  preferenceError: boolean
-}) {
+function CustomPeriod({ start, through, onApply }: { start: string; through: string; onApply: (start: string, through: string) => void }) {
+  const [from, setFrom] = useState(start)
+  const [until, setUntil] = useState(through)
+  const ready = isCompleteDay(from) && isCompleteDay(until)
+  return (
+    <form
+      className="flex flex-wrap items-end gap-4 rounded-card border border-line bg-surface p-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (ready) onApply(from, until)
+      }}
+    >
+      <fieldset className="space-y-1.5">
+        <legend className="text-body-sm font-semibold">Desde</legend>
+        <DayInput id="metricas-desde" value={from} onChange={setFrom} />
+      </fieldset>
+      <fieldset className="space-y-1.5">
+        <legend className="text-body-sm font-semibold">Hasta</legend>
+        <DayInput id="metricas-hasta" value={until} onChange={setUntil} />
+      </fieldset>
+      <Button type="submit" disabled={!ready}>
+        Aplicar
+      </Button>
+      <p className="w-full text-body-sm text-ink-muted">Incluye los dos días.</p>
+    </form>
+  )
+}
+export function MetricsDashboard({ enabled, preferenceError }: { enabled: readonly string[]; preferenceError: boolean }) {
   const search = useSearchParams(),
     router = useRouter(),
     state = search.get("state") === "provisional" ? "provisional" : "confirmado"
   const query = search.toString()
+  const [customizing, setCustomizing] = useState(false)
   let period: ReturnType<typeof metricsPeriod> | null = null,
     periodError = ""
   try {
@@ -441,146 +386,107 @@ export function MetricsDashboard({
     p.set("state", s)
     window.history.replaceState(null, "", `/metrics?${p}`)
   }
+  const go = (params: string) => window.history.pushState(null, "", `/metrics?${params}`)
+  // Sin consultas confirmadas en el período, un solo aviso reemplaza a los bloques en cero. Se decide con
+  // la respuesta del bloque principal, sin pedidos adicionales.
+  const cohortKey = period ? metricsRequest("cohorte", period, state).key : ""
+  const [emptyFor, setEmptyFor] = useState("")
+  const empty = !!cohortKey && emptyFor === cohortKey
   const metric = (block: MetricBlock) => {
     if (!period || !enabled.includes(block)) return null
     const request = metricsRequest(block, period, state)
-    return (
-      <Metric
-        key={request.key}
-        request={request}
-        block={block}
-        query={query}
-        state={state}
-        setState={changeState}
-      />
-    )
+    return <Metric key={request.key} request={request} block={block} query={query} state={state} setState={changeState} onData={block === "cohorte" ? setEmptyFor : undefined} />
   }
+  const custom = search.get("period") === "custom"
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-6 sm:px-8 lg:px-12">
-        <header className="page-banner tone-analysis flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-4xl font-bold tracking-tight">Métricas</h1>
-            <p className="banner-description mt-1 text-lg">Una mirada a tus pacientes y su atención</p>
-          </div>
-          <div className="flex flex-wrap items-start gap-3">
-            <form
+    <div className="mx-auto max-w-page space-y-5 px-4 py-6 sm:px-6 lg:py-8">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-title-sm sm:text-title">Métricas</h1>
+          <p role={periodError ? "alert" : undefined} className="text-body text-ink-muted">
+            {period ? `Tus consultas confirmadas · ${periodWords(period)}` : periodError}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-body-sm">
+            <span className="shrink-0 text-ink-muted">Período</span>
+            <NativeSelect
               key={query}
-              className="flex flex-wrap items-end gap-2"
-              onSubmit={(event) => {
-                event.preventDefault()
-                const fields = new FormData(event.currentTarget)
-                const params = new URLSearchParams()
-                for (const [key, value] of fields) params.set(key, String(value))
-                window.history.pushState(null, "", `/metrics?${params}`)
+              aria-label="Período"
+              className="w-auto min-w-[11rem]"
+              defaultValue={period?.mode ?? "custom"}
+              onChange={(e) => {
+                if (e.target.value !== "custom") go(`period=${e.target.value}&state=${state}`)
+                else go(`period=custom&start=${period?.start ?? ""}&through=${period?.end ? shiftDay(period.end, -1) : ""}&state=${state}`)
               }}
             >
-              <label className="text-sm">
-                <span className="sr-only">Período</span>
-                <select
-                  aria-label="Período"
-                  name="period"
-                  defaultValue={period?.mode ?? "custom"}
-                  className="min-h-11 rounded-lg border bg-white px-3"
-                  onChange={(e) => {
-                    if (e.target.value !== "custom")
-                      window.history.pushState(
-                        null,
-                        "",
-                        `/metrics?period=${e.target.value}&state=${state}`,
-                      )
-                    else
-                      window.history.pushState(
-                        null,
-                        "",
-                        `/metrics?period=custom&start=${period?.start ?? ""}&through=${period?.end ? shiftDay(period.end, -1) : ""}&state=${state}`,
-                      )
-                  }}
-                >
-                  <option value="month">Este mes</option>
-                  <option value="previous">Mes anterior</option>
-                  <option value="30">Últimos 30 días</option>
-                  <option value="custom">Elegir fechas</option>
-                  <option value="all">Todo el historial</option>
-                </select>
-              </label>
-              {search.get("period") === "custom" && (
-                <>
-                  <label className="text-xs">
-                    Desde
-                    <input
-                      aria-label="Desde"
-                      className="block min-h-11 rounded border bg-white px-2"
-                      type="date"
-                      name="start"
-                      defaultValue={search.get("start") ?? ""}
-                      required
-                    />
-                  </label>
-                  <label className="text-xs">
-                    Hasta (inclusive)
-                    <input
-                      aria-label="Hasta inclusive"
-                      className="block min-h-11 rounded border bg-white px-2"
-                      type="date"
-                      name="through"
-                      defaultValue={search.get("through") ?? ""}
-                      required
-                    />
-                  </label>
-                  <input type="hidden" name="state" value={state} />
-                  <Button tone="analysis" type="submit">Aplicar</Button>
-                </>
-              )}
-            </form>
-            {preferenceError ? (
-              <div role="alert" className="text-sm">
-                No se pudieron leer las preferencias.{" "}
-                <Button variant="outline" onClick={() => router.refresh()}>
-                  Reintentar
-                </Button>
-              </div>
-            ) : (
-              <PopulationPreferences key={enabled.join(",")} initial={[...enabled]} />
-            )}
-          </div>
-        </header>
-        <p role={periodError ? "alert" : undefined} className="text-sm text-slate-600">
-          {period
-            ? period.start && period.end
-              ? `Período: ${calendarLabel(period.start)} – ${calendarLabel(shiftDay(period.end, -1))}`
-              : "Período: Todo el historial"
-            : periodError}
-        </p>
-        {period && !preferenceError && (
-          <>
-            {!enabled.length && (
-              <div className="rounded-lg border bg-white p-8">
-                <Activity className="mb-3 text-brand-ink" />
-                <p>No seleccionaste bloques. Usá Personalizar para elegir qué mostrar.</p>
-              </div>
-            )}
-            {metric("cohorte")}
-            <div className="grid gap-4 lg:grid-cols-2">
-              {metric("diagnosticos")}
-              {metric("triage")}
-              {metric("seguimientos")}
-              {metric("derivaciones")}
+              <option value="month">Este mes</option>
+              <option value="previous">Mes anterior</option>
+              <option value="30">Últimos 30 días</option>
+              <option value="all">Todo el historial</option>
+              <option value="custom">Elegí las fechas</option>
+            </NativeSelect>
+          </label>
+          {preferenceError ? (
+            <div role="alert" className="flex items-center gap-2 text-body-sm">
+              No se pudieron leer las preferencias.
+              <Button variant="outline" onClick={() => router.refresh()}>
+                Reintentar
+              </Button>
             </div>
-            {enabled.some((k) => ["edad", "cobertura", "genero"].includes(k)) && (
-              <section className="metric-surface p-4">
-                <h2 className="mb-3 text-xl font-semibold">Perfil de pacientes</h2>
-                <div className="grid gap-4 lg:grid-cols-2 lg:divide-x">
-                  {metric("edad")}
-                  {metric("cobertura")}
-                  {metric("genero")}
-                </div>
-              </section>
-            )}
+          ) : (
+            <Button variant="outline" onClick={() => setCustomizing(true)}>
+              <SlidersHorizontal aria-hidden="true" />
+              Personalizar
+            </Button>
+          )}
+        </div>
+      </header>
+      {custom && <CustomPeriod key={query} start={search.get("start") ?? ""} through={search.get("through") ?? ""} onApply={(start, through) => go(new URLSearchParams({ period: "custom", start, through, state }).toString())} />}
+      {period && !preferenceError && empty && (
+        <EmptyState
+          icon={<BarChart3 />}
+          title="No hay consultas confirmadas en este período"
+          description="Las métricas se calculan con las consultas que confirmaste. Probá con otro período."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => go(`period=all&state=${state}`)}>Ver todo el historial</Button>
+              <Button
+                variant="outline"
+                onClick={() => go(`period=custom&start=${period.start ?? ""}&through=${period.end ? shiftDay(period.end, -1) : ""}&state=${state}`)}
+              >
+                Elegir fechas
+              </Button>
+            </div>
+          }
+        />
+      )}
+      {period && !preferenceError && !empty && (
+        <>
+          {!enabled.length && <EmptyState icon={<Activity />} title="No seleccionaste bloques. Usá Personalizar para elegir qué mostrar." />}
+          {metric("cohorte")}
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            {metric("triage")}
+            {metric("diagnosticos")}
+            {metric("seguimientos")}
+            {metric("derivaciones")}
             {metric("visitas")}
-          </>
-        )}
-      </div>
+          </div>
+          {enabled.some((k) => ["edad", "cobertura", "genero"].includes(k)) && (
+            <section aria-labelledby="perfil-pacientes" className="space-y-4 rounded-card border border-line bg-surface p-5 shadow-card">
+              <h2 id="perfil-pacientes" className="text-section">
+                Perfil de pacientes
+              </h2>
+              <div className="grid gap-6 lg:grid-cols-2">
+                {metric("edad")}
+                {metric("cobertura")}
+                {metric("genero")}
+              </div>
+            </section>
+          )}
+        </>
+      )}
+      {!preferenceError && <PopulationPreferences key={enabled.join(",")} initial={[...enabled]} open={customizing} onOpenChange={setCustomizing} />}
     </div>
   )
 }

@@ -23,7 +23,7 @@ assert.equal(initialConsultationFilters({ status: "pending", from: "2026-09-01" 
 const s = localTestSettings()
 const base = process.env.CONSULTATIONS_BASE_URL || "http://127.0.0.1:3114"
 assert.equal(new URL(base).hostname, "127.0.0.1")
-const out = "docs/ux/evidence/consultation-directory"
+const out = process.env.DIRECTORY_OUTPUT || "docs/ux/evidence/consultation-directory"
 fs.mkdirSync(out, { recursive: true })
 const results = []
 function check(label) {
@@ -143,7 +143,7 @@ try {
   await page.goto(base + "/login")
   await page.getByLabel("Email", { exact: true }).fill(a.email)
   await page.getByLabel("Contraseña", { exact: true }).fill(a.password)
-  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click()
   await page.waitForURL(base + "/")
   const api = async (patch = {}) => {
     const r = await page.request.post(base + "/api/consultations/directory", {
@@ -269,7 +269,7 @@ try {
     await new Promise((r) => setTimeout(r, 500))
     await route.continue()
   })
-  await page.getByRole("button", { name: /Validadas/ }).click()
+  await page.getByRole("button", { name: /Confirmadas/ }).click()
   await page.getByText("Actualizando…", { exact: true }).waitFor()
   assert.equal(await page.locator("tbody tr").count(), 10)
   assert.equal(await page.getByText("Cargando consultas…", { exact: true }).count(), 0)
@@ -297,7 +297,7 @@ try {
   await page.waitForTimeout(100)
   assert(Math.abs((await page.evaluate(() => window.scrollY)) - scrollBefore) < 5)
   check("Abrir consulta y volver conserva página, filtros y posición")
-  await page.getByRole("button", { name: /Validadas/ }).click()
+  await page.getByRole("button", { name: /Confirmadas/ }).click()
   await page.getByText("Mostrando 1–6 de 6 consultas", { exact: true }).waitFor()
   const pdf = page.getByRole("button", { name: "Descargar informe PDF" }).last()
   const downloadPromise = page.waitForEvent("download")
@@ -357,7 +357,7 @@ try {
   await page.getByText("Mostrando 1–1 de 1 consultas", { exact: true }).waitFor()
   await page.screenshot({ path: `${out}/mobile-long-name.png`, fullPage: true })
   const beforeLocalFilter = directoryRequests
-  await page.getByRole("button", { name: /Validadas/ }).click()
+  await page.getByRole("button", { name: /Confirmadas/ }).click()
   await page.getByText("No hay consultas para estos filtros", { exact: true }).waitFor()
   await page.getByRole("button", { name: /Consultas registradas/ }).click()
   await page.getByText("Mostrando 1–1 de 1 consultas", { exact: true }).waitFor()
@@ -435,7 +435,7 @@ try {
   )
   await page.goBack()
   await page.getByText("Mostrando 1–4 de 4 consultas", { exact: true }).waitFor()
-  assert.match(await page.getByRole("button", { name: /Validadas/ }).innerText(), /7/)
+  assert.match(await page.getByRole("button", { name: /Confirmadas/ }).innerText(), /7/)
   assert.equal(generations, 0)
   check("Estado y conteos actualizados al volver; enlace de análisis sin generación automática")
   assert.deepEqual(browserErrors, [])

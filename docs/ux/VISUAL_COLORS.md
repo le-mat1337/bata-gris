@@ -46,3 +46,25 @@ Los roles tipados `home`, `patient`, `analysis` y `account` se mantienen como al
 Los botones neutros usan `outline`/`ghost` sin tono explícito. Pasar `tone` explícitamente cuando la acción pertenezca a un rol, incluidos los portales de diálogos.
 
 Tema claro único. La galería A/B/C es un artefacto de exploración independiente, no un selector de temas del producto. Esta implementación no cambia APIs, persistencia, dependencias ni contratos clínicos.
+
+## Sistema visual del rework (L0, 21/10/2026)
+
+Aprobado por el usuario como mockup [00-fundamentos](rework/mockups/00-fundamentos.html) ([ADR-028](../DECISIONS.md)). La identidad índigo opción C no cambia; se agregan:
+
+- **Tipografía.** Inter en el lado médico, cargada con `next/font` en `app/layout.tsx` (variable `--font-inter`, token `--font-sans`). Se eligió por sus dígitos tabulares: horas, documentos y signos vitales se alinean en columna. El portal de cuidado conserva DM Sans y Syne. Escala nueva en `tailwind.config.ts`: `text-title` (30/36), `text-title-sm` (24/32), `text-section` (20/28), `text-block` y `text-body` (16/24), `text-body-sm` (14/20) y `text-meta` (12/16). Ningún dato esencial por debajo de 12 px.
+- **Neutros con un rol cada uno.** `--surface`, `--surface-muted`, `--line`, `--line-strong`, `--field-border` (3,6:1, también `--input`), `--text`, `--text-muted`, `--text-subtle`. En Tailwind: `surface`, `line`, `ink`.
+- **Prioridad orientativa como tokens.** `--priority-{1..5,none}` con `-on`, `-ink`, `-soft` y `-border`, una sola fuente para la consulta, el documento confirmado y Métricas. Los `-soft` coinciden con los fondos anteriores. Componentes: `PriorityBadge` (número + etiqueta) y `PrioritySelector` (seis opciones a la vista). El 2 usa `#C2410C` para que el número blanco cumpla AA.
+- **Estados.** `StatusTag` (adjetivo + ícono, sin enlace). Estado de consulta: «Por terminar» y «Confirmada» en todo el producto. Diagnóstico: presuntivo índigo punteado, confirmado verde, descartado gris.
+- **Contenedores, radios y sombras.** `max-w-page` (1440), `max-w-reading` (960), `max-w-workspace` (1800); `rounded-control` (10 px), `rounded-card` (14 px); `shadow-card`, `shadow-overlay`, `shadow-bar`.
+- **Componentes base.** `Button` con tamaño compacto real (36 px solo desde 1024 px), `NativeSelect`, `Field` (ayuda y error asociados), `PageHeader`, `EmptyState`, `Skeleton`, cerrar de 44 px en diálogos y paneles, `Toaster` solo para éxitos y `confirmAction`/`ConfirmHost` en lugar de `window.confirm`.
+
+Las vistas adoptan `PageHeader`, la escala y el resto de los componentes en sus propios lotes. El bloque `.dark` se eliminó: el producto mantiene tema claro único. Evidencia: [rework-L0-fundamentos](evidence/rework-L0-fundamentos/README.md).
+
+## Portal de cuidado (L6, 22/10/2026)
+
+Aprobado como mockup [14-cuidado-sistema](rework/mockups/14-cuidado-sistema.html). Conserva la mascota, DM Sans y Syne (archivos locales en `public/care/fonts`) y la paleta rosa y violeta, con texto AA:
+
+- **Tokens.** `--care-bg`, `--care-bg2`, `--care-surface`, `--care-line`, `--care-line-strong`, `--care-ink`, `--care-muted`, `--care-subtle`; `--care-rose`/`-ink`/`-soft`, `--care-purple`/`-ink`/`-soft`, y `-ink`/`-soft` para verde, turquesa, ámbar y peligro. El degradado de los botones (`--care-grad`, `#A3355E → #5446B5`) deja el texto blanco a 6,4:1 en su extremo más claro (antes ≈ 4:1). En Tailwind: `care` (`bg-care-surface`, `text-care-muted`, `text-care-purple-ink`…).
+- **Componentes.** Clases `cuidado-*` en `app/globals.css` (no `care-*`, que siguen siendo del CSS heredado hasta L7 y L8): `cuidado-title`, `cuidado-brand`, `cuidado-card`, `cuidado-btn`, `cuidado-btn-outline`, `cuidado-btn-ghost`, `cuidado-link`, `cuidado-field`, `cuidado-label`, `cuidado-hint`, `cuidado-chip`, `cuidado-tag`, `cuidado-skel` y `cuidado-dialog`. Objetivos de 44 px o más y foco violeta de 3 px.
+- **Personas.** Cada persona cuidada conserva su color por orden (violeta, rosa, verde, azul, ámbar, turquesa), con la variante oscura para el texto; «Yo» es neutro.
+- **Contenido heredado.** `components/care/proto.css` toma sus variables de estos tokens; los textos de color de las tarjetas (`--green-t`, `--blue-t`, `--teal-t`, ámbar) se oscurecieron hasta 4,5:1 sobre sus fondos teñidos. Se quitaron el agrandado de texto en escritorio (104 %, 112 % y 120 %) y el marco de teléfono: la escala de 16 px es la misma en todos los anchos.

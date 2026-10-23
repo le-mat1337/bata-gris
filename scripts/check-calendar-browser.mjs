@@ -158,7 +158,7 @@ try {
     await page.goto(`${base}/login`)
     await page.getByLabel("Email", { exact: true }).fill(person.email)
     await page.getByLabel("Contraseña", { exact: true }).fill(person.password)
-    await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+    await page.getByRole("button", { name: "Ingresar", exact: true }).click()
     await page.waitForURL((url) => url.pathname !== "/login")
     await page.goto(`${base}/schedule?day=${bookingDay}`)
     await page.locator(".rbc-event").first().waitFor()
@@ -176,14 +176,14 @@ try {
   await keyboardEvent.press("Enter")
   await reception
     .getByRole("dialog")
-    .getByText("09:00–09:30 · Consultorio 1", { exact: true })
+    .getByText("09:00 a 09:30", { exact: true })
     .waitFor()
   await reception.keyboard.press("Escape")
   await reception.getByRole("dialog").waitFor({ state: "hidden" })
   await reception.screenshot({ path: "/tmp/calendar-day.png", fullPage: true })
   await reception.getByRole("button", { name: "Semana", exact: true }).click()
   await reception.getByLabel("Médico de la agenda").last().waitFor()
-  await reception.getByText("Seleccioná un espacio libre para reservar", { exact: true }).waitFor()
+  await reception.getByText("Tocá un horario libre para reservar.", { exact: true }).waitFor()
   await reception.locator(".rbc-event").first().waitFor()
   await reception.screenshot({ path: "/tmp/calendar-week.png", fullPage: true })
   await reception.getByRole("button", { name: "Mes", exact: true }).click()
@@ -203,7 +203,7 @@ try {
   assert.equal((await reception.request.get(`/api/scheduling?day=${day}&days=43`)).status(), 400)
   await reception.getByRole("button", { name: "Día", exact: true }).click()
   await reception.locator(".rbc-time-view").waitFor()
-  await reception.getByText("Seleccioná un espacio libre para reservar", { exact: true }).waitFor()
+  await reception.getByText("Tocá un horario libre para reservar.", { exact: true }).waitFor()
   // Click a real free cell in the first doctor's column, 10:00 in hospital time.
   const slot = reception.locator(".rbc-day-slot").nth(1).locator(".rbc-time-slot").nth(8)
   const box = await slot.boundingBox()
@@ -212,22 +212,25 @@ try {
   console.log("Grilla seleccionada")
   let dialog = reception.getByRole("dialog")
   await dialog.getByRole("heading", { name: "Nuevo turno", exact: true }).waitFor()
-  assert.equal(await dialog.getByLabel(/^Fecha/).inputValue(), bookingDay)
-  const select = dialog.getByLabel("Horario disponible", { exact: false })
-  await select.filter({ hasText: "10:00" }).waitFor()
-  assert.equal(
-    await select.textContent(),
-    "10:00",
-    "Grid click uses hospital zone",
+  const [bookingYear, bookingMonth, bookingDate] = bookingDay.split("-")
+  assert.deepEqual(
+    [
+      await dialog.locator("#turno-fecha").inputValue(),
+      await dialog.locator("#turno-fecha-month").inputValue(),
+      await dialog.locator("#turno-fecha-year").inputValue(),
+    ],
+    [String(+bookingDate), String(+bookingMonth), bookingYear],
   )
-  await dialog.getByRole("button", { name: "Agregar paciente", exact: true }).click()
+  const tenOClock = dialog.getByRole("radio", { name: "10:00", exact: true })
+  await tenOClock.waitFor({ state: "attached" })
+  assert(await tenOClock.isChecked(), "Grid click uses hospital zone")
+  await dialog.getByRole("button", { name: "Nuevo paciente", exact: true }).click()
   await reception.getByRole("dialog", { name: "Nuevo paciente", exact: true }).waitFor()
   await reception.keyboard.press("Escape")
   await reception
     .getByRole("dialog", { name: "Nuevo paciente", exact: true })
     .waitFor({ state: "hidden" })
   await dialog.getByRole("button", { name: /Irene Reserva/ }).click()
-  await dialog.locator("summary").filter({ hasText: "Consultorio" }).click()
   await dialog.getByLabel("Consultorio (opcional)").fill("Conservar durante actualización")
   await reception.waitForTimeout(5500)
   assert.equal(
@@ -260,10 +263,9 @@ try {
     .getByRole("button", { name: "Reprogramar", exact: true })
     .click()
   dialog = reception.getByRole("dialog")
-  const available = dialog.getByLabel("Horario disponible", { exact: false })
-  await available.filter({ hasText: /\d{2}:\d{2}/ }).waitFor()
-  await available.click()
-  await reception.getByRole("listbox", { name: "Horarios" }).getByRole("option").nth(1).click()
+  const available = dialog.getByRole("group", { name: "Horarios libres" }).getByRole("radio")
+  await available.first().waitFor({ state: "attached" })
+  await available.nth(1).check({ force: true })
   await dialog
     .getByLabel("Motivo administrativo del cambio o excepción")
     .fill("Prueba de reprogramación")
@@ -275,13 +277,13 @@ try {
     .getByRole("button", { name: "Cancelar turno", exact: true })
     .click()
   await reception.getByLabel("Motivo administrativo", { exact: true }).fill("Cancelación de prueba")
-  await reception.getByRole("button", { name: "Confirmar cambio", exact: true }).click()
+  await reception.getByRole("dialog").getByRole("button", { name: "Cancelar turno", exact: true }).click()
   await reception.getByRole("dialog").waitFor({ state: "hidden" })
   assert.equal(
     await reception.locator(".rbc-event").filter({ hasText: "Paciente Agenda" }).count(),
     0,
   )
-  await reception.getByLabel("Ver cancelados").check()
+  await reception.getByLabel("Mostrar cancelados").check()
   await reception.locator(".rbc-event").filter({ hasText: "Paciente Agenda" }).waitFor()
   await reception.reload()
   assert(new URL(reception.url()).searchParams.get("day") === bookingDay)
@@ -322,23 +324,23 @@ try {
     consultationId: cid,
     dueDate: bookingDay,
   })
-  await reception.getByRole("button", { name: /^Controles pendientes/ }).click()
+  await reception.getByRole("tab", { name: /Controles/ }).click()
   await reception
     .getByRole("button", { name: "Asignar turno", exact: true })
     .waitFor({ timeout: 15000 })
   await reception
-    .getByLabel("Contacto / coordinación administrativa")
+    .getByLabel("Nota de coordinación")
     .fill("Contacto pendiente, conservar nota")
   await reception.waitForTimeout(5500)
   assert.equal(
-    await reception.getByLabel("Contacto / coordinación administrativa").inputValue(),
+    await reception.getByLabel("Nota de coordinación").inputValue(),
     "Contacto pendiente, conservar nota",
   )
-  await reception.getByRole("button", { name: "Guardar gestión", exact: true }).click()
+  await reception.getByRole("button", { name: "Guardar nota", exact: true }).click()
   await reception.getByRole("button", { name: "Asignar turno", exact: true }).click()
-  await reception.getByRole("button", { name: "Período siguiente", exact: true }).click()
-  await reception.getByRole("button", { name: "Período siguiente", exact: true }).click()
-  await reception.getByText("Seleccioná un espacio libre para reservar", { exact: true }).waitFor()
+  await reception.getByRole("button", { name: "Día siguiente", exact: true }).click()
+  await reception.getByRole("button", { name: "Día siguiente", exact: true }).click()
+  await reception.getByText("Tocá un horario libre para reservar.", { exact: true }).waitFor()
   const controlSlot = await reception
     .locator(".rbc-day-slot")
     .first()
@@ -349,11 +351,7 @@ try {
     controlSlot.x + controlSlot.width / 2,
     controlSlot.y + controlSlot.height / 2,
   )
-  await reception
-    .getByRole("dialog")
-    .getByLabel("Horario disponible", { exact: false })
-    .filter({ hasText: /\d{2}:\d{2}/ })
-    .waitFor()
+  await reception.getByRole("dialog").getByRole("radio", { checked: true }).waitFor({ state: "attached" })
   await reception
     .getByRole("dialog")
     .getByRole("button", { name: "Guardar turno", exact: true })
@@ -365,7 +363,7 @@ try {
   )
   console.log("Reservas, reintentos y controles OK")
   // Reception and clinical permissions, using an unscheduled arrival today.
-  await reception.getByRole("button", { name: /^Recepción/ }).click()
+  await reception.getByRole("tab", { name: /Recepción/ }).click()
   await reception.getByRole("button", { name: "Hoy", exact: true }).click()
   await reception.getByRole("button", { name: "Llegada sin turno", exact: true }).click()
   dialog = reception.getByRole("dialog")
@@ -373,15 +371,15 @@ try {
   await dialog.getByLabel(/^Médico/).selectOption(doctor.id)
   await dialog.getByRole("button", { name: "Registrar llegada", exact: true }).click()
   await dialog.waitFor({ state: "hidden" })
-  await reception.getByRole("button", { name: "Ver turno", exact: true }).first().click()
+  await reception.getByRole("button", { name: /^Ver turno/ }).first().click()
   assert.equal(
     await reception.getByRole("button", { name: "Iniciar atención", exact: true }).count(),
     0,
   )
   await reception.keyboard.press("Escape")
   await med.goto(`${base}/schedule?tab=reception&day=${day}`)
-  await med.getByRole("button", { name: "Ver turno", exact: true }).first().click()
-  await med.getByRole("button", { name: "Iniciar atención", exact: true }).click()
+  await med.getByRole("button", { name: /^Ver turno/ }).first().click()
+  await med.getByRole("dialog").getByRole("button", { name: "Iniciar atención", exact: true }).click()
   await med.waitForURL(/\/consultations\/[a-f0-9-]+$/)
   await med
     .getByRole("button", { name: "Terminar atención y continuar escribiendo", exact: true })
@@ -389,10 +387,7 @@ try {
   await reception.getByText("Atendido", { exact: true }).waitFor({ timeout: 15000 })
   await reception.screenshot({ path: "/tmp/calendar-reception.png", fullPage: true })
   await reception.setViewportSize({ width: 390, height: 844 })
-  await reception
-    .getByRole("navigation", { name: "Secciones de agenda" })
-    .getByRole("button", { name: "Agenda", exact: true })
-    .click()
+  await reception.getByRole("tab", { name: "Calendario", exact: true }).click()
   await reception.locator(".rbc-time-view").waitFor()
   assert.equal(await reception.locator(".schedule-resource").count(), 1)
   assert(await reception.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

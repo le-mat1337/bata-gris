@@ -4,6 +4,7 @@ import tailwindcssAnimate from "tailwindcss-animate";
 // all in fixtures is set to tailwind v3 as interims solutions
 
 const config: Config = {
+    // Tema claro único: la clase "dark" nunca se aplica, así las variantes dark: quedan inertes.
     darkMode: ["class"],
     content: [
     "./supabase/functions/_shared/voice/contracts.ts",
@@ -15,7 +16,44 @@ const config: Config = {
   ],
   theme: {
   	extend: {
+        // Sistema visual del rework L0 (docs/ux/rework, ADR-028). Tokens en app/globals.css.
+        fontFamily: {
+            sans: ['var(--font-sans)'],
+        },
+        fontSize: {
+            title: ['1.875rem', { lineHeight: '2.25rem', letterSpacing: '-0.015em', fontWeight: '650' }],
+            'title-sm': ['1.5rem', { lineHeight: '2rem', letterSpacing: '-0.01em', fontWeight: '650' }],
+            section: ['1.25rem', { lineHeight: '1.75rem', fontWeight: '600' }],
+            block: ['1rem', { lineHeight: '1.5rem', fontWeight: '600' }],
+            body: ['1rem', { lineHeight: '1.5rem' }],
+            'body-sm': ['0.875rem', { lineHeight: '1.25rem' }],
+            meta: ['0.75rem', { lineHeight: '1rem', fontWeight: '500' }],
+        },
+        maxWidth: {
+            page: 'var(--container-page)',
+            reading: 'var(--container-reading)',
+            workspace: 'var(--container-workspace)',
+        },
+        boxShadow: {
+            card: 'var(--shadow-card)',
+            overlay: 'var(--shadow-overlay)',
+            bar: 'var(--shadow-bar)',
+        },
   		colors: {
+            surface: { DEFAULT: 'var(--surface)', muted: 'var(--surface-muted)' },
+            line: { DEFAULT: 'var(--line)', strong: 'var(--line-strong)', field: 'var(--field-border)' },
+            ink: { DEFAULT: 'var(--text)', muted: 'var(--text-muted)', subtle: 'var(--text-subtle)' },
+            priority: Object.fromEntries(['1', '2', '3', '4', '5', 'none'].map((n) => [n, {
+                DEFAULT: `var(--priority-${n})`,
+                on: `var(--priority-${n}-on)`,
+                ink: `var(--priority-${n}-ink)`,
+                soft: `var(--priority-${n}-soft)`,
+                border: `var(--priority-${n}-border)`,
+            }])),
+            danger: { DEFAULT: 'var(--danger)', ink: 'var(--danger-ink)', soft: 'var(--danger-soft)', tint: 'var(--danger-tint)', border: 'var(--danger-border)' },
+            ok: { DEFAULT: 'var(--success)', ink: 'var(--success-ink)', soft: 'var(--success-soft)', tint: 'var(--success-tint)', border: 'var(--success-border)' },
+            caution: { DEFAULT: 'var(--warning)', ink: 'var(--warning-ink)', soft: 'var(--warning-soft)', tint: 'var(--warning-tint)', border: 'var(--warning-border)' },
+            neutral: { DEFAULT: 'var(--neutral)', ink: 'var(--neutral-ink)', soft: 'var(--neutral-soft)', tint: 'var(--neutral-tint)', border: 'var(--neutral-border)' },
             brand: {
                 DEFAULT: 'var(--brand)',
                 hover: 'var(--brand-hover)',
@@ -23,6 +61,18 @@ const config: Config = {
                 soft: 'var(--brand-soft)',
                 tint: 'var(--brand-tint)',
                 border: 'var(--brand-border)',
+            },
+            // Portal de cuidado (rework L6): tokens --care-* de app/globals.css.
+            care: {
+                bg: 'var(--care-bg)', bg2: 'var(--care-bg2)', surface: 'var(--care-surface)',
+                line: 'var(--care-line)', 'line-strong': 'var(--care-line-strong)',
+                ink: 'var(--care-ink)', muted: 'var(--care-muted)', subtle: 'var(--care-subtle)',
+                rose: { DEFAULT: 'var(--care-rose)', ink: 'var(--care-rose-ink)', soft: 'var(--care-rose-soft)' },
+                purple: { DEFAULT: 'var(--care-purple)', ink: 'var(--care-purple-ink)', soft: 'var(--care-purple-soft)' },
+                green: { ink: 'var(--care-green-ink)', soft: 'var(--care-green-soft)' },
+                teal: { ink: 'var(--care-teal-ink)', soft: 'var(--care-teal-soft)' },
+                amber: { ink: 'var(--care-amber-ink)', soft: 'var(--care-amber-soft)' },
+                danger: { ink: 'var(--care-danger-ink)', soft: 'var(--care-danger-soft)' },
             },
             success: 'var(--success)',
             warning: 'var(--warning)',
@@ -81,6 +131,8 @@ const config: Config = {
   			}
   		},
   		borderRadius: {
+            control: 'var(--radius-control)',
+            card: 'var(--radius-card)',
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
   			sm: 'calc(var(--radius) - 4px)'

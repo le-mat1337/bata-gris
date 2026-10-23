@@ -20,7 +20,7 @@ async function account(profile=true){
   const id=data.user.id;ids.push(id)
   if(profile)assert.ifError((await admin.from('doctors').insert({id,email,name:'Profesional ficticio QA acceso',license_number:'QA-ACCESO'})).error)
   const context=await browser.newContext({locale:'es-AR'}),page=await context.newPage();page.setDefaultTimeout(20000)
-  await page.goto(base+'/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Contraseña',{exact:true}).fill(password);await page.getByRole('button',{name:'Iniciar sesión',exact:true}).click();await page.waitForURL(u=>u.pathname!='/login')
+  await page.goto(base+'/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Contraseña',{exact:true}).fill(password);await page.getByRole('button',{name:'Ingresar',exact:true}).click();await page.waitForURL(u=>u.pathname!='/login')
   return {id,email,password,page,context}
 }
 try {
@@ -40,13 +40,13 @@ try {
   assert((await session.from('doctors').update({email:'alterado@example.test'}).eq('id',b.id)).error)
   assert((await session.from('doctors').update({deactivated_at:new Date().toISOString()}).eq('id',b.id)).error)
   check('RLS oculta consulta ajena y permisos impiden modificar email o estado de cuenta desde sesión médica')
-  await a.page.goto(base+'/profile');await a.page.getByLabel('Nombre y apellido',{exact:true}).fill('Perfil ficticio corregido');await a.page.getByLabel('Matrícula',{exact:true}).fill('QA-NUEVA');await a.page.getByRole('button',{name:'Guardar perfil',exact:true}).click();await a.page.waitForURL(base+'/')
+  await a.page.goto(base+'/profile');await a.page.getByLabel('Nombre y apellido',{exact:true}).fill('Perfil ficticio corregido');await a.page.getByLabel('Matrícula',{exact:true}).fill('QA-NUEVA');await a.page.getByRole('button',{name:'Guardar cambios',exact:true}).click();await a.page.getByText('Perfil guardado.',{exact:true}).waitFor()
   const saved=(await admin.from('doctors').select('name,license_number,email').eq('id',a.id).single()).data;assert.equal(saved.name,'Perfil ficticio corregido');assert.equal(saved.license_number,'QA-NUEVA');assert.equal(saved.email,a.email)
   check('Edición real del perfil guarda nombre/matrícula y conserva identidad; regresión del error 42501')
   const bootstrap=await account(false)
-  await bootstrap.page.goto(base+'/profile');assert.equal(await bootstrap.page.getByRole('button',{name:'Guardar perfil'}).count(),0)
+  await bootstrap.page.goto(base+'/profile');assert.equal(await bootstrap.page.getByRole('button',{name:/^Guardar/}).count(),0)
   assert.ifError((await admin.from('admin_users').insert({user_id:bootstrap.id,email:bootstrap.email})).error)
-  await bootstrap.page.reload();await bootstrap.page.getByLabel('Nombre y apellido',{exact:true}).fill('Admin ficticio bootstrap');await bootstrap.page.getByLabel('Matrícula',{exact:true}).fill('QA-ADMIN');await bootstrap.page.getByRole('button',{name:'Guardar perfil',exact:true}).click();await bootstrap.page.waitForURL(base+'/')
+  await bootstrap.page.reload();await bootstrap.page.getByLabel('Nombre y apellido',{exact:true}).fill('Admin ficticio bootstrap');await bootstrap.page.getByLabel('Matrícula',{exact:true}).fill('QA-ADMIN');await bootstrap.page.getByRole('button',{name:'Guardar y continuar',exact:true}).click();await bootstrap.page.waitForURL(base+'/')
   assert((await admin.from('doctors').select('id').eq('id',bootstrap.id).single()).data)
   check('Usuario sin perfil no obtiene formulario; administrador explícito puede crear su propio perfil')
   for(const kind of ['invite','reset'])for(const state of ['revoked','expired']){
@@ -55,7 +55,7 @@ try {
     const table=kind==='invite'?'doctor_invitations':'password_reset_requests'
     const payload=kind==='invite'?{...common,email:`qa-token-${randomBytes(6).toString('hex')}@example.test`,name:'Invitado ficticio',license_number:'QA-TOKEN',invited_by:bootstrap.id}:{...common,doctor_id:a.id,created_by:bootstrap.id}
     const row=await admin.from(table).insert(payload).select('id').single();assert.ifError(row.error)
-    const page=await anon.newPage();await page.goto(base+(kind==='invite'?'/invite/':'/reset-password/')+token);await page.getByText(kind==='invite'?'Invitación no disponible':'Enlace no disponible',{exact:true}).waitFor();assert.equal(await page.locator('input[type=password]').count(),0);await page.close()
+    const page=await anon.newPage();await page.goto(base+(kind==='invite'?'/invite/':'/reset-password/')+token);await page.getByText('Este enlace ya no se puede usar',{exact:true}).waitFor();assert.equal(await page.locator('input[type=password]').count(),0);await page.close()
   }
   check('Invitación y reset revocados/vencidos rechazan acceso al formulario sin ejecutar acciones')
   assert.ifError((await admin.from('consultations').update({status:'ai_generated',clinical_summary:'Resumen ficticio',ai_output:fixture}).eq('id',id)).error)

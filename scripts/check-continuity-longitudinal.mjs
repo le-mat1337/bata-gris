@@ -18,7 +18,7 @@ const states=Object.fromEntries(Object.keys(buildSectionOriginals(fixture)).map(
 async function post(path,body){const r=await page.request.post(base+path,{data:body});assert.equal(r.status(),200,await r.text());return r.json()}
 async function sign(id,analysis,result){const url=`/api/consultations/${id}/review`;const r=await page.request.get(base+url),initial=await r.json();const saved=await post(url,{kind:'create',operationId:crypto.randomUUID(),previousGeneration:null,originalRef:initial.originalRef,content:packReview(analysis,states,'',result)});const v=await page.request.patch(base+`/api/consultations/${id}/validate`,{data:{reviewToken:{generation:saved.generation,version:saved.version,originalRef:saved.originalRef},validation:reviewRequest(analysis,states,'',result)}});assert.equal(v.status(),200,await v.text())}
 try{
- await page.goto(base+'/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Contraseña',{exact:true}).fill(password);await page.getByRole('button',{name:'Iniciar sesión',exact:true}).click();await page.waitForURL(base+'/')
+ await page.goto(base+'/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Contraseña',{exact:true}).fill(password);await page.getByRole('button',{name:'Ingresar',exact:true}).click();await page.waitForURL(base+'/')
  const consultations=[],observations=[];let episode
  for(let i=0;i<3;i++){
   const {data:c,error}=await admin.from('consultations').insert({doctor_id:user.user.id,patient_id:patient.id,status:i?'summarized':'ai_generated',clinical_summary:`Control ficticio ${i+1}`,ai_output:i?{}:fixture}).select('id').single();assert.ifError(error)

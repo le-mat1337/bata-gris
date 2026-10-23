@@ -76,7 +76,7 @@ export interface DashboardMetricMeta {
  */
 export const DASHBOARD_METRIC_CATALOG: DashboardMetricMeta[] = [
   { key: "total_consultations", label: "Total de consultas", kind: "card" },
-  { key: "validated_consultations", label: "Consultas validadas", kind: "card" },
+  { key: "validated_consultations", label: "Consultas confirmadas", kind: "card" },
   { key: "recording_hours", label: "Horas registradas", kind: "card" },
   { key: "average_recording_duration", label: "Promedio de grabación", kind: "card" },
   { key: "pdf_downloads", label: "PDFs descargados", kind: "card" },

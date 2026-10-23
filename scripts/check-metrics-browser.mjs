@@ -30,7 +30,7 @@ const sql = (q) =>
     stdio: "pipe",
   })
 const literal = (v) => "'" + JSON.stringify(v).replaceAll("'", "''") + "'::jsonb"
-const out = "docs/ux/evidence/metrics-2026-09-25"
+const out = process.env.METRICS_OUTPUT || "docs/ux/evidence/metrics-2026-09-25"
 fs.mkdirSync(out, { recursive: true })
 let browser
 try {
@@ -141,7 +141,7 @@ try {
   await page.goto(base + "/login")
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Contraseña", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click()
   await page.waitForURL(base + "/")
   await page.goto(base + "/metrics?period=custom&start=2026-09-01&through=2026-09-30")
   await page.getByRole("link", { name: "Ver seguimientos", exact: true }).waitFor()
@@ -152,7 +152,7 @@ try {
     await page.locator('[role="alert"]').allTextContents(),
   )
   assert.equal(metricRequests.length, 7, "initial fetch per visible block")
-  await page.getByRole("button", { name: "Provisionales", exact: true }).click()
+  await page.getByRole("button", { name: "Presuntivos", exact: true }).click()
   await page
     .getByText("Base: 1 pacientes únicos con al menos un diagnóstico provisional.", { exact: true })
     .waitFor()
@@ -192,7 +192,7 @@ try {
   const triageSection = page
     .locator("section")
     .filter({
-      has: page.getByRole("heading", { name: "Triage registrado en las consultas", exact: true }),
+      has: page.getByRole("heading", { name: "Prioridad orientativa registrada", exact: true }),
     })
   await triageSection.getByRole("link", { name: "Bajo", exact: true }).click()
   await page.getByText("Categoría: Bajo", { exact: true }).waitFor()
@@ -303,7 +303,7 @@ try {
   )
   await page.goto(base + "/metrics?period=all")
   await page.getByRole("link", { name: "Ver registros", exact: true }).waitFor()
-  await page.getByRole("button", { name: "Provisionales", exact: true }).click()
+  await page.getByRole("button", { name: "Presuntivos", exact: true }).click()
   await page
     .getByText("Base: 1 pacientes únicos con al menos un diagnóstico provisional.", { exact: true })
     .waitFor()

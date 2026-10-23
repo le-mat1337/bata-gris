@@ -5,12 +5,12 @@ import { followListSchema, type Schedule } from "@/lib/care/follow-up"
 import { reminderCopy, reminderReasons, reminderStates, type ReminderCommand, type ReminderOverview, type ReminderPreview, type ReminderRegister, type ReminderSelection } from "@/lib/care/reminders"
 import { instructionLabel, InstructionSummary } from "./instruction-summary"
 import { careDate } from "@/lib/care/datetime"
+import { zoneLabel } from "./proto/habit-confirm"
 import { useCareIO, CareRequestError } from "./use-care-io"
 import { CareMessageAudio, CareReader } from "./care-reader"
 import { useCareAssistance } from "./assistance-provider"
 import { applicationServerKey, deviceWorker, pushSupport, setLocalDevice, stopLocalDevice } from "./reminder-device"
 import { withSystemPrompt } from "./system-prompt"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 
 export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSummary;enabled:boolean;onDenied:()=>void}) {
   const assistance=useCareAssistance(),locale=assistance?.locale||"es-AR"
@@ -24,7 +24,7 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
   const [support,setSupport]=useState<string|null>(null),[permission,setPermission]=useState<NotificationPermission>("default"),[prepared,setPrepared]=useState(false),[native,setNative]=useState(false)
   const [selectionVersion,setSelectionVersion]=useState(0)
   const [prepareAttempt,setPrepareAttempt]=useState(0)
-  const [reviewed,setReviewed]=useState(false),[open,setOpen]=useState(false)
+  const [reviewed,setReviewed]=useState(false),[step,setStep]=useState<1|2>(1)
   const live=useRef(true),allowed=useRef(enabled),generation=useRef(0),loadSequence=useRef(0),busyRef=useRef(false)
   useLayoutEffect(()=>{allowed.current=enabled;if(!enabled)generation.current++},[enabled])
   useEffect(()=>{live.current=true;return()=>{live.current=false}},[])
@@ -71,12 +71,12 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
     if(!s){setSelection(null);setPreview(null);setReviewed(false);return}
     setSelection(p?{scheduleId:p.scheduleId,enabled:p.enabled,times:p.times,devices:p.devices.filter(id=>data?.devices.some(d=>d.id===id&&d.enabled))}:{scheduleId:id,enabled:true,times:s.config.slots.map(()=>null),devices:[]})
     setSelectionVersion(p?.version||0)
-    setPreview(null);setReviewed(false);setMessage("")
+    setPreview(null);setReviewed(false);setMessage("");setStep(1)
   }
   async function command(c:ReminderCommand){
     if(!allowed.current||busyRef.current)return
     busyRef.current=true;setBusy(true);setPending(c);setMessage("")
-    try{await io("",c);if(!live.current||!allowed.current)return;setPending(null);setOpen(false);setPreview(null);setSelection(null);setMessage(reminderCopy("saved",locale));await load()}
+    try{await io("",c);if(!live.current||!allowed.current)return;setPending(null);setStep(1);setPreview(null);setSelection(null);setMessage(reminderCopy("saved",locale));await load()}
     catch(e){if(live.current&&allowed.current){if(e instanceof CareRequestError && [400,409,429].includes(e.status))setPending(null);setMessage(e instanceof CareRequestError?e.message:reminderCopy("uncertain",locale))}}
     finally{busyRef.current=false;if(live.current)setBusy(false)}
   }
@@ -146,96 +146,101 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
     if(!selection||!enabled||busyRef.current)return
     const g=generation.current
     setBusy(true);busyRef.current=true;setMessage("")
-    try{const r=await io("",{selection},"PUT");if(valid(g)){setPreview(r.items);setReviewed(false);setOpen(true)}}
+    try{const r=await io("",{selection},"PUT");if(valid(g)){setPreview(r.items);setReviewed(false)}}
     catch(e){if(valid(g))setMessage((e as Error).message)}
     finally{busyRef.current=false;if(live.current)setBusy(false)}
   }
   async function chooseAgain(){
     if(busyRef.current)return
-    busyRef.current=true;setBusy(true);setOpen(false);setSelection(null);setPreview(null);setReviewed(false);setMessage("")
+    busyRef.current=true;setBusy(true);setStep(1);setSelection(null);setPreview(null);setReviewed(false);setMessage("")
     try{await load()}finally{busyRef.current=false;if(live.current)setBusy(false)}
   }
   const times=(at:string,zone:string)=>new Intl.DateTimeFormat(locale,{dateStyle:"short",timeStyle:"short",timeZone:zone}).format(new Date(at))
   const previewText=preview?.map(o=>`${o.date}. ${o.label}. ${o.at&&schedule?times(o.at,schedule.config.zone):"Sin instante válido"}. ${o.reason?reminderReasons[o.reason]||o.reason:"Aviso previsto"}.`)||[]
-  return <section className="care-reminders" id="recordatorios" aria-label="Recordatorios personales">
-    <h2 className="care-label">Recordatorios personales</h2>
-    <details className="care-accordion" onToggle={e=>{if(e.currentTarget.open)void load()}}>
-      <summary>🔔 Mis avisos y dispositivos</summary>
-      <div className="care-card">
-        <p>{reminderCopy("guide",locale)}</p>
-        <p className="care-note">Un aviso por ocasión y dispositivo. No asigna responsables ni registra cumplimiento. No recomienda tomar, repetir, suspender o compensar una dosis.</p>
-        <CareReader label="Escuchar configuración" enabled={enabled} sections={[{title:"Configurar recordatorios",lines:[reminderCopy("guide",locale),"El aviso muestra solamente BataGris y una invitación a abrir la aplicación. No muestra nombres ni información de salud. Abrir requiere iniciar sesión.","Cerrar sesión desactiva los avisos de esta cuenta en este navegador; los otros dispositivos conservan sus preferencias."]}]}/>
-        {!data&&<p role="status">Comprobando configuración…</p>}
-        {data&&!data.ready&&<p className="care-alert">{reminderCopy("unavailable",locale)}</p>}
-        {data?.simulation&&<p className="care-alert">Prueba local: transporte y suscripción simulados. No acredita entrega externa.</p>}
-        {support&&<p className="care-alert">{support}</p>}
-        <h3>Este dispositivo</h3>
-        <p className="care-note">Permiso del navegador: {permission==="granted"?"concedido":permission==="denied"?"denegado":"pendiente"}. {current&&native&&permission==="granted"?`Vínculo comprobado: ${current.name}.`:"No hay una vinculación activa comprobada en este navegador."}</p>
-        <p className="care-note">El aviso es genérico, también en pantalla bloqueada. Activar contacta al servicio push del navegador. La red, el ahorro de batería y los ajustes del sistema pueden impedir o demorar el aviso.</p>
-        <label className="care-field">Nombre de este dispositivo<input className="care-input" maxLength={60} placeholder="Mi dispositivo (por ejemplo, Teléfono de Ana)" value={name} disabled={busy||Boolean(registration)} onChange={e=>setName(e.target.value)}/></label>
-        <button className="care-btn" disabled={!enabled||busy||!data?.ready||Boolean(support)||!prepared||(permission==="denied"&&!registration)} onClick={()=>void activate()}>{registration?"Comprobar o reintentar vinculación":current&&native?"Comprobar este dispositivo":"Activar este dispositivo"}</button>
-        {/* Android can block a site's notifications even with the browser permission granted (HAL-C08):
-            a local notification lets the person check, without the server or the push service. */}
-        {current&&native&&permission==="granted"&&<p className="care-note"><button className="care-small-button" disabled={busy} onClick={()=>void testNotice()}>Probar un aviso en este dispositivo</button> Si no aparece, revisá en los ajustes del teléfono que las notificaciones de Chrome y de BataGris estén permitidas.</p>}
-        {permission==="denied"&&<p>{reminderCopy("denied",locale)}</p>}
-        {registration&&<p className="care-alert">La suscripción existe, pero falta comprobar su registro. Reintentar conserva el mismo pedido.</p>}
-        {registration&&<button className="care-small-button" disabled={busy||!enabled} onClick={async()=>{try{await stopLocalDevice();setRegistration(null);setNative(false);setMessage("Suscripción local quitada. Los mensajes en tránsito no se pueden recuperar. Volvé a activar para comprobar el vínculo servidor.")}catch(e){setMessage((e as Error).message)}}}>Quitar suscripción local y volver a vincular</button>}
-      </div>
-      {data&&<>
-        <div className="care-card">
-          <h3>Mis preferencias</h3>
-          <p>Cuenta: {data.account.enabled?"avisos habilitados":"avisos en pausa"} · {patient.name}: {data.patient.enabled?"habilitado":"sin habilitar / en pausa"}</p>
-          <div className="care-actions">
-            <button className="care-small-button" disabled={!enabled||busy||Boolean(pending)} onClick={()=>void command({action:"account",operationId:crypto.randomUUID(),expectedVersion:data.account.version,enabled:!data.account.enabled})}>{data.account.enabled?"Pausar todos mis avisos":"Habilitar mis avisos"}</button>
-            <button className="care-small-button" disabled={!enabled||busy||Boolean(pending)} onClick={()=>void command({action:"patient",operationId:crypto.randomUUID(),expectedVersion:data.patient.version,enabled:!data.patient.enabled})}>{data.patient.enabled?"Pausar este paciente":"Habilitar este paciente"}</button>
-          </div>
-          <p className="care-note">Reanudar empieza desde ahora. No recupera avisos omitidos. Estas preferencias no afectan a otros integrantes.</p>
-          <h3>Mis dispositivos</h3>
-          {data.devices.length===0?<p>Sin dispositivos vinculados.</p>:data.devices.map(d=><div className="care-reminder-device" key={d.id}><div><strong>{d.name}</strong><p className="care-note">{d.enabled?"Vinculado":"Desvinculado"}{d.id===data.currentDevice?" · este navegador":""}</p></div>{d.enabled&&<button className="care-small-button" disabled={!enabled||busy||Boolean(pending)} onClick={()=>void remove(d.id)}>Quitar {d.name}</button>}</div>)}
-        </div>
-        <div className="care-form">
-          <h3>Elegir una organización</h3>
-          <p className="care-note">Las indicaciones sin organización suficiente no generan avisos. Una organización nueva requiere otra revisión.</p>
-          <label>Organización del paciente<select className="care-input" value={selection?.scheduleId||""} disabled={!enabled||busy||Boolean(pending)} onChange={e=>edit(e.target.value)}><option value="">Elegir…</option>{schedules.map(s=><option key={s.id} value={s.id}>{instructionLabel(s.source.content,s.source.professionalSource)} · desde {careDate(s.config.start)}{s.closedAt?" · con cierre":""}</option>)}</select></label>
-          {schedule&&selection&&<>
-            <details><summary>Pauta recibida · versión {schedule.sourceVersion}</summary><InstructionSummary content={schedule.source.content} revision={schedule.source}/></details>
-            <p>Organización: {{once:"Una ocasión puntual",daily:"Ocasiones por día",weekly:"Días de la semana",interval:"Intervalo de horas",conditional:"Cuando ocurre una condición"}[schedule.config.mode]} · {careDate(schedule.config.start)} a {schedule.config.end?careDate(schedule.config.end):"sin fin definido"}. Zona: <strong>{schedule.config.zone}</strong>.</p>
-            {schedule.closedAt&&<p className="care-alert">{schedule.reason} · {times(schedule.closedAt,schedule.config.zone)}. Las ocasiones anteriores al cierre conservan su vigencia.</p>}
-            {schedule.config.mode==="conditional"?<p className="care-alert">Esta pauta condicional no genera avisos periódicos. Las condiciones se registran cuando ocurren mediante Seguimiento.</p>:<fieldset disabled={!enabled||busy||Boolean(pending)}>
-              <label className="care-check"><input type="checkbox" checked={selection.enabled} onChange={e=>{setSelection({...selection,enabled:e.target.checked});setPreview(null)}}/>Quiero recordar esta organización</label>
-              {schedule.config.slots.map((slot,i)=><div className="care-field" key={i}><label>{slot.label}{slot.time?` · hora de la ocasión: ${slot.time}`:" · hora personal de aviso"}{!slot.time&&<input aria-label={`Hora de aviso para ${slot.label}`} className="care-input" type="time" value={selection.times[i]||""} onChange={e=>{const t=[...selection.times];t[i]=e.target.value||null;setSelection({...selection,times:t});setPreview(null)}}/>}</label></div>)}
-              {schedule.config.mode==="interval"&&<p>Cada {schedule.config.hours} horas transcurridas desde {schedule.config.anchor}. Se avisa al instante de cada ocasión.</p>}
-              <p className="care-note">Una hora personal de aviso no cambia lo indicado por el profesional. Se conserva la zona de la organización aunque viajes.</p>
-              <fieldset><legend>Dispositivos para esta organización</legend>{data.devices.filter(d=>d.enabled).map(d=><label className="care-check" key={d.id}><input type="checkbox" checked={selection.devices.includes(d.id)} onChange={e=>{setSelection({...selection,devices:e.target.checked?[...selection.devices,d.id]:selection.devices.filter(id=>id!==d.id)});setPreview(null)}}/>{d.name}</label>)}</fieldset>
-              {selection.enabled?<button className="care-btn" onClick={()=>void review()}>Revisar próximos avisos</button>:<button className="care-btn" onClick={()=>void command({action:"selection",operationId:crypto.randomUUID(),expectedVersion:selectionVersion,reviewed:true,selection})}>Confirmar desactivación</button>}
-            </fieldset>}
-          </>}
-        </div>
-        <details className="care-card"><summary>Próximos avisos y estados propios</summary>
-          <p className="care-note">Calculados por servidor. Esta lista no acredita presentación externa. Aceptado significa que el servicio recibió el pedido; no demuestra que alguien lo vio. Los avisos vencen a los quince minutos.</p>
-          {!data.preferences.some(p=>p.enabled)&&<p>No hay organizaciones elegidas. Vincular un dispositivo no programa avisos por sí solo.</p>}
-          {!data.jobs.length&&<p>Sin trabajos de aviso registrados. El programador renueva periódicamente las organizaciones elegidas.</p>}
-          {[...data.jobs].sort((a,b)=>a.at.localeCompare(b.at)).map(j=>{const s=schedules.find(s=>s.id===j.scheduleId);return <article className="care-reminder-job" key={j.id}><strong>{reminderStates[j.state]}</strong><p>{s?instructionLabel(s.source.content,s.source.professionalSource):"Organización"} · {s?times(j.at,s.config.zone):j.at} · {s?.config.zone}</p><p>{data.devices.find(d=>d.id===j.deviceId)?.name||"Dispositivo desvinculado"}{j.reason?` · ${reminderReasons[j.reason]||"La configuración cambió"}`:""}</p><a className="care-back" href={`/cuidado/avisos/${j.id}`}>Abrir ocasión</a></article>})}
-        </details>
+  // Pantalla de avisos (mockup 18): preferencias, este dispositivo y, por organización, dos pasos planos:
+  // qué recordar y en qué dispositivos. Sin un dispositivo activado no se confirma (HAL-14).
+  const enabledDevices=data?.devices.filter(d=>d.enabled)??[]
+  const noDevice=Boolean(selection?.enabled&&enabledDevices.length===0)
+  const noneChosen=Boolean(selection?.enabled&&enabledDevices.length>0&&selection.devices.length===0)
+  const btn="min-h-11 px-4 text-[0.9375rem]"
+  const card="cuidado-card space-y-4 p-5"
+  const h2="text-[1.0625rem] font-medium"
+  const note="text-[0.875rem] text-care-muted"
+  const alert="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem]"
+  const activateButton=<button type="button" className={`cuidado-btn-outline ${btn}`} disabled={!enabled||busy||!data?.ready||Boolean(support)||!prepared||(permission==="denied"&&!registration)} onClick={()=>void activate()}>{registration?"Comprobar o reintentar vinculación":current&&native?"Comprobar este dispositivo":"Activar avisos en este dispositivo"}</button>
+  const mode=(m:Schedule["config"]["mode"])=>({once:"Una ocasión puntual",daily:"Ocasiones por día",weekly:"Días de la semana",interval:"Intervalo de horas",conditional:"Cuando ocurre una condición"}[m])
+  return <section className="space-y-5" id="recordatorios" aria-label="Recordatorios personales">
+    {message&&<div className="rounded-2xl bg-care-purple-soft p-4 text-[0.9375rem]" role="status"><p>{message}</p><CareMessageAudio text={message}/></div>}
+    {pending&&!busy&&<button type="button" className="cuidado-btn w-full" disabled={!enabled} onClick={()=>void command(pending)}>Comprobar o reintentar el mismo pedido</button>}
+    {!data&&<div className={card}><p role="status" className="text-care-muted">Comprobando tus avisos…</p></div>}
+    {data&&!data.ready&&<p className={alert}>{reminderCopy("unavailable",locale)}</p>}
+    {data?.simulation&&<p className={alert}>Prueba local: transporte y suscripción simulados. No acredita entrega externa.</p>}
+    {data&&<div className={card} aria-labelledby="av-prefs">
+      <h2 id="av-prefs" className={h2}>Tus avisos</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2"><p>Avisos de tu cuenta: <strong className="font-medium">{data.account.enabled?"activados":"en pausa"}</strong></p><button type="button" className={`cuidado-btn-ghost ${btn}`} disabled={!enabled||busy||Boolean(pending)} onClick={()=>void command({action:"account",operationId:crypto.randomUUID(),expectedVersion:data.account.version,enabled:!data.account.enabled})}>{data.account.enabled?"Pausar todos mis avisos":"Habilitar mis avisos"}</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><p>Avisos de {patient.name}: <strong className="font-medium">{data.patient.enabled?"activados":"sin habilitar o en pausa"}</strong></p><button type="button" className={`cuidado-btn-ghost ${btn}`} disabled={!enabled||busy||Boolean(pending)} onClick={()=>void command({action:"patient",operationId:crypto.randomUUID(),expectedVersion:data.patient.version,enabled:!data.patient.enabled})}>{data.patient.enabled?"Pausar este paciente":"Habilitar este paciente"}</button></div>
+      <p className={note}>Son tus preferencias: no cambian los avisos de otros integrantes. Reanudar empieza desde ahora y no recupera avisos omitidos.</p>
+    </div>}
+    <div className={card} aria-labelledby="av-device">
+      <h2 id="av-device" className={h2}>Este dispositivo</h2>
+      {support&&<p className={alert}>{support}</p>}
+      <p className={note}>Permiso del navegador: {permission==="granted"?"concedido":permission==="denied"?"denegado":"pendiente"}. {current&&native&&permission==="granted"?`Vínculo comprobado: ${current.name}.`:"No hay una vinculación activa comprobada en este navegador."}</p>
+      <div><label className="cuidado-label" htmlFor="av-nombre">Nombre de este dispositivo</label><input id="av-nombre" className="cuidado-field" maxLength={60} placeholder="ej: Teléfono de Ana" value={name} disabled={busy||Boolean(registration)} onChange={e=>setName(e.target.value)}/></div>
+      <div className="flex flex-wrap gap-2">{activateButton}{current&&native&&permission==="granted"&&<button type="button" className={`cuidado-btn-ghost ${btn}`} disabled={busy} onClick={()=>void testNotice()}>Probar un aviso en este dispositivo</button>}</div>
+      {current&&native&&permission==="granted"&&<p className={note}>Si la prueba no aparece, revisá en los ajustes del teléfono que las notificaciones de Chrome y de BataGris estén permitidas.</p>}
+      {permission==="denied"&&<p className={alert}>{reminderCopy("denied",locale)}</p>}
+      {registration&&<p className={alert}>La suscripción existe, pero falta comprobar su registro. Reintentar conserva el mismo pedido.</p>}
+      {registration&&<button type="button" className={`cuidado-btn-ghost ${btn}`} disabled={busy||!enabled} onClick={async()=>{try{await stopLocalDevice();setRegistration(null);setNative(false);setMessage("Suscripción local quitada. Los mensajes en tránsito no se pueden recuperar. Volvé a activar para comprobar el vínculo servidor.")}catch(e){setMessage((e as Error).message)}}}>Quitar suscripción local y volver a vincular</button>}
+      <p className={note}>El aviso es genérico, también con la pantalla bloqueada: muestra solo BataGris y una invitación a abrir la aplicación. La red, el ahorro de batería y los ajustes del sistema pueden impedir o demorar el aviso.</p>
+      {data&&<><h3 className="font-medium">Tus dispositivos</h3>{data.devices.length===0?<p className="text-care-muted">Sin dispositivos vinculados.</p>:<ul className="divide-y divide-care-line">{data.devices.map(d=><li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><div><p className="font-medium">{d.name}</p><p className={note}>{d.enabled?"Vinculado":"Desvinculado"}{d.id===data.currentDevice?" · este navegador":""}</p></div>{d.enabled&&<button type="button" className={`cuidado-btn-ghost ${btn}`} disabled={!enabled||busy||Boolean(pending)} onClick={()=>void remove(d.id)}>Quitar {d.name}</button>}</li>)}</ul>}</>}
+    </div>
+    {data&&<div className={card} aria-labelledby="av-orgs">
+      <h2 id="av-orgs" className={h2}>{selection&&schedule?`${step===1?"Paso 1 de 2 · Qué recordar":"Paso 2 de 2 · En qué dispositivos"}`:"¿Qué querés recordar?"}</h2>
+      {!selection&&<>
+        <p className={note}>Cada indicación organizada se configura por separado. Las que no están organizadas no generan avisos.</p>
+        {schedules.length===0?<p className="text-care-muted">Todavía no hay indicaciones organizadas. Organizalas en Hábitos y avisos.</p>:<ul className="divide-y divide-care-line">{schedules.map(s=>{const p=data.preferences.find(p=>p.scheduleId===s.id);const on=Boolean(p?.enabled);return <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0 flex-1"><p className="care-literal font-medium">{instructionLabel(s.source.content,s.source.professionalSource)}</p><p className={note}>{mode(s.config.mode)} · desde {careDate(s.config.start)}{s.closedAt?" · con cierre":""}</p><p className={note}>{on?`Avisos en ${p!.devices.map(id=>data.devices.find(d=>d.id===id)?.name).filter(Boolean).join(", ")||"ningún dispositivo"}`:"Sin avisos"}</p></div><button type="button" className={`cuidado-btn-outline ${btn}`} disabled={!enabled||busy||Boolean(pending)} onClick={()=>edit(s.id)} aria-label={`Configurar avisos de ${instructionLabel(s.source.content,s.source.professionalSource)}`}>Configurar</button></li>})}</ul>}
       </>}
-      {message&&<div className="care-alert" role="status"><p>{message}</p><CareMessageAudio text={message}/></div>}
-      {pending&&!busy&&<button className="care-btn" disabled={!enabled} onClick={()=>void command(pending)}>Comprobar o reintentar el mismo pedido</button>}
-      <button className="care-small-button" disabled={!enabled||busy} onClick={()=>{setPrepareAttempt(n=>n+1);void load()}}>Actualizar estado</button>
-    </details>
-    <Dialog open={open} onOpenChange={value=>{if(!pending){setOpen(value);if(!value)setReviewed(false)}}}>
-      <DialogContent className="care-dialog care-reminder-review"><DialogHeader><DialogTitle>Revisar mis recordatorios</DialogTitle><DialogDescription>{reminderCopy("review",locale)}</DialogDescription></DialogHeader>
-        <p><strong>{patient.name}</strong> · {patient.hospitalName} · {schedule?.config.zone}</p>
-        <p>Dispositivos: {selection?.devices.map(id=>data?.devices.find(d=>d.id===id)?.name).join(", ")||"Ninguno"}.</p>
-        {data&&(!data.account.enabled||!data.patient.enabled)&&<p className="care-alert">La cuenta o este paciente están en pausa. Confirmar la selección no levanta esas pausas.</p>}
-        <ul>{previewText.map((line,i)=><li key={i}>{line}</li>)}</ul>
-        {!previewText.length&&<p>Sin ocasiones en los próximos siete días. El programador renovará el horizonte cuando corresponda.</p>}
-        <CareReader label="Escuchar revisión de avisos" enabled={enabled} sections={[{title:"Recordatorios personales",lines:[patient.name,schedule?.config.zone||"",...previewText]}]}/>
-        {message&&<div className="care-alert" role="status"><p>{message}</p><CareMessageAudio text={message}/></div>}
-        {message&&!pending&&<button className="care-small-button" disabled={!enabled||busy} onClick={()=>void chooseAgain()}>Descartar esta edición y volver a elegir la organización</button>}
-        {pending&&!busy&&<button className="care-btn" disabled={!enabled} onClick={()=>void command(pending)}>Comprobar o reintentar el mismo pedido</button>}
-        <label className="care-check"><input type="checkbox" checked={reviewed} disabled={busy||Boolean(pending)} onChange={e=>setReviewed(e.target.checked)}/>Revisé paciente, organización, zona y dispositivos.</label>
-        <button className="care-btn" disabled={!enabled||!reviewed||busy||Boolean(pending)} onClick={()=>selection&&void command({action:"selection",operationId:crypto.randomUUID(),expectedVersion:selectionVersion,reviewed:true,selection})}>Confirmar mis recordatorios</button>
-      </DialogContent>
-    </Dialog>
+      {schedule&&selection&&<>
+        <ol className="flex flex-wrap items-center gap-3" aria-label={`Paso ${step} de 2`}><li className={step===1?"font-medium":"text-care-muted"}>1 · Qué recordar</li><li aria-hidden="true" className="h-px w-8 bg-care-line-strong"/><li className={step===2?"font-medium":"text-care-muted"}>2 · En qué dispositivos</li></ol>
+        <p className="care-literal font-medium">{instructionLabel(schedule.source.content,schedule.source.professionalSource)}</p>
+        <p className={note}>{mode(schedule.config.mode)} · {careDate(schedule.config.start)} a {schedule.config.end?careDate(schedule.config.end):"sin fin definido"} · hora de {zoneLabel(schedule.config.zone)}</p>
+        <details><summary className="flex min-h-11 cursor-pointer items-center text-[0.9375rem]">Pauta recibida · versión {schedule.sourceVersion}</summary><InstructionSummary content={schedule.source.content} revision={schedule.source}/></details>
+        {schedule.closedAt&&<p className={alert}>{schedule.reason} · {times(schedule.closedAt,schedule.config.zone)}. Las ocasiones anteriores al cierre conservan su vigencia.</p>}
+        {schedule.config.mode==="conditional"?<p className={alert}>Esta pauta condicional no genera avisos periódicos. Las condiciones se registran cuando ocurren mediante Seguimiento.</p>:<fieldset disabled={!enabled||busy||Boolean(pending)} className="space-y-4">
+          {step===1&&<>
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-care-line-strong p-4"><input type="checkbox" className="mt-1 h-5 w-5 accent-[#5446B5]" checked={selection.enabled} onChange={e=>{setSelection({...selection,enabled:e.target.checked});setPreview(null)}}/><span className="font-medium">Quiero recordar esta organización</span></label>
+            {selection.enabled&&schedule.config.slots.map((slot,i)=><div key={i}>{slot.time?<p>{slot.label} · hora de la ocasión: {slot.time}</p>:<><label className="cuidado-label" htmlFor={`av-hora-${i}`}>Hora del aviso · {slot.label}</label><input id={`av-hora-${i}`} aria-label={`Hora de aviso para ${slot.label}`} className="cuidado-field num" style={{maxWidth:"10rem"}} type="time" value={selection.times[i]||""} onChange={e=>{const t=[...selection.times];t[i]=e.target.value||null;setSelection({...selection,times:t});setPreview(null)}}/></>}</div>)}
+            {selection.enabled&&schedule.config.mode==="interval"&&<p>Cada {schedule.config.hours} horas transcurridas desde {schedule.config.anchor}. Se avisa al instante de cada ocasión.</p>}
+            <p className={note}>Una hora personal de aviso no cambia lo indicado por el profesional. Se conserva la zona de la organización aunque viajes.</p>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row"><button type="button" className="cuidado-btn-outline" onClick={()=>void chooseAgain()}>Volver a la lista</button>{selection.enabled?<button type="button" className="cuidado-btn flex-1" onClick={()=>setStep(2)}>Siguiente: dispositivos</button>:<button type="button" className="cuidado-btn flex-1" onClick={()=>void command({action:"selection",operationId:crypto.randomUUID(),expectedVersion:selectionVersion,reviewed:true,selection})}>Confirmar desactivación</button>}</div>
+          </>}
+          {step===2&&<>
+            {noDevice?<div role="alert" className="space-y-3 rounded-2xl border border-care-danger-ink/40 bg-care-danger-soft p-4"><p className="font-medium">Todavía no hay un dispositivo activado.</p><p className="text-[0.9375rem]">Sin un dispositivo, los avisos no se muestran. Activá este dispositivo: el navegador te va a pedir permiso para mostrar notificaciones.</p>{activateButton}</div>:<fieldset><legend className="cuidado-label">¿Dónde te avisamos?</legend><div className="space-y-2">{enabledDevices.map(d=><label key={d.id} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-care-line-strong p-4"><input type="checkbox" className="mt-1 h-5 w-5 accent-[#5446B5]" checked={selection.devices.includes(d.id)} onChange={e=>{setSelection({...selection,devices:e.target.checked?[...selection.devices,d.id]:selection.devices.filter(id=>id!==d.id)});setPreview(null)}}/><span><span className="block font-medium">{d.name}</span><span className={`block ${note}`}>{d.id===data.currentDevice?"Este dispositivo":"Otro dispositivo vinculado"}</span></span></label>)}</div></fieldset>}
+            {noneChosen&&<p className={note} id="av-sin-elegir">Elegí al menos un dispositivo para revisar los avisos.</p>}
+            {!preview&&!noDevice&&<button type="button" className="cuidado-btn-outline w-full" disabled={noneChosen} aria-describedby={noneChosen?"av-sin-elegir":undefined} onClick={()=>void review()}>Revisar próximos avisos</button>}
+            {preview&&<div className="space-y-3 rounded-2xl bg-care-bg2 p-4">
+              <p className="font-medium">Próximos avisos</p>
+              <p className="text-[0.9375rem]"><strong className="font-medium">{patient.name}</strong> · {patient.hospitalName} · hora de {zoneLabel(schedule.config.zone)}. Dispositivos: {selection.devices.map(id=>data.devices.find(d=>d.id===id)?.name).join(", ")||"ninguno"}.</p>
+              {(!data.account.enabled||!data.patient.enabled)&&<p className={alert}>La cuenta o este paciente están en pausa. Confirmar la selección no levanta esas pausas.</p>}
+              {previewText.length?<ul className="list-disc space-y-1 pl-5 text-[0.9375rem]">{previewText.map((line,i)=><li key={i}>{line}</li>)}</ul>:<p className="text-[0.9375rem]">Sin ocasiones en los próximos siete días. El programador renovará el horizonte cuando corresponda.</p>}
+              <CareReader label="Escuchar revisión de avisos" enabled={enabled} sections={[{title:"Recordatorios personales",lines:[patient.name,schedule.config.zone?`Hora de ${zoneLabel(schedule.config.zone)}`:"",...previewText]}]}/>
+              <label className="flex cursor-pointer items-start gap-3"><input type="checkbox" className="mt-1 h-5 w-5 accent-[#5446B5]" checked={reviewed} disabled={busy||Boolean(pending)} onChange={e=>setReviewed(e.target.checked)}/><span>Revisé paciente, organización, zona y dispositivos.</span></label>
+            </div>}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row"><button type="button" className="cuidado-btn-outline" onClick={()=>{setStep(1);setPreview(null);setReviewed(false)}}>Volver a qué recordar</button>{preview&&<button type="button" className="cuidado-btn flex-1" disabled={!enabled||!reviewed||busy||Boolean(pending)||noDevice||selection.devices.length===0} onClick={()=>void command({action:"selection",operationId:crypto.randomUUID(),expectedVersion:selectionVersion,reviewed:true,selection})}>Confirmar avisos</button>}</div>
+            {message&&!pending&&<button type="button" className={`cuidado-btn-ghost ${btn}`} disabled={!enabled||busy} onClick={()=>void chooseAgain()}>Descartar esta edición y volver a elegir la organización</button>}
+          </>}
+        </fieldset>}
+      </>}
+    </div>}
+    {data&&<details className={card}><summary className="flex min-h-11 cursor-pointer items-center font-medium">Próximos avisos y estados</summary>
+      <p className={note}>Calculados por servidor. Esta lista no acredita presentación externa: «aceptado» significa que el servicio recibió el pedido, no que alguien lo vio. Los avisos vencen a los quince minutos.</p>
+      {!data.preferences.some(p=>p.enabled)&&<p className="text-care-muted">No hay organizaciones elegidas. Vincular un dispositivo no programa avisos por sí solo.</p>}
+      {!data.jobs.length&&<p className="text-care-muted">Sin trabajos de aviso registrados. El programador renueva periódicamente las organizaciones elegidas.</p>}
+      <ul className="divide-y divide-care-line">{[...data.jobs].sort((a,b)=>a.at.localeCompare(b.at)).map(j=>{const s=schedules.find(s=>s.id===j.scheduleId);return <li key={j.id} className="space-y-1 py-3"><p className="font-medium">{reminderStates[j.state]}</p><p className="text-[0.9375rem]">{s?instructionLabel(s.source.content,s.source.professionalSource):"Organización"} · {s?times(j.at,s.config.zone):j.at}{s?` · hora de ${zoneLabel(s.config.zone)}`:""}</p><p className={note}>{data.devices.find(d=>d.id===j.deviceId)?.name||"Dispositivo desvinculado"}{j.reason?` · ${reminderReasons[j.reason]||"La configuración cambió"}`:""}</p><a className="cuidado-link inline-flex min-h-11 items-center" href={`/cuidado/avisos/${j.id}`}>Abrir ocasión</a></li>})}</ul>
+    </details>}
+    <div className="flex flex-wrap gap-2"><button type="button" className={`cuidado-btn-ghost ${btn}`} disabled={!enabled||busy} onClick={()=>{setPrepareAttempt(n=>n+1);void load()}}>Actualizar estado</button></div>
+    <details className={card}><summary className="flex min-h-11 cursor-pointer items-center font-medium">Cómo funcionan los avisos</summary>
+    <div className="mt-2 space-y-3"><p className={note}>{reminderCopy("guide",locale)} Un aviso por ocasión y dispositivo: no asigna responsables ni registra cumplimiento, y no recomienda tomar, repetir, suspender o compensar una dosis. Cerrar sesión desactiva los avisos de esta cuenta en este navegador; los otros dispositivos conservan sus preferencias.</p>
+    <CareReader label="Escuchar cómo funcionan los avisos" enabled={enabled} sections={[{title:"Configurar recordatorios",lines:[reminderCopy("guide",locale),"El aviso muestra solamente BataGris y una invitación a abrir la aplicación. No muestra nombres ni información de salud. Abrir requiere iniciar sesión.","Cerrar sesión desactiva los avisos de esta cuenta en este navegador; los otros dispositivos conservan sus preferencias."]}]}/></div></details>
   </section>
 }

@@ -12,7 +12,7 @@ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless
 const page=await browser.newPage(),credentials=JSON.parse(fs.readFileSync('/tmp/qa-mcp-login.json','utf8'))
 const sql=q=>execFileSync('psql',[s.DB_URL,'-v','ON_ERROR_STOP=1','-c',q],{stdio:'pipe'})
 try{
-  await page.goto(base+'/login');await page.getByLabel('Email',{exact:true}).fill(credentials.email);await page.getByLabel('Contraseña',{exact:true}).fill(credentials.password);await page.getByRole('button',{name:'Iniciar sesión',exact:true}).click();await page.waitForURL(base+'/')
+  await page.goto(base+'/login');await page.getByLabel('Email',{exact:true}).fill(credentials.email);await page.getByLabel('Contraseña',{exact:true}).fill(credentials.password);await page.getByRole('button',{name:'Ingresar',exact:true}).click();await page.waitForURL(base+'/')
   await page.goto(base+'/metrics/population?start=2026-09-24&end=2026-09-01');await page.getByRole('alert').filter({hasText:'Revisá las fechas'}).waitFor()
   await page.goto(base+'/metrics/population');await page.getByText('Consultas: 0 · Pacientes únicos por ficha: 0 · Consultas anónimas: 0',{exact:true}).waitFor()
   sql('revoke execute on function public.clinical_population(date,date) from authenticated;')

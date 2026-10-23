@@ -1,4 +1,6 @@
 import { CarePortalPage } from "@/components/care/portal-page"
-export default function CareDiaryPage() {
-  return <CarePortalPage screen="diario" />
+export const metadata = { title: "Diario" }
+// «Anotar cómo estoy» (inicio de la persona titular) abre el formulario con ?nueva=1.
+export default async function CareDiaryPage({ searchParams }: { searchParams: Promise<{ nueva?: string }> }) {
+  return <CarePortalPage screen="diario" startNew={(await searchParams).nueva === "1"} />
 }

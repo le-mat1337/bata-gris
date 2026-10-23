@@ -1,4 +1,5 @@
 // Extended CU-01 boundary checks and medical regression, using the most recent fictitious fixtures.
+// Interfaz del rework: restablecimiento con requisitos en vivo (L6), Nueva consulta con confirmación (L3) e historial (L2).
 import fs from "node:fs"
 import assert from "node:assert/strict"
 import { randomUUID, randomBytes } from "node:crypto"
@@ -40,11 +41,11 @@ async function ctx() {
   return c
 }
 async function login(p, a) {
-  await p.goto(base + "/login")
+  await p.goto(base + "/login", { waitUntil: "networkidle" })
   await p.getByLabel("Email", { exact: true }).fill(a.email)
   await p.getByLabel("Contraseña", { exact: true }).fill(a.password)
-  await p.getByRole("button", { name: "Iniciar sesión", exact: true }).click()
-  await p.waitForURL((u) => u.pathname !== "/login")
+  await p.getByRole("button", { name: "Ingresar", exact: true }).click()
+  await p.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60000 })
 }
 const pass = (name) => {
   report.push(name)
@@ -63,12 +64,12 @@ try {
   await ap.getByLabel("Hospital activo").selectOption(f.hospitalA)
   await ap.getByLabel("Nombre o documento de la ficha").fill("Alex")
   await ap.getByRole("button", { name: "Buscar fichas" }).click()
-  await ap.locator("button").filter({ hasText: f.patientA }).click()
+  await ap.locator(`[data-patient-id="${f.patientA}"]`).click()
   const email = `cu01-lost-${randomUUID()}@example.invalid`
-  await ap.getByLabel("Correo destinatario", { exact: true }).fill(email)
-  await ap.getByLabel("Nombre del destinatario").fill("Respuesta Prueba")
+  await ap.getByLabel("Correo de quien recibe", { exact: true }).fill(email)
+  await ap.getByLabel("Nombre de quien recibe").fill("Respuesta Prueba")
   await ap.getByLabel("Relación de cuidado").fill("Familia")
-  await ap.getByLabel("Quién autorizó").selectOption("representative")
+  await ap.getByRole("group", { name: "Quién autorizó" }).getByRole("radio", { name: /^Representante/ }).check()
   await ap.getByLabel("Referencia administrativa").fill("Referencia ficticia revisada")
   let dropped = false
   await ap.route("**/api/admin/care/commands", async (route) => {
@@ -84,9 +85,9 @@ try {
   assert.equal(await ap.getByRole("textbox", { name: "Enlace creado", exact: true }).count(), 0)
   const lost = ok(await svc.from("care_invitations").select("id").eq("email", email))
   assert.equal(lost.length, 1)
-  const invArticle = ap.locator("article").filter({ hasText: email })
-  await invArticle.getByRole("button", { name: "Revocar invitación" }).click()
-  await ap.getByRole("button", { name: "Confirmar", exact: true }).click()
+  const invArticle = ap.locator("li").filter({ hasText: email })
+  await invArticle.getByRole("button", { name: /^Revocar invitación/ }).click()
+  await ap.getByRole("alertdialog").getByRole("button", { name: "Revocar invitación", exact: true }).click()
   await ap.getByRole("alertdialog").waitFor({ state: "hidden" })
   assert.equal(
     ok(await svc.from("care_invitations").select("status").eq("id", lost[0].id).single()).status,
@@ -107,8 +108,10 @@ try {
   await rp.locator("input[type=password]").evaluateAll((es) => es.forEach((e) => e.removeAttribute("maxlength")))
   await rp.getByLabel("Nueva contraseña").fill(tooLong)
   await rp.getByLabel("Confirmá la contraseña").fill(tooLong)
-  await rp.getByRole("button", { name: "Guardar contraseña →" }).click()
-  await rp.getByText("Usá de 12 a 72 caracteres", { exact: false }).waitFor()
+  // El requisito se ve antes de enviar y el envío queda bloqueado: el enlace no se reclama.
+  await rp.getByRole("list", { name: "Requisitos de la contraseña" }).getByText("De 12 a 72 caracteres: pendiente", { exact: false }).waitFor()
+  await rp.getByText("Los acentos, la ñ y los emojis ocupan más espacio.", { exact: true }).waitFor()
+  assert(await rp.getByRole("button", { name: "Guardar contraseña" }).isDisabled())
   assert.equal(
     ok(await svc.from("care_password_resets").select("status").eq("id", reset.id).single()).status,
     "pending",
@@ -117,7 +120,7 @@ try {
   const password = randomBytes(18).toString("hex")
   await rp.getByLabel("Nueva contraseña").fill(password)
   await rp.getByLabel("Confirmá la contraseña").fill(password)
-  await rp.getByRole("button", { name: "Guardar contraseña →" }).click()
+  await rp.getByRole("button", { name: "Guardar contraseña" }).click()
   await rp.getByText("Contraseña guardada.", { exact: false }).waitFor()
   const normal = createClient(s.API_URL, s.ANON_KEY, { auth: { persistSession: false } })
   assert(
@@ -180,9 +183,12 @@ try {
   const dc = await ctx(),
     dp = await dc.newPage()
   await login(dp, doctor)
-  await dp.goto(base + "/consultations/new")
-  await dp.getByLabel("Buscar por nombre, apellido o documento").fill("CU01-NORTE")
-  await dp.getByRole("button").filter({ hasText: "Alex Prueba" }).click()
+  await dp.goto(base + "/consultations")
+  await dp.getByRole("banner").getByRole("button", { name: "Nueva consulta" }).click()
+  const picker = dp.getByRole("dialog", { name: "Nueva consulta" })
+  await picker.getByLabel("Buscar por nombre, apellido o documento").fill("CU01-NORTE")
+  await picker.getByRole("button", { name: /Alex Prueba/ }).first().click()
+  await picker.getByRole("button", { name: /^Iniciar consulta con Alex/ }).click()
   await dp.waitForURL(/\/consultations\/[0-9a-f-]{36}$/)
   const consultationId = new URL(dp.url()).pathname.split("/").at(-1)
   await dp.getByRole("button", { name: "Escribir consulta", exact: true }).click()
@@ -192,13 +198,14 @@ try {
   const finish = dp.getByRole("button", { name: "Finalizar consulta", exact: true })
   await finish.waitFor()
   await finish.click()
-  await dp.getByText("Consulta guardada en el historial", { exact: true }).waitFor()
+  await dp.getByText("Guardada en el historial", { exact: true }).waitFor()
   await dp.screenshot({ path: out + "/medical-confirmed-1440.png", fullPage: true })
   await dp.goto(`${base}/patients/${f.patientA}`)
-  await dp.getByRole("heading", { name: "Historial de este paciente" }).waitFor()
-  await dp.locator("#historial details summary").first().click()
-  await dp.getByRole("link", { name: "Ver consulta y PDF" }).first().click()
-  await dp.getByText("Consulta guardada en el historial", { exact: true }).waitFor()
+  await dp.getByRole("heading", { name: /^Historial/ }).first().waitFor()
+  await dp.locator(`[aria-controls="historia-${consultationId}-detalle"]`).click()
+  await dp.locator(`#historia-${consultationId}-detalle`).getByRole("link", { name: "Abrir consulta" }).click()
+  await dp.getByRole("heading", { name: "Consulta confirmada", level: 1 }).waitFor()
+  await dp.getByRole("button", { name: "Descargar PDF" }).first().waitFor()
   const pdf = await dc.request.get(`${base}/api/consultations/${consultationId}/final-report`)
   assert.equal(pdf.status(), 200)
   assert((await pdf.body()).subarray(0, 4).toString() === "%PDF")

@@ -738,3 +738,11 @@ El usuario reemplazó la fijación de opciones al abrir por candidatos actualiza
 Una revisión posterior no cambia las fuentes de un análisis preparado ni impide finalizarlo. La vista de fuentes utilizadas y los snapshots conservan la procedencia exacta. `cancel_context` restaura exclusivamente esas fuentes; no admite referencias del cliente y no permite generar de nuevo con versiones antiguas. Se mantiene el control de versión e idempotencia.
 
 Migraciones aditivas `202609290011` y `202609290012`, verificadas en Supabase local sin reset ni despliegue remoto. [Evidencia](ux/evidence/latest-context/README.md).
+
+## ADR-028 — Rework integral de UX/UI con mockups aprobados por vista (2026-10-21)
+
+El usuario pidió un rework completo de la experiencia del médico y del portal de cuidado que conserve toda la funcionalidad y la haga más cómoda, fácil e intuitiva. El proceso es obligatorio y secuencial: relevamiento de cada vista, mockup HTML por vista con antes, después y porqué, aprobación del usuario vista por vista e implementación recién después de aprobar cada lote. El plan, la investigación de buenas prácticas y el inventario viven en [docs/ux/rework](ux/rework/README.md).
+
+Decisiones del usuario del 21/10/2026. El portal de cuidado admite un rediseño libre: se conserva el espíritu cálido, la mascota, DM Sans/Syne y la paleta del HTML de la CEO como punto de partida, pero se rediseñan navegación, densidad, flujos y componentes. Esto reemplaza la regla del 19/10/2026 que fijaba la UI de cuidado como réplica del HTML. El lado médico mantiene la identidad índigo opción C y la evoluciona con tipografía, escala, tokens de prioridad y estado, y componentes consistentes. El contenido de ejemplo del cuidado (Red, Para vos, planes, prueba gratis, SOS, conmutadores de voz y acciones que remiten a administración) se conserva tal cual. Los lotes empiezan por el médico.
+
+Se conservan sin cambios los contratos `voice.v1`, CU-01 a CU-09, las reglas de `docs/AI_GUARDRAILS.md`, `docs/CLINICAL_SAFETY.md` y `docs/SECURITY_AND_PRIVACY.md`, las rutas y las API. Los lotes de UI no modifican `app/api`, `supabase` ni contratos. La implementación es incremental sobre `main` con una rama corta por lote, sin despliegues implícitos, y cada lote deja evidencia en `docs/ux/evidence/rework-L<N>-<nombre>/`.
