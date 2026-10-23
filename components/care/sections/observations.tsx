@@ -276,6 +276,11 @@ export function ObservationDetail({ n, news, instructions, niveles, onBack }: { 
   const [error, setError] = useState("")
   const [mode, setMode] = useState<"correct" | "resolve" | "withdraw" | null>(null)
   const [reason, setReason] = useState("")
+  const reasonField = useRef<HTMLTextAreaElement>(null)
+  // Retirar pide un motivo: el foco va a ese campo.
+  useEffect(() => {
+    if (mode === "withdraw") reasonField.current?.focus()
+  }, [mode])
   const [busy, setBusy] = useState(false)
   const c = n.current.content
   const { read } = news
@@ -363,7 +368,7 @@ export function ObservationDetail({ n, news, instructions, niveles, onBack }: { 
               <label className="cuidado-label" htmlFor="obs-retiro">
                 Motivo del retiro
               </label>
-              <textarea id="obs-retiro" className="cuidado-field" rows={2} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
+              <textarea ref={reasonField} id="obs-retiro" className="cuidado-field" rows={2} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
             <p className="text-[0.9375rem]">Deja de verse en el Diario. Las publicaciones anteriores conservan su contenido; la historia queda guardada.</p>
             <div className="flex flex-wrap gap-2">

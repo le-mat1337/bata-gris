@@ -375,7 +375,7 @@ function DiarioCircle({ patient, enabled, onDenied, profileName, startNew }: { p
         <div className="min-w-0 space-y-5">{left}</div>
         <div className="min-w-0 space-y-5">{right}</div>
       </div>
-      <Note>Las observaciones se comparten con quienes cuidan a {own ? "vos" : firstName(patient.name)}. No le avisan al médico: para eso está el resumen para el médico.</Note>
+      <Note>Las observaciones se comparten con {own ? "quienes te cuidan" : `quienes cuidan a ${firstName(patient.name)}`}. No le avisan al médico: para eso está el resumen para el médico.</Note>
       <CareAssistanceSettings />
       <CopyDialog open={modal === "mio"} title="Mi resumen para la consulta" sub={`${patient.name} · ${texts.fecha} · solo para vos`} text={texts.mio} onClose={() => setModal(null)} returnFocus={() => opener.current} />
       <CopyDialog open={modal === "familia"} title="Resumen semanal" sub={`${patient.name} · para compartir con un familiar`} text={texts.familia} share onClose={() => setModal(null)} returnFocus={() => opener.current} />
