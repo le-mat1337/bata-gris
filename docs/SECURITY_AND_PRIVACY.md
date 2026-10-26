@@ -1,6 +1,6 @@
 # Seguridad y privacidad — consulta por voz
 
-## CU-10 · feedback de la CEO — implementación local, sin publicación
+## CU-10 · feedback de la CEO — publicado el 26/10/2026
 
 **Invitaciones desde el círculo ([ADR-029](DECISIONS.md)).** Un integrante activo invita a un familiar como cuidador/a de su mismo círculo. La RPC deriva actor, rol, autorización y referencia de la sesión y del servidor; el comando no admite rol ni campos extra. El token crudo se muestra una vez y nunca se guarda ni se registra; en la base queda su SHA-256, como en CU-01. La lista que ven los integrantes trae el mail enmascarado y nunca las invitaciones de administración. Límites contra abuso: 10 pendientes por círculo y 20 invitaciones por cuenta en 24 h. Revocan quien invitó o la persona cuidada; administración puede revocar todo. Auditoría en `care_access_audit` (`member_invite`, `member_revoke_invitation`, `member_leave`). La baja propia se aplica con el mismo JWT y no transfiere ni borra historia.
 
