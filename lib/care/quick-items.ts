@@ -79,11 +79,21 @@ export function itemProblem(c: ItemCommand): string | null {
 
 // Perfil personal (sc-registro, sc-bienestar «tu salud también importa», médico de cabecera, test).
 const choice = (max = 60) => t(max).nullable()
+export const personaSchema = z.object({ alias: t(40).min(1), relacion: t(60) }).strict()
+export type Persona = z.infer<typeof personaSchema>
+/** «Mamá · Alex Prueba» si la cuenta le puso un alias; si no, el nombre de la ficha. */
+export function personaLabel(name: string, persona: Persona | undefined) {
+  const alias = persona?.alias.trim()
+  return alias ? `${alias} · ${name}` : name
+}
+export const profileNameSchema = z.object({ name: z.string().trim().min(2).max(120) }).strict()
 export const personalProfileSchema = z
   .object({
     nacimiento: day.nullable().optional(),
     genero: choice().optional(),
     pais: choice().optional(),
+    // CU-10: ciudad de residencia, para que Red y Para vos muestren lo que está cerca.
+    ciudad: t(80).optional(),
     profesion: t(120).optional(),
     gustos: z.array(t(60)).max(30).optional(),
     otroGusto: t(200).optional(),
@@ -107,8 +117,20 @@ export const personalProfileSchema = z
     test: z.record(z.enum(["si", "a veces", "no"])).optional(),
     moods: z.record(z.string().uuid(), z.enum(["😮‍💨", "😔", "😐", "🙂", "😊"])).optional(),
     compartirGastos: z.object({ nombre: t(120), telefono: t(60), frecuencia: z.enum(["mensual", "semanal", "unico"]) }).strict().nullable().optional(),
+    // CU-10: varias personas con quienes compartir el resumen de gastos (reemplaza al contacto único).
+    compartirGastosCon: z.array(z.object({ id: z.string().uuid(), nombre: t(120).min(1), telefono: t(60), frecuencia: z.enum(["mensual", "semanal", "unico"]) }).strict()).max(20).optional(),
     gastosPropios: z.array(gastoSchema.extend({ id: z.string().uuid() }).strict()).max(500).optional(),
     turnosPropios: z.array(z.object({ id: z.string().uuid(), medico: t(200).min(1), especialidad: t(120), fecha: day.nullable(), hora: time.nullable() }).strict()).max(200).optional(),
+    // CU-10: cómo llama la cuenta a cada persona que cuida (por círculo). Privado: no cambia la ficha
+    // del hospital ni lo ven otros integrantes, resúmenes o PDFs.
+    personas: z.record(z.string().uuid(), personaSchema).optional(),
+    // CU-10: escala de sobrecarga sin terminar (se retoma desde acá) y cada cuántos meses recordarla.
+    zaritBorrador: z
+      .object({ id: z.string().uuid(), respuestas: z.array(z.number().int().min(0).max(4).nullable()).length(22), paso: z.number().int().min(0).max(22), iniciadoEl: z.string().datetime(), consentimiento: z.literal(true) })
+      .strict()
+      .nullable()
+      .optional(),
+    zaritRecordatorioMeses: z.union([z.literal(1), z.literal(2), z.literal(3)]).nullable().optional(),
   })
   .strict()
 export type PersonalProfile = z.infer<typeof personalProfileSchema>

@@ -46,13 +46,13 @@ export async function carePatientAccess(patientId: string): Promise<CareAdminDet
     client
       .from("care_invitations")
       .select(
-        "id,email,name,role,relationship,authorized_by,authorization_reference,identity_verified,created_by,created_at,expires_at,status",
+        "id,email,name,role,relationship,authorized_by,authorization_reference,identity_verified,created_by,created_at,expires_at,status,invited_by_membership",
       )
       .eq("circle_id", circle.data.id)
       .order("created_at", { ascending: false }),
     client
       .from("care_memberships")
-      .select("id,user_id,role,created_at,revoked_at,invitation_id")
+      .select("id,user_id,role,created_at,revoked_at,revoked_by,invitation_id")
       .eq("circle_id", circle.data.id)
       .order("created_at", { ascending: false }),
   ])
@@ -62,7 +62,7 @@ export async function carePatientAccess(patientId: string): Promise<CareAdminDet
   if (!ids.length)
     return {
       patient: patient.data,
-      invitations: invites.data.map(effectiveInvite),
+      invitations: invites.data.map((i) => ({ ...effectiveInvite(i), invitedByName: null })),
       memberships: [],
       resets: [],
     }
@@ -77,9 +77,14 @@ export async function carePatientAccess(patientId: string): Promise<CareAdminDet
   ])
   if (profiles.error || staff.error || resets.error)
     throw new CareError(503, "No pudimos comprobar las cuentas.")
+  // CU-10: las invitaciones creadas desde el círculo muestran quién invitó.
+  const memberName = (membershipId: string | null) => {
+    const m = membershipId ? memberships.data.find((x) => x.id === membershipId) : null
+    return m ? (profiles.data.find((p) => p.user_id === m.user_id)?.name ?? "Integrante") : null
+  }
   return {
     patient: patient.data,
-    invitations: invites.data.map(effectiveInvite),
+    invitations: invites.data.map((i) => ({ ...effectiveInvite(i), invitedByName: memberName(i.invited_by_membership) })),
     memberships: memberships.data.map((m) => ({
       ...m,
       invitationEmail: invites.data.find((i) => i.id === m.invitation_id)?.email ?? "No disponible",

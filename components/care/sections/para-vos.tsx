@@ -5,6 +5,8 @@ import { BookOpen, ChevronRight, Heart, Info, Leaf, MapPin, MessageCircle, PenLi
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { useToast } from "../proto/shell"
 import { usePersonalProfile } from "../proto/profile"
+import { coincideLugar, lugarTexto, porCercania, redEjemplo, type Lugar } from "@/lib/care/location"
+import { RecursosApoyo } from "./recursos"
 import { Card, CardTitle, Choices, PageHead, ScreenBody, Tag, btnSm } from "./ui"
 
 // Para vos y Red (mockup 22): el contenido de ejemplo del prototipo tal cual, con botones reales, íconos con
@@ -19,6 +21,28 @@ function Ejemplo({ children }: { children: ReactNode }) {
     </p>
   )
 }
+/* CU-10: «si está en Buenos Aires se relaciona con los de Buenos Aires; si está en México, con los de México». */
+function DondeEstas({ donde }: { donde: Lugar | null }) {
+  if (!donde) return null
+  const texto = lugarTexto(donde)
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 text-[0.9375rem] text-care-muted">
+      <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+      {texto ? (
+        <span>
+          Mostrando lo de cerca de <span className="font-medium text-care-ink">{texto}</span>.
+        </span>
+      ) : (
+        <span>Completá tu país y tu ciudad para ver lo que está cerca tuyo.</span>
+      )}
+      <Link href="/cuidado/perfil" className="font-medium text-care-purple-ink underline underline-offset-2">
+        {texto ? "Cambiar" : "Completar en Mi perfil"}
+      </Link>
+    </p>
+  )
+}
+const ICONOS_EVENTO: Record<string, LucideIcon> = { presencial: Users, online: PenLine }
+
 function ItemButton({ kind, tone, when, title, sub, icon: Icon, onClick }: { kind: string; tone: Tone; when: string; title: string; sub: string; icon: LucideIcon; onClick: () => void }) {
   return (
     <li>
@@ -98,6 +122,9 @@ export function ParaVosScreen() {
   const toast = useToast()
   const [breath, setBreath] = useState(false)
   const gustos = profile.data?.gustos ?? []
+  const donde: Lugar | null = profile.data ? { pais: profile.data.pais ?? "", ciudad: profile.data.ciudad ?? "" } : null
+  // Con lugar: presenciales de la ciudad (o del país si no hay ciudad) y los online. Sin lugar: todo el ejemplo.
+  const eventos = donde ? porCercania(redEjemplo.eventos.filter((e) => !lugarTexto(donde) || coincideLugar(e, donde)), donde) : []
   const soon = () => toast("Muy pronto vas a poder leerlo acá", "info")
   const event = () => toast("Es un ejemplo: todavía no gestionamos inscripciones", "info")
   return (
@@ -118,10 +145,13 @@ export function ParaVosScreen() {
               Eventos esta semana
             </h2>
             <Ejemplo>Ejemplos de actividades · todavía no gestionamos inscripciones.</Ejemplo>
-            <ul className="space-y-3">
-              <ItemButton kind="Presencial · gratis" tone="green" when="Jueves 19 h" title="Grupo de cuidadores · Palermo" sub="12 personas · facilitado por psicóloga" icon={Users} onClick={event} />
-              <ItemButton kind="Online · gratis" tone="purple" when="Sábado 10 h" title="Taller de escritura terapéutica" sub="ACUAM · 1 hora · 8 cupos" icon={PenLine} onClick={event} />
+            <DondeEstas donde={donde} />
+            <ul className="space-y-3" aria-label="Eventos de ejemplo">
+              {eventos.map((e) => (
+                <ItemButton key={e.id} kind={e.tipo} tone={e.tono as Tone} when={e.cuando} title={e.titulo} sub={e.sub} icon={ICONOS_EVENTO[e.modo] ?? Users} onClick={event} />
+              ))}
             </ul>
+            {donde && lugarTexto(donde) && !eventos.some((e) => e.modo === "presencial") && <p className="text-[0.9375rem] text-care-muted">Todavía no hay encuentros presenciales de ejemplo en {lugarTexto(donde)}. Los online están abiertos a todos.</p>}
           </section>
         </div>
         <div className="min-w-0 space-y-5">
@@ -156,6 +186,7 @@ export function ParaVosScreen() {
               </Link>
             </Card>
           )}
+          <RecursosApoyo pais={profile.data?.pais} id="pv-recursos" />
           <Card label="pv-leen">
             <CardTitle id="pv-leen" icon={BookOpen}>
               Otras cuidadoras están leyendo
@@ -190,11 +221,6 @@ const GROUPS: { id: string; name: string; sub: string; state: [string, Tone]; qu
   { id: "primera", name: "Primera vez cuidando", sub: "97 personas · muy activo", state: ["Nuevo", "rose"], quote: "«Para las que se encontraron cuidando sin haberlo elegido del todo.»", tags: ["Principiantes", "Orientación"], tone: "purple", icon: Leaf, filters: ["adulto", "cronico", "discapacidad", "ninos"] },
   { id: "distancia", name: "Cuidado a distancia", sub: "143 personas · activo", state: ["Activo", "green"], quote: "«Cuando el familiar está en otra ciudad o país y vos manejás todo desde lejos.»", tags: ["Distancia", "Coordinación"], tone: "teal", icon: MapPin, filters: ["adulto", "cronico", "discapacidad", "ninos"] },
 ]
-const POSTS = [
-  ["M", "Marcela · Buenos Aires", "Cuidadora de mamá · Alzheimer · hace 2 h", "«Hoy logré que comiera sola por primera vez en semanas. Pequeña victoria enorme para mí 🥹»", 34],
-  ["S", "Silvina · Córdoba", "Cuidadora de marido · EPOC · hace 5 h", "«¿Alguien sabe cómo gestionar el certificado de discapacidad para traslados? No entiendo nada de ese trámite 😩»", 12],
-  ["A", "Ana · CABA", "Cuidadora de papá · ACV · hace 8 h", "«Recordatorio para todas: hoy es un buen día para tomar un café sola aunque sea 10 minutos ☕»", 67],
-] as const
 function Like({ n }: { n: number }) {
   const [on, setOn] = useState(false)
   return (
@@ -206,6 +232,12 @@ function Like({ n }: { n: number }) {
 }
 export function RedScreen() {
   const toast = useToast()
+  const profile = usePersonalProfile(true)
+  const donde: Lugar | null = profile.data ? { pais: profile.data.pais ?? "", ciudad: profile.data.ciudad ?? "" } : null
+  const hayLugar = Boolean(donde && lugarTexto(donde))
+  // Con lugar: lo del mismo país (primero la misma ciudad). Sin lugar: todo, con el aviso para completarlo.
+  const posts = donde ? (hayLugar ? porCercania(redEjemplo.publicaciones.filter((x) => coincideLugar({ pais: x.pais }, donde)), donde) : redEjemplo.publicaciones) : []
+  const encuentros = donde ? porCercania(redEjemplo.encuentros.filter((x) => !hayLugar || coincideLugar(x, donde)), donde) : []
   const [q, setQ] = useState("")
   const [filtro, setFiltro] = useState("todos")
   const [post, setPost] = useState("")
@@ -220,6 +252,7 @@ export function RedScreen() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0 space-y-5">
           <Ejemplo>Contenido de ejemplo · la red todavía no está abierta.</Ejemplo>
+          <DondeEstas donde={donde} />
           <div>
             <label className="cuidado-label" htmlFor="red-q">
               Buscar en la red
@@ -281,39 +314,37 @@ export function RedScreen() {
           </Card>
           <Card label="red-enc">
             <CardTitle id="red-enc" icon={MapPin}>
-              Encuentros presenciales · Buenos Aires
+              {hayLugar && donde ? `Encuentros cerca · ${donde.ciudad?.trim() || donde.pais}` : "Encuentros"}
             </CardTitle>
-            <ul className="mt-2 divide-y divide-care-line">
-              {(
-                [
-                  ["Círculo de cuidadoras — Palermo", "Miércoles 11 jun · 18:30 h · Centro Comunitario", "5 lugares", "amber"],
-                  ["Taller: pausas para el cuidador", "Sábado 14 jun · 10:00 h · San Telmo", "Gratis", "green"],
-                  ["Grupo de escucha · online", "Jueves 12 jun · 20:00 h · Zoom", "Libre", "green"],
-                ] as const
-              ).map(([t, s, x, tone]) => (
-                <li key={t} className="flex items-start gap-3 py-3">
+            <ul className="mt-2 divide-y divide-care-line" aria-label="Encuentros de ejemplo">
+              {encuentros.map((x) => (
+                <li key={x.id} className="flex items-start gap-3 py-3">
                   <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{t}</span>
-                    <span className="block text-[0.875rem] text-care-muted">{s}</span>
+                    <span className="block font-medium">{x.titulo}</span>
+                    <span className="block text-[0.875rem] text-care-muted">{x.cuando}</span>
                   </span>
-                  <Tag tone={tone}>{x}</Tag>
+                  <Tag tone={x.tono as Tone}>{x.cupo}</Tag>
                 </li>
               ))}
             </ul>
+            {hayLugar && donde && !encuentros.some((x) => x.pais !== "*") && <p className="mt-2 text-[0.9375rem] text-care-muted">Todavía no hay encuentros presenciales de ejemplo en {lugarTexto(donde)}.</p>}
           </Card>
           <section aria-labelledby="red-posts" className="space-y-3">
             <h2 id="red-posts" className="text-[1.0625rem] font-medium">
               Compartido hoy en la red
             </h2>
             <ul className="space-y-3" id="post-lista">
-              {POSTS.map(([ini, who, sub, text, n]) => (
-                <li key={who} className="cuidado-card p-4">
+              {posts.length === 0 && hayLugar && donde && <li className="text-care-muted">Todavía no hay publicaciones de ejemplo de {donde.pais}.</li>}
+              {posts.map(({ id, inicial: ini, autor, ciudad, sub, texto: text, likes: n }) => (
+                <li key={id} className="cuidado-card p-4">
                   <div className="flex items-center gap-3">
                     <span className="grid h-10 w-10 place-items-center rounded-full bg-care-rose-soft font-medium text-care-rose-ink" aria-hidden="true">
                       {ini}
                     </span>
                     <span>
-                      <span className="block font-medium">{who}</span>
+                      <span className="block font-medium">
+                        {autor} · {ciudad}
+                      </span>
                       <span className="block text-[0.875rem] text-care-muted">{sub}</span>
                     </span>
                   </div>

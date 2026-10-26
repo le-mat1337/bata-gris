@@ -53,3 +53,10 @@ El responsable continúa mientras espera el relevo, hasta su límite vigente; la
 El bienestar personal ([plan](cuidador/CU-09_BIENESTAR_PRIVADO.md)) registra declaraciones de sueño, ánimo, tiempo propio y sobrecarga percibida, más actividad opcional y notas. «Agotada/o» o «no daba más» no son diagnósticos. Cuatro respuestas sin preselección, actividad opcional y días sin registro explícitos; ausencia no significa falta de malestar, incumplimiento ni abandono. Indicador descriptivo N de 7 fechas reales, sin score, riesgo, burnout, semáforo, comparación familiar o causalidad.
 
 No genera antecedentes clínicos, resultados de cuidado, cambios de responsables, alertas, derivaciones ni atención humana. Las notas del paciente que se cuida a sí mismo también permanecen personales. No se comparten con médico/círculo ni entran a resúmenes/PDF/prompts. Escuchar no confirma/guarda; dictado privado indisponible. El cierre local CU-00–09 no resuelve aceptación externa de foto/voz CU-05 o notificaciones CU-06 ni valida clínicamente el producto.
+
+## Escala de sobrecarga del cuidador — CU-10
+
+La escala de sobrecarga (Zarit, 22 ítems de 0 a 4) es orientativa y no reemplaza una evaluación profesional; ese aviso se muestra en la introducción, el resultado y el historial. No diagnostica, no se informa al médico ni entra en resúmenes, y no la procesa la IA. El servidor calcula total y nivel con los cortes configurados; el perfil activo es la validación española (Martín y otros, 1996), citada en el resultado. Hay que confirmar los cortes en la publicación original antes de usarla con personas reales, y los textos oficiales de los ítems se cargan cuando llegue la licencia.
+
+El lenguaje no culpa ni alarma. Ante sobrecarga intensa se recomienda hablar con un profesional de salud y se ofrecen recursos de apoyo del país de la persona: solo líneas con fuente verificada y el número de emergencias. Si el país no tiene datos cargados, se muestra un texto general sin inventar teléfonos. Bata Gris no ofrece atención humana ni deriva. [Plan y límites](cuidador/CU-10_FEEDBACK_CEO.md).
+

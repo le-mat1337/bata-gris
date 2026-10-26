@@ -24,6 +24,7 @@ import { preparePhoto, PhotoPrepareError } from "@/lib/care/image-prepare"
 import type { AssistReference } from "@/lib/care/assistance"
 import { CareFieldGuide, type GuidedField } from "./field-guide"
 import { CareReader, CareMessageAudio } from "./care-reader"
+import { esNuevoMedico } from "@/lib/care/professional-match"
 import { Check } from "lucide-react"
 import { DateParts } from "./sections/ui"
 
@@ -37,12 +38,14 @@ export type EditorTarget = {
   backup?: File
 }
 type Pending = { command: InstructionCommand; file: File | null; evidence: AssistReference[] }
-export type EditorSaved = { id: string; action: InstructionCommand["action"]; checklist: boolean; note: string | null }
+export type EditorSaved = { id: string; action: InstructionCommand["action"]; checklist: boolean; note: string | null; addDoctor: string | null }
 type Props = {
   target: EditorTarget
   patient: CarePatientSummary
   enabled: boolean
   professionals?: string[]
+  // CU-10: médicos de «Turnos y médicos» del círculo; si el declarado no está, se ofrece sumarlo.
+  circleDoctors?: string[] | null
   // Nota del otro rol (🩷 familiar / 🤍 cuidadora), visible pero escrita desde la otra cuenta.
   otherNote?: string | null
   onSaved: (saved: EditorSaved) => void
@@ -54,12 +57,14 @@ export function InstructionEditor({
   patient,
   enabled,
   professionals = [],
+  circleDoctors = null,
   otherNote = null,
   onSaved,
   onCancel,
   onDenied,
 }: Props) {
   const [checklist, setChecklist] = useState(false)
+  const [addDoctor, setAddDoctor] = useState(true)
   const [content, setContent] = useState<InstructionContent>(
     () => target.initial ?? target.record?.current.content ?? emptyContent(target.kind),
   )
@@ -315,7 +320,8 @@ export function InstructionEditor({
     }
   }
   function saved(): EditorSaved {
-    return { id, action: target.action, checklist: target.action === "create" && target.kind === "general" && checklist, note: content.note }
+    const nuevo = circleDoctors !== null && editingContent && esNuevoMedico(content.professional ?? "", circleDoctors)
+    return { id, action: target.action, checklist: target.action === "create" && target.kind === "general" && checklist, note: content.note, addDoctor: nuevo && addDoctor ? (content.professional ?? "").trim() : null }
   }
   function confirm() {
     if (!review || !enabled || running.current || pending.current) return
@@ -445,6 +451,14 @@ export function InstructionEditor({
           <p className="text-[0.9375rem] text-care-muted">
             {content.professional ? `Indicó ${content.professional} · para` : "Para"} {patient.name}. Es lo que cargaste vos: queda como carga familiar revisada, no como una confirmación médica.
           </p>
+          {circleDoctors !== null && editingContent && esNuevoMedico(content.professional ?? "", circleDoctors) && (
+            <label className="flex items-start gap-3 rounded-xl bg-care-surface p-3 text-[0.9375rem]">
+              <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-care-purple" checked={addDoctor} disabled={locked} onChange={(e) => setAddDoctor(e.target.checked)} />
+              <span>
+                Guardar también a <span className="font-medium [overflow-wrap:anywhere]">{(content.professional ?? "").trim()}</span> en «Turnos y médicos», para tener sus datos a mano.
+              </span>
+            </label>
+          )}
         </div>
       )}
       {!conflict && phase !== "uncertain" && (

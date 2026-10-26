@@ -1,0 +1,81 @@
+{
+  "nota": "Puntaje: suma de las 22 respuestas de 0 a 4 (0–88). Cambiar \"activo\" para usar otro perfil. Antes de publicar, confirmar los cortes en la publicación original citada. Si se cambian las bandas, actualizar también care_burden_level en una migración nueva (el test lo compara).",
+  "activo": "es_martin_1996",
+  "perfiles": {
+    "es_martin_1996": {
+      "nombre": "Validación española (Martín y otros, 1996)",
+      "cita": "Martín M, Salvadó I, Nadal S, Miji LC, Rico JM, Lanz P, Taussig MI. Adaptación para nuestro medio de la Escala de Sobrecarga del Cuidador (Caregiver Burden Interview) de Zarit. Revista de Gerontología. 1996;6:338-346. Cortes en escala 0–88 (equivalen a ≤46, 47–55 y ≥56 en la escala 22–110).",
+      "bandas": [
+        {
+          "desde": 0,
+          "hasta": 24,
+          "nivel": "sin_sobrecarga",
+          "etiqueta": "Sin sobrecarga",
+          "color": "verde",
+          "mensaje": "sin_sobrecarga",
+          "repetirMeses": 3
+        },
+        {
+          "desde": 25,
+          "hasta": 33,
+          "nivel": "leve",
+          "etiqueta": "Sobrecarga leve",
+          "color": "amarillo",
+          "mensaje": "leve",
+          "repetirMeses": 1
+        },
+        {
+          "desde": 34,
+          "hasta": 88,
+          "nivel": "intensa",
+          "etiqueta": "Sobrecarga intensa",
+          "color": "rojo",
+          "mensaje": "intensa",
+          "repetirMeses": 1
+        }
+      ]
+    },
+    "zarit_original": {
+      "nombre": "Criterio original de Zarit",
+      "cita": "Zarit SH, Orr NK, Zarit JM. The Hidden Victims of Alzheimer's Disease: Families Under Stress. New York University Press; 1985.",
+      "bandas": [
+        {
+          "desde": 0,
+          "hasta": 20,
+          "nivel": "poca",
+          "etiqueta": "Poca o ninguna sobrecarga",
+          "color": "verde",
+          "mensaje": "sin_sobrecarga",
+          "repetirMeses": 3
+        },
+        {
+          "desde": 21,
+          "hasta": 40,
+          "nivel": "leve_moderada",
+          "etiqueta": "Sobrecarga leve a moderada",
+          "color": "amarillo",
+          "mensaje": "leve",
+          "repetirMeses": 1
+        },
+        {
+          "desde": 41,
+          "hasta": 60,
+          "nivel": "moderada_severa",
+          "etiqueta": "Sobrecarga moderada a alta",
+          "color": "naranja",
+          "mensaje": "intensa",
+          "repetirMeses": 1
+        },
+        {
+          "desde": 61,
+          "hasta": 88,
+          "nivel": "severa",
+          "etiqueta": "Sobrecarga muy alta",
+          "color": "rojo",
+          "mensaje": "intensa",
+          "repetirMeses": 1
+        }
+      ]
+    }
+  }
+}

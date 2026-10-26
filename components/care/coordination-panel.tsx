@@ -87,7 +87,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
   {data&&<>
    {!schedule&&<>
     <ul className="divide-y divide-care-line">{data.members.map(m=><li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3"><p className="font-medium">{m.name}{m.self&&<span className="font-normal text-care-muted"> · vos</span>}{!m.enabled&&<span className="font-normal text-care-muted"> · no disponible</span>}</p><span className={`cuidado-tag ${m.role==="patient"?"bg-care-purple-soft text-care-purple-ink":"bg-care-rose-soft text-care-rose-ink"}`}>{m.role==="patient"?"Paciente":"Cuida"}</span></li>)}</ul>
-    <p className={note}>{patient.name} · {patient.hospitalName}. Solo administración habilita accesos. Proponer una responsabilidad no agrega integrantes.</p>
+    <p className={note}>{patient.name} · {patient.hospitalName}. Para sumar a otro familiar usá «Invitar a un familiar». Proponer una responsabilidad no agrega integrantes.</p>
     <h3 className="font-medium">Propuestas para vos</h3>
     {data.schedules.filter(s=>s.state.proposal?.target===self?.id).map(s=><p key={s.scheduleId}><a className={`cuidado-btn-outline ${btn}`} href={`#org-${s.scheduleId}`}>Revisar la propuesta</a></p>)}
     {!data.schedules.some(s=>s.state.proposal?.target===self?.id)&&<p className="text-care-muted">No tenés propuestas pendientes.</p>}

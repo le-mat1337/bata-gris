@@ -56,11 +56,14 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
   const toast = useToast()
   const router = useRouter()
   const [step, setStep] = useState<1 | 2>(1)
-  const [v, setV] = useState({ d: "", m: "", a: "", genero: "", pais: "", profesion: "" })
+  const [v, setV] = useState({ d: "", m: "", a: "", genero: "", pais: "", ciudad: "", profesion: "" })
   const [gustos, setGustos] = useState<string[]>([])
   const [otro, setOtro] = useState("")
   const [busy, setBusy] = useState(false)
   const [tried, setTried] = useState(false)
+  const [nombre, setNombre] = useState<string | null>(null)
+  const nombreValue = nombre ?? name ?? ""
+  const nombreOk = nombreValue.trim().length >= 2 && nombreValue.trim().length <= 120
   // La precarga llega por red: nunca pisa lo que la persona ya empezó a escribir.
   const edited = useRef(false)
   const touch = () => {
@@ -71,7 +74,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
     if (!p || edited.current) return
     const [a, m, d] = (p.nacimiento ?? "").split("-")
     // Precarga del formulario cuando llega el perfil guardado (una vez por lectura).
-    setV({ d: d ? String(Number(d)) : "", m: m ? String(Number(m)) : "", a: a ?? "", genero: p.genero ?? "", pais: p.pais ?? "", profesion: p.profesion ?? "" })
+    setV({ d: d ? String(Number(d)) : "", m: m ? String(Number(m)) : "", a: a ?? "", genero: p.genero ?? "", pais: p.pais ?? "", ciudad: p.ciudad ?? "", profesion: p.profesion ?? "" })
     setGustos(p.gustos ?? [])
     setOtro(p.otroGusto ?? "")
   }, [profile.data])
@@ -80,10 +83,17 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
   async function finish() {
     setBusy(true)
     try {
+      // CU-10: el nombre visible se corrige desde acá; lo ven los integrantes de tus círculos.
+      if (nombre !== null && nombre.trim() !== (name ?? "")) {
+        const r = await fetch("/api/care/profile/name", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: nombre.trim() }) })
+        const d = await r.json().catch(() => ({}))
+        if (!r.ok) throw Error(d.error || "No pudimos guardar tu nombre. Reintentá.")
+      }
       await profile.save({
         nacimiento: fecha.state === "ok" ? fecha.iso : (profile.data?.nacimiento ?? null),
         genero: v.genero || null,
         pais: v.pais || null,
+        ciudad: v.ciudad.trim(),
         profesion: v.profesion.trim(),
         gustos,
         otroGusto: otro.trim(),
@@ -121,13 +131,17 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
           onSubmit={(e) => {
             e.preventDefault()
             setTried(true)
-            if (fecha.state !== "invalid") setStep(2)
+            if (fecha.state !== "invalid" && nombreOk) setStep(2)
           }}
         >
           <div>
-            <p className="cuidado-label">¿Cómo te llamás?</p>
-            <p className="rounded-xl bg-care-bg2 px-4 py-3 font-medium">{name ?? "…"}</p>
-            <p className="cuidado-hint mt-1.5">Es el nombre de tu invitación. Para cambiarlo, pedíselo a administración.</p>
+            <label className="cuidado-label" htmlFor="r-nombre">
+              ¿Cómo te llamás?
+            </label>
+            <input id="r-nombre" className="cuidado-field" autoComplete="name" maxLength={120} value={nombreValue} aria-invalid={tried && !nombreOk ? true : undefined} aria-describedby="r-nombre-ayuda" onChange={(e) => (touch(), setNombre(e.target.value))} />
+            <p id="r-nombre-ayuda" className={`cuidado-hint mt-1.5 ${tried && !nombreOk ? "!text-care-danger-ink" : ""}`}>
+              {tried && !nombreOk ? "Escribí tu nombre (de 2 a 120 letras)." : "Así te ven las otras personas que cuidan con vos."}
+            </p>
           </div>
           <fieldset>
             <legend className="cuidado-label">Tu fecha de nacimiento</legend>
@@ -164,12 +178,22 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
             </select>
           </div>
           <div>
+            <label className="cuidado-label" htmlFor="r-ciudad">
+              Ciudad
+            </label>
+            <input id="r-ciudad" className="cuidado-field" autoComplete="address-level2" placeholder="ej: Buenos Aires, Ciudad de México" maxLength={80} aria-describedby="r-ciudad-ayuda" value={v.ciudad} onChange={(e) => (touch(), setV((x) => ({ ...x, ciudad: e.target.value })))} />
+            <p id="r-ciudad-ayuda" className="cuidado-hint mt-1.5">
+              Con tu país y tu ciudad te mostramos grupos, encuentros y líneas de ayuda cerca tuyo.
+            </p>
+          </div>
+          <div>
             <label className="cuidado-label" htmlFor="r-pr">
               ¿A qué te dedicás?
             </label>
             <input id="r-pr" className="cuidado-field" placeholder="ej: enfermera, docente, ama de casa" maxLength={120} value={v.profesion} onChange={(e) => (touch(), setV((x) => ({ ...x, profesion: e.target.value })))} />
           </div>
-          <button type="submit" className="cuidado-btn w-full">
+          {/* Hasta leer el perfil guardado no se puede guardar encima (evita un conflicto de versión). */}
+          <button type="submit" className="cuidado-btn w-full" disabled={!profile.data} aria-busy={!profile.data || undefined}>
             Continuar
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -208,7 +232,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               Atrás
             </button>
-            <button type="submit" className="cuidado-btn flex-1" disabled={busy} aria-busy={busy || undefined}>
+            <button type="submit" className="cuidado-btn flex-1" disabled={busy || !profile.data} aria-busy={busy || undefined}>
               {busy ? "Guardando…" : nuevo ? "Empezar mi prueba gratis" : "Guardar"}
               {!busy && <ArrowRight className="h-5 w-5" aria-hidden="true" />}
             </button>
@@ -258,45 +282,80 @@ export function Bienvenida() {
   )
 }
 
-/* sc-setup (890–1559): el alta de otra persona la hace administración; los pasos quedan a la vista. */
+/* sc-setup (890–1559). CU-10: «sumar a otra persona» distingue a quien compartís el cuidado (un
+   familiar que se invita desde el círculo, sin el hospital), a otra persona que cuidás (su acceso lo
+   habilita administración del hospital de su ficha) y a tu médico/a (no entra al círculo). */
 const PASOS = [
   ["Pedí acceso al hospital", "Pedile a administración del hospital de esa persona que te invite al cuidado. Necesitan su ficha y tu mail."],
-  ["Abrí la invitación", "Cuando acepten, vas a recibir un enlace por mail para sumarte."],
+  ["Abrí la invitación", "Cuando acepten, vas a recibir un enlace para sumarte."],
   ["Aparece arriba, con su color", "Cada persona que cuidás aparece con su color en toda la app: la primera en violeta, la segunda en rosa, y así con cada una."],
 ]
 export function Agregar() {
   const { people } = usePeople()
   const preview = [{ key: "yo", label: "Yo", p: null }, ...people.familiares.map((p) => ({ key: p.circleId, label: firstName(p.name), p }))]
+  // Se puede invitar a compartir el cuidado de cualquier persona con círculo, incluida la propia ficha.
+  const circulos = [...(people.yo ? [{ p: people.yo, label: "Tu propio cuidado" }] : []), ...people.familiares.map((p) => ({ p, label: p.homonym ? `${p.name} · ${p.hospitalName}` : p.name }))]
+  const titulo = (n: number, t: string, sub: string) => (
+    <div className="flex gap-4">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-care-purple-soft font-medium text-care-purple-ink" aria-hidden="true">
+        {n}
+      </span>
+      <div>
+        <h2 className="text-[1.0625rem] font-medium">{t}</h2>
+        <p className="text-[0.9375rem] text-care-muted">{sub}</p>
+      </div>
+    </div>
+  )
   return (
     <AccessCard back={{ href: "/cuidado" }}>
-      <AccessHead title="Sumar a otra persona" sub="Entendemos que cuidar a otro es mucho. Te ayudamos a reunir todo, sin olvidarte de vos." center={false} />
-      <ol className="cuidado-card space-y-5 p-5">
-        {PASOS.map(([t, d], k) => (
-          <li key={t} className="flex gap-4">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-care-purple-soft font-medium text-care-purple-ink" aria-hidden="true">
-              {k + 1}
-            </span>
-            <div>
-              <h2 className="font-medium">{t}</h2>
-              <p className="text-[0.9375rem] text-care-muted">{d}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div className="space-y-2">
-        <p className="text-[0.9375rem] text-care-muted">Así se ven hoy las personas arriba:</p>
-        <ul className="flex flex-wrap items-center gap-2">
-          {preview.map(({ key, label, p }) => {
-            const t = personTone(p)
-            return (
-              <li key={key} className="cuidado-chip cursor-default" style={{ background: t.bg, color: t.ink }}>
-                {label}
+      <AccessHead title="Sumar a otra persona" sub="Entendemos que cuidar a otro es mucho. Elegí a quién querés sumar." center={false} />
+      <section aria-labelledby="sumar-familiar" className="cuidado-card space-y-4 p-5">
+        <div id="sumar-familiar">{titulo(1, "Un familiar que comparte el cuidado con vos", "Por ejemplo, la tía que te ayuda con mamá. Lo invitás vos, sin pedirle nada al hospital, y ve lo mismo que vos de esa persona.")}</div>
+        {circulos.length ? (
+          <ul className="space-y-2">
+            {circulos.map(({ p, label }) => (
+              <li key={p.circleId}>
+                <Link href={`/cuidado/${p.circleId}/integrantes?invitar=1`} className="cuidado-btn-outline w-full justify-between text-left">
+                  <span className="min-w-0">
+                    Invitar a compartir: <span className="font-medium [overflow-wrap:anywhere]">{label}</span>
+                  </span>
+                  <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+                </Link>
               </li>
-            )
-          })}
-        </ul>
-      </div>
-      <p className="rounded-2xl bg-care-bg2 p-4 text-[0.9375rem] text-care-muted">Para cuidar los datos de cada paciente, administración del hospital habilita a quién podés acompañar.</p>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-2xl bg-care-bg2 p-4 text-[0.9375rem] text-care-muted">Primero tiene que aparecer arriba la persona que cuidás. Después podés invitar a quien comparte el cuidado con vos.</p>
+        )}
+      </section>
+      <section aria-labelledby="sumar-otra" className="cuidado-card space-y-4 p-5">
+        <div id="sumar-otra">{titulo(2, "Otra persona que cuidás", "Por ejemplo, otro familiar enfermo. Sus datos son de su ficha en el hospital, así que el acceso lo habilita administración.")}</div>
+        <ol className="space-y-4 border-l-2 border-care-line pl-4">
+          {PASOS.map(([t, d]) => (
+            <li key={t}>
+              <h3 className="font-medium">{t}</h3>
+              <p className="text-[0.9375rem] text-care-muted">{d}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="space-y-2">
+          <p className="text-[0.9375rem] text-care-muted">Así se ven hoy las personas arriba:</p>
+          <ul className="flex flex-wrap items-center gap-2">
+            {preview.map(({ key, label, p }) => {
+              const t = personTone(p)
+              return (
+                <li key={key} className="cuidado-chip cursor-default" style={{ background: t.bg, color: t.ink }}>
+                  {label}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </section>
+      <section aria-labelledby="sumar-medico" className="cuidado-card space-y-3 p-5">
+        <div id="sumar-medico">{titulo(3, "Tu médico o médica", "No se suma al círculo. Lo que indica en la consulta te llega acá cuando lo entrega desde su consulta, y vos le podés compartir el resumen del Diario.")}</div>
+        <p className="text-[0.9375rem] text-care-muted">Para tener sus datos a mano, cargalo en «Turnos y médicos» de la persona que cuidás.</p>
+      </section>
     </AccessCard>
   )
 }

@@ -316,7 +316,7 @@ try {
       assert(await create.isDisabled())
       await shots(page, "crear"); await axe(page, "crear")
     }
-    for (const [path, name, text] of [["/invite/care/no-valido", "invitacion-invalida", "revisar tu invitación"], ["/reset-password/care/no-valido", "recuperacion-invalida", "recuperar tu acceso"]]) {
+    for (const [path, name, text] of [["/invite/care/no-valido", "invitacion-invalida", "que la revise o que cree otra"], ["/reset-password/care/no-valido", "recuperacion-invalida", "recuperar tu acceso"]]) {
       await page.goto(base + path)
       await page.getByRole("heading", { level: 1, name: "Enlace no disponible" }).waitFor()
       await page.getByText(text, { exact: false }).waitFor()

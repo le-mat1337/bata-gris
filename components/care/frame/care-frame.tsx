@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import * as Dialog from "@radix-ui/react-dialog"
 import { BookOpen, Briefcase, Check, ChevronRight, CircleAlert, Ellipsis, Handshake, House, Leaf, LogOut, Plus, RefreshCw, Sparkles, User, UserPlus, Wallet, type LucideIcon } from "lucide-react"
 import { firstName, type CarePerson } from "../proto/people"
+import { usePersonalProfile } from "../proto/profile"
 import { useToast } from "../proto/shell"
 import { CareAccessProvider, useCareAccess } from "./access"
 import { CloseButton, LogoutDialog, Mascota } from "./pieces"
@@ -58,7 +59,7 @@ function shortName(p: CarePerson, all: CarePerson[]) {
   return all.filter((o) => firstName(o.name).toLowerCase() === first.toLowerCase()).length > 1 ? p.name : first
 }
 
-function PersonChips({ people, current, screen, onPick }: { people: { yo: CarePerson | null; familiares: CarePerson[] }; current: string | null; screen: Screen; onPick: (name: string) => void }) {
+function PersonChips({ people, current, screen, onPick, aliases }: { people: { yo: CarePerson | null; familiares: CarePerson[] }; current: string | null; screen: Screen; onPick: (name: string) => void; aliases: Record<string, { alias: string }> }) {
   const chip = (key: string, label: string, full: string, p: CarePerson | null) => {
     const on = current === key
     const t = personTone(p)
@@ -80,7 +81,12 @@ function PersonChips({ people, current, screen, onPick }: { people: { yo: CarePe
   return (
     <nav aria-label="Personas" className="-mx-[18px] flex gap-2 overflow-x-auto px-[18px] pb-1 min-[680px]:-mx-6 min-[680px]:px-6">
       {chip("yo", "Yo", people.yo ? `Yo: ${people.yo.name}` : "Yo", null)}
-      {people.familiares.map((p) => chip(p.circleId, shortName(p, people.familiares), p.homonym ? `${p.name}, ${p.hospitalName}` : p.name, p))}
+      {people.familiares.map((p) => {
+        // CU-10: el alias propio («Mamá») reemplaza al nombre corto; el nombre de la ficha queda para lectores de pantalla.
+        const alias = aliases[p.circleId]?.alias.trim()
+        const full = p.homonym ? `${p.name}, ${p.hospitalName}` : p.name
+        return chip(p.circleId, alias || shortName(p, people.familiares), alias ? `${alias}, ${full}` : full, p)
+      })}
       <Link href="/cuidado/agregar" className="cuidado-chip shrink-0 border-dashed border-care-line-strong text-care-muted">
         <Plus className="h-4 w-4" aria-hidden="true" />
         Sumar
@@ -109,7 +115,7 @@ const MORE: { href: string; screen?: Screen; label: string; sub: string; Icon: L
   { href: "/cuidado/para-vos", screen: "para-vos", label: "Para vos", sub: "Lecturas y recursos", Icon: Sparkles },
   { href: "/cuidado/red", screen: "red", label: "Red", sub: "Profesionales y servicios", Icon: Handshake },
   { href: "/cuidado/perfil", label: "Mi perfil", sub: "Tus datos y lo que te gusta", Icon: User },
-  { href: "/cuidado/agregar", label: "Sumar a otra persona", sub: "Cómo pedir acceso a otra ficha", Icon: UserPlus },
+  { href: "/cuidado/agregar", label: "Sumar a otra persona", sub: "Un familiar que comparte el cuidado u otra persona", Icon: UserPlus },
 ]
 
 function initials(name: string | null) {
@@ -136,6 +142,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
   const moreRef = useRef<HTMLButtonElement>(null)
   const route = careRoute(pathname)
   const { people, view, verified, error } = access
+  const profile = usePersonalProfile(Boolean(view && verified))
   const requested = route.person === "pedida" ? access.target.circleId : route.person
   const person = requested && requested === people.yo?.circleId ? "yo" : requested
   // La última persona vista guía los destinos desde las pantallas personales (Bienestar, Red…).
@@ -265,7 +272,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
               <Mascota className="h-9 w-auto" />
               <span className="cuidado-title text-[1.0625rem]">Bata Gris</span>
             </Link>
-            {view && verified ? <PersonChips people={people} current={person} screen={route.screen === "bienestar" || route.screen === "para-vos" || route.screen === "red" ? "inicio" : route.screen} onPick={(name) => toast(`Viendo a ${name}`, "info")} /> : <ChipsSkeleton />}
+            {view && verified ? <PersonChips people={people} current={person} screen={route.screen === "bienestar" || route.screen === "para-vos" || route.screen === "red" ? "inicio" : route.screen} onPick={(name) => toast(`Viendo a ${name}`, "info")} aliases={profile.data?.personas ?? {}} /> : <ChipsSkeleton />}
           </div>
         </header>
         <main id="care-content" tabIndex={-1} className="pb-[calc(6rem+env(safe-area-inset-bottom))] focus:outline-none lg:pb-12">

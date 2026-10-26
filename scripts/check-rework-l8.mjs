@@ -305,12 +305,13 @@ try {
     await goto(page, "/cuidado/bienestar/perfil")
     assert.equal(await page.title(), "Mi perfil de bienestar · Bata Gris")
     assert.equal(await page.getByRole("navigation", { name: "Secciones de Bienestar" }).getByRole("link", { name: "Mi perfil de bienestar" }).getAttribute("aria-current"), "page")
-    for (const name of ["Tu salud también importa", "Cómo te afecta cuidar", "Tus recordatorios", "Tu médico de cabecera", "¿Tenés ingresos propios?", "Tu zona horaria", "Idioma para escuchar"]) await page.getByRole("heading", { name, exact: true }).waitFor()
+    // CU-10 (ADR-030): «Escala de sobrecarga» reemplaza a «Cómo te afecta cuidar»; sin puntaje en esta pantalla.
+    for (const name of ["Tu salud también importa", "Escala de sobrecarga", "Tus recordatorios", "Tu médico de cabecera", "¿Tenés ingresos propios?", "Tu zona horaria", "Idioma para escuchar"]) await page.getByRole("heading", { name, exact: true }).waitFor()
     await page.getByRole("group", { name: "¿Cuántas horas dormís por noche?" }).waitFor()
     await clean(page, "perfil")
     await shots(page, "perfil")
     await context.close()
-    ok("Mi perfil de bienestar: salud propia, test, recordatorios, médico de cabecera, ingresos, zona e idioma, sin listas desplegables en las preguntas")
+    ok("Mi perfil de bienestar: salud propia, escala de sobrecarga, recordatorios, médico de cabecera, ingresos, zona e idioma, sin listas desplegables en las preguntas")
   }
 
   // 9. Gastos: movimientos con «Editar», vencimiento escrito, formulario sin listas desplegables y compartir.
@@ -346,13 +347,12 @@ try {
     await quitar.getByRole("button", { name: "No" }).click()
     await page.getByRole("button", { name: "Cancelar", exact: true }).click()
     await page.getByRole("heading", { level: 1, name: "Gastos" }).waitFor()
-    const conf = page.getByRole("button", { name: "Configurar" })
-    if (await conf.count()) {
-      await conf.click()
-      await page.getByRole("group", { name: "¿Con qué frecuencia querés compartirlo?" }).waitFor()
-      await shots(page, "gastos-compartir")
-      await page.getByRole("button", { name: "Cancelar", exact: true }).click()
-    }
+    // CU-10: «¿Con quién compartís los gastos?» admite varias personas (antes, «Configurar» un contacto).
+    const conf = page.getByRole("button", { name: /^Agregar (una|otra) persona$/ })
+    await conf.click()
+    await page.getByRole("group", { name: "¿Con qué frecuencia querés compartirlo?" }).waitFor()
+    await shots(page, "gastos-compartir")
+    await page.getByRole("form", { name: "Agregar una persona" }).getByRole("button", { name: "Cancelar", exact: true }).click()
     assert.equal(await page.getByRole("button", { name: "Quitar todos" }).count(), 0)
     for (const name of ["Enviar resumen por WhatsApp", "Enviar resumen por mail", "Copiar resumen para pegar en cualquier lado", "Informar a obra social / prepaga"]) await page.getByRole("button", { name }).waitFor()
     await goto(page, "/cuidado/gastos")

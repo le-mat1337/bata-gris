@@ -1,0 +1,116 @@
+{
+  "nota": "Textos de ejemplo. El texto oficial de los 22 ítems de la Zarit Burden Interview tiene derechos (Mapi Research Trust / ePROVIDE) y se carga acá cuando llegue la licencia, sin tocar código. Las áreas son provisorias: revisarlas con la versión licenciada.",
+  "licencia": "pendiente",
+  "items": [
+    {
+      "id": 1,
+      "texto": "Pregunta 1 – texto pendiente de licencia",
+      "area": "salud"
+    },
+    {
+      "id": 2,
+      "texto": "Pregunta 2 – texto pendiente de licencia",
+      "area": "salud"
+    },
+    {
+      "id": 3,
+      "texto": "Pregunta 3 – texto pendiente de licencia",
+      "area": "vida_social"
+    },
+    {
+      "id": 4,
+      "texto": "Pregunta 4 – texto pendiente de licencia",
+      "area": "relacion"
+    },
+    {
+      "id": 5,
+      "texto": "Pregunta 5 – texto pendiente de licencia",
+      "area": "relacion"
+    },
+    {
+      "id": 6,
+      "texto": "Pregunta 6 – texto pendiente de licencia",
+      "area": "vida_social"
+    },
+    {
+      "id": 7,
+      "texto": "Pregunta 7 – texto pendiente de licencia",
+      "area": "salud"
+    },
+    {
+      "id": 8,
+      "texto": "Pregunta 8 – texto pendiente de licencia",
+      "area": "relacion"
+    },
+    {
+      "id": 9,
+      "texto": "Pregunta 9 – texto pendiente de licencia",
+      "area": "vida_social"
+    },
+    {
+      "id": 10,
+      "texto": "Pregunta 10 – texto pendiente de licencia",
+      "area": "salud"
+    },
+    {
+      "id": 11,
+      "texto": "Pregunta 11 – texto pendiente de licencia",
+      "area": "vida_social"
+    },
+    {
+      "id": 12,
+      "texto": "Pregunta 12 – texto pendiente de licencia",
+      "area": "vida_social"
+    },
+    {
+      "id": 13,
+      "texto": "Pregunta 13 – texto pendiente de licencia",
+      "area": "vida_social"
+    },
+    {
+      "id": 14,
+      "texto": "Pregunta 14 – texto pendiente de licencia",
+      "area": "relacion"
+    },
+    {
+      "id": 15,
+      "texto": "Pregunta 15 – texto pendiente de licencia",
+      "area": "economia"
+    },
+    {
+      "id": 16,
+      "texto": "Pregunta 16 – texto pendiente de licencia",
+      "area": "autoeficacia"
+    },
+    {
+      "id": 17,
+      "texto": "Pregunta 17 – texto pendiente de licencia",
+      "area": "vida_social"
+    },
+    {
+      "id": 18,
+      "texto": "Pregunta 18 – texto pendiente de licencia",
+      "area": "salud"
+    },
+    {
+      "id": 19,
+      "texto": "Pregunta 19 – texto pendiente de licencia",
+      "area": "autoeficacia"
+    },
+    {
+      "id": 20,
+      "texto": "Pregunta 20 – texto pendiente de licencia",
+      "area": "autoeficacia"
+    },
+    {
+      "id": 21,
+      "texto": "Pregunta 21 – texto pendiente de licencia",
+      "area": "autoeficacia"
+    },
+    {
+      "id": 22,
+      "texto": "Pregunta 22 – texto pendiente de licencia",
+      "area": "salud"
+    }
+  ]
+}

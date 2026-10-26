@@ -39,3 +39,6 @@ graphify-out/.graphify_root
 # Artefactos locales de sesiones de agente (no versionar)
 .superpowers/
 .playwright-mcp/
+
+# Audios de feedback de la CEO (no versionar)
+feedback-audio/

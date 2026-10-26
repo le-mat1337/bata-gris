@@ -131,6 +131,9 @@ export type CareInvitation = {
   created_at: string
   expires_at: string
   status: string
+  /** CU-10: membresía de quien invitó desde el círculo; null si invitó administración. */
+  invited_by_membership: string | null
+  invitedByName: string | null
 }
 export type CareMembership = {
   id: string
@@ -138,6 +141,7 @@ export type CareMembership = {
   role: CareRole
   created_at: string
   revoked_at: string | null
+  revoked_by: string | null
   name: string
   invitationEmail: string
   hasStaffAccess: boolean

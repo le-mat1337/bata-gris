@@ -1,5 +1,13 @@
 # Seguridad y privacidad — consulta por voz
 
+## CU-10 · feedback de la CEO — implementación local, sin publicación
+
+**Invitaciones desde el círculo ([ADR-029](DECISIONS.md)).** Un integrante activo invita a un familiar como cuidador/a de su mismo círculo. La RPC deriva actor, rol, autorización y referencia de la sesión y del servidor; el comando no admite rol ni campos extra. El token crudo se muestra una vez y nunca se guarda ni se registra; en la base queda su SHA-256, como en CU-01. La lista que ven los integrantes trae el mail enmascarado y nunca las invitaciones de administración. Límites contra abuso: 10 pendientes por círculo y 20 invitaciones por cuenta en 24 h. Revocan quien invitó o la persona cuidada; administración puede revocar todo. Auditoría en `care_access_audit` (`member_invite`, `member_revoke_invitation`, `member_leave`). La baja propia se aplica con el mismo JWT y no transfiere ni borra historia.
+
+**Escala de sobrecarga ([ADR-030](DECISIONS.md)).** `care_burden_assessments` es privada de la cuenta: RLS, sin grants para ningún rol (tampoco `service_role`) y solo RPC con la guarda de CU-09. Guardar exige consentimiento explícito. «Borrar mi historial» borra las filas de la base activa y el borrador; no se promete purga inmediata de backups. El borrador y la preferencia de recordatorio viven en el perfil personal privado, nunca en el navegador. No hay analítica, IA ni envío a terceros de las respuestas. El cifrado en reposo es el del disco de Supabase; no hay cifrado de extremo a extremo y un operador privilegiado puede tener acceso técnico.
+
+**Perfil personal.** Ciudad, alias de la persona cuidada y contactos para compartir gastos quedan en el perfil privado de la cuenta. El alias no cambia la ficha del hospital ni lo ven otros integrantes. Los teléfonos de contactos solo se usan para abrir WhatsApp en el dispositivo; Bata Gris no envía mensajes. Detalle en [CU-10](cuidador/CU-10_FEEDBACK_CEO.md).
+
 ## Bienestar personal CU-09 — implementación local, sin publicación
 
 [CU-09](cuidador/CU-09_BIENESTAR_PRIVADO.md) agrega un dominio de cuenta: notas y check-ins pertenecen exclusivamente a `auth.uid()` con perfil de cuidado existente y cuenta habilitada. No dependen de paciente, círculo, hospital, membresía ni rol profesional; se conservan al perder el último vínculo. Médico/admin con perfil propio solo consulta lo suyo. No se crean perfiles ni vínculos automáticamente. Ban global bloquea toda RPC/recibo con el mismo JWT y después de esperar bloqueos; rehabilitación no restaura contenido eliminado ni permisos de pacientes.

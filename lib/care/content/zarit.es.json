@@ -1,0 +1,125 @@
+{
+  "titulo": "Escala de sobrecarga del cuidador",
+  "intro": {
+    "titulo": "¿Cuánto te pesa cuidar?",
+    "que_mide": "Son 22 preguntas sobre cómo te afecta cuidar: tu salud, tu tiempo, tu vida social, tu economía y la relación con la persona que cuidás. No evalúa cómo cuidás: mide cuánto te está costando a vos.",
+    "duracion": "Te lleva unos 5 minutos.",
+    "aviso": "Este cuestionario es orientativo y no reemplaza una evaluación profesional.",
+    "privacidad": "Tus respuestas quedan en tu cuenta. No las ven los integrantes del círculo ni el personal médico, y podés borrarlas cuando quieras.",
+    "empezar": "Empezar",
+    "continuar": "Continuar donde dejaste",
+    "de_nuevo": "Empezar de nuevo",
+    "historial": "Ver mis evaluaciones"
+  },
+  "consentimiento": {
+    "titulo": "Antes de empezar",
+    "texto": "Lo que respondas son datos de tu salud. Para mostrarte cómo vas en el tiempo, Bata Gris guarda tus respuestas, el puntaje y la fecha en tu cuenta.",
+    "casilla": "Acepto que Bata Gris guarde mis respuestas en mi cuenta. Puedo borrarlas cuando quiera.",
+    "falta": "Para seguir, marcá la casilla.",
+    "seguir": "Seguir"
+  },
+  "pregunta": {
+    "progreso": "Pregunta {n} de {total}",
+    "atras": "Atrás",
+    "siguiente": "Siguiente",
+    "ver_resultado": "Ver mi resultado",
+    "falta": "Elegí una respuesta para seguir.",
+    "guardado": "Tu avance se guarda: si salís, seguís después desde acá.",
+    "leyenda": "¿Con qué frecuencia te pasa?"
+  },
+  "opciones": [
+    {
+      "valor": 0,
+      "texto": "Nunca"
+    },
+    {
+      "valor": 1,
+      "texto": "Rara vez"
+    },
+    {
+      "valor": 2,
+      "texto": "A veces"
+    },
+    {
+      "valor": 3,
+      "texto": "Bastantes veces"
+    },
+    {
+      "valor": 4,
+      "texto": "Casi siempre"
+    }
+  ],
+  "resultado": {
+    "titulo": "Tu resultado",
+    "puntaje": "{total} de 88 puntos",
+    "cortes": "Cortes: {perfil}.",
+    "recursos": "Ver recursos de apoyo",
+    "recomendaciones": "Algunas ideas para vos",
+    "repetir_titulo": "¿Querés que te recordemos repetirla?",
+    "repetir_ayuda": "Te lo mostramos en Bienestar cuando llegue la fecha.",
+    "repetir_no": "No, gracias",
+    "repetir_guardado": "Listo. Te lo vamos a recordar.",
+    "guardando": "Guardando tu resultado…",
+    "historial": "Ver cómo vas en el tiempo",
+    "volver": "Volver a Bienestar"
+  },
+  "mensajes": {
+    "sin_sobrecarga": {
+      "titulo": "¡Bien! Seguí cuidándote.",
+      "texto": "Por ahora no aparece sobrecarga. Te recomendamos repetir el test en 3 meses, o antes si algo cambia.",
+      "recomendaciones": [
+        "Seguí haciendo lo que te hace bien, aunque sea un rato por día.",
+        "Si algo cambia en el cuidado, volvé a hacer el test antes."
+      ]
+    },
+    "leve": {
+      "titulo": "Estás cargando bastante.",
+      "texto": "Te compartimos ideas de autocuidado y descanso. Repetilo en 1 mes.",
+      "recomendaciones": [
+        "Pedí ayuda concreta: una tarea, un día o un trámite.",
+        "Reservá un rato para vos todos los días, aunque sean 15 minutos.",
+        "Intentá dormir y comer a horario lo más que puedas.",
+        "Contale a alguien de confianza cómo estás.",
+        "Sumá a otro familiar en Bata Gris para repartir el cuidado."
+      ]
+    },
+    "intensa": {
+      "titulo": "Lo que hacés es muy exigente y no tenés que hacerlo sola o solo.",
+      "texto": "Te recomendamos hablar con un profesional de salud: tu médico o médica de cabecera, o un psicólogo o una psicóloga. Mostrale este resultado.",
+      "recomendaciones": [
+        "Pedí un turno con tu médico o médica de cabecera y contale cómo estás.",
+        "Si en algún momento sentís que no podés más o pensás en hacerte daño, llamá a una línea de ayuda.",
+        "Repartí el cuidado: sumá a otro familiar para compartir tareas.",
+        "Buscá un rato de descanso real esta semana, aunque tengas que pedir que te reemplacen."
+      ]
+    }
+  },
+  "historial": {
+    "titulo": "Mis evaluaciones",
+    "vacio": "Todavía no hiciste la escala. Cuando la hagas, vas a ver acá cómo vas en el tiempo.",
+    "grafico": "Evolución de tu puntaje",
+    "tabla": "Tus evaluaciones, de la más reciente a la más antigua",
+    "fecha": "Fecha",
+    "puntaje": "Puntaje",
+    "nivel": "Resultado",
+    "borrar": "Borrar mi historial",
+    "borrar_titulo": "¿Borrar todas tus evaluaciones?",
+    "borrar_texto": "Se borran de tu cuenta tus respuestas, puntajes y fechas, y el avance sin terminar. No se pueden recuperar.",
+    "borrar_si": "Sí, borrar todo",
+    "borrado": "Historial borrado",
+    "nueva": "Hacer la escala de nuevo"
+  },
+  "entrada": {
+    "titulo": "Escala de sobrecarga",
+    "texto": "22 preguntas para ver cuánto te está costando cuidar. Unos 5 minutos, solo para vos.",
+    "ultima": "Última vez: {fecha}.",
+    "toca": "Te toca repetirla: la última fue el {fecha}.",
+    "proxima": "Te la vamos a recordar el {fecha}.",
+    "borrador": "Tenés una sin terminar."
+  },
+  "errores": {
+    "consulta": "No pudimos consultar tus evaluaciones. Reintentá.",
+    "guardar": "No pudimos guardar tu resultado. Reintentá: si ya se había guardado, no se duplica.",
+    "borrar": "No pudimos borrar tu historial. Reintentá."
+  }
+}
