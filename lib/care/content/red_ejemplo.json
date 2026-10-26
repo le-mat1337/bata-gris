@@ -1,0 +1,27 @@
+{
+  "nota": "Contenido de ejemplo de la Red y de Para vos: la red todavía no está abierta y no hay inscripciones. Cada elemento lleva país y, si corresponde, ciudad; \"*\" es online y vale para todos.",
+  "publicaciones": [
+    { "id": "marcela", "inicial": "M", "autor": "Marcela", "pais": "Argentina", "ciudad": "Buenos Aires", "sub": "Cuidadora de mamá · Alzheimer · hace 2 h", "texto": "«Hoy logré que comiera sola por primera vez en semanas. Pequeña victoria enorme para mí 🥹»", "likes": 34 },
+    { "id": "silvina", "inicial": "S", "autor": "Silvina", "pais": "Argentina", "ciudad": "Córdoba", "sub": "Cuidadora de marido · EPOC · hace 5 h", "texto": "«¿Alguien sabe cómo gestionar el certificado de discapacidad para traslados? No entiendo nada de ese trámite 😩»", "likes": 12 },
+    { "id": "ana", "inicial": "A", "autor": "Ana", "pais": "Argentina", "ciudad": "Buenos Aires", "sub": "Cuidadora de papá · ACV · hace 8 h", "texto": "«Recordatorio para todas: hoy es un buen día para tomar un café sola aunque sea 10 minutos ☕»", "likes": 67 },
+    { "id": "lupita", "inicial": "L", "autor": "Lupita", "pais": "México", "ciudad": "Ciudad de México", "sub": "Cuidadora de su abuela · Parkinson · hace 3 h", "texto": "«Encontré un grupo de apoyo los sábados en Coyoacán y por fin sentí que alguien me entendía 💛»", "likes": 21 },
+    { "id": "rocio", "inicial": "R", "autor": "Rocío", "pais": "México", "ciudad": "Guadalajara", "sub": "Cuidadora de mamá · diabetes · hace 6 h", "texto": "«¿Cómo organizan los turnos con sus hermanos? Siento que todo cae en mí.»", "likes": 15 },
+    { "id": "maria", "inicial": "M", "autor": "María", "pais": "Costa Rica", "ciudad": "San José", "sub": "Cuidadora de su esposo · ACV · hace 4 h", "texto": "«Hoy salimos a caminar diez minutos al parque. Parece poco, pero para nosotros es mucho.»", "likes": 18 },
+    { "id": "carmen", "inicial": "C", "autor": "Carmen", "pais": "España", "ciudad": "Madrid", "sub": "Cuidadora de su padre · demencia · hace 7 h", "texto": "«Pedí la valoración de dependencia y me ayudó mucho hablar antes con la trabajadora social del centro de salud.»", "likes": 26 }
+  ],
+  "encuentros": [
+    { "id": "palermo", "titulo": "Círculo de cuidadoras — Palermo", "cuando": "Miércoles 11 jun · 18:30 h · Centro Comunitario", "cupo": "5 lugares", "tono": "amber", "pais": "Argentina", "ciudad": "Buenos Aires" },
+    { "id": "santelmo", "titulo": "Taller: pausas para el cuidador", "cuando": "Sábado 14 jun · 10:00 h · San Telmo", "cupo": "Gratis", "tono": "green", "pais": "Argentina", "ciudad": "Buenos Aires" },
+    { "id": "cordoba", "titulo": "Ronda de cuidadoras — Nueva Córdoba", "cuando": "Martes 10 jun · 19:00 h · Biblioteca barrial", "cupo": "8 lugares", "tono": "amber", "pais": "Argentina", "ciudad": "Córdoba" },
+    { "id": "coyoacan", "titulo": "Grupo de apoyo para cuidadores — Coyoacán", "cuando": "Sábado 14 jun · 11:00 h · Casa de cultura", "cupo": "Gratis", "tono": "green", "pais": "México", "ciudad": "Ciudad de México" },
+    { "id": "sanjose", "titulo": "Caminata de cuidadoras — Parque La Sabana", "cuando": "Domingo 15 jun · 8:00 h · Entrada principal", "cupo": "Libre", "tono": "green", "pais": "Costa Rica", "ciudad": "San José" },
+    { "id": "madrid", "titulo": "Encuentro de familias cuidadoras — Chamberí", "cuando": "Jueves 12 jun · 18:00 h · Centro de mayores", "cupo": "10 plazas", "tono": "amber", "pais": "España", "ciudad": "Madrid" },
+    { "id": "online", "titulo": "Grupo de escucha · online", "cuando": "Jueves 12 jun · 20:00 h · Zoom", "cupo": "Libre", "tono": "green", "pais": "*" }
+  ],
+  "eventos": [
+    { "id": "palermo", "tipo": "Presencial · gratis", "tono": "green", "cuando": "Jueves 19 h", "titulo": "Grupo de cuidadores · Palermo", "sub": "12 personas · facilitado por psicóloga", "modo": "presencial", "pais": "Argentina", "ciudad": "Buenos Aires" },
+    { "id": "coyoacan", "tipo": "Presencial · gratis", "tono": "green", "cuando": "Sábado 11 h", "titulo": "Grupo de apoyo · Coyoacán", "sub": "15 personas · facilitado por trabajadora social", "modo": "presencial", "pais": "México", "ciudad": "Ciudad de México" },
+    { "id": "sanjose", "tipo": "Presencial · gratis", "tono": "green", "cuando": "Domingo 8 h", "titulo": "Caminata de cuidadoras · La Sabana", "sub": "Abierta · sin inscripción", "modo": "presencial", "pais": "Costa Rica", "ciudad": "San José" },
+    { "id": "escritura", "tipo": "Online · gratis", "tono": "purple", "cuando": "Sábado 10 h", "titulo": "Taller de escritura terapéutica", "sub": "ACUAM · 1 hora · 8 cupos", "modo": "online", "pais": "*" }
+  ]
+}

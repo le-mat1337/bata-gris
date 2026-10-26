@@ -36,3 +36,8 @@ bad({ compartirGastosCon: [{ id: gid, nombre: "", telefono: "", frecuencia: "men
 bad({ compartirGastosCon: [{ id: gid, nombre: "Marta", telefono: "", frecuencia: "diario" }] }, "Frecuencias conocidas")
 bad({ compartirGastosCon: Array.from({ length: 21 }, (_, i) => ({ id: `96000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`, nombre: "X", telefono: "", frecuencia: "mensual" })) }, "Hasta 20 contactos")
 console.log("check-care-profile (gastos): ok")
+
+// Ciudad de residencia para Red y Para vos (CU-10).
+ok({ pais: "Argentina", ciudad: "Buenos Aires" }, "Ciudad")
+bad({ ciudad: "x".repeat(81) }, "Ciudad de hasta 80")
+console.log("check-care-profile (ciudad): ok")

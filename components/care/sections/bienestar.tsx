@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { Bell, Briefcase, Check, ChevronRight, Heart, LifeBuoy, Mail, MessageCircle, Mic, Moon, PenLine, Pencil, Phone, Stethoscope, UserRound } from "lucide-react"
 import type { PersonalProfile } from "@/lib/care/quick-items"
+import { coincideLugar, lugarTexto, porCercania, recursosDe, redEjemplo } from "@/lib/care/location"
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { useToast } from "../proto/shell"
 import type { PersonalProfileState } from "../proto/profile"
@@ -34,8 +35,16 @@ function Honest({ open, title, text, onClose }: { open: boolean; title: string; 
 }
 
 /** «¿Tenés a alguien con quién hablar?»: texto fijo, sin promesa de atención humana (riesgo R2). */
-export function SosCard() {
+export function SosCard({ pais }: { pais?: string | null }) {
   const [sos, setSos] = useState<"" | "now" | "turno">("")
+  // CU-10: el número de emergencias y las líneas verificadas salen del país del perfil.
+  const r = recursosDe(pais)
+  const ahora = [
+    r.emergencia ? `Si estás en peligro o sentís que podés hacerte daño, llamá ya al ${r.emergencia.numero} (${r.emergencia.nombre.toLowerCase()} en ${r.pais}).` : "Si estás en peligro o sentís que podés hacerte daño, llamá ya al servicio de emergencias de tu zona.",
+    ...r.lineas.map((l) => `${l.nombre}: ${l.numero}. ${l.detalle}`),
+    "Si podés, escribile o llamá ahora a alguien de confianza y contale cómo estás.",
+    "Bata Gris todavía no tiene atención humana en vivo.",
+  ].join("\n\n")
   return (
     <section aria-labelledby="sos" className="rounded-3xl bg-[#2a1430] p-5 text-[#f2edf7]">
       <h2 id="sos" className="flex items-center gap-2 text-[1.0625rem] font-medium">
@@ -51,7 +60,7 @@ export function SosCard() {
           Que me ayuden a conseguir un turno con un profesional
         </button>
       </div>
-      <Honest open={sos === "now"} title="Hablar con alguien ahora" text={"Si estás en peligro o sentís que podés hacerte daño, llamá ya al servicio de emergencias de tu zona (en Argentina, 911).\n\nSi podés, escribile o llamá ahora a alguien de confianza y contale cómo estás.\n\nBata Gris todavía no tiene atención humana en vivo."} onClose={() => setSos("")} />
+      <Honest open={sos === "now"} title="Hablar con alguien ahora" text={ahora} onClose={() => setSos("")} />
       <Honest open={sos === "turno"} title="Un turno con un profesional" text={"Por ahora Bata Gris no gestiona turnos. Podés pedirlo a tu médico/a de cabecera o a tu obra social; abajo podés guardar sus datos para tenerlos a mano."} onClose={() => setSos("")} />
     </section>
   )
@@ -140,6 +149,9 @@ export function SaludPropia({ profile }: { profile: PersonalProfileState }) {
   const show4 = show3 && Boolean(s.presion)
   const show5 = show4 && Boolean(s.hobbyFrecuencia)
   const done = show5 && Boolean(s.actividades)
+  // CU-10: actividades de ejemplo de la ciudad del perfil (o del país); sin lugar, solo las online.
+  const donde = { pais: profile.data?.pais ?? "", ciudad: profile.data?.ciudad ?? "" }
+  const cerca = porCercania(redEjemplo.encuentros.filter((e) => (lugarTexto(donde) ? coincideLugar(e, donde) : e.pais === "*")), donde).slice(0, 3)
   const toggle = (list: string[] | undefined, v: string) => ((list ?? []).includes(v) ? (list ?? []).filter((x) => x !== v) : [...(list ?? []), v])
   const multi = (legend: string, options: string[], list: string[] | undefined, onPick: (v: string) => void) => (
     <fieldset>
@@ -198,20 +210,21 @@ export function SaludPropia({ profile }: { profile: PersonalProfileState }) {
         <div className="space-y-3">
           <h3 className="font-medium">Actividades cerca tuyo</h3>
           <p className="rounded-2xl bg-care-amber-soft px-4 py-3 text-[0.9375rem]">Ejemplos de actividades: confirmá día y lugar antes de ir.</p>
-          <ul className="space-y-2">
-            {[
-              ["Caminata · gratis", "Sábado 9 h", "Caminata en grupo · Parque Rivadavia", "Informal · vecinos · sin inscripción"],
-              ["Taller · $0", "Miércoles 17 h", "Taller de tejido y conversación", "Centro cultural · para mayores de 40"],
-            ].map(([k, w, t, sub]) => (
-              <li key={t} className="rounded-2xl border border-care-line p-4">
+          <ul className="space-y-2" aria-label="Actividades de ejemplo">
+            {cerca.map((e) => (
+              <li key={e.id} className="rounded-2xl border border-care-line p-4">
                 <p className="text-[0.875rem] text-care-muted">
-                  {k} · {w}
+                  {e.cupo} · {e.cuando}
                 </p>
-                <p className="font-medium">{t}</p>
-                <p className="text-[0.875rem] text-care-muted">{sub}</p>
+                <p className="font-medium">{e.titulo}</p>
               </li>
             ))}
           </ul>
+          {!lugarTexto(donde) && (
+            <Link href="/cuidado/perfil" className="cuidado-btn-ghost -ml-3 text-[0.9375rem]">
+              Completá tu país y ciudad para ver actividades cerca tuyo
+            </Link>
+          )}
         </div>
       )}
       {done && (

@@ -1,0 +1,32 @@
+{
+  "revisado": "2026-10-26",
+  "nota": "Cada línea indica de dónde se tomó. Solo se muestran las que tienen \"verificado\": true. Antes de marcar una línea como verificada, confirmala en el sitio oficial del organismo que la presta.",
+  "paises": {
+    "Argentina": {
+      "emergencia": { "nombre": "Emergencias", "numero": "911" },
+      "lineas": [
+        { "nombre": "Centro de Asistencia al Suicida", "numero": "135", "detalle": "Gratis desde Ciudad de Buenos Aires y Gran Buenos Aires.", "verificado": true, "fuente": "Centro de Asistencia al Suicida (asistenciaalsuicida.org.ar); directorio findahelpline.com, consultado el 26/10/2026" },
+        { "nombre": "Centro de Asistencia al Suicida, desde todo el país", "numero": "(011) 5275-1135", "detalle": "Desde cualquier provincia.", "verificado": true, "fuente": "Centro de Asistencia al Suicida (asistenciaalsuicida.org.ar); directorio findahelpline.com, consultado el 26/10/2026" },
+        { "nombre": "Línea Nacional de Orientación y Apoyo en la Urgencia de Salud Mental", "numero": "0800-999-0091", "detalle": "Gratis, las 24 horas.", "verificado": false, "fuente": "Nota de prensa de septiembre de 2026 (lavozdesanjusto.com.ar); falta confirmarla en argentina.gob.ar/salud" }
+      ]
+    },
+    "Costa Rica": {
+      "emergencia": { "nombre": "Emergencias (con apoyo psicológico las 24 horas)", "numero": "9-1-1" },
+      "lineas": [
+        { "nombre": "Aquí Estoy, Colegio de Profesionales en Psicología", "numero": "800-2737869", "detalle": "Contención emocional y orientación.", "verificado": false, "fuente": "Directorio UCR de agosto de 2026; otras guías listan 2272-3774 con otro horario. Confirmar en psicologiacr.com" }
+      ]
+    },
+    "México": {
+      "emergencia": { "nombre": "Emergencias", "numero": "911" },
+      "lineas": [
+        { "nombre": "Línea de la Vida", "numero": "800 911 2000", "detalle": "Gratis, las 24 horas, todos los días.", "verificado": true, "fuente": "IMSS, boletín 460; gob.mx/salud/conadic, consultado el 26/10/2026" }
+      ]
+    },
+    "España": {
+      "emergencia": { "nombre": "Emergencias", "numero": "112" },
+      "lineas": [
+        { "nombre": "Línea 024 de atención a la conducta suicida", "numero": "024", "detalle": "Gratis y confidencial, las 24 horas. También para familiares y allegados.", "verificado": true, "fuente": "Ministerio de Sanidad, campaña #LlamaALaVida (sanidad.gob.es), consultado el 26/10/2026" }
+      ]
+    }
+  }
+}

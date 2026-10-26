@@ -92,6 +92,8 @@ export const personalProfileSchema = z
     nacimiento: day.nullable().optional(),
     genero: choice().optional(),
     pais: choice().optional(),
+    // CU-10: ciudad de residencia, para que Red y Para vos muestren lo que está cerca.
+    ciudad: t(80).optional(),
     profesion: t(120).optional(),
     gustos: z.array(t(60)).max(30).optional(),
     otroGusto: t(200).optional(),

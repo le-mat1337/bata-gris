@@ -56,7 +56,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
   const toast = useToast()
   const router = useRouter()
   const [step, setStep] = useState<1 | 2>(1)
-  const [v, setV] = useState({ d: "", m: "", a: "", genero: "", pais: "", profesion: "" })
+  const [v, setV] = useState({ d: "", m: "", a: "", genero: "", pais: "", ciudad: "", profesion: "" })
   const [gustos, setGustos] = useState<string[]>([])
   const [otro, setOtro] = useState("")
   const [busy, setBusy] = useState(false)
@@ -74,7 +74,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
     if (!p || edited.current) return
     const [a, m, d] = (p.nacimiento ?? "").split("-")
     // Precarga del formulario cuando llega el perfil guardado (una vez por lectura).
-    setV({ d: d ? String(Number(d)) : "", m: m ? String(Number(m)) : "", a: a ?? "", genero: p.genero ?? "", pais: p.pais ?? "", profesion: p.profesion ?? "" })
+    setV({ d: d ? String(Number(d)) : "", m: m ? String(Number(m)) : "", a: a ?? "", genero: p.genero ?? "", pais: p.pais ?? "", ciudad: p.ciudad ?? "", profesion: p.profesion ?? "" })
     setGustos(p.gustos ?? [])
     setOtro(p.otroGusto ?? "")
   }, [profile.data])
@@ -93,6 +93,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
         nacimiento: fecha.state === "ok" ? fecha.iso : (profile.data?.nacimiento ?? null),
         genero: v.genero || null,
         pais: v.pais || null,
+        ciudad: v.ciudad.trim(),
         profesion: v.profesion.trim(),
         gustos,
         otroGusto: otro.trim(),
@@ -177,12 +178,22 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
             </select>
           </div>
           <div>
+            <label className="cuidado-label" htmlFor="r-ciudad">
+              Ciudad
+            </label>
+            <input id="r-ciudad" className="cuidado-field" autoComplete="address-level2" placeholder="ej: Buenos Aires, Ciudad de México" maxLength={80} aria-describedby="r-ciudad-ayuda" value={v.ciudad} onChange={(e) => (touch(), setV((x) => ({ ...x, ciudad: e.target.value })))} />
+            <p id="r-ciudad-ayuda" className="cuidado-hint mt-1.5">
+              Con tu país y tu ciudad te mostramos grupos, encuentros y líneas de ayuda cerca tuyo.
+            </p>
+          </div>
+          <div>
             <label className="cuidado-label" htmlFor="r-pr">
               ¿A qué te dedicás?
             </label>
             <input id="r-pr" className="cuidado-field" placeholder="ej: enfermera, docente, ama de casa" maxLength={120} value={v.profesion} onChange={(e) => (touch(), setV((x) => ({ ...x, profesion: e.target.value })))} />
           </div>
-          <button type="submit" className="cuidado-btn w-full">
+          {/* Hasta leer el perfil guardado no se puede guardar encima (evita un conflicto de versión). */}
+          <button type="submit" className="cuidado-btn w-full" disabled={!profile.data} aria-busy={!profile.data || undefined}>
             Continuar
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -221,7 +232,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               Atrás
             </button>
-            <button type="submit" className="cuidado-btn flex-1" disabled={busy} aria-busy={busy || undefined}>
+            <button type="submit" className="cuidado-btn flex-1" disabled={busy || !profile.data} aria-busy={busy || undefined}>
               {busy ? "Guardando…" : nuevo ? "Empezar mi prueba gratis" : "Guardar"}
               {!busy && <ArrowRight className="h-5 w-5" aria-hidden="true" />}
             </button>
