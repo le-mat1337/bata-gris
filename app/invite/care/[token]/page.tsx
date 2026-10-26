@@ -32,7 +32,7 @@ export default async function CareInvitePage({ params }: { params: Promise<{ tok
     return (
       <CareAccessPage>
         <AccessNotice icon={<Link2Off className="h-8 w-8" />} tone="danger" title="Enlace no disponible" actions={<Link className="cuidado-btn-outline w-full" href="/login?care=1&modo=ingresar">Ir al ingreso</Link>}>
-          <p className="text-care-muted">Contactá a administración para revisar tu invitación.</p>
+          <p className="text-care-muted">Pedile a quien te invitó que la revise o que cree otra.</p>
           <p className="text-[0.9375rem] text-care-muted">El enlace puede haber vencido, haberse usado o estar incompleto. Administración puede crearte uno nuevo.</p>
         </AccessNotice>
       </CareAccessPage>

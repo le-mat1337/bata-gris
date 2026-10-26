@@ -258,45 +258,80 @@ export function Bienvenida() {
   )
 }
 
-/* sc-setup (890–1559): el alta de otra persona la hace administración; los pasos quedan a la vista. */
+/* sc-setup (890–1559). CU-10: «sumar a otra persona» distingue a quien compartís el cuidado (un
+   familiar que se invita desde el círculo, sin el hospital), a otra persona que cuidás (su acceso lo
+   habilita administración del hospital de su ficha) y a tu médico/a (no entra al círculo). */
 const PASOS = [
   ["Pedí acceso al hospital", "Pedile a administración del hospital de esa persona que te invite al cuidado. Necesitan su ficha y tu mail."],
-  ["Abrí la invitación", "Cuando acepten, vas a recibir un enlace por mail para sumarte."],
+  ["Abrí la invitación", "Cuando acepten, vas a recibir un enlace para sumarte."],
   ["Aparece arriba, con su color", "Cada persona que cuidás aparece con su color en toda la app: la primera en violeta, la segunda en rosa, y así con cada una."],
 ]
 export function Agregar() {
   const { people } = usePeople()
   const preview = [{ key: "yo", label: "Yo", p: null }, ...people.familiares.map((p) => ({ key: p.circleId, label: firstName(p.name), p }))]
+  // Se puede invitar a compartir el cuidado de cualquier persona con círculo, incluida la propia ficha.
+  const circulos = [...(people.yo ? [{ p: people.yo, label: "Tu propio cuidado" }] : []), ...people.familiares.map((p) => ({ p, label: p.homonym ? `${p.name} · ${p.hospitalName}` : p.name }))]
+  const titulo = (n: number, t: string, sub: string) => (
+    <div className="flex gap-4">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-care-purple-soft font-medium text-care-purple-ink" aria-hidden="true">
+        {n}
+      </span>
+      <div>
+        <h2 className="text-[1.0625rem] font-medium">{t}</h2>
+        <p className="text-[0.9375rem] text-care-muted">{sub}</p>
+      </div>
+    </div>
+  )
   return (
     <AccessCard back={{ href: "/cuidado" }}>
-      <AccessHead title="Sumar a otra persona" sub="Entendemos que cuidar a otro es mucho. Te ayudamos a reunir todo, sin olvidarte de vos." center={false} />
-      <ol className="cuidado-card space-y-5 p-5">
-        {PASOS.map(([t, d], k) => (
-          <li key={t} className="flex gap-4">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-care-purple-soft font-medium text-care-purple-ink" aria-hidden="true">
-              {k + 1}
-            </span>
-            <div>
-              <h2 className="font-medium">{t}</h2>
-              <p className="text-[0.9375rem] text-care-muted">{d}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div className="space-y-2">
-        <p className="text-[0.9375rem] text-care-muted">Así se ven hoy las personas arriba:</p>
-        <ul className="flex flex-wrap items-center gap-2">
-          {preview.map(({ key, label, p }) => {
-            const t = personTone(p)
-            return (
-              <li key={key} className="cuidado-chip cursor-default" style={{ background: t.bg, color: t.ink }}>
-                {label}
+      <AccessHead title="Sumar a otra persona" sub="Entendemos que cuidar a otro es mucho. Elegí a quién querés sumar." center={false} />
+      <section aria-labelledby="sumar-familiar" className="cuidado-card space-y-4 p-5">
+        <div id="sumar-familiar">{titulo(1, "Un familiar que comparte el cuidado con vos", "Por ejemplo, la tía que te ayuda con mamá. Lo invitás vos, sin pedirle nada al hospital, y ve lo mismo que vos de esa persona.")}</div>
+        {circulos.length ? (
+          <ul className="space-y-2">
+            {circulos.map(({ p, label }) => (
+              <li key={p.circleId}>
+                <Link href={`/cuidado/${p.circleId}/integrantes?invitar=1`} className="cuidado-btn-outline w-full justify-between text-left">
+                  <span className="min-w-0">
+                    Invitar a compartir: <span className="care-literal font-medium">{label}</span>
+                  </span>
+                  <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+                </Link>
               </li>
-            )
-          })}
-        </ul>
-      </div>
-      <p className="rounded-2xl bg-care-bg2 p-4 text-[0.9375rem] text-care-muted">Para cuidar los datos de cada paciente, administración del hospital habilita a quién podés acompañar.</p>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-2xl bg-care-bg2 p-4 text-[0.9375rem] text-care-muted">Primero tiene que aparecer arriba la persona que cuidás. Después podés invitar a quien comparte el cuidado con vos.</p>
+        )}
+      </section>
+      <section aria-labelledby="sumar-otra" className="cuidado-card space-y-4 p-5">
+        <div id="sumar-otra">{titulo(2, "Otra persona que cuidás", "Por ejemplo, otro familiar enfermo. Sus datos son de su ficha en el hospital, así que el acceso lo habilita administración.")}</div>
+        <ol className="space-y-4 border-l-2 border-care-line pl-4">
+          {PASOS.map(([t, d]) => (
+            <li key={t}>
+              <h3 className="font-medium">{t}</h3>
+              <p className="text-[0.9375rem] text-care-muted">{d}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="space-y-2">
+          <p className="text-[0.9375rem] text-care-muted">Así se ven hoy las personas arriba:</p>
+          <ul className="flex flex-wrap items-center gap-2">
+            {preview.map(({ key, label, p }) => {
+              const t = personTone(p)
+              return (
+                <li key={key} className="cuidado-chip cursor-default" style={{ background: t.bg, color: t.ink }}>
+                  {label}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </section>
+      <section aria-labelledby="sumar-medico" className="cuidado-card space-y-3 p-5">
+        <div id="sumar-medico">{titulo(3, "Tu médico o médica", "No se suma al círculo. Lo que indica en la consulta te llega a Bata Gris cuando lo entrega desde BataGris, y vos le podés compartir el resumen del Diario.")}</div>
+        <p className="text-[0.9375rem] text-care-muted">Para tener sus datos a mano, cargalo en «Turnos y médicos» de la persona que cuidás.</p>
+      </section>
     </AccessCard>
   )
 }

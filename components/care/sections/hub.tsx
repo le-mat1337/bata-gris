@@ -320,7 +320,7 @@ export function YoHub({ people, profileName, enabled }: { people: People; profil
           <div className="space-y-3 text-center">
             <Mascota className="mx-auto h-28 w-auto" />
             <h2 className="text-[1.125rem] font-medium">Todavía no cuidás a nadie en Bata Gris</h2>
-            <p className="text-care-muted">Administración del hospital habilita a quién podés acompañar. Cuando lo haga, la persona aparece arriba.</p>
+            <p className="text-care-muted">El acceso a la ficha de la persona que cuidás lo habilita su hospital, o te invita un familiar que ya la cuida. Cuando pase, aparece arriba.</p>
             <Link href="/cuidado/agregar" className="cuidado-btn-outline mx-auto">
               <UserPlus className="h-5 w-5" aria-hidden="true" />
               Cómo sumar a una persona

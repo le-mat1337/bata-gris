@@ -7,9 +7,11 @@ import { useFollow } from "../proto/use-follow"
 import { instructionLabel } from "../instruction-summary"
 import { Card, CardTitle, Empty, ErrorBox, Note, PageHead, ScreenBody } from "./ui"
 import { circleBase, hubBack } from "./hub"
+import { InviteFamily } from "./invite-family"
 
-// Integrantes (mockup 18): quiénes cuidan, propuestas y «quién se ocupa» de cada organización (CU-08).
-export function MembersScreen({ patient, enabled, onDenied }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void }) {
+// Integrantes (mockup 18): quiénes cuidan, propuestas y «quién se ocupa» de cada organización (CU-08);
+// desde CU-10, invitar a otro familiar a compartir el cuidado.
+export function MembersScreen({ patient, enabled, onDenied, startInvite = false }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void; startInvite?: boolean }) {
   const follow = useFollow(patient, enabled, onDenied)
   const open = follow.schedules.filter((s) => !s.closedAt)
   const base = circleBase(patient)
@@ -17,7 +19,10 @@ export function MembersScreen({ patient, enabled, onDenied }: { patient: CarePat
     <ScreenBody>
       <PageHead title="Integrantes" sub={`${patient.name} · ${patient.hospitalName}`} back={hubBack(patient)} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
-        <CareCoordination patient={patient} enabled={enabled} onDenied={onDenied} />
+        <div className="min-w-0 space-y-5">
+          <CareCoordination patient={patient} enabled={enabled} onDenied={onDenied} />
+          <InviteFamily patient={patient} enabled={enabled} onDenied={onDenied} startOpen={startInvite} />
+        </div>
         <Card label="orgs">
           <CardTitle id="orgs" icon={ListChecks}>
             Quién se ocupa de cada organización

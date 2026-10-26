@@ -445,7 +445,7 @@ export function CareManagement({ hospitals, requests }: { hospitals: { id: strin
                   <Send aria-hidden="true" />
                   Crear invitación
                 </Button>
-                <p className="text-body-sm text-ink-muted">Válida por 14 días. Solo administración puede habilitar o revocar.</p>
+                <p className="text-body-sm text-ink-muted">Válida por 14 días. Los integrantes también pueden invitar familiares como cuidadores desde el portal; administración puede revocar cualquier acceso.</p>
               </fieldset>
             </form>
             <div className="space-y-4">
@@ -461,7 +461,7 @@ export function CareManagement({ hospitals, requests }: { hospitals: { id: strin
                             <h3 className="break-words text-body font-semibold">{m.name}</h3>
                             <p className="break-all text-body-sm text-ink-muted">
                               {m.role === "patient" ? "Paciente" : "Cuidador/a"} · {m.invitationEmail} · alta {when(m.created_at)}
-                              {m.revoked_at ? ` · revocado ${when(m.revoked_at)}` : ""}
+                              {m.revoked_at ? (m.revoked_by === m.user_id ? ` · dejó de acompañar ${when(m.revoked_at)}` : ` · revocado ${when(m.revoked_at)}`) : ""}
                             </p>
                           </div>
                           {m.revoked_at ? (
@@ -525,6 +525,7 @@ export function CareManagement({ hospitals, requests }: { hospitals: { id: strin
                             <h3 className="break-words text-body font-semibold">{i.name}</h3>
                             <p className="break-all text-body-sm text-ink-muted">
                               {i.email} · {i.role === "patient" ? "Paciente" : "Cuidador/a"} · creada {when(i.created_at)} · vence {when(i.expires_at)}
+                              {i.invited_by_membership ? ` · desde el círculo, por ${i.invitedByName ?? "un integrante"}` : ""}
                             </p>
                           </div>
                           {tag(i.status)}

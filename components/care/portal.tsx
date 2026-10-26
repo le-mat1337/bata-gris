@@ -40,7 +40,7 @@ export function CarePortal({ circleId, noticeId, screen = "inicio", startNew = f
   if (screen === "turnos") return <TurnosScreen key={key} patient={patient} enabled={verified} />
   if (screen === "tramites") return <TramitesScreen key={key} patient={patient} enabled={verified} />
   if (screen === "habitos") return <HabitsScreen key={key} patient={patient} {...common} />
-  if (screen === "integrantes") return <MembersScreen key={key} patient={patient} {...common} />
+  if (screen === "integrantes") return <MembersScreen key={key} patient={patient} {...common} startInvite={startNew} />
   if (screen === "avisos")
     return (
       <CareAssistanceProvider key={key} circle={patient.circleId} enabled={verified} onDenied={denied} settings={false}>

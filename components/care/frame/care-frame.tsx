@@ -109,7 +109,7 @@ const MORE: { href: string; screen?: Screen; label: string; sub: string; Icon: L
   { href: "/cuidado/para-vos", screen: "para-vos", label: "Para vos", sub: "Lecturas y recursos", Icon: Sparkles },
   { href: "/cuidado/red", screen: "red", label: "Red", sub: "Profesionales y servicios", Icon: Handshake },
   { href: "/cuidado/perfil", label: "Mi perfil", sub: "Tus datos y lo que te gusta", Icon: User },
-  { href: "/cuidado/agregar", label: "Sumar a otra persona", sub: "Cómo pedir acceso a otra ficha", Icon: UserPlus },
+  { href: "/cuidado/agregar", label: "Sumar a otra persona", sub: "Un familiar que comparte el cuidado u otra persona", Icon: UserPlus },
 ]
 
 function initials(name: string | null) {
