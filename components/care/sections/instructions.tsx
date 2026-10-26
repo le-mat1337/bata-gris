@@ -17,6 +17,7 @@ import { useToast } from "../proto/shell"
 import { useInstructions, type InstructionsState } from "../proto/use-instructions"
 import { useFollow, type FollowState } from "../proto/use-follow"
 import { useCircleItems, type CircleItemsState } from "../proto/items"
+import { mismoMedico, opcionesMedicos } from "@/lib/care/professional-match"
 import { firstName } from "../proto/people"
 import { ChecklistConfirm } from "../proto/habit-confirm"
 import { Card, CardTitle, Dl, Empty, ErrorBox, Note, OriginTag, PageHead, ScreenBody, Tag, btnSm } from "./ui"
@@ -132,7 +133,7 @@ const FILTERS = [
   ["all", "Todos"],
 ] as const
 
-function Detail({ id, kind, patient, state, notas, enabled, onDenied, onEdit, back }: { id: string; kind: Kind; patient: CarePatientSummary; state: InstructionsState; notas: CircleItemsState; enabled: boolean; onDenied: () => void; onEdit: (t: EditorTarget) => void; back: string }) {
+function Detail({ id, kind, patient, state, notas, doctors, enabled, onDenied, onEdit, back }: { id: string; kind: Kind; patient: CarePatientSummary; state: InstructionsState; notas: CircleItemsState; doctors: string[]; enabled: boolean; onDenied: () => void; onEdit: (t: EditorTarget) => void; back: string }) {
   const record = state.records?.find((r) => r.id === id)
   const [detail, setDetail] = useState<InstructionDetail | null>(null)
   const [error, setError] = useState("")
@@ -205,7 +206,20 @@ function Detail({ id, kind, patient, state, notas, enabled, onDenied, onEdit, ba
             <div className="mt-3">
               <Dl
                 rows={[
-                  [prof ? "Publicó" : "Profesional declarado", c.content.professional || "No informado"],
+                  [
+                    prof ? "Publicó" : "Profesional declarado",
+                    // CU-10: si el médico está en «Turnos y médicos», se llega a sus datos desde acá.
+                    c.content.professional && doctors.some((d) => mismoMedico(d, c.content.professional)) ? (
+                      <span className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="[overflow-wrap:anywhere]">{c.content.professional}</span>
+                        <Link href={`/cuidado/${patient.circleId}/turnos#medicos`} className="text-[0.9375rem] font-normal text-care-purple-ink underline underline-offset-2">
+                          Ver sus datos
+                        </Link>
+                      </span>
+                    ) : (
+                      c.content.professional || "No informado"
+                    ),
+                  ],
                   ["Fuente", c.content.source || "No informada"],
                   ["Fecha de la indicación", calendar(c.content.indicationDate) || "No informada"],
                   ["Revisó", `${c.reviewer.name} · versión ${c.version}`],
@@ -288,6 +302,9 @@ export function InstructionsScreen({ kind, patient, enabled, onDenied }: { kind:
   const state = useInstructions(patient, enabled, onDenied)
   const follow = useFollow(patient, enabled, onDenied)
   const notas = useCircleItems(patient, "nota_rol", enabled)
+  // CU-10: los médicos de «Turnos y médicos» son las primeras opciones de «Médico que lo indicó».
+  const medicos = useCircleItems(patient, "medico", enabled)
+  const doctors = (medicos.items ?? []).map((d) => (typeof d.data.nombre === "string" ? d.data.nombre : "")).filter(Boolean)
   const [editor, setEditor] = useState<EditorTarget | null>(params.get("nuevo") === "1" ? { kind, action: "create" } : null)
   const [intake, setIntake] = useState(false)
   const [organize, setOrganize] = useState<string | null>(null)
@@ -302,6 +319,10 @@ export function InstructionsScreen({ kind, patient, enabled, onDenied }: { kind:
   async function saved(s: EditorSaved) {
     setEditor(null)
     await state.reload()
+    if (s.addDoctor)
+      await medicos
+        .write(null, { nombre: s.addDoctor, especialidad: "", telefono: "", mail: "", direccion: "" })
+        .catch(() => toast(`Se guardó, pero no pudimos sumar a ${s.addDoctor} a «Turnos y médicos». Cargalo desde ahí.`, "error"))
     if (kind === "medication") {
       toast(s.action === "create" ? "Medicamento guardado" : s.action === "archive" ? "Medicamento sacado de la lista" : s.action === "suspend" ? "Medicamento pausado" : "Cambio guardado")
       // La nota propia también queda como nota de su rol (la compartida sigue en la indicación).
@@ -330,7 +351,8 @@ export function InstructionsScreen({ kind, patient, enabled, onDenied }: { kind:
         target={editor}
         patient={patient}
         enabled={enabled}
-        professionals={professionalsOf(state.records)}
+        professionals={opcionesMedicos(doctors, professionalsOf(state.records))}
+        circleDoctors={medicos.items ? doctors : null}
         otherNote={kind === "medication" ? String(noteOf(editor.record?.id, rol === "paciente" ? "cuidador" : "paciente")?.data.texto ?? "") || null : null}
         onDenied={onDenied}
         onCancel={() => setEditor(null)}
@@ -343,7 +365,7 @@ export function InstructionsScreen({ kind, patient, enabled, onDenied }: { kind:
       <ScreenBody>
         {editorView ||
           (ver ? (
-            <Detail id={ver} kind={kind} patient={patient} state={state} notas={notas} enabled={enabled} onDenied={onDenied} onEdit={setEditor} back={base} />
+            <Detail id={ver} kind={kind} patient={patient} state={state} notas={notas} doctors={doctors} enabled={enabled} onDenied={onDenied} onEdit={setEditor} back={base} />
           ) : intake ? (
             <>
               <PageHead title="Cargar desde foto, voz o texto" sub={`Para ${patient.name} · ${patient.hospitalName}`} back={{ href: base, label }} />

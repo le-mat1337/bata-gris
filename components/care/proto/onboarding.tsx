@@ -306,7 +306,7 @@ export function Agregar() {
               <li key={p.circleId}>
                 <Link href={`/cuidado/${p.circleId}/integrantes?invitar=1`} className="cuidado-btn-outline w-full justify-between text-left">
                   <span className="min-w-0">
-                    Invitar a compartir: <span className="care-literal font-medium">{label}</span>
+                    Invitar a compartir: <span className="font-medium [overflow-wrap:anywhere]">{label}</span>
                   </span>
                   <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
                 </Link>

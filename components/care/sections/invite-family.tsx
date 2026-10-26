@@ -160,13 +160,13 @@ export function InviteFamily({ patient, enabled, onDenied, startOpen = false }: 
           <dl className="space-y-1 text-[0.9375rem]">
             <div>
               <dt className="inline text-care-muted">Persona: </dt>
-              <dd className="care-literal inline font-medium">
+              <dd className="inline font-medium [overflow-wrap:anywhere]">
                 {command.name} · {command.relationship}
               </dd>
             </div>
             <div>
               <dt className="inline text-care-muted">Mail: </dt>
-              <dd className="care-literal inline font-medium">{command.email}</dd>
+              <dd className="inline font-medium [overflow-wrap:anywhere]">{command.email}</dd>
             </div>
           </dl>
           <ul className="list-disc space-y-1 pl-5 text-[0.9375rem]">
@@ -244,7 +244,7 @@ export function InviteFamily({ patient, enabled, onDenied, startOpen = false }: 
               <li key={i.id} className="space-y-2 py-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="care-literal font-medium">{i.name}</p>
+                    <p className="font-medium [overflow-wrap:anywhere]">{i.name}</p>
                     <p className="text-[0.875rem] text-care-muted">
                       {i.maskedEmail} · invitó {i.self ? "vos" : i.createdByName} · {i.status === "pending" ? `vence el ${day(i.expiresAt)}` : `creada el ${day(i.createdAt)}`}
                     </p>

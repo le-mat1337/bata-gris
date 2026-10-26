@@ -2,10 +2,13 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { CalendarDays, Check, CheckCircle2, FlaskConical, History, Mail, MessageCircle, Pencil, Phone, Plus, Send, Stethoscope, Trash2 } from "lucide-react"
+import { CalendarDays, Check, CheckCircle2, ClipboardList, FlaskConical, History, Mail, MessageCircle, Pencil, Phone, Pill, Plus, Send, Stethoscope, Trash2 } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import type { CircleItem } from "@/lib/care/quick-items"
-import { validDate } from "@/lib/care/instructions"
+import { validDate, type CareInstruction } from "@/lib/care/instructions"
+import { instructionTitle } from "../instruction-summary"
+import { indicacionesDe, mismoMedico, opcionesMedicos } from "@/lib/care/professional-match"
+import { useInstructions } from "../proto/use-instructions"
 import { useToast } from "../proto/shell"
 import { firstName } from "../proto/people"
 import { useCircleItems, ESPECIALIDADES, ESTUDIOS, FREC, INDICACIONES, proxFecha, type CircleItemsState } from "../proto/items"
@@ -318,8 +321,14 @@ function MedicoForm({ state, item, onDone }: { state: CircleItemsState; item?: C
   )
 }
 
-function Medicos({ state, who }: { state: CircleItemsState; who: string }) {
+// CU-10: cada médico muestra lo que indicó (medicación e indicaciones que lo nombran) y los nombrados
+// en una indicación que todavía no están en la lista se pueden sumar con un toque.
+const indicacionTitulo = (r: CareInstruction) => (r.current.content.kind === "general" ? (r.current.content.receivedText ?? instructionTitle(r.current.content)) : instructionTitle(r.current.content))
+function Medicos({ state, who, records, circleId }: { state: CircleItemsState; who: string; records: CareInstruction[] | null; circleId: string | null }) {
   const toast = useToast()
+  const nombres = (state.items ?? []).map((m) => str(m.data.nombre))
+  const activos = (records ?? []).filter((r) => r.current.state !== "archived")
+  const sueltos = state.items && records ? opcionesMedicos([], activos.map((r) => r.current.content.professional)).filter((p) => !nombres.some((n) => mismoMedico(n, p))) : []
   const [form, setForm] = useState(false)
   const [edit, setEdit] = useState<string | null>(null)
   const [remove, setRemove] = useState<string | null>(null)
@@ -361,6 +370,21 @@ function Medicos({ state, who }: { state: CircleItemsState; who: string }) {
                 <p className="font-medium">{str(d.nombre) || "Médico"}</p>
                 <p className="text-care-muted">{[str(d.especialidad), str(d.direccion)].filter(Boolean).join(" · ") || "Sin especialidad"}</p>
               </div>
+              {circleId && indicacionesDe(str(d.nombre), activos).length > 0 && (
+                <div>
+                  <p className="text-[0.875rem] text-care-muted">Indicó:</p>
+                  <ul className="mt-1 flex flex-wrap gap-2" aria-label={`Lo que indicó ${str(d.nombre)}`}>
+                    {indicacionesDe(str(d.nombre), activos).map((r) => (
+                      <li key={r.id}>
+                        <Link href={`/cuidado/${circleId}/${r.current.content.kind === "medication" ? "medicacion" : "indicaciones"}?ver=${r.id}`} className="cuidado-chip border border-care-line-strong bg-care-surface">
+                          {r.current.content.kind === "medication" ? <Pill className="h-4 w-4" aria-hidden="true" /> : <ClipboardList className="h-4 w-4" aria-hidden="true" />}
+                          {indicacionTitulo(r)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {(tel || str(d.mail)) && (
                 <div className="flex flex-wrap gap-2">
                   {tel && (
@@ -418,15 +442,41 @@ function Medicos({ state, who }: { state: CircleItemsState; who: string }) {
           )
         })}
       </ul>
+      {sueltos.length > 0 && (
+        <div className="mt-4 space-y-2 rounded-2xl border border-dashed border-care-line-strong p-4">
+          <p className="font-medium">Nombrados en medicación o indicaciones</p>
+          <p className="text-[0.9375rem] text-care-muted">Sumalos a la lista para tener sus datos a mano.</p>
+          <ul className="flex flex-wrap gap-2">
+            {sueltos.map((p) => (
+              <li key={p}>
+                <button
+                  type="button"
+                  className={`cuidado-btn-outline ${btnSm}`}
+                  onClick={() =>
+                    state
+                      .write(null, { nombre: p, especialidad: "", telefono: "", mail: "", direccion: "" })
+                      .then(() => toast("Médico guardado"))
+                      .catch((e) => toast((e as Error).message, "error"))
+                  }
+                >
+                  <Plus className="h-5 w-5" aria-hidden="true" />
+                  Agregar a {p}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Card>
   )
 }
 
-export function TurnosScreen({ patient, enabled }: { patient: CarePatientSummary; enabled: boolean }) {
+export function TurnosScreen({ patient, enabled, onDenied }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void }) {
   const params = useSearchParams()
   const [form, setForm] = useState(params.get("nuevo") === "1")
   const turnos = useCircleItems(patient, "turno", enabled)
   const medicos = useCircleItems(patient, "medico", enabled)
+  const instructions = useInstructions(patient, enabled, onDenied)
   const names = (medicos.items ?? []).map((m) => str(m.data.nombre)).filter(Boolean)
   const who = firstName(patient.name)
   return (
@@ -450,7 +500,9 @@ export function TurnosScreen({ patient, enabled }: { patient: CarePatientSummary
           <TurnosCards state={turnos} patient={patient} yo={false} />
         </div>
         <div className="min-w-0 space-y-5">
-          <Medicos state={medicos} who={who} />
+          <div id="medicos" className="scroll-mt-28">
+            <Medicos state={medicos} who={who} records={instructions.records} circleId={patient.circleId} />
+          </div>
         </div>
       </div>
       <Link href={`${circleBase(patient)}/integrantes`} className="cuidado-btn-outline w-full sm:w-auto">

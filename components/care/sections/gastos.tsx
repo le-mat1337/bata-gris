@@ -243,7 +243,7 @@ function Compartir({ profile, patient, texto }: { profile: PersonalProfileState;
           {contactos.map((c) => (
             <li key={c.id} className="space-y-2 py-3">
               <div>
-                <p className="care-literal font-medium">{c.nombre}</p>
+                <p className="font-medium [overflow-wrap:anywhere]">{c.nombre}</p>
                 <p className="text-[0.875rem] text-care-muted">
                   {c.telefono ? `WhatsApp ${c.telefono}` : "Sin teléfono: elegís el chat al enviar"} · {frecuencia(c.frecuencia)}
                 </p>
