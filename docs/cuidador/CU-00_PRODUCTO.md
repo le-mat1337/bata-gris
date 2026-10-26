@@ -42,7 +42,7 @@ El espacio lógico de cuidado es único por ficha. Una cuenta tiene un solo vín
 
 ## Autorización y privacidad
 
-Solo administración crea invitaciones y revoca accesos en la primera versión. Pacientes y cuidadores no pueden agregar colaboradores por sí mismos, y un médico no hereda esa facultad de su rol clínico. **Actualización del 26/10/2026 ([ADR-029](../DECISIONS.md), [CU-10](CU-10_FEEDBACK_CEO.md)):** un integrante del círculo puede invitar a familiares como cuidadores y un cuidador/a puede dejar de acompañar; el médico sigue sin esa facultad.
+Solo administración crea invitaciones y revoca accesos en la primera versión. Pacientes y cuidadores no pueden agregar colaboradores por sí mismos, y un médico no hereda esa facultad de su rol clínico. **Actualización del 26/10/2026 ([ADR-029](../DECISIONS.md), [CU-10](CU-10_FEEDBACK_CEO.md)):** un integrante del círculo puede invitar a familiares como cuidadores y un cuidador/a puede dejar de acompañar; el médico sigue sin esa facultad. **Desde CU-11 ([ADR-031](../DECISIONS.md)):** una cuenta de cuidado también puede cargar por su cuenta a una persona sin hospital (círculo personal) y queda como su cuidador/a.
 
 Antes de invitar, administración identifica la ficha y la persona destinataria, comprueba la correspondencia si es el paciente y registra la autorización del paciente o de quien lo representa si es un cuidador. Se conserva quién registró esa comprobación, cuándo y su referencia administrativa. Este registro no es una firma digital ni una verificación automática de representación.
 

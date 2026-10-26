@@ -1,5 +1,11 @@
 # Seguridad y privacidad — consulta por voz
 
+## CU-11 · personas cargadas por la familia — implementación local
+
+**Círculos personales ([ADR-031](DECISIONS.md)).** `care_personal_create` exige sesión, cuenta habilitada y perfil de cuidado. Deriva el creador de `auth.uid()` y no acepta rol, paciente, hospital ni campos extra. Es idempotente por operación y admite hasta 10 personas creadas por cuenta. El círculo nace con una invitación ya aceptada para quien la carga (rol cuidador/a, referencia sin datos personales y token aleatorio inutilizable) y queda auditado en `care_access_audit`. `care_circle_people` tiene RLS y no tiene grants para ningún rol. La corrigen solo integrantes activos, con versión esperada (`care_personal_update`); un círculo de hospital no se edita por esta vía. Las demás comprobaciones de acceso aceptan «hospital activo o círculo personal» y no cambian para los círculos de hospital. Un círculo personal no recibe entregas ni publica resúmenes al hospital. Administración no lo ve en su panel. Los diagnósticos los declara la familia: son texto de la persona, no datos clínicos de una ficha, y no van a la IA.
+
+**Enfermedades propias.** Lo que se escribe o dicta en «otra» queda en el perfil privado de la cuenta, como el resto de «Tu salud». El dictado lo hace el teclado del teléfono: la app no graba ni envía audio de Bienestar.
+
 ## CU-10 · feedback de la CEO — publicado el 26/10/2026
 
 **Invitaciones desde el círculo ([ADR-029](DECISIONS.md)).** Un integrante activo invita a un familiar como cuidador/a de su mismo círculo. La RPC deriva actor, rol, autorización y referencia de la sesión y del servidor; el comando no admite rol ni campos extra. El token crudo se muestra una vez y nunca se guarda ni se registra; en la base queda su SHA-256, como en CU-01. La lista que ven los integrantes trae el mail enmascarado y nunca las invitaciones de administración. Límites contra abuso: 10 pendientes por círculo y 20 invitaciones por cuenta en 24 h. Revocan quien invitó o la persona cuidada; administración puede revocar todo. Auditoría en `care_access_audit` (`member_invite`, `member_revoke_invitation`, `member_leave`). La baja propia se aplica con el mismo JWT y no transfiere ni borra historia.

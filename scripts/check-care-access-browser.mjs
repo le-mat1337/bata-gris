@@ -297,7 +297,8 @@ try {
   const session = await (await careContext.request.get(`${base}/api/care/session`)).json()
   assert.equal(session.patients.length, 2)
   assert.deepEqual(new Set(session.patients.map((p) => p.role)), new Set(["patient", "caregiver"]))
-  assert(session.patients.every((p) => Object.keys(p).length === 7))
+  // CU-11 suma `kind` y `person` (null en los vínculos con un hospital).
+  assert(session.patients.every((p) => Object.keys(p).length === 9 && p.kind === "hospital" && p.person === null))
   await cp.goto(base + second.link)
   await cp.getByRole("button", { name: "Aceptar invitación" }).click()
   await cp.waitForURL(cuidado)

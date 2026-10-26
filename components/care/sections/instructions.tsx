@@ -22,6 +22,7 @@ import { firstName } from "../proto/people"
 import { ChecklistConfirm } from "../proto/habit-confirm"
 import { Card, CardTitle, Dl, Empty, ErrorBox, Note, OriginTag, PageHead, ScreenBody, Tag, btnSm } from "./ui"
 import { circleBase, hubBack } from "./hub"
+import { lugarDe } from "@/lib/care/personal"
 
 // Medicación e indicaciones (mockup 17): lista con la procedencia a la vista, detalle con la pauta, de
 // dónde viene, notas e historia, y carga en dos pasos (completar y «Confirmá antes de guardar», CU-02).
@@ -368,7 +369,7 @@ export function InstructionsScreen({ kind, patient, enabled, onDenied }: { kind:
             <Detail id={ver} kind={kind} patient={patient} state={state} notas={notas} doctors={doctors} enabled={enabled} onDenied={onDenied} onEdit={setEditor} back={base} />
           ) : intake ? (
             <>
-              <PageHead title="Cargar desde foto, voz o texto" sub={`Para ${patient.name} · ${patient.hospitalName}`} back={{ href: base, label }} />
+              <PageHead title="Cargar desde foto, voz o texto" sub={`Para ${patient.name} · ${lugarDe(patient)}`} back={{ href: base, label }} />
               <CareAssistanceSimulation />
               <Card>
                 <CareInstructionIntake patient={patient} enabled={enabled} onDenied={onDenied} onSaved={() => void state.reload()} onClose={() => setIntake(false)} />

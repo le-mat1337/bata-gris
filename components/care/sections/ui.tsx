@@ -3,6 +3,8 @@ import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { ArrowLeft, Check, ChevronRight, Info, Mic, PenLine, Stethoscope, Users, type LucideIcon } from "lucide-react"
 import type { CareInstruction } from "@/lib/care/instructions"
+import { ESPECIALIDADES } from "@/lib/care/catalogos"
+import { SECCIONES, type Seccion } from "@/lib/care/secciones"
 
 // Piezas de las pantallas del cuidado rediseñadas en L7 (docs/ux/rework/mockups/16 a 18).
 
@@ -15,7 +17,7 @@ export function PageHead({ title, sub, back, actions }: { title: ReactNode; sub?
           {back.label}
         </Link>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="cuidado-pagehead flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h1 className="cuidado-title text-[1.75rem] leading-tight lg:text-[2rem]">{title}</h1>
           {sub && <p className="text-care-muted">{sub}</p>}
@@ -37,7 +39,7 @@ export function ScreenBody({ children, wide = false, id }: { children: ReactNode
 
 export function Card({ children, className = "", label, as: Tag = "section" }: { children: ReactNode; className?: string; label?: string; as?: "section" | "div" | "li" | "article" }) {
   return (
-    <Tag className={`cuidado-card p-5 ${className}`} aria-labelledby={label}>
+    <Tag className={`cuidado-card cuidado-card-sec p-5 ${className}`} aria-labelledby={label}>
       {children}
     </Tag>
   )
@@ -48,7 +50,11 @@ export function CardTitle({ id, children, icon: Icon, extra, level = 2 }: { id?:
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <H id={id} className="flex items-center gap-2 text-[1.0625rem] font-medium">
-        {Icon && <Icon className="h-5 w-5 text-care-purple-ink" aria-hidden="true" />}
+        {Icon && (
+          <span className="cuidado-icon-sec" aria-hidden="true">
+            <Icon className="h-5 w-5" />
+          </span>
+        )}
         {children}
       </H>
       {extra}
@@ -101,8 +107,12 @@ export function Note({ children, icon: Icon = Info }: { children: ReactNode; ico
 }
 
 /** Interruptor Voz / Manual de los formularios del prototipo (contenido conservado): la voz usa el dictado del teclado del teléfono. */
-export function ModeToggle() {
-  const [voz, setVoz] = useState(false)
+export function ModeToggle({ onChange }: { onChange?: (voz: boolean) => void } = {}) {
+  const [voz, setVozState] = useState(false)
+  const setVoz = (v: boolean) => {
+    setVozState(v)
+    onChange?.(v)
+  }
   const option = (on: boolean) => `flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl text-[0.9375rem] ${on ? "bg-care-surface font-medium text-care-ink shadow-sm ring-1 ring-care-line-strong" : "text-care-muted"}`
   return (
     <div className="space-y-2">
@@ -134,10 +144,10 @@ export function Dl({ rows }: { rows: [string, ReactNode][] }) {
   )
 }
 
-export function SectionLink({ href, icon: Icon, title, summary }: { href: string; icon: LucideIcon; title: string; summary: ReactNode }) {
+export function SectionLink({ href, icon: Icon, title, summary, seccion }: { href: string; icon: LucideIcon; title: string; summary: ReactNode; seccion?: Seccion }) {
   return (
     <Link href={href} className="cuidado-nav-item flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2 hover:bg-care-bg2">
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-care-purple-soft text-care-purple-ink" aria-hidden="true">
+      <span className="cuidado-icon-sec h-11 w-11 rounded-2xl" data-tono={seccion ? SECCIONES[seccion] : undefined} aria-hidden="true">
         <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
@@ -217,5 +227,32 @@ export function Choices({ legend, name, options, value, onChange, hint, disabled
         })}
       </div>
     </fieldset>
+  )
+}
+
+/** Especialidad para elegir de la lista (CU-11: «que pueda desglosar especialidades, no que las escriba»); «Otra» abre un texto. */
+export function Especialidad({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  const [other, setOther] = useState(Boolean(value && !ESPECIALIDADES.includes(value)))
+  return (
+    <div>
+      <label className="cuidado-label" htmlFor={`${id}-sel`}>
+        Especialidad
+      </label>
+      <select className="cuidado-field" id={`${id}-sel`} value={other ? "__otra__" : value} onChange={(e) => (e.target.value === "__otra__" ? (setOther(true), onChange("")) : (setOther(false), onChange(e.target.value)))}>
+        <option value="">Sin especialidad</option>
+        {ESPECIALIDADES.map((e) => (
+          <option key={e}>{e}</option>
+        ))}
+        <option value="__otra__">Otra (escribir)</option>
+      </select>
+      {other && (
+        <div className="mt-3">
+          <label className="cuidado-label" htmlFor={id}>
+            Otra especialidad
+          </label>
+          <input className="cuidado-field" id={id} maxLength={120} value={value} onChange={(e) => onChange(e.target.value)} />
+        </div>
+      )}
+    </div>
   )
 }

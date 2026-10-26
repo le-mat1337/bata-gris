@@ -68,3 +68,20 @@ Aprobado como mockup [14-cuidado-sistema](rework/mockups/14-cuidado-sistema.html
 - **Componentes.** Clases `cuidado-*` en `app/globals.css` (no `care-*`, que siguen siendo del CSS heredado hasta L7 y L8): `cuidado-title`, `cuidado-brand`, `cuidado-card`, `cuidado-btn`, `cuidado-btn-outline`, `cuidado-btn-ghost`, `cuidado-link`, `cuidado-field`, `cuidado-label`, `cuidado-hint`, `cuidado-chip`, `cuidado-tag`, `cuidado-skel` y `cuidado-dialog`. Objetivos de 44 px o más y foco violeta de 3 px.
 - **Personas.** Cada persona cuidada conserva su color por orden (violeta, rosa, verde, azul, ámbar, turquesa), con la variante oscura para el texto; «Yo» es neutro.
 - **Contenido heredado.** `components/care/proto.css` toma sus variables de estos tokens; los textos de color de las tarjetas (`--green-t`, `--blue-t`, `--teal-t`, ámbar) se oscurecieron hasta 4,5:1 sobre sus fondos teñidos. Se quitaron el agrandado de texto en escritorio (104 %, 112 % y 120 %) y el marco de teléfono: la escala de 16 px es la misma en todos los anchos.
+
+## Colores por sección del portal de cuidado (CU-11, 26/10/2026)
+
+A pedido de la CEO («que resalten un poco más los colores entre páginas»), cada sección del cuidado tiene su color ([ADR-032](../DECISIONS.md)). La fuente es `lib/care/secciones.ts`; `app/globals.css` define las variables `--sec-ink`, `--sec-soft`, `--sec` y `--sec-line` por `data-tono`, y `npm run test:care:secciones` verifica que coincidan y que el texto cumpla AA.
+
+| Tono | Texto (`ink`) | Fondo (`soft`) | Secciones |
+| --- | --- | --- | --- |
+| Violeta | `#5446b5` | `#efedfb` | Inicio, Sumar a otra persona, Integrantes |
+| Ámbar | `#85570d` | `#fbf1de` | Diario y su resumen, Trámites |
+| Verde | `#2a7a4e` | `#e8f4ec` | Gastos, Hábitos y avisos |
+| Rosa | `#a3355e` | `#f9ecf2` | Bienestar y la escala |
+| Coral | `#a3441a` | `#fdeee6` | Para vos |
+| Turquesa | `#2b7575` | `#e5f2f2` | Red, Turnos y médicos |
+| Azul | `#3b4fae` | `#eaeefb` | Mi perfil, Medicación, Indicaciones |
+
+El color aparece en la banda del encabezado (`.cuidado-pagehead`), el borde superior de las tarjetas (`.cuidado-card-sec`), el ícono de los títulos (`.cuidado-icon-sec`), el menú (`.cuidado-nav-sec`) y los accesos de «Todo sobre». La acción principal conserva el degradado rosa-violeta de la marca, y los estados conservan sus colores. El lado médico no cambia.
+

@@ -15,6 +15,7 @@ import type { CarePatientSummary } from "@/lib/care/contracts"
 import { InstructionSummary, instructionLabel } from "./instruction-summary"
 import { useFollow } from "./proto/use-follow"
 import { OccasionRow, occasionLabel } from "./sections/today"
+import { lugarDe } from "@/lib/care/personal"
 const openingSchema=z.object({patient:carePatientSummarySchema,scheduleId:z.string().uuid(),date:z.string(),key:z.string(),occasion:occasionSchema.nullable(),source:instructionRevisionSchema,noticeAt:z.string().datetime({offset:true}),expiresAt:z.string().datetime({offset:true}),zone:z.string(),state:z.string(),reason:z.string().nullable()}).strict()
 // Aviso abierto como pantalla propia (mockup 16): qué recuerda, para quién y cuándo; registrar pide
 // confirmar la ocasión y abrir el aviso no registra nada (CU-06).
@@ -47,7 +48,7 @@ export function ReminderOpening({id,patient,enabled,onDenied}:{id:string;patient
     <div className="space-y-1">
       <Link href={`/cuidado/${patient.circleId}`} className="cuidado-btn-ghost -ml-3 text-[0.9375rem]"><ArrowLeft className="h-5 w-5" aria-hidden="true"/>Inicio de {patient.name.split(/\s+/)[0]}</Link>
       <h1 ref={heading} tabIndex={-1} className="cuidado-title text-[1.75rem] leading-tight focus:outline-none lg:text-[2rem]">Recordatorio</h1>
-      <p className="text-care-muted">{patient.name} · {patient.hospitalName}</p>
+      <p className="text-care-muted">{patient.name} · {lugarDe(patient)}</p>
     </div>
     {error&&<p role="alert" className="rounded-2xl bg-care-danger-soft p-4">{error}</p>}
     {!data&&!error&&<p role="status" className="text-care-muted">Comprobando el aviso…</p>}

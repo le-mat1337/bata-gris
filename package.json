@@ -43,6 +43,11 @@
     "test:care:doctors:browser": "node scripts/check-care-doctors-browser.mjs",
     "test:care:location": "node scripts/check-care-location.mjs",
     "test:care:location:browser": "node scripts/check-care-location-browser.mjs",
+    "test:care:catalogos": "node scripts/check-care-catalogos.mjs",
+    "test:care:personal": "node scripts/check-care-personal.mjs",
+    "test:care:personal:sql": "node scripts/check-care-personal-sql.mjs",
+    "test:care:secciones": "node scripts/check-care-secciones.mjs",
+    "test:care:cu11:browser": "node scripts/check-care-cu11-browser.mjs",
     "test:care:zarit": "node scripts/check-care-zarit.mjs",
     "test:care:zarit:sql": "node scripts/check-care-zarit-sql.mjs",
     "test:care:zarit:browser": "node scripts/check-care-zarit-browser.mjs"

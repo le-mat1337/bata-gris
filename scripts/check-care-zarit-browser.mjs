@@ -1,5 +1,5 @@
 // CU-10 en navegador: escala de sobrecarga del cuidador (Zarit) de punta a punta. Build local
-// 127.0.0.1:3125 y Supabase local; fixtures ficticias nuevas. Textos de ítems provisorios (licencia).
+// 127.0.0.1:3125 y Supabase local; fixtures ficticias nuevas. Ítems con el texto oficial de la versión española (CU-11).
 // Uso: node scripts/check-care-zarit-browser.mjs [--out=docs/cuidador/evidence/cu-10/escala]
 import fs from "node:fs"
 import assert from "node:assert/strict"
@@ -50,7 +50,7 @@ async function login(page, account) {
   await page.getByRole("button", { name: "Ingresar", exact: true }).click()
   await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60000 })
 }
-const OPC = ["Nunca", "Rara vez", "A veces", "Bastantes veces", "Casi siempre"]
+const OPC = ["Nunca", "Rara vez", "Algunas veces", "Bastantes veces", "Casi siempre"]
 async function responder(page, desde, valores) {
   for (let i = desde; i < valores.length; i++) {
     await page.getByText(`Pregunta ${i + 1} de 22`, { exact: true }).waitFor()
@@ -107,6 +107,9 @@ try {
   await page.getByText("Pregunta 1 de 22", { exact: true }).waitFor()
   assert.equal(await page.getByRole("progressbar").getAttribute("aria-valuenow"), "1")
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), "H2", "El foco va a la pregunta")
+  // CU-11: la pregunta muestra el texto oficial, sin «pendiente de licencia».
+  await page.getByRole("heading", { level: 2, name: "¿Piensa que su familiar le pide más ayuda de la que realmente necesita?" }).waitFor()
+  assert.doesNotMatch(await page.locator("main").innerText(), /licencia|pendiente/i)
   await page.getByRole("button", { name: "Siguiente" }).click()
   await page.getByRole("alert").filter({ hasText: "Elegí una respuesta para seguir." }).waitFor()
   for (const o of OPC) await page.getByRole("radio", { name: o, exact: true }).waitFor()
@@ -129,7 +132,7 @@ try {
   await page.getByRole("button", { name: "Continuar donde dejaste" }).click()
   await page.getByText("Pregunta 6 de 22", { exact: true }).waitFor()
   await page.getByRole("button", { name: "Atrás" }).click()
-  assert(await page.getByRole("radio", { name: "A veces", exact: true }).isChecked(), "La respuesta anterior se conserva")
+  assert(await page.getByRole("radio", { name: "Algunas veces", exact: true }).isChecked(), "La respuesta anterior se conserva")
   await page.getByRole("button", { name: "Siguiente" }).click()
   assert.equal(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })).then((s) => /respuestas|zarit/i.test(s)), false, "Nada en el navegador")
   ok("Si sale a mitad, retoma desde la misma pregunta con sus respuestas; el avance vive en la cuenta, no en el navegador")

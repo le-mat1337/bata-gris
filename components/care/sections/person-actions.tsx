@@ -8,16 +8,25 @@ import { personaSchema } from "@/lib/care/quick-items"
 import { firstName } from "../proto/people"
 import type { PersonalProfileState } from "../proto/profile"
 import { useToast } from "../proto/shell"
+import { esPersonal, lugarDe } from "@/lib/care/personal"
+import { useCareAccess } from "../frame/access"
+import { comandoEditar, PersonaCampos, type PersonaDatos } from "./person-form"
 
 // CU-10 (feedback de la CEO): «poder editar la información de los familiares, porque tal vez murió y
 // puede utilizar otro familiar». La ficha sigue siendo del hospital; cada cuenta elige cómo llama a la
 // persona (alias privado) y quien cuida puede dejar de acompañar por su cuenta, sin borrar historia.
+// CU-11: si la persona la cargó la familia, sus datos se corrigen acá y los ven todos los que la cuidan.
 const dialog = "cuidado-dialog fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-[460px] -translate-x-1/2 -translate-y-1/2 p-6"
 const overlay = "fixed inset-0 z-50 bg-[#211a2e66]"
 
 export function PersonActions({ patient, profile }: { patient: CarePatientSummary; profile: PersonalProfileState }) {
   const toast = useToast()
+  const access = useCareAccess()
+  const propia = esPersonal(patient)
   const first = firstName(patient.name)
+  const [datos, setDatos] = useState<PersonaDatos | null>(null)
+  const editOp = useRef<string | null>(null)
+  const original = useRef("")
   const current = profile.data?.personas?.[patient.circleId]
   const [edit, setEdit] = useState(false)
   const [v, setV] = useState({ alias: "", relacion: "" })
@@ -35,6 +44,12 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
 
   async function saveAlias() {
     const alias = v.alias.trim()
+    let cambio = null as ReturnType<typeof comandoEditar> | null
+    if (propia && datos && patient.person && JSON.stringify(datos) !== original.current) {
+      editOp.current ??= crypto.randomUUID()
+      cambio = comandoEditar(editOp.current, patient.person.version, datos)
+      if (!cambio.ok) return setError(cambio.error)
+    }
     const personas = { ...(profile.data?.personas ?? {}) }
     if (alias) {
       const parsed = personaSchema.safeParse({ alias, relacion: v.relacion.trim() })
@@ -43,8 +58,15 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
     } else delete personas[patient.circleId]
     setBusy(true)
     try {
-      await profile.save({ personas })
-      toast(alias ? "Guardado. Así la vas a ver vos." : "Volvés a ver el nombre de la ficha")
+      if (cambio?.ok) {
+        const r = await fetch(`/api/care/circles/${patient.circleId}/person`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cambio.command) })
+        const d = await r.json().catch(() => ({}))
+        if (!r.ok) throw Error(d.error || "No pudimos guardar sus datos. Reintentá.")
+        editOp.current = null
+        access.retry()
+      }
+      if ((current?.alias ?? "") !== alias || (current?.relacion ?? "") !== v.relacion.trim()) await profile.save({ personas })
+      toast(propia ? "Datos guardados" : alias ? "Guardado. Así la vas a ver vos." : "Volvés a ver el nombre de la ficha")
       setEdit(false)
     } catch (e) {
       setError((e as Error).message)
@@ -80,6 +102,10 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
         onClick={(e) => {
           opener.current = e.currentTarget
           setV({ alias: current?.alias ?? "", relacion: current?.relacion ?? "" })
+          const actuales = propia ? { name: patient.name, birthDate: patient.birthDate ?? "", conditions: patient.person?.conditions ?? [], conditionOther: patient.person?.conditionOther ?? "" } : null
+          original.current = JSON.stringify(actuales)
+          setDatos(actuales)
+          editOp.current = null
           setError("")
           setEdit(true)
         }}
@@ -107,15 +133,31 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
           <Dialog.Content className={dialog} onCloseAutoFocus={focusBack} aria-describedby="pa-edit-desc">
             <Dialog.Title className="text-[1.375rem]">Editar a {first}</Dialog.Title>
             <Dialog.Description id="pa-edit-desc" className="mt-2 text-[0.9375rem] text-care-muted">
-              Nombre y nacimiento vienen de su ficha en {patient.hospitalName}; si hay un error, pedíselo al hospital. Acá elegís cómo la ves vos: nadie más ve estos datos.
+              {propia
+                ? "Sus datos los ven y corrigen todos los que la cuidan. Abajo elegís cómo la ves vos: eso no lo ve nadie más."
+                : `Nombre y nacimiento vienen de su ficha en ${lugarDe(patient)}; si hay un error, pedíselo al hospital. Acá elegís cómo la ves vos: nadie más ve estos datos.`}
             </Dialog.Description>
             <form
-              className="mt-4 space-y-4"
+              className="mt-4 max-h-[60vh] space-y-4 overflow-y-auto pr-1"
               onSubmit={(e) => {
                 e.preventDefault()
                 void saveAlias()
               }}
             >
+              {propia && datos && (
+                <fieldset className="space-y-4 rounded-2xl border border-care-line p-4">
+                  <legend className="px-1 font-medium">Sus datos</legend>
+                  <PersonaCampos
+                    id="pa-datos"
+                    v={datos}
+                    disabled={busy}
+                    onChange={(d) => {
+                      editOp.current = null
+                      setDatos(d)
+                    }}
+                  />
+                </fieldset>
+              )}
               <div>
                 <label className="cuidado-label" htmlFor="pa-alias">
                   Cómo la llamás (opcional)
@@ -153,8 +195,17 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
             <AlertDialog.Description asChild>
               <div className="mt-3 space-y-2 text-[0.9375rem] text-care-muted">
                 <p>Vas a dejar de ver su medicación, diario, turnos y gastos, y se apagan tus avisos de {first}.</p>
-                <p>Lo que cargaste se conserva para quienes siguen cuidando. Su ficha sigue en {patient.hospitalName}.</p>
-                <p>Para volver, otra persona del círculo o el hospital tiene que invitarte de nuevo.</p>
+                {propia ? (
+                  <>
+                    <p>Lo que cargaste se conserva para quienes siguen cuidando. Si nadie más la acompaña, nadie va a poder verlo.</p>
+                    <p>Para volver, otra persona del círculo tiene que invitarte de nuevo.</p>
+                  </>
+                ) : (
+                  <>
+                    <p>Lo que cargaste se conserva para quienes siguen cuidando. Su ficha sigue en {lugarDe(patient)}.</p>
+                    <p>Para volver, otra persona del círculo o el hospital tiene que invitarte de nuevo.</p>
+                  </>
+                )}
               </div>
             </AlertDialog.Description>
             {leaveError && (

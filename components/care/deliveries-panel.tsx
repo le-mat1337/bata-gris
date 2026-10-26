@@ -9,6 +9,7 @@ import { timestamp } from "./instruction-summary"
 import Link from "next/link"
 import { ClipboardList, FileText, Stethoscope } from "lucide-react"
 import type { CircleItem } from "@/lib/care/quick-items"
+import { lugarDe } from "@/lib/care/personal"
 // «Lo último del médico» (mockup 16): la entrega más reciente, sus indicaciones con estado y la revisión
 // para incorporarlas al cuidado (CU-07). Sin entregas, la última consulta cargada como turno.
 export function CareDeliveries({patient,enabled,onDenied,onIncorporated,turnos,simple=false,summaryHref}:{patient:CarePatientSummary;enabled:boolean;onDenied:()=>void;onIncorporated:()=>void;turnos?:CircleItem[]|null;simple?:boolean;summaryHref?:string}) {
@@ -29,7 +30,7 @@ export function CareDeliveries({patient,enabled,onDenied,onIncorporated,turnos,s
     finally{setBusy(false)}
   }
   const content=<div className="space-y-4">
-    <p className="text-[0.875rem] text-care-muted">{patient.name} · {patient.hospitalName}</p>
+    <p className="text-[0.875rem] text-care-muted">{patient.name} · {lugarDe(patient)}</p>
     {review&&<>
       <p>Publicó <strong className="font-medium">{review.professional.name}</strong> · revisión {review.revision}</p>
       <p className="text-[0.875rem] text-care-muted">Confirmación: {timestamp(review.confirmedAt)} · Publicación: {timestamp(review.publishedAt)}</p>

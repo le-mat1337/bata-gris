@@ -205,7 +205,7 @@ try {
     await page.route("**/api/care/session", async (r) => { const res = await r.fetch(); r.fulfill({ response: res, json: { ...(await res.json()), patients: [] } }) })
     await page.goto(`${base}/cuidado`)
     await page.getByRole("heading", { name: "Todavía no cuidás a nadie en Bata Gris" }).waitFor()
-    assert.equal(await page.getByRole("link", { name: "Cómo sumar a una persona" }).getAttribute("href"), "/cuidado/agregar")
+    assert.equal(await page.getByRole("link", { name: "Cargar a la persona que cuidás" }).getAttribute("href"), "/cuidado/agregar")
     await shots(page, "yo-vacio")
     await page.unroute("**/api/care/session")
     await goto(page, "/cuidado/turnos")
@@ -213,7 +213,7 @@ try {
     await page.getByRole("heading", { level: 1, name: "Tus turnos" }).waitFor()
     await shot(page, "tus-turnos"); await axe(page, "tus-turnos")
     await context.close()
-    ok("Mi inicio: tarjetas de las personas que cuido, «Tu espacio» sin puntaje ni «gastos» faltantes, sin personas «Todavía no cuidás a nadie» con «Cómo sumar a una persona», y «Tus turnos» en pantalla propia")
+    ok("Mi inicio: tarjetas de las personas que cuido, «Tu espacio» sin puntaje ni «gastos» faltantes, sin personas «Todavía no cuidás a nadie» con «Cargar a la persona que cuidás» (CU-11), y «Tus turnos» en pantalla propia")
   }
 
   // 4. Persona titular: vista simple, «Lo que te dejó tu médico» y volver a «Inicio» desde las secciones.

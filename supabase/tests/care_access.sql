@@ -54,7 +54,8 @@ select set_config('request.jwt.claim.sub','94000000-0000-4000-8000-000000000020'
 do $$ declare r jsonb;begin
  assert not has_sequence_privilege('authenticated','public.care_access_audit_id_seq','USAGE'),'Audit sequence private';
  r:=public.care_session_read();assert jsonb_array_length(r->'patients')=2,'Multiple explicit links, two hospitals';
- assert (select count(*) from jsonb_object_keys(r->'patients'->0))=7,'Only the seven allowed fields';
+ assert (select count(*) from jsonb_object_keys(r->'patients'->0))=9,'Only the allowed fields (CU-11 adds kind and person)';
+ assert r->'patients'->0->>'kind'='hospital' and r->'patients'->0->'person'='null'::jsonb,'Hospital links have no family-entered person';
  assert public.care_circle_read(current_setting('test.c1')::uuid)->>'role'='patient';
  assert public.care_circle_read(current_setting('test.c2')::uuid)->>'role'='caregiver';
  assert (select count(*) from public.patients)=0,'No full patient table';

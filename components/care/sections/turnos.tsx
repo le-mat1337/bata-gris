@@ -11,9 +11,9 @@ import { indicacionesDe, mismoMedico, opcionesMedicos } from "@/lib/care/profess
 import { useInstructions } from "../proto/use-instructions"
 import { useToast } from "../proto/shell"
 import { firstName } from "../proto/people"
-import { useCircleItems, ESPECIALIDADES, ESTUDIOS, FREC, INDICACIONES, proxFecha, type CircleItemsState } from "../proto/items"
+import { useCircleItems, ESTUDIOS, FREC, INDICACIONES, proxFecha, type CircleItemsState } from "../proto/items"
 import { useOwnTurnos, usePersonalProfile } from "../proto/profile"
-import { Card, CardTitle, DateParts, Empty, ErrorBox, ModeToggle, Note, PageHead, ScreenBody, Tag, btnSm } from "./ui"
+import { Card, CardTitle, DateParts, Empty, ErrorBox, Especialidad, ModeToggle, Note, PageHead, ScreenBody, Tag, btnSm } from "./ui"
 import { circleBase, hubBack, untilLabel } from "./hub"
 
 // Turnos y médicos, y trámites y estudios (mockup 17), sobre los ítems compartidos del círculo.
@@ -40,32 +40,6 @@ function Actions({ busy, onCancel, label = "Guardar" }: { busy: boolean; onCance
       <button type="submit" className="cuidado-btn flex-1" disabled={busy}>
         {busy ? "Guardando…" : label}
       </button>
-    </div>
-  )
-}
-
-function Especialidad({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
-  const [other, setOther] = useState(Boolean(value && !ESPECIALIDADES.includes(value)))
-  return (
-    <div>
-      <label className="cuidado-label" htmlFor={`${id}-sel`}>
-        Especialidad
-      </label>
-      <select className="cuidado-field" id={`${id}-sel`} value={other ? "__otra__" : value} onChange={(e) => (e.target.value === "__otra__" ? (setOther(true), onChange("")) : (setOther(false), onChange(e.target.value)))}>
-        <option value="">Sin especialidad</option>
-        {ESPECIALIDADES.map((e) => (
-          <option key={e}>{e}</option>
-        ))}
-        <option value="__otra__">Otra (escribir)</option>
-      </select>
-      {other && (
-        <div className="mt-3">
-          <label className="cuidado-label" htmlFor={id}>
-            Otra especialidad
-          </label>
-          <input className="cuidado-field" id={id} maxLength={120} value={value} onChange={(e) => onChange(e.target.value)} />
-        </div>
-      )}
     </div>
   )
 }

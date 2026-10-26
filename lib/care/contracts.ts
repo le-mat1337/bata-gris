@@ -3,17 +3,32 @@ import { passwordSchema } from "@/lib/auth/password-policy"
 
 export const careRoleSchema = z.enum(["patient", "caregiver"])
 export type CareRole = z.infer<typeof careRoleSchema>
+// CU-11: además de los vínculos con una ficha de hospital, la familia puede cargar a la persona («personal»):
+// sin paciente ni hospital, con sus datos visibles en `person`. Sin `kind` se lee como hospital (formato anterior).
+export const carePersonSchema = z
+  .object({ conditions: z.array(z.string()).max(20), conditionOther: z.string().nullable(), version: z.number().int().min(1) })
+  .strict()
+export type CarePerson = z.infer<typeof carePersonSchema>
 export const carePatientSummarySchema = z
   .object({
     circleId: z.string().uuid(),
-    patientId: z.string().uuid(),
+    patientId: z.string().uuid().nullable(),
     name: z.string(),
     birthDate: z.string().nullable(),
-    hospitalId: z.string().uuid(),
-    hospitalName: z.string(),
+    hospitalId: z.string().uuid().nullable(),
+    hospitalName: z.string().nullable(),
     role: careRoleSchema,
+    kind: z.enum(["hospital", "personal"]).default("hospital"),
+    person: carePersonSchema.nullable().default(null),
   })
   .strict()
+  .refine(
+    (p) =>
+      p.kind === "hospital"
+        ? p.patientId !== null && p.hospitalId !== null && p.hospitalName !== null && p.person === null
+        : p.patientId === null && p.hospitalId === null && p.hospitalName === null && p.person !== null,
+    "Vínculo inconsistente",
+  )
 export type CarePatientSummary = z.infer<typeof carePatientSummarySchema>
 export const careSessionSchema = z
   .object({

@@ -102,6 +102,8 @@ export const personalProfileSchema = z
       .object({
         sueno: choice(),
         enfermedades: z.array(t(60)).max(20),
+        // CU-11: lo que escribe o dicta cuando su enfermedad no está en la lista («otra»).
+        enfermedadOtra: t(200),
         consulta: choice(),
         presion: choice(),
         hobbies: z.array(t(60)).max(20),

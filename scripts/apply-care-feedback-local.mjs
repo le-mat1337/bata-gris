@@ -1,10 +1,10 @@
-// CU-10 (feedback de la CEO): solo las migraciones aditivas de esta entrega, base local, sin reset ni Cloud.
+// CU-10 y CU-11 (feedback de la CEO): solo las migraciones aditivas de estas entregas, base local, sin reset ni Cloud.
 import fs from "node:fs"
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import assert from "node:assert/strict"
 const db = "postgresql://postgres:postgres@127.0.0.1:55322/postgres",
-  files = process.argv.slice(2).length ? process.argv.slice(2) : ["202610260001_care_member_invitations.sql", "202610260002_care_burden.sql"]
+  files = process.argv.slice(2).length ? process.argv.slice(2) : ["202610260001_care_member_invitations.sql", "202610260002_care_burden.sql", "202610260003_care_personal_circles.sql"]
 const run = (sql) => {
   const r = spawnSync("psql", [db, "-X", "-At", "-v", "ON_ERROR_STOP=1"], { input: sql, encoding: "utf8" })
   assert.equal(r.status, 0, r.stderr)
