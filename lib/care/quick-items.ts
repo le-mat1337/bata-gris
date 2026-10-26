@@ -124,6 +124,13 @@ export const personalProfileSchema = z
     // CU-10: cómo llama la cuenta a cada persona que cuida (por círculo). Privado: no cambia la ficha
     // del hospital ni lo ven otros integrantes, resúmenes o PDFs.
     personas: z.record(z.string().uuid(), personaSchema).optional(),
+    // CU-10: escala de sobrecarga sin terminar (se retoma desde acá) y cada cuántos meses recordarla.
+    zaritBorrador: z
+      .object({ id: z.string().uuid(), respuestas: z.array(z.number().int().min(0).max(4).nullable()).length(22), paso: z.number().int().min(0).max(22), iniciadoEl: z.string().datetime(), consentimiento: z.literal(true) })
+      .strict()
+      .nullable()
+      .optional(),
+    zaritRecordatorioMeses: z.union([z.literal(1), z.literal(2), z.literal(3)]).nullable().optional(),
   })
   .strict()
 export type PersonalProfile = z.infer<typeof personalProfileSchema>

@@ -6,15 +6,19 @@ import { createClient } from "@/lib/supabase/client"
 import { wellbeingContextSchema, type WellbeingContext } from "@/lib/care/wellbeing"
 import { stopCareAudio } from "./care-audio"
 import { WellbeingPanel } from "./wellbeing-panel"
-import { CheckinVoice, Ingresos, MedicoCabecera, Recordatorios, SaludPropia, SobreVos, SosCard, TestCuidar } from "./sections/bienestar"
+import { CheckinVoice, Ingresos, MedicoCabecera, Recordatorios, SaludPropia, SobreVos, SosCard } from "./sections/bienestar"
+import { SobrecargaEntrada, SobrecargaEscala, SobrecargaHistorial, recordatorioEscala, useBurden } from "./sections/sobrecarga"
+import { TEXTOS as ZARIT } from "@/lib/care/zarit"
 import { Card, CardTitle, Note, PageHead, ScreenBody } from "./sections/ui"
 import { CARE_LEAVE } from "./frame/access"
 import { usePersonalProfile } from "./proto/profile"
 
-export function CareWellbeing({ view = "hoy" }: { view?: "hoy" | "perfil" }) {
+export function CareWellbeing({ view = "hoy" }: { view?: "hoy" | "perfil" | "sobrecarga" | "sobrecarga-historial" }) {
   const [context, setContext] = useState<WellbeingContext | null>(null), [enabled, setEnabled] = useState(false), [message, setMessage] = useState("")
   const [retry, setRetry] = useState(0), leaving = useRef(false), host = useRef<HTMLDivElement>(null)
   const profile = usePersonalProfile(enabled)
+  // CU-10: escala de sobrecarga (Zarit). Mismo ciclo de acceso privado que el resto de Bienestar.
+  const burden = useBurden(enabled)
   const denied = useCallback(() => { document.documentElement.dataset.wellbeingAccess = "blocked"; if (host.current) { host.current.hidden = true; host.current.inert = true }; stopCareAudio(); setEnabled(false); setRetry(n => n + 1) }, [])
   useEffect(() => {
     let epoch = 0, controller: AbortController | null = null, account: string | null = null, pageActive = true
@@ -76,20 +80,26 @@ export function CareWellbeing({ view = "hoy" }: { view?: "hoy" | "perfil" }) {
     return () => window.removeEventListener(CARE_LEAVE, onLeave)
   }, [])
   const gustos = profile.data?.gustos ?? []
+  const zona = context?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+  const escala = view === "sobrecarga" || view === "sobrecarga-historial"
+  const recordatorio = recordatorioEscala(profile, burden, zona)
   const tab = (href: string, label: string, on: boolean) => <Link href={href} aria-current={on ? "page" : undefined} className={`cuidado-nav-item flex min-h-11 flex-1 items-center justify-center rounded-xl px-3 text-center text-[0.9375rem] ${on ? "bg-care-surface font-medium shadow-sm ring-1 ring-care-line-strong" : "text-care-muted"}`}>{label}</Link>
   return <ScreenBody wide>
+    {escala ? <PageHead title={view === "sobrecarga" ? ZARIT.titulo : ZARIT.historial.titulo} sub="Solo vos ves esto" back={view === "sobrecarga" ? { href: "/cuidado/bienestar/perfil", label: "Mi perfil de bienestar" } : { href: "/cuidado/bienestar/sobrecarga", label: ZARIT.titulo }} /> : <>
     <PageHead title="¿Cómo estás vos?" sub="Solo vos ves esto" actions={<Link href="/cuidado/perfil" onClick={leave} className="cuidado-btn-ghost text-[0.9375rem]"><Pencil className="h-4 w-4" aria-hidden="true" />Editar mi perfil</Link>} />
-    <nav aria-label="Secciones de Bienestar" className="flex gap-1 rounded-2xl border border-care-line bg-care-bg2 p-1">{tab("/cuidado/bienestar", "Hoy", view === "hoy")}{tab("/cuidado/bienestar/perfil", "Mi perfil de bienestar", view === "perfil")}</nav>
+    <nav aria-label="Secciones de Bienestar" className="flex gap-1 rounded-2xl border border-care-line bg-care-bg2 p-1">{tab("/cuidado/bienestar", "Hoy", view === "hoy")}{tab("/cuidado/bienestar/perfil", "Mi perfil de bienestar", view === "perfil")}</nav></>}
     {!enabled && (message ? <div role="alert" className="space-y-3 rounded-2xl border border-care-danger-ink/40 bg-care-danger-soft p-4"><p className="text-[0.9375rem]">{message}</p><div className="flex flex-wrap gap-2"><button type="button" className="cuidado-btn-outline" onClick={() => setRetry(n => n + 1)}>Reintentar acceso</button><a className="cuidado-btn-outline" href="/login?care=1">Volver a ingresar</a></div></div> : <div className="space-y-3"><div className="cuidado-card space-y-3 p-5" aria-hidden="true"><div className="cuidado-skel h-4 w-1/3" /><div className="cuidado-skel h-12 w-full" /><div className="cuidado-skel h-12 w-full" /></div><p role="status" className="text-center text-[0.9375rem] text-care-muted">Cargando tu espacio personal…</p></div>)}
     <div ref={host} hidden={!enabled} inert={!enabled} style={{ display: enabled ? "contents" : undefined }}>
       {context && view === "hoy" && <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0 space-y-5"><CheckinVoice /><WellbeingPanel key={`hoy:${context.profile.userId}`} mode="hoy" gustos={gustos} context={context} enabled={enabled} onDenied={denied} onContext={setContext} /></div>
-        <div className="min-w-0 space-y-5"><SosCard pais={profile.data?.pais} /><Card label="bi-notas"><CardTitle id="bi-notas" icon={BookOpen}>Tus notas privadas</CardTitle><p className="mt-2 text-care-muted">Están en el Diario. Solo vos las ves.</p><Link href="/cuidado/diario" className="cuidado-btn-ghost -ml-3 mt-1 text-[0.9375rem]">Ir a tus notas<ChevronRight className="h-5 w-5" aria-hidden="true" /></Link></Card><Note icon={Lock}>Este espacio es de tu cuenta. No se comparte con integrantes del círculo ni personal médico por los permisos de la aplicación. No evalúa cómo cuidás.</Note></div>
+        <div className="min-w-0 space-y-5"><SosCard pais={profile.data?.pais} /><SobrecargaEntrada key={`zb-hoy:${context.profile.userId}`} profile={profile} burden={burden} zona={zona} /><Card label="bi-notas"><CardTitle id="bi-notas" icon={BookOpen}>Tus notas privadas</CardTitle><p className="mt-2 text-care-muted">Están en el Diario. Solo vos las ves.</p><Link href="/cuidado/diario" className="cuidado-btn-ghost -ml-3 mt-1 text-[0.9375rem]">Ir a tus notas<ChevronRight className="h-5 w-5" aria-hidden="true" /></Link></Card><Note icon={Lock}>Este espacio es de tu cuenta. No se comparte con integrantes del círculo ni personal médico por los permisos de la aplicación. No evalúa cómo cuidás.</Note></div>
       </div>}
       {context && view === "perfil" && <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
-        <div className="min-w-0 space-y-5"><SobreVos profile={profile} /><SaludPropia profile={profile} /><TestCuidar profile={profile} /></div>
-        <div className="min-w-0 space-y-5"><Recordatorios /><MedicoCabecera profile={profile} /><Ingresos profile={profile} /><WellbeingPanel key={`aj:${context.profile.userId}`} mode="ajustes" context={context} enabled={enabled} onDenied={denied} onContext={setContext} /></div>
+        <div className="min-w-0 space-y-5"><SobreVos profile={profile} /><SaludPropia profile={profile} /><SobrecargaEntrada key={`zb-perfil:${context.profile.userId}`} profile={profile} burden={burden} zona={zona} /></div>
+        <div className="min-w-0 space-y-5"><Recordatorios escala={recordatorio} /><MedicoCabecera profile={profile} /><Ingresos profile={profile} /><WellbeingPanel key={`aj:${context.profile.userId}`} mode="ajustes" context={context} enabled={enabled} onDenied={denied} onContext={setContext} /></div>
       </div>}
+      {context && view === "sobrecarga" && <div className="max-w-2xl"><SobrecargaEscala key={`zb:${context.profile.userId}`} profile={profile} burden={burden} pais={profile.data?.pais} /></div>}
+      {context && view === "sobrecarga-historial" && <div className="max-w-3xl"><SobrecargaHistorial key={`zbh:${context.profile.userId}`} profile={profile} burden={burden} zona={zona} /></div>}
     </div>
   </ScreenBody>
 }

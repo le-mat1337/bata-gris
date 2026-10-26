@@ -41,3 +41,15 @@ console.log("check-care-profile (gastos): ok")
 ok({ pais: "Argentina", ciudad: "Buenos Aires" }, "Ciudad")
 bad({ ciudad: "x".repeat(81) }, "Ciudad de hasta 80")
 console.log("check-care-profile (ciudad): ok")
+
+// Escala de sobrecarga (CU-10): borrador reanudable y recordatorio de 1, 2 o 3 meses. Nunca en el navegador.
+const borrador = { id: "96000000-0000-4000-8000-000000000009", respuestas: [2, 1, null, ...Array(19).fill(null)], paso: 2, iniciadoEl: "2026-10-26T10:00:00.000Z", consentimiento: true }
+ok({ zaritBorrador: borrador, zaritRecordatorioMeses: 1 }, "Borrador y recordatorio")
+ok({ zaritBorrador: null, zaritRecordatorioMeses: null }, "Sin borrador ni recordatorio")
+bad({ zaritBorrador: { ...borrador, respuestas: borrador.respuestas.slice(1) } }, "Siempre 22 lugares")
+bad({ zaritBorrador: { ...borrador, respuestas: [5, ...borrador.respuestas.slice(1)] } }, "Respuestas de 0 a 4")
+bad({ zaritBorrador: { ...borrador, paso: 23 } }, "Paso de 0 a 22")
+bad({ zaritBorrador: { ...borrador, consentimiento: false } }, "El borrador existe solo con consentimiento")
+bad({ zaritRecordatorioMeses: 4 }, "Solo 1, 2 o 3 meses")
+bad({ zaritBorrador: { ...borrador, id: undefined } }, "El borrador lleva el id de la evaluación (reintento sin duplicar)")
+console.log("check-care-profile (escala): ok")

@@ -1,7 +1,7 @@
 "use client"
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
-import { Bell, Briefcase, Check, ChevronRight, Heart, LifeBuoy, Mail, MessageCircle, Mic, Moon, PenLine, Pencil, Phone, Stethoscope, UserRound } from "lucide-react"
+import { Bell, Briefcase, Check, Heart, LifeBuoy, Mail, MessageCircle, Mic, Moon, PenLine, Pencil, Phone, Stethoscope, UserRound } from "lucide-react"
 import type { PersonalProfile } from "@/lib/care/quick-items"
 import { coincideLugar, lugarTexto, porCercania, recursosDe, redEjemplo } from "@/lib/care/location"
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -363,85 +363,28 @@ export function Ingresos({ profile }: { profile: PersonalProfileState }) {
   )
 }
 
-const TEST = [
-  ["ilusion", "¿Sentís que perdiste la ilusión por encarar proyectos nuevos por el cuidado?"],
-  ["futuro", "¿Te preocupa la carga familiar que estás llevando y cómo va a ser tu futuro?"],
-  ["psico", "¿Necesitaste ayuda psicológica y no encontraste el tiempo para buscarla?"],
-  ["laboral", "¿El cuidado afectó tu vida profesional o laboral?"],
-] as const
-export function TestCuidar({ profile }: { profile: PersonalProfileState }) {
-  const toast = useToast()
-  const saved = profile.data?.test ?? {}
-  const [r, setR] = useState<Record<string, "si" | "a veces" | "no">>({})
-  const [plan, setPlan] = useState(false)
-  const answers = { ...saved, ...r }
-  const yes = (k: string) => answers[k] === "si" || answers[k] === "a veces"
-  // tcGenerarPlan: devoluciones fijas según las respuestas, no un diagnóstico.
-  const items: { key: string; texto: string; cta?: [string, string] }[] = []
-  if (yes("ilusion")) items.push({ key: "ilusion", texto: "Perder las ganas de encarar cosas nuevas es común cuando el cuidado ocupa todo el lugar. No es falta de voluntad — es cansancio acumulado." })
-  if (yes("futuro")) items.push({ key: "futuro", texto: "Pensar en la carga familiar y el futuro pesa. Puede ayudar hablarlo con tu red de apoyo, en vez de sostenerlo sola.", cta: ["Ver mi red de apoyo", "/cuidado/red"] })
-  if (yes("psico")) items.push({ key: "psico", texto: 'Necesitar ayuda psicológica y no encontrar el tiempo es más frecuente de lo que parece. No hace falta resolverlo hoy, pero vale la pena anotarlo como pendiente real, no como "algún día".' })
-  if (yes("laboral")) items.push({ key: "laboral", texto: "Que el cuidado afecte lo profesional también es parte de la carga, aunque no se vea. No estás exagerando." })
-  const repetidas = TEST.filter(([k]) => r[k] && (saved[k] === "si" || saved[k] === "a veces") && (r[k] === "si" || r[k] === "a veces")).length
-  return (
-    <Card label="test" className="space-y-4">
-      <CardTitle id="test" icon={Heart}>
-        Cómo te afecta cuidar
-      </CardTitle>
-      <p className="text-care-muted">No hay respuestas correctas — esto es solo para vos, y para armarte algo más útil que un curso genérico.</p>
-      <div className="space-y-3">
-        {TEST.map(([k, q]) => (
-          <div key={k} className="rounded-2xl bg-care-bg2 p-4">
-            {chips(q, [["si", "Sí"], ["a veces", "A veces"], ["no", "No"]], answers[k], (v) => setR((x) => ({ ...x, [k]: v as "si" | "a veces" | "no" })))}
-          </div>
-        ))}
-      </div>
-      {!plan && (
-        <button
-          type="button"
-          className="cuidado-btn w-full sm:w-auto"
-          onClick={() => {
-            setPlan(true)
-            void profile.save({ test: answers }).catch((e) => toast((e as Error).message, "error"))
-          }}
-        >
-          Ver qué te recomendamos
-        </button>
-      )}
-      {plan && (
-        <div className="space-y-2" role="status">
-          {items.length === 0 ? (
-            <p className="rounded-2xl bg-care-bg2 p-4">Por ahora no notamos señales fuertes en estas preguntas. Igual, si algo cambia, podés volver a completarlo cuando quieras.</p>
-          ) : (
-            <>
-              {items.map((it) => (
-                <div key={it.key} className="space-y-2 rounded-2xl bg-care-bg2 p-4">
-                  <p>{it.texto}</p>
-                  {it.cta && (
-                    <Link href={it.cta[1]} className="cuidado-btn-ghost -ml-3 text-[0.9375rem]">
-                      {it.cta[0]}
-                      <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                    </Link>
-                  )}
-                </div>
-              ))}
-              {Object.values(answers).filter((v) => v === "si").length >= 2 && <p className="rounded-2xl bg-care-rose-soft p-4">Se juntaron varias señales importantes. Si podés, considerá hablar con un profesional (psicólogo/a o médico/a de cabecera) — no como último recurso, sino como parte de cuidarte a vos también.</p>}
-              {repetidas >= 2 && <p className="rounded-2xl bg-care-rose-soft p-4">Esto viene apareciendo hace tiempo, no es de hoy. Te sugerimos que lo comentes con tu médico/a de cabecera en tu próximo turno.</p>}
-            </>
-          )}
-        </div>
-      )}
-    </Card>
-  )
-}
-
-export function Recordatorios() {
+// «Cómo te afecta cuidar» (4 preguntas) se reemplazó por la escala de sobrecarga (CU-10,
+// components/care/sections/sobrecarga.tsx). Las respuestas guardadas en `test` se conservan.
+export function Recordatorios({ escala }: { escala?: { proxima: string; toca: boolean } | null }) {
+  const dia = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("es-AR", { day: "numeric", month: "long", timeZone: "UTC" })
   return (
     <Card label="recs">
       <CardTitle id="recs" icon={Bell}>
         Tus recordatorios
       </CardTitle>
-      <p className="mt-2 text-care-muted">Todavía no tenés recordatorios propios.</p>
+      {escala ? (
+        <div className="mt-2 space-y-2">
+          <p>{escala.toca ? "Te toca repetir la escala de sobrecarga." : `Escala de sobrecarga: te la recordamos el ${dia(escala.proxima)}.`}</p>
+          {escala.toca && (
+            <Link href="/cuidado/bienestar/sobrecarga" className={`cuidado-btn ${sm}`}>
+              Hacerla ahora
+            </Link>
+          )}
+          <p className="text-[0.875rem] text-care-muted">Te lo mostramos acá, en la app; no enviamos avisos.</p>
+        </div>
+      ) : (
+        <p className="mt-2 text-care-muted">Todavía no tenés recordatorios propios.</p>
+      )}
     </Card>
   )
 }
