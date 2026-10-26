@@ -16,7 +16,8 @@ Este paquete define la incorporación de pacientes y cuidadores al proyecto actu
 8. [CU-07 Entrega médica](CU-07_ENTREGA_MEDICA.md): plan efectivo, procedencia protegida, circuito probado, publicación y límites. [Traspaso histórico CU-08](CU-08_CONTINUIDAD.md).
 9. [CU-08 Responsabilidades y relevos](CU-08_RESPONSABILIDADES_RELEVOS.md): integrantes, aceptación, vigencia, tramos históricos y coordinación publicada; [verificación Cloud](evidence/cu-08/PUBLICACION.md).
 10. [CU-09 Bienestar privado](CU-09_BIENESTAR_PRIVADO.md): espacio por cuenta, check-ins/notas, calendario, correcciones/eliminación y aislamiento; implementación publicada. [Traspaso histórico](CU-09_CONTINUIDAD.md).
-11. [Estado y continuidad del trabajo](ESTADO.md): qué está terminado, qué falta y qué ejecutar a continuación.
+11. [CU-10 Feedback de la CEO](CU-10_FEEDBACK_CEO.md): familiares invitados desde el círculo, baja propia y alias, gastos con varias personas, médicos relacionados, Red y recursos por país, escala de sobrecarga. Implementación local, sin publicar; [evidencia](evidence/cu-10/README.md).
+12. [Estado y continuidad del trabajo](ESTADO.md): qué está terminado, qué falta y qué ejecutar a continuación.
 
 El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la referencia de tono, mascota, tipografías, paleta y contenido del módulo de cuidado. Desde el 21/10/2026 la estructura de pantallas, la navegación y las interacciones siguen los mockups aprobados del rework ([ADR-028](../DECISIONS.md)). El PDF `/home/mat/Work/Bata_Gris_resumen.pdf` complementa el contexto de producto. Se utilizarán la aplicación, Supabase Auth, base de datos y despliegue de este repositorio. No se conectará el Supabase separado ni el Netlify del prototipo, ni se copiarán sus datos, secretos o código monolítico.
 
@@ -26,7 +27,7 @@ El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la refere
 |---|---|
 | Usuarios | Pacientes y cuidadores tienen cuentas propias. Una persona puede cumplir ambas funciones en distintos vínculos. |
 | Entrada inicial | Invitación vinculada a una ficha de paciente existente en BataGris. Sin alta autónoma de pacientes desde el módulo. |
-| Gestión de acceso | Solo administración habilita o revoca los vínculos inicialmente. |
+| Gestión de acceso | Solo administración habilita o revoca los vínculos inicialmente. **Desde el 26/10/2026 ([ADR-029](../DECISIONS.md))**, un integrante del círculo invita a familiares como cuidadores y un cuidador/a puede dejar de acompañar; administración conserva la invitación de la persona titular y la revocación de cualquier acceso. |
 | Carga familiar | Una indicación recibida del profesional puede organizarse después de que la persona revise su carga. |
 | Procedencia | Carga familiar y confirmación profesional dentro de BataGris se distinguen explícitamente. |
 | Prioridades | Primero continuidad del cuidado; después distribución de responsabilidades y bienestar privado. |
@@ -48,6 +49,7 @@ El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la refere
 | [CU-07: implementación publicada](CU-07_ENTREGA_MEDICA.md) | Publicación desde consulta confirmada hacia el cuidado. | CU-02 a CU-06 y `voice.v1`. | Se conserva profesional, fuente y revisión, sin sustituir silenciosamente registros pasados. |
 | [CU-08: implementación publicada](CU-08_RESPONSABILIDADES_RELEVOS.md) | Responsabilidades, colaboración y relevos. | CU-01 a CU-07. | Dos integrantes coordinan acciones con autoría y sin duplicar el cumplimiento. |
 | [CU-09: implementación local](CU-09_BIENESTAR_PRIVADO.md) | Bienestar personal de la cuenta, paciente o cuidador. | CU-01 y separación de información de CU-00. | Las notas y check-ins personales no son accesibles por pertenecer al círculo. |
+| [CU-10: implementación local](CU-10_FEEDBACK_CEO.md) | Correcciones por el feedback de la CEO del 20 al 25/10. | CU-01 a CU-09 y rework publicado. | Familiares sumados sin el hospital, contenido según el lugar y escala de sobrecarga privada, con pruebas locales. |
 
 La relación entre varias cuentas y un paciente se prepara en CU-01 para autorizar accesos. La distribución de tareas y la vista de otros integrantes corresponden a CU-08.
 

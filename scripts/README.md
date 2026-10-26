@@ -74,4 +74,10 @@ Desde el 23/10/2026 las suites integrales de navegador de CU-01 a CU-09 recorren
 - CU-06: el procedimiento de [OPERACION](../docs/cuidador/evidence/cu-06/OPERACION.md) (`setup-care-reminders-local.mjs --reuse-push-fixture`, `serve-care-local.mjs start --push-fixture`, `start-care-reminders-cron-fixture.mjs`, `care-reminders-local-control.mjs on`) y después `check-care-reminders-browser.mjs`; al terminar, `off`, detener el contenedor y volver al servidor normal.
 - Los `check-care-*-visual.mjs` comparan con el HTML original del prototipo: quedaron sin objeto con el rework libre del 21/10 y no se corren. La cobertura visual y de accesibilidad es la de `check-rework-l6` a `l8` y el relevamiento `capture-rework-before-care.mjs --stage=after`.
 
+### Suites del feedback de la CEO (CU-10)
+
+Contratos y SQL, sin servidor: `npm run test:care:member-invites`, `test:care:member-invites:sql`, `test:care:profile`, `test:care:expenses`, `test:care:doctors`, `test:care:location`, `test:care:zarit` y `test:care:zarit:sql` (este último compara los cortes de la base con `lib/care/content/zarit_scoring.json`). Las migraciones se instalan en la base local con `node scripts/apply-care-feedback-local.mjs`.
+
+Navegador, con el servidor normal en 3125: `check-care-member-invites-browser.mjs`, `check-care-expenses-browser.mjs`, `check-care-doctors-browser.mjs`, `check-care-location-browser.mjs` y `check-care-zarit-browser.mjs`. Cada una crea fixtures nuevas con `scripts/lib/care-feedback-local.mjs` (también `setup-care-feedback-local.mjs` → `/tmp/cu10-fixtures.json`), acepta `--out=` y guarda capturas WebP en `docs/cuidador/evidence/cu-10/`. Las tablas privadas no tienen permisos para `service_role`: las pruebas las leen con `psql` local.
+
 `check-voice-browser.mjs`, `check-metrics-browser.mjs`, `check-consultation-directory.mjs` y `check-patient-workspace.mjs` aceptan `VOICE_OUTPUT`, `METRICS_OUTPUT`, `DIRECTORY_OUTPUT` y `PATIENT_WORKSPACE_OUTPUT` para no sobrescribir evidencia histórica. Al 21/10/2026 fallan antes de llegar a la interfaz por fixtures o rutas retiradas; ver la [evidencia de L0](../docs/ux/evidence/rework-L0-fundamentos/README.md).
