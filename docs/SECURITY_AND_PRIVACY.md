@@ -1,6 +1,6 @@
 # Seguridad y privacidad — consulta por voz
 
-## CU-11 · personas cargadas por la familia — implementación local
+## CU-11 · personas cargadas por la familia — publicado el 26/10/2026
 
 **Círculos personales ([ADR-031](DECISIONS.md)).** `care_personal_create` exige sesión, cuenta habilitada y perfil de cuidado. Deriva el creador de `auth.uid()` y no acepta rol, paciente, hospital ni campos extra. Es idempotente por operación y admite hasta 10 personas creadas por cuenta. El círculo nace con una invitación ya aceptada para quien la carga (rol cuidador/a, referencia sin datos personales y token aleatorio inutilizable) y queda auditado en `care_access_audit`. `care_circle_people` tiene RLS y no tiene grants para ningún rol. La corrigen solo integrantes activos, con versión esperada (`care_personal_update`); un círculo de hospital no se edita por esta vía. Las demás comprobaciones de acceso aceptan «hospital activo o círculo personal» y no cambian para los círculos de hospital. Un círculo personal no recibe entregas ni publica resúmenes al hospital. Administración no lo ve en su panel. Los diagnósticos los declara la familia: son texto de la persona, no datos clínicos de una ficha, y no van a la IA.
 
