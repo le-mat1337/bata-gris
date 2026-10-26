@@ -1,9 +1,9 @@
 "use client"
-import { useRef, useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import Link from "next/link"
-import { BellRing, BookOpen, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, FlaskConical, HeartPulse, List, Pencil, Pill, Plus, Trash2, UserPlus, Users, Wallet } from "lucide-react"
+import { BellRing, BookOpen, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, FlaskConical, HeartPulse, List, Pill, Plus, UserPlus, Users, Wallet } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
-import type { CircleItem } from "@/lib/care/quick-items"
+import { personaLabel, type CircleItem } from "@/lib/care/quick-items"
 import type { CareInstruction } from "@/lib/care/instructions"
 import { CareDeliveries } from "../deliveries-panel"
 import { CareAssistanceProvider } from "../assistance-provider"
@@ -17,7 +17,7 @@ import { personTone } from "../frame/care-frame"
 import { Mascota } from "../frame/pieces"
 import { Card, CardTitle, Empty, ErrorBox, Note, PageHead, ScreenBody, SectionLink, Tag, btnSm } from "./ui"
 import { habitName, OccasionRow, todayItems } from "./today"
-import { PersonNotice } from "./person-notice"
+import { PersonActions } from "./person-actions"
 
 type People = { yo: CarePerson | null; familiares: CarePerson[] }
 const str = (v: unknown) => (typeof v === "string" ? v : "")
@@ -144,11 +144,10 @@ function Secciones({ patient, title, turnos, medicos, tramites }: { patient: Car
 /* ── Inicio de una persona del círculo («Hoy», mockup 16) ── */
 export function CircleHub({ patient, people, profileName, enabled, onDenied }: { patient: CarePatientSummary; people: People; profileName: string | null; enabled: boolean; onDenied: () => void }) {
   const esYo = patient.role === "patient"
-  const [notice, setNotice] = useState<{ title: string; text: string } | null>(null)
-  const opener = useRef<HTMLElement | null>(null)
   const turnos = useCircleItems(patient, "turno", enabled)
   const medicos = useCircleItems(patient, "medico", enabled)
   const tramites = useCircleItems(patient, "tramite", enabled)
+  const profile = usePersonalProfile(enabled)
   const instructions = useInstructions(patient, enabled, onDenied)
   const follow = useFollow(patient, enabled, onDenied)
   const hoy = (title: string, big = false) => <Hoy patient={patient} follow={follow} records={instructions.records} enabled={enabled} big={big} title={title} />
@@ -180,23 +179,8 @@ export function CircleHub({ patient, people, profileName, enabled, onDenied }: {
   return (
     <CareAssistanceProvider circle={patient.circleId} enabled={enabled} onDenied={onDenied} settings={false}>
       <ScreenBody wide>
-        <PageHead title={patient.name} sub={`Persona que cuidás · ${patient.hospitalName}`} />
-        <div className="flex flex-wrap gap-x-2">
-          <button type="button" className="cuidado-btn-ghost -ml-3 text-[0.9375rem]" onClick={(e) => {
-            opener.current = e.currentTarget
-            setNotice({ title: `Editar a ${patient.name}`, text: `Los datos de ${patient.name} vienen de su ficha en ${patient.hospitalName}. Si hay que corregir algo, pedíselo a administración del hospital.` })
-          }}>
-            <Pencil className="h-4 w-4" aria-hidden="true" />
-            Editar a {patient.name}
-          </button>
-          <button type="button" className="cuidado-btn-ghost text-[0.9375rem] !text-care-danger-ink hover:!bg-care-danger-soft" onClick={(e) => {
-            opener.current = e.currentTarget
-            setNotice({ title: `Eliminar a ${patient.name}`, text: `Tu acceso al cuidado de ${patient.name} lo habilita administración. Si querés dejar de verlo, pedile a administración que revoque el vínculo.` })
-          }}>
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-            Eliminar
-          </button>
-        </div>
+        <PageHead title={personaLabel(patient.name, profile.data?.personas?.[patient.circleId])} sub={`Persona que cuidás · ${patient.hospitalName}`} />
+        <PersonActions patient={patient} profile={profile} />
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
           <div className="min-w-0 space-y-5">
             {hoy(`Hoy · ${longDay(todayKey())}`)}
@@ -215,7 +199,6 @@ export function CircleHub({ patient, people, profileName, enabled, onDenied }: {
           </div>
         </div>
       </ScreenBody>
-      <PersonNotice notice={notice} onClose={() => setNotice(null)} returnFocus={() => opener.current} />
     </CareAssistanceProvider>
   )
 }

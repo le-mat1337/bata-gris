@@ -4,8 +4,12 @@ import { personalProfileReadSchema, type CircleItem, type PersonalProfile } from
 import type { CircleItemsState } from "./items"
 
 // Perfil personal privado de la cuenta (registro, gustos, salud propia, médico de cabecera).
+// Varias partes de la pantalla lo leen a la vez (el marco usa los alias de CU-10): al guardar, las
+// demás instancias vuelven a leerlo para no mostrar ni pisar una versión vieja.
+const SAVED = "care-profile-saved"
 export function usePersonalProfile(enabled: boolean) {
   const [data, setData] = useState<PersonalProfile | null>(null)
+  const self = useRef(Symbol("perfil"))
   const version = useRef(0)
   const current = useRef<PersonalProfile | null>(null)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
@@ -26,6 +30,13 @@ export function usePersonalProfile(enabled: boolean) {
   useEffect(() => {
     if (enabled) void Promise.resolve().then(reload)
   }, [enabled, reload])
+  useEffect(() => {
+    if (!enabled) return
+    const me = self.current
+    const other = (e: Event) => (e as CustomEvent<symbol>).detail !== me && void reload()
+    window.addEventListener(SAVED, other)
+    return () => window.removeEventListener(SAVED, other)
+  }, [enabled, reload])
   // Guarda un cambio parcial sobre la última versión leída (conflicto explícito si cambió en otra sesión).
   // Los guardados se encadenan para que dos toques seguidos no pisen la versión.
   const save = useCallback(
@@ -41,6 +52,7 @@ export function usePersonalProfile(enabled: boolean) {
         version.current = d.version
         current.current = next
         setData(next)
+        window.dispatchEvent(new CustomEvent(SAVED, { detail: self.current }))
       })
       queue.current = run
       return run

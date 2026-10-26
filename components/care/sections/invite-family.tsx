@@ -51,8 +51,9 @@ export function InviteFamily({ patient, enabled, onDenied, startOpen = false }: 
   function review() {
     const parsed = memberCommandSchema.safeParse({ kind: "member_invite", operationId: crypto.randomUUID(), ...form })
     if (!parsed.success || parsed.data.kind !== "member_invite") {
-      const field = parsed.success ? "" : String(parsed.error.issues[0]?.path[0] ?? "")
-      return setFormError(field === "email" ? "Revisá el mail." : field === "relationship" ? "Escribí qué es de " + first + " (por ejemplo: tía, hijo, vecina)." : "Escribí el nombre (de 2 a 120 letras).")
+      // Se avisa el primer campo con problema en el orden en que se ven en pantalla.
+      const bad = new Set(parsed.success ? [] : parsed.error.issues.map((i) => String(i.path[0])))
+      return setFormError(bad.has("name") || !bad.size ? "Escribí el nombre (de 2 a 120 letras)." : bad.has("email") ? "Revisá el mail." : `Escribí qué es de ${first} (por ejemplo: tía, hijo, vecina).`)
     }
     setFormError("")
     setCommand(parsed.data)

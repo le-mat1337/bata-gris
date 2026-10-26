@@ -79,6 +79,14 @@ export function itemProblem(c: ItemCommand): string | null {
 
 // Perfil personal (sc-registro, sc-bienestar «tu salud también importa», médico de cabecera, test).
 const choice = (max = 60) => t(max).nullable()
+export const personaSchema = z.object({ alias: t(40).min(1), relacion: t(60) }).strict()
+export type Persona = z.infer<typeof personaSchema>
+/** «Mamá · Alex Prueba» si la cuenta le puso un alias; si no, el nombre de la ficha. */
+export function personaLabel(name: string, persona: Persona | undefined) {
+  const alias = persona?.alias.trim()
+  return alias ? `${alias} · ${name}` : name
+}
+export const profileNameSchema = z.object({ name: z.string().trim().min(2).max(120) }).strict()
 export const personalProfileSchema = z
   .object({
     nacimiento: day.nullable().optional(),
@@ -109,6 +117,9 @@ export const personalProfileSchema = z
     compartirGastos: z.object({ nombre: t(120), telefono: t(60), frecuencia: z.enum(["mensual", "semanal", "unico"]) }).strict().nullable().optional(),
     gastosPropios: z.array(gastoSchema.extend({ id: z.string().uuid() }).strict()).max(500).optional(),
     turnosPropios: z.array(z.object({ id: z.string().uuid(), medico: t(200).min(1), especialidad: t(120), fecha: day.nullable(), hora: time.nullable() }).strict()).max(200).optional(),
+    // CU-10: cómo llama la cuenta a cada persona que cuida (por círculo). Privado: no cambia la ficha
+    // del hospital ni lo ven otros integrantes, resúmenes o PDFs.
+    personas: z.record(z.string().uuid(), personaSchema).optional(),
   })
   .strict()
 export type PersonalProfile = z.infer<typeof personalProfileSchema>

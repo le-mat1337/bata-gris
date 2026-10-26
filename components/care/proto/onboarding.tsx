@@ -61,6 +61,9 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
   const [otro, setOtro] = useState("")
   const [busy, setBusy] = useState(false)
   const [tried, setTried] = useState(false)
+  const [nombre, setNombre] = useState<string | null>(null)
+  const nombreValue = nombre ?? name ?? ""
+  const nombreOk = nombreValue.trim().length >= 2 && nombreValue.trim().length <= 120
   // La precarga llega por red: nunca pisa lo que la persona ya empezó a escribir.
   const edited = useRef(false)
   const touch = () => {
@@ -80,6 +83,12 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
   async function finish() {
     setBusy(true)
     try {
+      // CU-10: el nombre visible se corrige desde acá; lo ven los integrantes de tus círculos.
+      if (nombre !== null && nombre.trim() !== (name ?? "")) {
+        const r = await fetch("/api/care/profile/name", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: nombre.trim() }) })
+        const d = await r.json().catch(() => ({}))
+        if (!r.ok) throw Error(d.error || "No pudimos guardar tu nombre. Reintentá.")
+      }
       await profile.save({
         nacimiento: fecha.state === "ok" ? fecha.iso : (profile.data?.nacimiento ?? null),
         genero: v.genero || null,
@@ -121,13 +130,17 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
           onSubmit={(e) => {
             e.preventDefault()
             setTried(true)
-            if (fecha.state !== "invalid") setStep(2)
+            if (fecha.state !== "invalid" && nombreOk) setStep(2)
           }}
         >
           <div>
-            <p className="cuidado-label">¿Cómo te llamás?</p>
-            <p className="rounded-xl bg-care-bg2 px-4 py-3 font-medium">{name ?? "…"}</p>
-            <p className="cuidado-hint mt-1.5">Es el nombre de tu invitación. Para cambiarlo, pedíselo a administración.</p>
+            <label className="cuidado-label" htmlFor="r-nombre">
+              ¿Cómo te llamás?
+            </label>
+            <input id="r-nombre" className="cuidado-field" autoComplete="name" maxLength={120} value={nombreValue} aria-invalid={tried && !nombreOk ? true : undefined} aria-describedby="r-nombre-ayuda" onChange={(e) => (touch(), setNombre(e.target.value))} />
+            <p id="r-nombre-ayuda" className={`cuidado-hint mt-1.5 ${tried && !nombreOk ? "!text-care-danger-ink" : ""}`}>
+              {tried && !nombreOk ? "Escribí tu nombre (de 2 a 120 letras)." : "Así te ven las otras personas que cuidan con vos."}
+            </p>
           </div>
           <fieldset>
             <legend className="cuidado-label">Tu fecha de nacimiento</legend>
@@ -329,7 +342,7 @@ export function Agregar() {
         </div>
       </section>
       <section aria-labelledby="sumar-medico" className="cuidado-card space-y-3 p-5">
-        <div id="sumar-medico">{titulo(3, "Tu médico o médica", "No se suma al círculo. Lo que indica en la consulta te llega a Bata Gris cuando lo entrega desde BataGris, y vos le podés compartir el resumen del Diario.")}</div>
+        <div id="sumar-medico">{titulo(3, "Tu médico o médica", "No se suma al círculo. Lo que indica en la consulta te llega acá cuando lo entrega desde su consulta, y vos le podés compartir el resumen del Diario.")}</div>
         <p className="text-[0.9375rem] text-care-muted">Para tener sus datos a mano, cargalo en «Turnos y médicos» de la persona que cuidás.</p>
       </section>
     </AccessCard>
