@@ -56,6 +56,9 @@ No genera antecedentes clínicos, resultados de cuidado, cambios de responsables
 
 ## Escala de sobrecarga del cuidador — CU-10
 
+Desde CU-11 los 22 ítems usan el texto oficial de la versión española (Martín y otros, 1996), con la licencia que confirmó la CEO el 26/10/2026. Los diagnósticos de una persona cargada por la familia (CU-11) son declarados por la familia: no confirman nada ni pasan a una ficha clínica.
+
+
 La escala de sobrecarga (Zarit, 22 ítems de 0 a 4) es orientativa y no reemplaza una evaluación profesional; ese aviso se muestra en la introducción, el resultado y el historial. No diagnostica, no se informa al médico ni entra en resúmenes, y no la procesa la IA. El servidor calcula total y nivel con los cortes configurados; el perfil activo es la validación española (Martín y otros, 1996), citada en el resultado. Hay que confirmar los cortes en la publicación original antes de usarla con personas reales, y los textos oficiales de los ítems se cargan cuando llegue la licencia.
 
 El lenguaje no culpa ni alarma. Ante sobrecarga intensa se recomienda hablar con un profesional de salud y se ofrecen recursos de apoyo del país de la persona: solo líneas con fuente verificada y el número de emergencias. Si el país no tiene datos cargados, se muestra un texto general sin inventar teléfonos. Bata Gris no ofrece atención humana ni deriva. [Plan y límites](cuidador/CU-10_FEEDBACK_CEO.md).
