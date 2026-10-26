@@ -27,3 +27,12 @@ assert(!q.profileNameSchema.safeParse({ name: "C" }).success)
 assert(!q.profileNameSchema.safeParse({ name: "x".repeat(121) }).success)
 assert(!q.profileNameSchema.safeParse({ name: "Camila", userId: id }).success, "Nadie elige la cuenta")
 console.log("check-care-profile: ok")
+
+// Gastos compartidos con varias personas (CU-10).
+const gid = "96000000-0000-4000-8000-000000000003"
+ok({ compartirGastosCon: [{ id: gid, nombre: "Tía Marta", telefono: "11 4567-8900", frecuencia: "mensual" }] }, "Varios contactos")
+ok({ compartirGastosCon: [{ id: gid, nombre: "Tía Marta", telefono: "", frecuencia: "unico" }] }, "Teléfono opcional")
+bad({ compartirGastosCon: [{ id: gid, nombre: "", telefono: "", frecuencia: "mensual" }] }, "Nombre obligatorio")
+bad({ compartirGastosCon: [{ id: gid, nombre: "Marta", telefono: "", frecuencia: "diario" }] }, "Frecuencias conocidas")
+bad({ compartirGastosCon: Array.from({ length: 21 }, (_, i) => ({ id: `96000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`, nombre: "X", telefono: "", frecuencia: "mensual" })) }, "Hasta 20 contactos")
+console.log("check-care-profile (gastos): ok")

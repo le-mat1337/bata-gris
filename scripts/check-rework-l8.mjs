@@ -346,13 +346,12 @@ try {
     await quitar.getByRole("button", { name: "No" }).click()
     await page.getByRole("button", { name: "Cancelar", exact: true }).click()
     await page.getByRole("heading", { level: 1, name: "Gastos" }).waitFor()
-    const conf = page.getByRole("button", { name: "Configurar" })
-    if (await conf.count()) {
-      await conf.click()
-      await page.getByRole("group", { name: "¿Con qué frecuencia querés compartirlo?" }).waitFor()
-      await shots(page, "gastos-compartir")
-      await page.getByRole("button", { name: "Cancelar", exact: true }).click()
-    }
+    // CU-10: «¿Con quién compartís los gastos?» admite varias personas (antes, «Configurar» un contacto).
+    const conf = page.getByRole("button", { name: /^Agregar (una|otra) persona$/ })
+    await conf.click()
+    await page.getByRole("group", { name: "¿Con qué frecuencia querés compartirlo?" }).waitFor()
+    await shots(page, "gastos-compartir")
+    await page.getByRole("form", { name: "Agregar una persona" }).getByRole("button", { name: "Cancelar", exact: true }).click()
     assert.equal(await page.getByRole("button", { name: "Quitar todos" }).count(), 0)
     for (const name of ["Enviar resumen por WhatsApp", "Enviar resumen por mail", "Copiar resumen para pegar en cualquier lado", "Informar a obra social / prepaga"]) await page.getByRole("button", { name }).waitFor()
     await goto(page, "/cuidado/gastos")

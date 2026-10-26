@@ -1,8 +1,10 @@
 "use client"
-import { useCallback, useMemo, useState } from "react"
-import { BarChart3, BedDouble, Building2, CalendarDays, Car, ClipboardList, Copy, FlaskConical, Mail, MessageCircle, Pencil, Pill, Plus, Receipt, Send, SlidersHorizontal, Stethoscope, Trash2, Users, Wallet, type LucideIcon } from "lucide-react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import Link from "next/link"
+import { BarChart3, BedDouble, Building2, CalendarDays, Car, ClipboardList, Copy, FlaskConical, Mail, MessageCircle, Pencil, Pill, Plus, Receipt, Send, Stethoscope, Trash2, UserPlus, Users, Wallet, type LucideIcon } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import type { CircleItem } from "@/lib/care/quick-items"
+import { contactosGastos, enPeriodo, periodoTexto, pesos, resumenGastos, whatsappGastos, type ContactoGastos, type Periodo } from "@/lib/care/expenses"
 import { useToast } from "../proto/shell"
 import { useCircleItems, type CircleItemsState } from "../proto/items"
 import { usePersonalProfile, type PersonalProfileState } from "../proto/profile"
@@ -33,7 +35,7 @@ const SUGERENCIAS: Record<Cat, string[]> = {
   otro: ["Ortopedia", "Óptica", "Otro"],
 }
 const FREC = [["unico", "Único"], ["mensual", "Mensual"], ["trimestral", "Trimestral"]] as const
-const fmt = (n: number) => "$" + Math.round(n).toLocaleString("es-AR")
+const fmt = pesos
 const today = () => new Date().toLocaleDateString("en-CA")
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 const num = (v: unknown) => (typeof v === "number" ? v : 0)
@@ -187,77 +189,143 @@ function GastoForm({ state, item, onDone }: { state: CircleItemsState; item?: Ci
   )
 }
 
-function Compartir({ profile }: { profile: PersonalProfileState }) {
+type Miembro = { id: string; name: string; self: boolean; enabled: boolean }
+/* «¿Con quién compartís los gastos?» (CU-10): varias personas, cada una con su envío. Se guarda en el
+   perfil privado; el atajo del círculo solo precarga el nombre (el teléfono lo escribe la persona). */
+function Compartir({ profile, patient, texto }: { profile: PersonalProfileState; patient: CarePatientSummary | null; texto: () => string | null }) {
   const toast = useToast()
-  const compartir = profile.data?.compartirGastos ?? null
-  const [cfg, setCfg] = useState(false)
-  const [cg, setCg] = useState({ nombre: "", telefono: "", frecuencia: "mensual" as "mensual" | "semanal" | "unico" })
+  const contactos = profile.data ? contactosGastos(profile.data) : []
+  const [form, setForm] = useState<ContactoGastos | null>(null)
+  const [error, setError] = useState("")
+  const [quitar, setQuitar] = useState<string | null>(null)
+  const [miembros, setMiembros] = useState<Miembro[] | null>(null)
+  useEffect(() => {
+    if (!patient || !form) return
+    let live = true
+    fetch(`/api/care/circles/${patient.circleId}/coordination`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && setMiembros(((d?.members ?? []) as Miembro[]).filter((m) => !m.self && m.enabled)))
+      .catch(() => live && setMiembros([]))
+    return () => {
+      live = false
+    }
+  }, [patient, form])
+  const guardar = (lista: ContactoGastos[], aviso: string) =>
+    profile
+      .save({ compartirGastosCon: lista, compartirGastos: null })
+      .then(() => {
+        toast(aviso)
+        setForm(null)
+        setQuitar(null)
+      })
+      .catch((e) => setError((e as Error).message))
+  function enviar(c: ContactoGastos) {
+    const t = texto()
+    if (!t) return toast("Todavía no cargaste gastos para informar", "info")
+    window.open(whatsappGastos(c.telefono, t), "_blank", "noopener")
+  }
+  const frecuencia = (f: string) => (f === "mensual" ? "cada mes" : f === "semanal" ? "cada semana" : "una vez")
   return (
     <Card label="g-comp" className="space-y-3">
       <CardTitle id="g-comp" icon={Users}>
-        ¿Compartir gastos con alguien?
+        ¿Con quién compartís los gastos?
       </CardTitle>
-      {cfg ? (
+      {patient && (
+        <p className="text-[0.9375rem] text-care-muted">
+          Quienes cuidan a {patient.name.split(" ")[0]} en Bata Gris ya ven estos gastos en la app.{" "}
+          <Link href={`/cuidado/${patient.circleId}/integrantes`} className="font-medium text-care-purple-ink underline underline-offset-2">
+            Sumar a un familiar
+          </Link>
+        </p>
+      )}
+      {contactos.length > 0 && (
+        <ul className="divide-y divide-care-line" aria-label="Personas con quienes compartís los gastos">
+          {contactos.map((c) => (
+            <li key={c.id} className="space-y-2 py-3">
+              <div>
+                <p className="care-literal font-medium">{c.nombre}</p>
+                <p className="text-[0.875rem] text-care-muted">
+                  {c.telefono ? `WhatsApp ${c.telefono}` : "Sin teléfono: elegís el chat al enviar"} · {frecuencia(c.frecuencia)}
+                </p>
+              </div>
+              {quitar === c.id ? (
+                <div role="group" aria-label={`Quitar a ${c.nombre}`} className="flex flex-wrap items-center gap-2">
+                  <span className="text-[0.9375rem]">¿Quitar a {c.nombre} de la lista?</span>
+                  <button type="button" className={`cuidado-btn-outline ${btnSm} !text-care-danger-ink`} onClick={() => void guardar(contactos.filter((x) => x.id !== c.id), "Contacto quitado")}>
+                    Sí, quitar
+                  </button>
+                  <button type="button" className={`cuidado-btn-ghost ${btnSm}`} onClick={() => setQuitar(null)}>
+                    No
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={`cuidado-btn ${btnSm}`} onClick={() => enviar(c)}>
+                    <Send className="h-5 w-5" aria-hidden="true" />
+                    Enviar resumen<span className="sr-only"> a {c.nombre}</span>
+                  </button>
+                  <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={() => { setError(""); setForm(c) }}>
+                    <Pencil className="h-5 w-5" aria-hidden="true" />
+                    Editar<span className="sr-only"> a {c.nombre}</span>
+                  </button>
+                  <button type="button" className={`cuidado-btn-ghost ${btnSm}`} onClick={() => setQuitar(c.id)}>
+                    <Trash2 className="h-5 w-5" aria-hidden="true" />
+                    Quitar<span className="sr-only"> a {c.nombre}</span>
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {form ? (
         <form
           id="compartir-gastos-form"
-          className="space-y-4"
+          className="space-y-4 rounded-2xl border border-care-line p-4"
+          aria-label={contactos.some((c) => c.id === form.id) ? `Editar a ${form.nombre}` : "Agregar una persona"}
           onSubmit={(e) => {
             e.preventDefault()
-            profile
-              .save({ compartirGastos: cg })
-              .then(() => {
-                setCfg(false)
-                toast("Guardado. Te queda listo para enviar el resumen.")
-              })
-              .catch((err) => toast((err as Error).message, "error"))
+            const nombre = form.nombre.trim()
+            if (!nombre) return setError("Escribí el nombre.")
+            const next = { ...form, nombre, telefono: form.telefono.trim() }
+            void guardar(contactos.some((c) => c.id === form.id) ? contactos.map((c) => (c.id === form.id ? next : c)) : [...contactos, next], "Guardado. Te queda listo para enviar el resumen.")
           }}
         >
+          {miembros && miembros.length > 0 && !contactos.some((c) => c.id === form.id) && (
+            <Choices legend="Elegir a alguien del círculo" name="cg-miembro" hint="Completa el nombre; el teléfono lo escribís vos." options={miembros.map((m) => [m.id, m.name] as const)} value={miembros.find((m) => m.name === form.nombre)?.id ?? null} onChange={(v) => setForm((x) => x && { ...x, nombre: miembros.find((m) => m.id === v)?.name ?? x.nombre })} />
+          )}
           <div>
             <label className="cuidado-label" htmlFor="cg-nombre">
               Nombre
             </label>
-            <input id="cg-nombre" className="cuidado-field" maxLength={120} placeholder="ej: Hermana Paula" value={cg.nombre} onChange={(e) => setCg((x) => ({ ...x, nombre: e.target.value }))} />
+            <input id="cg-nombre" className="cuidado-field" maxLength={120} placeholder="ej: Hermana Paula" value={form.nombre} onChange={(e) => setForm((x) => x && { ...x, nombre: e.target.value })} />
           </div>
           <div>
             <label className="cuidado-label" htmlFor="cg-tel">
-              WhatsApp
+              WhatsApp (opcional)
             </label>
-            <input id="cg-tel" className="cuidado-field" type="tel" maxLength={60} placeholder="ej: 11 4567-8900" value={cg.telefono} onChange={(e) => setCg((x) => ({ ...x, telefono: e.target.value }))} />
+            <input id="cg-tel" className="cuidado-field" type="tel" maxLength={60} placeholder="ej: 11 4567-8900" value={form.telefono} onChange={(e) => setForm((x) => x && { ...x, telefono: e.target.value })} />
           </div>
-          <Choices legend="¿Con qué frecuencia querés compartirlo?" name="cg-frec" options={[["mensual", "Mensual"], ["semanal", "Semanal"], ["unico", "Único"]]} value={cg.frecuencia} allowNone={false} onChange={(v) => setCg((x) => ({ ...x, frecuencia: (v ?? "mensual") as typeof x.frecuencia }))} />
+          <Choices legend="¿Con qué frecuencia querés compartirlo?" name="cg-frec" options={[["mensual", "Mensual"], ["semanal", "Semanal"], ["unico", "Único"]]} value={form.frecuencia} allowNone={false} onChange={(v) => setForm((x) => x && { ...x, frecuencia: (v ?? "mensual") as ContactoGastos["frecuencia"] })} />
+          {error && (
+            <p role="alert" className="rounded-2xl bg-care-danger-soft p-3 text-[0.9375rem]">
+              {error}
+            </p>
+          )}
           <div className="flex flex-col gap-2 sm:flex-row">
             <button className="cuidado-btn sm:flex-1">Guardar</button>
-            <button type="button" className="cuidado-btn-outline" onClick={() => setCfg(false)}>
+            <button type="button" className="cuidado-btn-outline" onClick={() => setForm(null)}>
               Cancelar
             </button>
           </div>
-          <Note>Se guarda en tu cuenta. «Enviar resumen ahora» abre WhatsApp con el texto listo; Bata Gris no lo envía por vos.</Note>
+          <Note>Se guarda en tu cuenta. «Enviar resumen» abre WhatsApp con el texto listo; Bata Gris no lo envía por vos.</Note>
         </form>
-      ) : compartir ? (
-        <>
-          <div>
-            <p className="font-medium">
-              {compartir.nombre || "Contacto"} · {compartir.frecuencia}
-            </p>
-            {compartir.telefono && <p className="text-[0.875rem] text-care-muted">WhatsApp {compartir.telefono}</p>}
-          </div>
-          <div className="flex flex-wrap gap-2" data-compartir="">
-            <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={() => { setCg(compartir); setCfg(true) }}>
-              <Pencil className="h-5 w-5" aria-hidden="true" />
-              Editar
-            </button>
-            <button type="button" className={`cuidado-btn-ghost ${btnSm}`} onClick={() => profile.save({ compartirGastos: null }).then(() => toast("Contacto quitado"))}>
-              <Trash2 className="h-5 w-5" aria-hidden="true" />
-              Quitar contacto
-            </button>
-          </div>
-        </>
       ) : (
         <>
-          <p className="text-care-muted">Elegí con quién y con qué frecuencia querés enviar el resumen.</p>
-          <button type="button" id="btn-compartir-gastos" className={`cuidado-btn-outline ${btnSm}`} onClick={() => { setCg({ nombre: "", telefono: "", frecuencia: "mensual" }); setCfg(true) }}>
-            <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
-            Configurar
+          {contactos.length === 0 && <p className="text-care-muted">Sumá a las personas a las que les mandás el resumen: un familiar, quien te ayuda con los gastos.</p>}
+          <button type="button" id="btn-compartir-gastos" className={`cuidado-btn-outline ${btnSm}`} disabled={!profile.data || contactos.length >= 20} onClick={() => { setError(""); setForm({ id: crypto.randomUUID(), nombre: "", telefono: "", frecuencia: "mensual" }) }}>
+            <UserPlus className="h-5 w-5" aria-hidden="true" />
+            {contactos.length ? "Agregar otra persona" : "Agregar una persona"}
           </button>
         </>
       )}
@@ -276,27 +344,16 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
   const state = patient ? circle : own
   const [form, setForm] = useState<CircleItem | "nuevo" | null>(null)
   const [periodo, setPeriodo] = useState<string>("tres")
-  const [now] = useState(() => Date.now())
   const yo = !patient || patient.role === "patient"
   const items = state.items ?? []
   const total = items.reduce((a, i) => a + num(i.data.monto), 0)
   const quien = yo ? "vos" : (patient?.name ?? "")
-  const compartir = profile.data?.compartirGastos ?? null
-  const desde = periodo === "mes" ? today().slice(0, 8) + "01" : periodo === "tres" ? new Date(now - 92 * 86400000).toLocaleDateString("en-CA") : ""
-  const shown = [...items].filter((i) => !desde || str(i.data.fecha) >= desde).sort((a, b) => str(b.data.fecha).localeCompare(str(a.data.fecha)))
+  const shown = [...enPeriodo(items, periodo as Periodo, today())].sort((a, b) => str(b.data.fecha).localeCompare(str(a.data.fecha)))
   const porCat = CATS.map((c) => [c, shown.filter((i) => i.data.categoria === c.key).reduce((a, i) => a + num(i.data.monto), 0)] as const)
-  const resumen = () =>
-    [
-      `*Resumen de gastos · ${quien}*`,
-      new Date().toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" }),
-      "",
-      ...items.map((i) => `• ${str(i.data.descripcion) || "Gasto"} — ${cat(i.data.categoria).label.toLowerCase()} — ${fmt(num(i.data.monto))}${i.data.nota ? ` (${str(i.data.nota)})` : ""}`),
-      "",
-      `*Total: ${fmt(total)}*`,
-      "Preparado con Bata Gris",
-    ].join("\n")
-  const guard = (fn: () => void) => () => (items.length ? fn() : toast("Todavía no cargaste gastos para informar", "info"))
-  const wa = guard(() => window.open(`https://wa.me/${(compartir?.telefono ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(resumen())}`, "_blank", "noopener"))
+  // CU-10: lo que se comparte es lo del período elegido, y el texto lo dice.
+  const resumen = () => resumenGastos(items, { quien, periodo: periodo as Periodo, hoy: today() })
+  const guard = (fn: () => void) => () => (shown.length ? fn() : toast(items.length ? "No hay gastos en este período para informar" : "Todavía no cargaste gastos para informar", "info"))
+  const wa = guard(() => window.open(whatsappGastos("", resumen()), "_blank", "noopener"))
   const mail = guard(() => window.location.assign(`mailto:?subject=${encodeURIComponent("Resumen de gastos médicos · Bata Gris")}&body=${encodeURIComponent(resumen().replace(/\*/g, ""))}`))
   const copy = guard(() =>
     navigator.clipboard
@@ -330,6 +387,9 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
         Informar o comunicar gastos
       </CardTitle>
       <p className="text-[0.9375rem] text-care-muted">Mandá el resumen a quien necesites — familiar, obra social o para tu propio registro</p>
+      <p className="text-[0.875rem] text-care-muted">
+        El resumen incluye: <span className="font-medium text-care-ink">{periodoTexto(periodo as Periodo, today()).toLowerCase()}</span>. Cambialo en «Mostrar».
+      </p>
       <ul className="space-y-2">
         {(
           [
@@ -462,13 +522,7 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
           )}
         </div>
         <div className="min-w-0 space-y-5">
-          <Compartir profile={profile} />
-          {compartir && (
-            <button type="button" className="cuidado-btn w-full" onClick={wa}>
-              <Send className="h-5 w-5" aria-hidden="true" />
-              Enviar resumen ahora
-            </button>
-          )}
+          <Compartir profile={profile} patient={patient} texto={() => (shown.length ? resumen() : null)} />
           {informar}
         </div>
       </div>

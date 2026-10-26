@@ -115,6 +115,8 @@ export const personalProfileSchema = z
     test: z.record(z.enum(["si", "a veces", "no"])).optional(),
     moods: z.record(z.string().uuid(), z.enum(["😮‍💨", "😔", "😐", "🙂", "😊"])).optional(),
     compartirGastos: z.object({ nombre: t(120), telefono: t(60), frecuencia: z.enum(["mensual", "semanal", "unico"]) }).strict().nullable().optional(),
+    // CU-10: varias personas con quienes compartir el resumen de gastos (reemplaza al contacto único).
+    compartirGastosCon: z.array(z.object({ id: z.string().uuid(), nombre: t(120).min(1), telefono: t(60), frecuencia: z.enum(["mensual", "semanal", "unico"]) }).strict()).max(20).optional(),
     gastosPropios: z.array(gastoSchema.extend({ id: z.string().uuid() }).strict()).max(500).optional(),
     turnosPropios: z.array(z.object({ id: z.string().uuid(), medico: t(200).min(1), especialidad: t(120), fecha: day.nullable(), hora: time.nullable() }).strict()).max(200).optional(),
     // CU-10: cómo llama la cuenta a cada persona que cuida (por círculo). Privado: no cambia la ficha
