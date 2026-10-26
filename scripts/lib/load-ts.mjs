@@ -12,7 +12,7 @@ export function load(file) {
   const mod = new Module(file)
   mod.paths = Module._nodeModulePaths(process.cwd())
   mod.require = (id) =>
-    id.endsWith(".json")
+    id.endsWith(".json") && (id.startsWith("@/") || id.startsWith("."))
       ? JSON.parse(fs.readFileSync(id.startsWith("@/") ? path.resolve(id.replace("@/", "")) : path.resolve(path.dirname(file), id), "utf8"))
       : id.startsWith("@/")
       ? load(resolveTs(id.replace("@/", "")))

@@ -5,7 +5,7 @@
 // Uso: node scripts/check-care-member-invites-browser.mjs [--out=docs/cuidador/evidence/cu-10/invitaciones]
 import fs from "node:fs"
 import assert from "node:assert/strict"
-import { randomBytes, randomUUID } from "node:crypto"
+import { randomBytes } from "node:crypto"
 import { createFixtures, service } from "./lib/care-feedback-local.mjs"
 import { pngToWebp } from "./lib/evidence-webp.mjs"
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "/home/mat/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.mjs")
