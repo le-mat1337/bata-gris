@@ -305,12 +305,13 @@ try {
     await goto(page, "/cuidado/bienestar/perfil")
     assert.equal(await page.title(), "Mi perfil de bienestar · Bata Gris")
     assert.equal(await page.getByRole("navigation", { name: "Secciones de Bienestar" }).getByRole("link", { name: "Mi perfil de bienestar" }).getAttribute("aria-current"), "page")
-    for (const name of ["Tu salud también importa", "Cómo te afecta cuidar", "Tus recordatorios", "Tu médico de cabecera", "¿Tenés ingresos propios?", "Tu zona horaria", "Idioma para escuchar"]) await page.getByRole("heading", { name, exact: true }).waitFor()
+    // CU-10 (ADR-030): «Escala de sobrecarga» reemplaza a «Cómo te afecta cuidar»; sin puntaje en esta pantalla.
+    for (const name of ["Tu salud también importa", "Escala de sobrecarga", "Tus recordatorios", "Tu médico de cabecera", "¿Tenés ingresos propios?", "Tu zona horaria", "Idioma para escuchar"]) await page.getByRole("heading", { name, exact: true }).waitFor()
     await page.getByRole("group", { name: "¿Cuántas horas dormís por noche?" }).waitFor()
     await clean(page, "perfil")
     await shots(page, "perfil")
     await context.close()
-    ok("Mi perfil de bienestar: salud propia, test, recordatorios, médico de cabecera, ingresos, zona e idioma, sin listas desplegables en las preguntas")
+    ok("Mi perfil de bienestar: salud propia, escala de sobrecarga, recordatorios, médico de cabecera, ingresos, zona e idioma, sin listas desplegables en las preguntas")
   }
 
   // 9. Gastos: movimientos con «Editar», vencimiento escrito, formulario sin listas desplegables y compartir.

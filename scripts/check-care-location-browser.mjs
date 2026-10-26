@@ -57,11 +57,13 @@ try {
   await page.getByRole("button", { name: "Ingresar", exact: true }).click()
   await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60000 })
 
-  // 0. Sin lugar: lo online y el aviso para completarlo.
+  // 0. Sin lugar: todo el contenido de ejemplo (como antes de CU-10) y el aviso para completarlo.
   await page.goto(`${base}/cuidado/red`)
   await page.getByText("Completá tu país y tu ciudad para ver lo que está cerca tuyo.").waitFor()
-  await page.getByRole("heading", { name: "Encuentros online" }).waitFor()
-  ok("Sin país ni ciudad, la Red muestra lo online y pide completar el lugar")
+  await page.getByRole("heading", { name: "Encuentros", exact: true }).waitFor()
+  await page.getByRole("list", { name: "Encuentros de ejemplo" }).getByText("Círculo de cuidadoras — Palermo").waitFor()
+  await page.getByRole("list", { name: "Encuentros de ejemplo" }).getByText("Grupo de apoyo para cuidadores — Coyoacán").waitFor()
+  ok("Sin país ni ciudad, la Red muestra todo el ejemplo y pide completar el lugar para filtrarlo")
 
   // 1. Buenos Aires (escrito «CABA»).
   await lugar(page, "Argentina", "CABA")

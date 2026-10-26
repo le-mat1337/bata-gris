@@ -40,7 +40,7 @@ export function RecursosApoyo({ pais, id = "recursos" }: { pais: string | null |
         </>
       ) : (
         <p className="text-[0.9375rem]">
-          Si estás en peligro, llamá al número de emergencias de tu zona.{" "}
+          Si estás en peligro, llamá al número de emergencias de tu zona{pais ? "" : " (en Argentina, 911)"}.{" "}
           {pais ? "Todavía no tenemos líneas de ayuda cargadas para tu país." : "Completá tu país en Mi perfil para ver las líneas de ayuda de donde vivís."}
         </p>
       )}

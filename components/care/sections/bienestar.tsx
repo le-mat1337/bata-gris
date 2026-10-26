@@ -40,7 +40,8 @@ export function SosCard({ pais }: { pais?: string | null }) {
   // CU-10: el número de emergencias y las líneas verificadas salen del país del perfil.
   const r = recursosDe(pais)
   const ahora = [
-    r.emergencia ? `Si estás en peligro o sentís que podés hacerte daño, llamá ya al ${r.emergencia.numero} (${r.emergencia.nombre.toLowerCase()} en ${r.pais}).` : "Si estás en peligro o sentís que podés hacerte daño, llamá ya al servicio de emergencias de tu zona.",
+    // Sin país cargado se conserva la referencia de Argentina, el país base del producto (CU-00).
+    r.emergencia ? `Si estás en peligro o sentís que podés hacerte daño, llamá ya al ${r.emergencia.numero} (${r.emergencia.nombre.toLowerCase()} en ${r.pais}).` : `Si estás en peligro o sentís que podés hacerte daño, llamá ya al servicio de emergencias de tu zona${pais ? "" : " (en Argentina, 911)"}.`,
     ...r.lineas.map((l) => `${l.nombre}: ${l.numero}. ${l.detalle}`),
     "Si podés, escribile o llamá ahora a alguien de confianza y contale cómo estás.",
     "Bata Gris todavía no tiene atención humana en vivo.",
@@ -149,9 +150,9 @@ export function SaludPropia({ profile }: { profile: PersonalProfileState }) {
   const show4 = show3 && Boolean(s.presion)
   const show5 = show4 && Boolean(s.hobbyFrecuencia)
   const done = show5 && Boolean(s.actividades)
-  // CU-10: actividades de ejemplo de la ciudad del perfil (o del país); sin lugar, solo las online.
+  // CU-10: actividades de ejemplo de la ciudad del perfil (o del país); sin lugar, las primeras del ejemplo.
   const donde = { pais: profile.data?.pais ?? "", ciudad: profile.data?.ciudad ?? "" }
-  const cerca = porCercania(redEjemplo.encuentros.filter((e) => (lugarTexto(donde) ? coincideLugar(e, donde) : e.pais === "*")), donde).slice(0, 3)
+  const cerca = porCercania(redEjemplo.encuentros.filter((e) => !lugarTexto(donde) || coincideLugar(e, donde)), donde).slice(0, 3)
   const toggle = (list: string[] | undefined, v: string) => ((list ?? []).includes(v) ? (list ?? []).filter((x) => x !== v) : [...(list ?? []), v])
   const multi = (legend: string, options: string[], list: string[] | undefined, onPick: (v: string) => void) => (
     <fieldset>

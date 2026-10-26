@@ -78,8 +78,14 @@ try {
   const comp = page.getByRole("region", { name: "¿Con quién compartís los gastos?" })
   await comp.getByText(/ya ven estos gastos en la app/).waitFor()
   assert.equal(await comp.getByRole("link", { name: "Sumar a un familiar" }).getAttribute("href"), `/cuidado/${C}/integrantes`)
+  // El directorio del círculo se pide una vez al abrir el formulario, no con cada tecla.
+  let directorio = 0
+  page.on("request", (r) => r.url().includes(`/api/care/circles/${C}/coordination`) && directorio++)
   await comp.getByRole("button", { name: "Agregar una persona" }).click()
   const form = page.getByRole("form", { name: "Agregar una persona" })
+  await form.getByLabel("Nombre", { exact: true }).pressSequentially("Prueba de tipeo", { delay: 20 })
+  await form.getByLabel("Nombre", { exact: true }).fill("")
+  assert(directorio <= 1, `El directorio se pidió ${directorio} veces al tipear`)
   await form.getByRole("group", { name: "Elegir a alguien del círculo" }).getByRole("button", { name: "Alex Prueba" }).click()
   assert.equal(await form.getByLabel("Nombre", { exact: true }).inputValue(), "Alex Prueba")
   await form.getByLabel("WhatsApp (opcional)").fill("11 4567-8900")

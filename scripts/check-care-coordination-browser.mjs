@@ -52,13 +52,13 @@ try {
  // Delayed response from the former circle cannot populate the new one.
  let release,received;const waiting=new Promise(r=>received=r),gate=new Promise(r=>release=r)
  await a.ctx.route(`**/api/care/circles/${f.circleA}/coordination*`,async route=>{const response=await route.fetch();received();await gate;await route.fulfill({response}).catch(()=>{})})
- await ap.reload({waitUntil:'domcontentloaded'});await waiting;await ap.goto(members(f.circleB));release();await a.ctx.unroute(`**/api/care/circles/${f.circleA}/coordination*`);await ap.locator('#integrantes').getByText('Solo administración habilita accesos.',{exact:false}).waitFor();assert(!(await ap.locator('body').innerText()).includes(f.carerMembershipId.slice(0,8)))
+ await ap.reload({waitUntil:'domcontentloaded'});await waiting;await ap.goto(members(f.circleB));release();await a.ctx.unroute(`**/api/care/circles/${f.circleA}/coordination*`);await ap.locator('#integrantes').getByText('Proponer una responsabilidad no agrega integrantes.',{exact:false}).waitFor();assert(!(await ap.locator('body').innerText()).includes(f.carerMembershipId.slice(0,8)))
  assert.equal(await ap.evaluate(()=>Object.keys(localStorage).length+Object.keys(sessionStorage).length),0)
  pass('Uncertain permission hides modal and content; late previous-circle response discarded; no clinical browser storage')
  // Leave the demo with a pending proposal for the second session.
  assert.equal((await command(body(o,'propose',5,f.carerMembershipId))).status,200);f.demoVersion=6;save()
  sql(`update public.care_profiles set name='Alex Prueba · Nombre extenso para verificar integrantes homónimos y referencias de vínculo persistentes' where user_id in (${q(f.accounts.owner.id)},${q(f.accounts.carer.id)})`)
- await ap.goto(members());await ap.locator('#integrantes').getByText('Solo administración habilita accesos.',{exact:false}).waitFor()
+ await ap.goto(members());await ap.locator('#integrantes').getByText('Proponer una responsabilidad no agrega integrantes.',{exact:false}).waitFor()
  for(const width of [320,390,1440]){await ap.setViewportSize({width,height:900});await ap.locator('#integrantes').scrollIntoViewIfNeeded();await snap(ap,`members-${width}`)}
  pass('Reload and second session retain persisted coordination; responsive members/proposal/history 320/390/1440 and axe')
 } catch(e){for(const [name,c] of [['a',a],['b',b]])if(c){fs.writeFileSync(`/tmp/cu08-browser-${name}.txt`,await c.page.locator('body').innerText().catch(()=>''),{mode:0o600});await c.page.screenshot({path:`${out}/failure-${name}.png`}).catch(()=>{})}throw e} finally{await browser.close()}

@@ -123,8 +123,8 @@ export function ParaVosScreen() {
   const [breath, setBreath] = useState(false)
   const gustos = profile.data?.gustos ?? []
   const donde: Lugar | null = profile.data ? { pais: profile.data.pais ?? "", ciudad: profile.data.ciudad ?? "" } : null
-  // Presenciales de la ciudad (o del país si no hay ciudad); los online, para todos.
-  const eventos = donde ? porCercania(redEjemplo.eventos.filter((e) => (lugarTexto(donde) ? coincideLugar(e, donde) : e.pais === "*")), donde) : []
+  // Con lugar: presenciales de la ciudad (o del país si no hay ciudad) y los online. Sin lugar: todo el ejemplo.
+  const eventos = donde ? porCercania(redEjemplo.eventos.filter((e) => !lugarTexto(donde) || coincideLugar(e, donde)), donde) : []
   const soon = () => toast("Muy pronto vas a poder leerlo acá", "info")
   const event = () => toast("Es un ejemplo: todavía no gestionamos inscripciones", "info")
   return (
@@ -237,7 +237,7 @@ export function RedScreen() {
   const hayLugar = Boolean(donde && lugarTexto(donde))
   // Con lugar: lo del mismo país (primero la misma ciudad). Sin lugar: todo, con el aviso para completarlo.
   const posts = donde ? (hayLugar ? porCercania(redEjemplo.publicaciones.filter((x) => coincideLugar({ pais: x.pais }, donde)), donde) : redEjemplo.publicaciones) : []
-  const encuentros = donde ? porCercania(redEjemplo.encuentros.filter((x) => (hayLugar ? coincideLugar(x, donde) : x.pais === "*")), donde) : []
+  const encuentros = donde ? porCercania(redEjemplo.encuentros.filter((x) => !hayLugar || coincideLugar(x, donde)), donde) : []
   const [q, setQ] = useState("")
   const [filtro, setFiltro] = useState("todos")
   const [post, setPost] = useState("")
@@ -314,7 +314,7 @@ export function RedScreen() {
           </Card>
           <Card label="red-enc">
             <CardTitle id="red-enc" icon={MapPin}>
-              {hayLugar && donde ? `Encuentros cerca · ${donde.ciudad?.trim() || donde.pais}` : "Encuentros online"}
+              {hayLugar && donde ? `Encuentros cerca · ${donde.ciudad?.trim() || donde.pais}` : "Encuentros"}
             </CardTitle>
             <ul className="mt-2 divide-y divide-care-line" aria-label="Encuentros de ejemplo">
               {encuentros.map((x) => (

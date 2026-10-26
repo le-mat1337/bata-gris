@@ -199,8 +199,10 @@ function Compartir({ profile, patient, texto }: { profile: PersonalProfileState;
   const [error, setError] = useState("")
   const [quitar, setQuitar] = useState<string | null>(null)
   const [miembros, setMiembros] = useState<Miembro[] | null>(null)
+  // El directorio se pide una vez al abrir el formulario (no con cada tecla).
+  const abierto = form !== null
   useEffect(() => {
-    if (!patient || !form) return
+    if (!patient || !abierto) return
     let live = true
     fetch(`/api/care/circles/${patient.circleId}/coordination`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -209,7 +211,7 @@ function Compartir({ profile, patient, texto }: { profile: PersonalProfileState;
     return () => {
       live = false
     }
-  }, [patient, form])
+  }, [patient, abierto])
   const guardar = (lista: ContactoGastos[], aviso: string) =>
     profile
       .save({ compartirGastosCon: lista, compartirGastos: null })
@@ -221,7 +223,7 @@ function Compartir({ profile, patient, texto }: { profile: PersonalProfileState;
       .catch((e) => setError((e as Error).message))
   function enviar(c: ContactoGastos) {
     const t = texto()
-    if (!t) return toast("Todavía no cargaste gastos para informar", "info")
+    if (!t) return toast("No hay gastos en el período elegido para informar", "info")
     window.open(whatsappGastos(c.telefono, t), "_blank", "noopener")
   }
   const frecuencia = (f: string) => (f === "mensual" ? "cada mes" : f === "semanal" ? "cada semana" : "una vez")
