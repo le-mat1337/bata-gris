@@ -41,12 +41,7 @@ export function useCircleItems(patient: CarePatientSummary | null, kind: ItemKin
 }
 export type CircleItemsState = ReturnType<typeof useCircleItems>
 
-export const ESPECIALIDADES = [
-  "Clínico/a general", "Cardiólogo/a", "Neurólogo/a", "Traumatólogo/a", "Oncólogo/a", "Geriatra", "Psiquiatra", "Psicólogo/a",
-  "Endocrinólogo/a", "Gastroenterólogo/a", "Neumólogo/a", "Urólogo/a", "Ginecólogo/a", "Dermatólogo/a", "Oftalmólogo/a",
-  "Otorrinolaringólogo/a", "Nefrólogo/a", "Hepatólogo/a", "Cirujano/a de trasplante", "Infectólogo/a", "Trabajador/a social",
-  "Coordinador/a de trasplante", "Kinesiología", "Nutrición",
-]
+export { ESPECIALIDADES } from "@/lib/care/catalogos"
 export const FREC = { unico: "Una vez", semanal: "Semanal", mensual: "Mensual", "2meses": "Cada 2 meses", "6meses": "Cada 6 meses", anual: "Anual" } as const
 const FREC_DIAS: Record<string, number | null> = { unico: null, semanal: 7, mensual: 30, "2meses": 60, "6meses": 180, anual: 365 }
 export const ESTUDIOS = ["Análisis de sangre", "Análisis de orina", "Ecocardiograma", "Electrocardiograma", "Radiografía", "Tomografía", "Resonancia magnética", "Ecografía abdominal", "Ecografía pelviana", "Ecografía tiroidea", "Densitometría ósea", "Colonoscopía", "Endoscopía", "Mamografía", "PAP", "Otro"]

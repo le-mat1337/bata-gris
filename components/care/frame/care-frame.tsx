@@ -9,6 +9,8 @@ import { usePersonalProfile } from "../proto/profile"
 import { useToast } from "../proto/shell"
 import { CareAccessProvider, useCareAccess } from "./access"
 import { CloseButton, LogoutDialog, Mascota } from "./pieces"
+import { lugarDe } from "@/lib/care/personal"
+import { SECCIONES, tonoDe, type Seccion } from "@/lib/care/secciones"
 
 // Marco del portal de cuidado (mockup 14): personas arriba, cinco destinos abajo (columna en
 // escritorio), «Más» con el resto y una sola comprobación de acceso para toda la navegación.
@@ -54,7 +56,7 @@ export const personTone = (p: CarePerson | null) => (p?.colorIndex == null ? { b
 
 /** Nombre corto: el de pila, salvo que se repita; con el hospital si el nombre completo se repite. */
 function shortName(p: CarePerson, all: CarePerson[]) {
-  if (p.homonym) return `${p.name} · ${p.hospitalName}`
+  if (p.homonym) return `${p.name} · ${lugarDe(p)}`
   const first = firstName(p.name)
   return all.filter((o) => firstName(o.name).toLowerCase() === first.toLowerCase()).length > 1 ? p.name : first
 }
@@ -84,7 +86,7 @@ function PersonChips({ people, current, screen, onPick, aliases }: { people: { y
       {people.familiares.map((p) => {
         // CU-10: el alias propio («Mamá») reemplaza al nombre corto; el nombre de la ficha queda para lectores de pantalla.
         const alias = aliases[p.circleId]?.alias.trim()
-        const full = p.homonym ? `${p.name}, ${p.hospitalName}` : p.name
+        const full = p.homonym ? `${p.name}, ${lugarDe(p)}` : p.name
         return chip(p.circleId, alias || shortName(p, people.familiares), alias ? `${alias}, ${full}` : full, p)
       })}
       <Link href="/cuidado/agregar" className="cuidado-chip shrink-0 border-dashed border-care-line-strong text-care-muted">
@@ -105,17 +107,18 @@ function ChipsSkeleton() {
   )
 }
 
-const MAIN: { screen: Screen; label: string; Icon: LucideIcon }[] = [
-  { screen: "inicio", label: "Inicio", Icon: House },
-  { screen: "diario", label: "Diario", Icon: BookOpen },
-  { screen: "gastos", label: "Gastos", Icon: Wallet },
-  { screen: "bienestar", label: "Bienestar", Icon: Leaf },
+// CU-11: cada destino lleva el color de su sección (lib/care/secciones.ts).
+const MAIN: { screen: Screen; seccion: Seccion; label: string; Icon: LucideIcon }[] = [
+  { screen: "inicio", seccion: "inicio", label: "Inicio", Icon: House },
+  { screen: "diario", seccion: "diario", label: "Diario", Icon: BookOpen },
+  { screen: "gastos", seccion: "gastos", label: "Gastos", Icon: Wallet },
+  { screen: "bienestar", seccion: "bienestar", label: "Bienestar", Icon: Leaf },
 ]
-const MORE: { href: string; screen?: Screen; label: string; sub: string; Icon: LucideIcon }[] = [
-  { href: "/cuidado/para-vos", screen: "para-vos", label: "Para vos", sub: "Lecturas y recursos", Icon: Sparkles },
-  { href: "/cuidado/red", screen: "red", label: "Red", sub: "Profesionales y servicios", Icon: Handshake },
-  { href: "/cuidado/perfil", label: "Mi perfil", sub: "Tus datos y lo que te gusta", Icon: User },
-  { href: "/cuidado/agregar", label: "Sumar a otra persona", sub: "Un familiar que comparte el cuidado u otra persona", Icon: UserPlus },
+const MORE: { href: string; screen?: Screen; seccion: Seccion; label: string; sub: string; Icon: LucideIcon }[] = [
+  { href: "/cuidado/para-vos", screen: "para-vos", seccion: "paravos", label: "Para vos", sub: "Lecturas y recursos", Icon: Sparkles },
+  { href: "/cuidado/red", screen: "red", seccion: "red", label: "Red", sub: "Profesionales y servicios", Icon: Handshake },
+  { href: "/cuidado/perfil", seccion: "perfil", label: "Mi perfil", sub: "Tus datos y lo que te gusta", Icon: User },
+  { href: "/cuidado/agregar", seccion: "agregar", label: "Sumar a otra persona", sub: "Un familiar que comparte el cuidado u otra persona", Icon: UserPlus },
 ]
 
 function initials(name: string | null) {
@@ -209,19 +212,20 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
       <div className="care-root care-frame">
         {skip}
         {logoutForm}
-        <main id="care-content" tabIndex={-1} className="focus:outline-none">
+        <main id="care-content" tabIndex={-1} data-tono={tonoDe(pathname)} className="focus:outline-none">
           {status}
           {content}
         </main>
       </div>
     )
 
-  const navItem = (s: Screen, label: string, Icon: LucideIcon, href: string) => (
+  const navItem = (s: Screen, seccion: Seccion, label: string, Icon: LucideIcon, href: string) => (
     <Link
       key={href}
       href={href}
+      data-tono={SECCIONES[seccion]}
       aria-current={activeMain(s) ? "page" : undefined}
-      className={`cuidado-nav-item flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.9375rem] ${activeMain(s) ? "bg-care-purple-soft font-medium text-care-purple-ink" : "text-care-ink hover:bg-care-bg2"}`}
+      className={`cuidado-nav-item cuidado-nav-sec flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.9375rem] ${activeMain(s) ? "font-medium" : "text-care-ink hover:bg-care-bg2"}`}
     >
       <Icon className="h-5 w-5" aria-hidden="true" />
       {label}
@@ -239,10 +243,10 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
           <span className="cuidado-title text-[1.125rem]">Bata Gris</span>
         </Link>
         <nav aria-label="Principal" className="space-y-1">
-          {MAIN.map(({ screen, label, Icon }) => navItem(screen, label, Icon, mainHref(screen)))}
+          {MAIN.map(({ screen, seccion, label, Icon }) => navItem(screen, seccion, label, Icon, mainHref(screen)))}
         </nav>
         <div className="space-y-1 border-t border-care-line pt-4">
-          {MORE.map(({ href, screen, label, Icon }) => navItem(screen ?? ("otra" as Screen), label, Icon, href))}
+          {MORE.map(({ href, screen, seccion, label, Icon }) => navItem(screen ?? ("otra" as Screen), seccion, label, Icon, href))}
         </div>
         <div className="mt-auto space-y-1 border-t border-care-line pt-4">
           {profileName && <p className="px-3 pb-1 text-[0.8125rem] text-care-muted">{profileName}</p>}
@@ -275,15 +279,15 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
             {view && verified ? <PersonChips people={people} current={person} screen={route.screen === "bienestar" || route.screen === "para-vos" || route.screen === "red" ? "inicio" : route.screen} onPick={(name) => toast(`Viendo a ${name}`, "info")} aliases={profile.data?.personas ?? {}} /> : <ChipsSkeleton />}
           </div>
         </header>
-        <main id="care-content" tabIndex={-1} className="pb-[calc(6rem+env(safe-area-inset-bottom))] focus:outline-none lg:pb-12">
+        <main id="care-content" tabIndex={-1} data-tono={tonoDe(pathname)} className="pb-[calc(6rem+env(safe-area-inset-bottom))] focus:outline-none lg:pb-12">
           {status}
           {content}
         </main>
       </div>
       <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-care-line bg-care-surface px-1 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-1.5 lg:hidden">
-        {MAIN.map(({ screen, label, Icon }) => (
-          <Link key={screen} href={mainHref(screen)} aria-current={activeMain(screen) ? "page" : undefined} className={`cuidado-nav-item flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[0.8125rem] ${activeMain(screen) ? "font-medium text-care-purple-ink" : "text-care-muted"}`}>
-            <span className={`grid h-8 w-14 place-items-center rounded-full ${activeMain(screen) ? "bg-care-purple-soft" : ""}`}>
+        {MAIN.map(({ screen, seccion, label, Icon }) => (
+          <Link key={screen} href={mainHref(screen)} data-tono={SECCIONES[seccion]} aria-current={activeMain(screen) ? "page" : undefined} className={`cuidado-nav-item flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[0.8125rem] ${activeMain(screen) ? "font-medium text-[color:var(--sec-ink)]" : "text-care-muted"}`}>
+            <span className={`grid h-8 w-14 place-items-center rounded-full text-[color:var(--sec-ink)] ${activeMain(screen) ? "bg-[var(--sec-soft)] shadow-[inset_0_0_0_1px_var(--sec-line)]" : ""}`}>
               <Icon className="h-5 w-5" aria-hidden="true" />
             </span>
             {label}
@@ -314,9 +318,9 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
               </div>
               <div className="h-px bg-care-bg2" />
               <nav aria-label="Más opciones" className="py-1">
-                {MORE.map(({ href, screen, label, sub, Icon }) => (
-                  <Link key={href} href={href} onClick={() => setMore(false)} aria-current={screen && route.screen === screen ? "page" : undefined} className="cuidado-nav-item flex min-h-14 items-center gap-3 rounded-2xl px-3 hover:bg-care-bg2">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-care-purple-soft text-care-purple-ink">
+                {MORE.map(({ href, screen, seccion, label, sub, Icon }) => (
+                  <Link key={href} href={href} onClick={() => setMore(false)} data-tono={SECCIONES[seccion]} aria-current={screen && route.screen === screen ? "page" : undefined} className="cuidado-nav-item flex min-h-14 items-center gap-3 rounded-2xl px-3 hover:bg-care-bg2">
+                    <span className="cuidado-icon-sec h-10 w-10">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">

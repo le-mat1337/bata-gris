@@ -9,6 +9,8 @@ import { useToast } from "./shell"
 import { usePeople } from "./personal"
 import { AccessCard, AccessHead, Mascota } from "../frame/pieces"
 import { personTone } from "../frame/care-frame"
+import { lugarDe } from "@/lib/care/personal"
+import { NuevaPersona } from "../sections/person-form"
 
 const PAISES = ["Argentina", "Bolivia", "Brasil", "Chile", "Colombia", "Costa Rica", "Cuba", "Ecuador", "El Salvador", "Guatemala", "Honduras", "México", "Nicaragua", "Panamá", "Paraguay", "Perú", "Puerto Rico", "República Dominicana", "Uruguay", "Venezuela", "España", "Estados Unidos", "Otro"]
 const GUSTOS = ["📚 leer", "🌿 naturaleza", "🎶 música", "🍳 cocinar", "🧵 tejer", "🚶 caminar", "🎨 manualidades", "🧘 meditación", "📺 series", "🌸 jardín", "✍️ escribir", "🐕 mascotas"]
@@ -294,7 +296,7 @@ export function Agregar() {
   const { people } = usePeople()
   const preview = [{ key: "yo", label: "Yo", p: null }, ...people.familiares.map((p) => ({ key: p.circleId, label: firstName(p.name), p }))]
   // Se puede invitar a compartir el cuidado de cualquier persona con círculo, incluida la propia ficha.
-  const circulos = [...(people.yo ? [{ p: people.yo, label: "Tu propio cuidado" }] : []), ...people.familiares.map((p) => ({ p, label: p.homonym ? `${p.name} · ${p.hospitalName}` : p.name }))]
+  const circulos = [...(people.yo ? [{ p: people.yo, label: "Tu propio cuidado" }] : []), ...people.familiares.map((p) => ({ p, label: p.homonym ? `${p.name} · ${lugarDe(p)}` : p.name }))]
   const titulo = (n: number, t: string, sub: string) => (
     <div className="flex gap-4">
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-care-purple-soft font-medium text-care-purple-ink" aria-hidden="true">
@@ -325,19 +327,25 @@ export function Agregar() {
             ))}
           </ul>
         ) : (
-          <p className="rounded-2xl bg-care-bg2 p-4 text-[0.9375rem] text-care-muted">Primero tiene que aparecer arriba la persona que cuidás. Después podés invitar a quien comparte el cuidado con vos.</p>
+          <p className="rounded-2xl bg-care-bg2 p-4 text-[0.9375rem] text-care-muted">Primero cargá abajo a la persona que cuidás. Después podés invitar a quien comparte el cuidado con vos.</p>
         )}
       </section>
       <section aria-labelledby="sumar-otra" className="cuidado-card space-y-4 p-5">
-        <div id="sumar-otra">{titulo(2, "Otra persona que cuidás", "Por ejemplo, otro familiar enfermo. Sus datos son de su ficha en el hospital, así que el acceso lo habilita administración.")}</div>
-        <ol className="space-y-4 border-l-2 border-care-line pl-4">
-          {PASOS.map(([t, d]) => (
-            <li key={t}>
-              <h3 className="font-medium">{t}</h3>
-              <p className="text-[0.9375rem] text-care-muted">{d}</p>
-            </li>
-          ))}
-        </ol>
+        <div id="sumar-otra">{titulo(2, "Otra persona que cuidás", "Por ejemplo, otro familiar enfermo. La cargás vos, sin pedirle nada al hospital, y después podés invitar a quien te ayuda con ella.")}</div>
+        <p className="rounded-2xl bg-care-bg2 p-4 text-[0.9375rem] text-care-muted">Vas a tener su diario, medicación, turnos y médicos, gastos y avisos. Lo que indique un médico desde un hospital no llega acá: lo cargás vos.</p>
+        <NuevaPersona />
+        <details className="rounded-2xl border border-care-line p-4">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium">¿Ya se atiende en un hospital que usa Bata Gris?</summary>
+          <p className="mt-2 text-[0.9375rem] text-care-muted">Así ves también lo que comparte su médico. Sus datos son de su ficha en el hospital, por eso ese acceso lo habilita administración.</p>
+          <ol className="mt-3 space-y-4 border-l-2 border-care-line pl-4">
+            {PASOS.map(([t, d]) => (
+              <li key={t}>
+                <h3 className="font-medium">{t}</h3>
+                <p className="text-[0.9375rem] text-care-muted">{d}</p>
+              </li>
+            ))}
+          </ol>
+        </details>
         <div className="space-y-2">
           <p className="text-[0.9375rem] text-care-muted">Así se ven hoy las personas arriba:</p>
           <ul className="flex flex-wrap items-center gap-2">

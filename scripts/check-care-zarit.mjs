@@ -37,7 +37,16 @@ const items = JSON.parse(fs.readFileSync("lib/care/content/zarit_items.es.json",
 assert.equal(items.items.length, 22); assert.deepEqual(items.items.map((i) => i.id), Array.from({ length: 22 }, (_, i) => i + 1))
 for (const i of items.items) assert(["salud", "vida_social", "economia", "relacion", "autoeficacia"].includes(i.area), `ítem ${i.id}: área`)
 assert.deepEqual(textos.opciones.map((o) => o.valor), [0, 1, 2, 3, 4])
-assert.deepEqual(textos.opciones.map((o) => o.texto), ["Nunca", "Rara vez", "A veces", "Bastantes veces", "Casi siempre"])
+assert.deepEqual(textos.opciones.map((o) => o.texto), ["Nunca", "Rara vez", "Algunas veces", "Bastantes veces", "Casi siempre"], "Opciones de la versión española")
+// CU-11: texto oficial (versión española de Martín et al., 1996), con licencia. Nada de textos provisorios.
+assert.notEqual(items.licencia, "pendiente")
+assert.doesNotMatch(JSON.stringify(items), /pendiente|provisori|Pregunta \d+ –/i, "Sin textos provisorios")
+for (const i of items.items) assert.match(i.texto, /^(¿|Globalmente, ¿).+\?$/, `ítem ${i.id}: pregunta completa`)
+assert.equal(new Set(items.items.map((i) => i.texto)).size, 22, "22 preguntas distintas")
+assert.match(items.items[0].texto, /^¿Piensa que su familiar le pide más ayuda de la que realmente necesita\?$/)
+assert.match(items.items[14].texto, /ingresos económicos/)
+assert.equal(items.items[14].area, "economia")
+assert.match(items.items[21].texto, /^Globalmente, ¿qué grado de «carga» experimenta/)
 // Lenguaje cálido: sin culpas ni alarma.
 assert.doesNotMatch(JSON.stringify(textos), /fallaste|grave|culpa tuya|deberías haber/i)
 assert(textos.intro.aviso.includes("Este cuestionario es orientativo y no reemplaza una evaluación profesional."))

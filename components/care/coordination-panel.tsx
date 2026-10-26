@@ -10,6 +10,7 @@ import { CareRequestError, useCareIO } from "./use-care-io"
 import { CareReader } from "./care-reader"
 import { InstructionSummary } from "./instruction-summary"
 import { zoneLabel } from "./proto/habit-confirm"
+import { lugarDe } from "@/lib/care/personal"
 type Props={patient:CarePatientSummary;enabled:boolean;onDenied:()=>void;schedule?:Schedule;title?:string}
 const stamp=(s:string,zone?:string)=>new Date(s).toLocaleString("es-AR",{timeZone:zone,dateStyle:"short",timeStyle:"short"})
 export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props) {
@@ -70,7 +71,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
   finally{if(live.current)setBusy(false)}
  }
  if(!enabled)return null
- const reviewLines=review&&schedule?[patient.name+" · "+patient.hospitalName,coordinationActionLabels[review.action],`Fuente exacta v${schedule.sourceVersion}. Hora de ${zoneLabel(schedule.config.zone)}.`,review.target?`Destinatario: ${memberLabel(review.target)}`:"Acción de tu propia cuenta.",`Organización desde el ${careDate(schedule.config.start)}${schedule.config.end?` hasta el ${careDate(schedule.config.end)} inclusive`:"; fin no informado"}. ${schedule.closedAt?`Cierre previsto: ${sentence(stamp(schedule.closedAt,schedule.config.zone))}`:""}`,
+ const reviewLines=review&&schedule?[patient.name+" · "+lugarDe(patient),coordinationActionLabels[review.action],`Fuente exacta v${schedule.sourceVersion}. Hora de ${zoneLabel(schedule.config.zone)}.`,review.target?`Destinatario: ${memberLabel(review.target)}`:"Acción de tu propia cuenta.",`Organización desde el ${careDate(schedule.config.start)}${schedule.config.end?` hasta el ${careDate(schedule.config.end)} inclusive`:"; fin no informado"}. ${schedule.closedAt?`Cierre previsto: ${sentence(stamp(schedule.closedAt,schedule.config.zone))}`:""}`,
     review.through?`Hasta el ${review.through} inclusive, o el cierre efectivo si ocurre antes. Comienza al aceptar; nunca antes del inicio de la organización.`:
     review.action==="resign"?"Al confirmar quedará sin responsable y terminará el relevo pendiente.":
     ["reject","cancel"].includes(review.action)?"La propuesta terminará. Si hay un responsable aceptado, conserva su compromiso hasta el fin de su vigencia.":
@@ -87,7 +88,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
   {data&&<>
    {!schedule&&<>
     <ul className="divide-y divide-care-line">{data.members.map(m=><li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3"><p className="font-medium">{m.name}{m.self&&<span className="font-normal text-care-muted"> · vos</span>}{!m.enabled&&<span className="font-normal text-care-muted"> · no disponible</span>}</p><span className={`cuidado-tag ${m.role==="patient"?"bg-care-purple-soft text-care-purple-ink":"bg-care-rose-soft text-care-rose-ink"}`}>{m.role==="patient"?"Paciente":"Cuida"}</span></li>)}</ul>
-    <p className={note}>{patient.name} · {patient.hospitalName}. Para sumar a otro familiar usá «Invitar a un familiar». Proponer una responsabilidad no agrega integrantes.</p>
+    <p className={note}>{patient.name} · {lugarDe(patient)}. Para sumar a otro familiar usá «Invitar a un familiar». Proponer una responsabilidad no agrega integrantes.</p>
     <h3 className="font-medium">Propuestas para vos</h3>
     {data.schedules.filter(s=>s.state.proposal?.target===self?.id).map(s=><p key={s.scheduleId}><a className={`cuidado-btn-outline ${btn}`} href={`#org-${s.scheduleId}`}>Revisar la propuesta</a></p>)}
     {!data.schedules.some(s=>s.state.proposal?.target===self?.id)&&<p className="text-care-muted">No tenés propuestas pendientes.</p>}
@@ -118,7 +119,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
   <Dialog.Root open={!!action} onOpenChange={open=>{if(!open&&!busy&&!pending){setAction(null);setReview(null);setConflict(false)}}}>
    <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-[#211a2e66]"/><Dialog.Content onCloseAutoFocus={e=>{e.preventDefault();opener.current?.focus()}} className="cuidado-dialog fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[480px] -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto p-6" aria-describedby="coordination-description">
     <Dialog.Title className="text-[1.375rem]">{action?`${coordinationActionLabels[action]}${title?` «${title}»`:""}`:"Coordinación"}</Dialog.Title>
-    <Dialog.Description id="coordination-description" className="text-care-muted">{patient.name} · {patient.hospitalName}. Revisá antes de confirmar. Cerrar no guarda.</Dialog.Description>
+    <Dialog.Description id="coordination-description" className="text-care-muted">{patient.name} · {lugarDe(patient)}. Revisá antes de confirmar. Cerrar no guarda.</Dialog.Description>
     {data&&schedule&&<details><summary className="flex min-h-11 cursor-pointer items-center text-[0.9375rem]">Pauta de esta organización</summary><InstructionSummary content={schedule.source.content} revision={schedule.source}/></details>}
     {error&&<p role="alert" className="rounded-2xl bg-care-danger-soft p-3 text-[0.9375rem]">{error}</p>}
     {notice&&<p role="status">{notice}</p>}

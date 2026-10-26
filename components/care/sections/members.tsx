@@ -8,6 +8,7 @@ import { instructionLabel } from "../instruction-summary"
 import { Card, CardTitle, Empty, ErrorBox, Note, PageHead, ScreenBody } from "./ui"
 import { circleBase, hubBack } from "./hub"
 import { InviteFamily } from "./invite-family"
+import { lugarDe } from "@/lib/care/personal"
 
 // Integrantes (mockup 18): quiénes cuidan, propuestas y «quién se ocupa» de cada organización (CU-08);
 // desde CU-10, invitar a otro familiar a compartir el cuidado.
@@ -17,7 +18,7 @@ export function MembersScreen({ patient, enabled, onDenied, startInvite = false 
   const base = circleBase(patient)
   return (
     <ScreenBody>
-      <PageHead title="Integrantes" sub={`${patient.name} · ${patient.hospitalName}`} back={hubBack(patient)} />
+      <PageHead title="Integrantes" sub={`${patient.name} · ${lugarDe(patient)}`} back={hubBack(patient)} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
         <div className="min-w-0 space-y-5">
           <CareCoordination patient={patient} enabled={enabled} onDenied={onDenied} />

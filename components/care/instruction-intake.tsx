@@ -8,6 +8,7 @@ import { useCareAssistance } from "./assistance-provider"
 import { CareDictation } from "./care-dictation"
 import { CareReader, CareMessageAudio } from "./care-reader"
 import { InstructionEditor } from "./instruction-editor"
+import { lugarDe } from "@/lib/care/personal"
 type Item = { id: string; content: InstructionContent; sources: number[]; excluded: boolean; saved: boolean }
 export function CareInstructionIntake({ patient, enabled, onDenied, onSaved, onClose }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void; onSaved: () => void; onClose: () => void }) {
   const assist = useCareAssistance(), locale = assist?.locale || "es-AR"
@@ -70,9 +71,9 @@ export function CareInstructionIntake({ patient, enabled, onDenied, onSaved, onC
   }
   const current = items.find(i => i.id === editing)
   return <section className="care-card care-instruction-form care-assist-intake" aria-label="Incorporar por foto, voz o texto">
-    <h3>Incorporar por foto, voz o texto</h3><p>Para <strong>{patient.name}</strong> · {patient.hospitalName}</p>
+    <h3>Incorporar por foto, voz o texto</h3><p>Para <strong>{patient.name}</strong> · {lugarDe(patient)}</p>
     <p className="care-note">{assistCopy("consent",locale)} La revisión familiar no es validación médica.</p>
-    <CareReader label="Escuchar cómo incorporar" sections={[{title:"Incorporar indicaciones",lines:[`Paciente: ${patient.name}. Hospital: ${patient.hospitalName}.`,assistCopy("consent",locale),"Elegí una foto o dictá el texto recibido. La extracción propone elementos. Cada uno se revisa y confirma por separado. No se activa seguimiento."]}]}/>
+    <CareReader label="Escuchar cómo incorporar" sections={[{title:"Incorporar indicaciones",lines:[`Paciente: ${patient.name}. Hospital: ${lugarDe(patient)}.`,assistCopy("consent",locale),"Elegí una foto o dictá el texto recibido. La extracción propone elementos. Cada uno se revisa y confirma por separado. No se activa seguimiento."]}]}/>
     {!result && <>
       <label>Elegir una foto (JPEG/PNG)<input type="file" accept="image/jpeg,image/png" onChange={e => void choosePhoto(e.target.files?.[0] || null)}/></label>
       <label>Tomar una foto con la cámara<input type="file" accept="image/jpeg,image/png" capture="environment" onChange={e => void choosePhoto(e.target.files?.[0] || null)}/></label>

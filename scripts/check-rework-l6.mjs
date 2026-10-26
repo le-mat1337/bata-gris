@@ -353,11 +353,14 @@ try {
     await page.getByRole("link", { name: "Empezar" }).waitFor()
     await shots(page, "bienvenida"); await axe(page, "bienvenida")
     await page.goto(`${base}/cuidado/agregar`)
+    // CU-11: la persona nueva la carga la cuidadora; los pasos del hospital quedan en un desplegable.
+    await page.getByRole("form", { name: "Cargar a la persona que cuidás" }).waitFor()
+    await page.getByText("¿Ya se atiende en un hospital que usa Bata Gris?").click()
     for (const t of ["Pedí acceso al hospital", "Abrí la invitación", "Aparece arriba, con su color"]) await page.getByRole("heading", { name: t }).waitFor()
     await shot(page, "agregar"); await axe(page, "agregar")
     await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(300); await shot(page, "agregar"); await axe(page, "agregar-escritorio")
     await context.close()
-    ok("Perfil en dos pasos con fecha validada, género a la vista y «Atrás» que conserva lo escrito; bienvenida sin «juntas» ni «emprendedora»; Sumar con los tres pasos")
+    ok("Perfil en dos pasos con fecha validada, género a la vista y «Atrás» que conserva lo escrito; bienvenida sin «juntas» ni «emprendedora»; Sumar con el formulario para cargar a la persona y los pasos del hospital (CU-11)")
   }
 
   // 11. Un título por pantalla.

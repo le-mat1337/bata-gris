@@ -25,6 +25,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog"
+import { lugarDe } from "@/lib/care/personal"
 export function CareSummariesPanel({
   patient,
   enabled,
@@ -206,7 +207,7 @@ export function CareSummariesPanel({
             }}
           >
             <p className="text-care-muted">
-              Reuní lo registrado sobre {patient.name} · {patient.hospitalName}. Prepararlo no comparte nada con el médico. Los integrantes autorizados del círculo pueden consultar las versiones guardadas.
+              Reuní lo registrado sobre {patient.name} · {lugarDe(patient)}. Prepararlo no comparte nada con el médico. Los integrantes autorizados del círculo pueden consultar las versiones guardadas.
             </p>
             <fieldset disabled={disabled} className="space-y-5">
               <CareFieldGuide form="summary" draftId={periodDraft} fields={periodFields} revisionKey={JSON.stringify(period)} zone={period.zone} disabled={disabled} />
@@ -226,7 +227,7 @@ export function CareSummariesPanel({
                 <span>Reunir también preguntas pendientes anteriores, en una sección separada</span>
               </label>
               <p className="text-[0.875rem] text-care-muted">Máximo 93 días inclusivos. Cada programación conserva su fecha local y zona de origen. El servidor confirma las fechas de los períodos rápidos.</p>
-              <CareReader label="Escuchar período y pasos" enabled={!disabled} sections={[{title:"Preparar consulta",lines:[`${patient.name}. ${patient.hospitalName}.`,`Período elegido: ${periodFields[0].options?.find(o=>o.value===period.preset)?.label}. ${period.preset==="custom"?`Desde ${period.from || "Sin elegir"} hasta ${period.to || "Sin elegir"}, inclusive.`:"El servidor mostrará las fechas inclusivas concretas al preparar la vista previa."}`,`Zona: ${period.zone}.`,"Preparar no guarda una versión ni comparte. Después revisás la selección, guardás una versión y confirmás por separado Compartir en BataGris."]}]}/>
+              <CareReader label="Escuchar período y pasos" enabled={!disabled} sections={[{title:"Preparar consulta",lines:[`${patient.name}. ${lugarDe(patient)}.`,`Período elegido: ${periodFields[0].options?.find(o=>o.value===period.preset)?.label}. ${period.preset==="custom"?`Desde ${period.from || "Sin elegir"} hasta ${period.to || "Sin elegir"}, inclusive.`:"El servidor mostrará las fechas inclusivas concretas al preparar la vista previa."}`,`Zona: ${period.zone}.`,"Preparar no guarda una versión ni comparte. Después revisás la selección, guardás una versión y confirmás por separado Compartir en BataGris."]}]}/>
               <button className="cuidado-btn w-full sm:w-auto">Preparar vista previa</button>
             </fieldset>
           </form>
@@ -399,10 +400,10 @@ export function CareSummariesPanel({
           <DialogHeader>
             <DialogTitle className="cuidado-title text-[1.375rem]">Compartir esta versión en Bata Gris</DialogTitle>
             <DialogDescription className="text-care-muted">
-              {patient.name} · {patient.hospitalName}. Del {careDate(record?.document.period.from)} al {careDate(record?.document.period.to)}, inclusive. Destinatario: {chosen?.name}. Versión {record?.version}.
+              {patient.name} · {lugarDe(patient)}. Del {careDate(record?.document.period.from)} al {careDate(record?.document.period.to)}, inclusive. Destinatario: {chosen?.name}. Versión {record?.version}.
             </DialogDescription>
           </DialogHeader>
-          <CareReader label="Escuchar confirmación de publicación" enabled={enabled && modal} sections={[{title:"Confirmación de publicación",lines:[`${patient.name}. ${patient.hospitalName}. Versión ${record?.version}.`,`Del ${record?.document.period.from} al ${record?.document.period.to}, inclusive. Destinatario: ${chosen?.name}.`,"Confirmar publicación comparte esta versión revisada en BataGris. No significa que el médico la haya leído."]}]}/>
+          <CareReader label="Escuchar confirmación de publicación" enabled={enabled && modal} sections={[{title:"Confirmación de publicación",lines:[`${patient.name}. ${lugarDe(patient)}. Versión ${record?.version}.`,`Del ${record?.document.period.from} al ${record?.document.period.to}, inclusive. Destinatario: ${chosen?.name}.`,"Confirmar publicación comparte esta versión revisada en BataGris. No significa que el médico la haya leído."]}]}/>
           <p className="text-[0.9375rem]">
             Se comparte exactamente la versión revisada, con su corte {sentence(careDateTime(record?.document.cutoff, record?.document.period.zone))} No se envían mensajes ni se acredita lectura. El acceso continúa si cambia la membresía de quien publica, hasta retirar la publicación o revocar la autorización.
           </p>

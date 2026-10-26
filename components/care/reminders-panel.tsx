@@ -11,6 +11,7 @@ import { CareMessageAudio, CareReader } from "./care-reader"
 import { useCareAssistance } from "./assistance-provider"
 import { applicationServerKey, deviceWorker, pushSupport, setLocalDevice, stopLocalDevice } from "./reminder-device"
 import { withSystemPrompt } from "./system-prompt"
+import { lugarDe } from "@/lib/care/personal"
 
 export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSummary;enabled:boolean;onDenied:()=>void}) {
   const assistance=useCareAssistance(),locale=assistance?.locale||"es-AR"
@@ -220,7 +221,7 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
             {!preview&&!noDevice&&<button type="button" className="cuidado-btn-outline w-full" disabled={noneChosen} aria-describedby={noneChosen?"av-sin-elegir":undefined} onClick={()=>void review()}>Revisar próximos avisos</button>}
             {preview&&<div className="space-y-3 rounded-2xl bg-care-bg2 p-4">
               <p className="font-medium">Próximos avisos</p>
-              <p className="text-[0.9375rem]"><strong className="font-medium">{patient.name}</strong> · {patient.hospitalName} · hora de {zoneLabel(schedule.config.zone)}. Dispositivos: {selection.devices.map(id=>data.devices.find(d=>d.id===id)?.name).join(", ")||"ninguno"}.</p>
+              <p className="text-[0.9375rem]"><strong className="font-medium">{patient.name}</strong> · {lugarDe(patient)} · hora de {zoneLabel(schedule.config.zone)}. Dispositivos: {selection.devices.map(id=>data.devices.find(d=>d.id===id)?.name).join(", ")||"ninguno"}.</p>
               {(!data.account.enabled||!data.patient.enabled)&&<p className={alert}>La cuenta o este paciente están en pausa. Confirmar la selección no levanta esas pausas.</p>}
               {previewText.length?<ul className="list-disc space-y-1 pl-5 text-[0.9375rem]">{previewText.map((line,i)=><li key={i}>{line}</li>)}</ul>:<p className="text-[0.9375rem]">Sin ocasiones en los próximos siete días. El programador renovará el horizonte cuando corresponda.</p>}
               <CareReader label="Escuchar revisión de avisos" enabled={enabled} sections={[{title:"Recordatorios personales",lines:[patient.name,schedule.config.zone?`Hora de ${zoneLabel(schedule.config.zone)}`:"",...previewText]}]}/>

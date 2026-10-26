@@ -3,11 +3,12 @@ import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { Bell, Briefcase, Check, Heart, LifeBuoy, Mail, MessageCircle, Mic, Moon, PenLine, Pencil, Phone, Stethoscope, UserRound } from "lucide-react"
 import type { PersonalProfile } from "@/lib/care/quick-items"
+import { ENFERMEDADES_PROPIAS, elegirEnfermedad } from "@/lib/care/catalogos"
 import { coincideLugar, lugarTexto, porCercania, recursosDe, redEjemplo } from "@/lib/care/location"
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { useToast } from "../proto/shell"
 import type { PersonalProfileState } from "../proto/profile"
-import { Card, CardTitle, Choices, DateParts, Note, btnSm } from "./ui"
+import { Card, CardTitle, Choices, DateParts, Especialidad, ModeToggle, Note, btnSm } from "./ui"
 
 // Bienestar (mockup 20): «Hoy» y «Mi perfil de bienestar» con el contenido de ejemplo del prototipo. Los
 // textos, opciones y lo que se guarda en el perfil personal se conservan; cambia la forma.
@@ -141,9 +142,22 @@ function Step({ title, icon: Icon, children }: { title: string; icon?: typeof He
     </div>
   )
 }
+/** «Otra»: se escribe o se dicta con el micrófono del teclado (la voz no sale del teléfono, CU-09). Se guarda al salir del campo. */
+function OtraEnfermedad({ saved, voz, onSave }: { saved: string; voz: boolean; onSave: (t: string) => void }) {
+  const [v, setV] = useState(saved)
+  return (
+    <div>
+      <label className="cuidado-label" htmlFor="salud-otra">
+        {voz ? "Contalo con tus palabras: ¿qué enfermedad tenés?" : "¿Cuál otra?"}
+      </label>
+      <input id="salud-otra" className="cuidado-field" maxLength={200} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== saved && onSave(v.trim())} />
+    </div>
+  )
+}
 export function SaludPropia({ profile }: { profile: PersonalProfileState }) {
   const toast = useToast()
   const s: Salud = profile.data?.salud ?? {}
+  const [voz, setVoz] = useState(false)
   const set = (patch: Partial<Salud>) => profile.save({ salud: { ...s, ...patch } }).catch((e) => toast((e as Error).message, "error"))
   const show2 = Boolean(s.sueno && (!["menos de 4h", "4-5h"].includes(s.sueno) || s.lectura))
   const show3 = show2 && Boolean(s.consulta)
@@ -195,7 +209,9 @@ export function SaludPropia({ profile }: { profile: PersonalProfileState }) {
       )}
       {show2 && (
         <Step title="Tu salud">
-          {multi("¿Tenés alguna enfermedad propia?", ["presión alta", "diabetes", "colesterol", "ninguna"], s.enfermedades, (e) => void set({ enfermedades: e === "ninguna" ? ["ninguna"] : toggle((s.enfermedades ?? []).filter((x) => x !== "ninguna"), e) }))}
+          <ModeToggle onChange={setVoz} />
+          {multi("¿Tenés alguna enfermedad propia?", [...ENFERMEDADES_PROPIAS, "ninguna"], s.enfermedades, (e) => void set({ enfermedades: elegirEnfermedad(s.enfermedades, e) }))}
+          {(voz || s.enfermedades?.includes("otra")) && <OtraEnfermedad key={s.enfermedadOtra ?? ""} saved={s.enfermedadOtra ?? ""} voz={voz} onSave={(t) => set({ enfermedadOtra: t, enfermedades: t && !s.enfermedades?.includes("otra") ? elegirEnfermedad(s.enfermedades, "otra") : s.enfermedades })} />}
           {chips("¿Cuándo fue tu última consulta médica?", [["este mes", "Este mes"], ["3 meses", "3 meses"], ["6 meses", "6 meses"], ["+1 año", "Más de 1 año"]], s.consulta, (v) => void set({ consulta: v }))}
         </Step>
       )}
@@ -306,7 +322,7 @@ export function MedicoCabecera({ profile }: { profile: PersonalProfileState }) {
         <>
           <p className="text-care-muted">Guardá sus datos. Un toque y podés llamar, escribir o WhatsApp.</p>
           {input("nombre", "Nombre del médico/a")}
-          {input("especialidad", "Especialidad", "text", 120)}
+          <Especialidad id="mc-especialidad" value={v.especialidad} onChange={(x) => setV((y) => ({ ...y, especialidad: x }))} />
           {input("telefono", "Teléfono", "tel", 60)}
           {input("mail", "Email (opcional)", "email", 320)}
           <div className="flex flex-col gap-2 sm:flex-row">

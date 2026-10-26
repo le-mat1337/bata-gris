@@ -19,6 +19,7 @@ import { usePersonalProfile } from "../proto/profile"
 import { firstName } from "../proto/people"
 import { Card, CardTitle, Choices, Empty, ErrorBox, Note, PageHead, ScreenBody, btnSm } from "./ui"
 import { circleBase } from "./hub"
+import { esPersonal } from "@/lib/care/personal"
 import { CATEGORIES, ObsTag, ObservationDetail, ObservationForm, category, nivelOf, obsWhen, type Category } from "./observations"
 
 // Diario (mockup 19): una lista de observaciones por semana con filtros por tipo, el detalle en su pantalla,
@@ -348,10 +349,12 @@ function DiarioCircle({ patient, enabled, onDenied, profileName, startNew }: { p
           <p className="mt-2 text-care-muted">No hay preguntas pendientes. Anotá una con el tipo «Pregunta».</p>
         )}
         <p className="mt-1 text-[0.875rem] text-care-muted">Marcala como resuelta cuando la hayas consultado. No es una respuesta médica.</p>
-        <Link href={`${diario}/resumen`} className={`cuidado-btn ${btnSm} mt-3`}>
-          <ClipboardList className="h-5 w-5" aria-hidden="true" />
-          Preparar resumen para el médico
-        </Link>
+        {!esPersonal(patient) && (
+          <Link href={`${diario}/resumen`} className={`cuidado-btn ${btnSm} mt-3`}>
+            <ClipboardList className="h-5 w-5" aria-hidden="true" />
+            Preparar resumen para el médico
+          </Link>
+        )}
       </Card>
       <Card label="compartir">
         <CardTitle id="compartir" icon={Send}>
@@ -394,10 +397,12 @@ function DiarioCircle({ patient, enabled, onDenied, profileName, startNew }: { p
               <Plus className="h-5 w-5" aria-hidden="true" />
               Nueva observación
             </button>
-            <Link href={`${diario}/resumen`} className="cuidado-btn-outline">
-              <ClipboardList className="h-5 w-5" aria-hidden="true" />
-              Resumen para el médico
-            </Link>
+            {!esPersonal(patient) && (
+              <Link href={`${diario}/resumen`} className="cuidado-btn-outline">
+                <ClipboardList className="h-5 w-5" aria-hidden="true" />
+                Resumen para el médico
+              </Link>
+            )}
           </>
         }
       />

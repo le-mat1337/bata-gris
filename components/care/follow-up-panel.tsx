@@ -25,6 +25,7 @@ import { CareFieldGuide, type GuidedField } from "./field-guide"
 import { useCareAssistance } from "./assistance-provider"
 import type { AssistReference } from "@/lib/care/assistance"
 import { CareProvenance } from "./provenance"
+import { lugarDe } from "@/lib/care/personal"
 const followTimestamp = (value: string, zone: string) =>
   new Date(value).toLocaleString("es-AR", {
     timeZone: zone,
@@ -457,7 +458,7 @@ export function CareFollowUp({
               Organizar seguimiento
             </h3>
             <p>
-              {patient.name} · {patient.hospitalName}
+              {patient.name} · {lugarDe(patient)}
             </p>
             {!preview && (
               <>
@@ -692,7 +693,7 @@ export function CareFollowUp({
             )}
             {preview && draft && (
               <>
-                <CareReader label="Escuchar organización y vista previa" enabled={!locked} sections={[{title:"Organización familiar a confirmar",lines:[`${patient.name}. ${patient.hospitalName}. Indicación versión ${draft.sourceVersion}.`,`Pauta recibida: ${source ? regimen(source.current.content):"No informada"}`,`Inicio de seguimiento: ${config.start}. Fin inclusivo: ${config.end || "Desconocido"}. Zona: ${config.zone}.`,"Los momentos y horas son elecciones para organizarse. No cambian la pauta recibida."]},{title:"Próximas ocasiones calculadas por el servidor",lines:preview.length?preview.map(o=>`${o.date}. ${o.label}. ${o.at || "Sin hora"}. ${o.anomaly?"Cancelada por hora ambigua o inexistente":""}`):["Sin ocasiones periódicas en estos siete días."]}]}/>
+                <CareReader label="Escuchar organización y vista previa" enabled={!locked} sections={[{title:"Organización familiar a confirmar",lines:[`${patient.name}. ${lugarDe(patient)}. Indicación versión ${draft.sourceVersion}.`,`Pauta recibida: ${source ? regimen(source.current.content):"No informada"}`,`Inicio de seguimiento: ${config.start}. Fin inclusivo: ${config.end || "Desconocido"}. Zona: ${config.zone}.`,"Los momentos y horas son elecciones para organizarse. No cambian la pauta recibida."]},{title:"Próximas ocasiones calculadas por el servidor",lines:preview.length?preview.map(o=>`${o.date}. ${o.label}. ${o.at || "Sin hora"}. ${o.anomaly?"Cancelada por hora ambigua o inexistente":""}`):["Sin ocasiones periódicas en estos siete días."]}]}/>
                 <h4>Revisión antes de activar · versión {draft.sourceVersion}</h4>
                 {source && (
                   <InstructionSummary content={source.current.content} revision={source.current} />

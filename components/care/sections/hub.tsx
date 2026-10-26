@@ -1,7 +1,7 @@
 "use client"
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { BellRing, BookOpen, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, FlaskConical, HeartPulse, List, Pill, Plus, UserPlus, Users, Wallet } from "lucide-react"
+import { BellRing, BookOpen, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, FlaskConical, HeartPulse, List, Pill, Plus, Stethoscope, UserPlus, Users, Wallet } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { personaLabel, type CircleItem } from "@/lib/care/quick-items"
 import type { CareInstruction } from "@/lib/care/instructions"
@@ -18,6 +18,8 @@ import { Mascota } from "../frame/pieces"
 import { Card, CardTitle, Empty, ErrorBox, Note, PageHead, ScreenBody, SectionLink, Tag, btnSm } from "./ui"
 import { habitName, OccasionRow, todayItems } from "./today"
 import { PersonActions } from "./person-actions"
+import { diagnosticosTexto, esPersonal, lugarDe } from "@/lib/care/personal"
+import { seccionDe } from "@/lib/care/secciones"
 
 type People = { yo: CarePerson | null; familiares: CarePerson[] }
 const str = (v: unknown) => (typeof v === "string" ? v : "")
@@ -133,10 +135,32 @@ function Secciones({ patient, title, turnos, medicos, tramites }: { patient: Car
       <ul className="-mx-2 mt-2">
         {rows.map(([slug, Icon, label, summary]) => (
           <li key={slug}>
-            <SectionLink href={`${base}/${slug}`} icon={Icon} title={label} summary={summary} />
+            <SectionLink href={`${base}/${slug}`} icon={Icon} title={label} summary={summary} seccion={seccionDe(`${base}/${slug}`)} />
           </li>
         ))}
       </ul>
+    </Card>
+  )
+}
+
+/** CU-11: una persona cargada por la familia no recibe entregas del hospital; lo indicado se carga acá. */
+function SinHospital({ patient, base }: { patient: CarePatientSummary; base: string }) {
+  return (
+    <Card label="sin-hospital">
+      <CardTitle id="sin-hospital" icon={Stethoscope}>
+        Lo que indique su médico
+      </CardTitle>
+      <p className="mt-2 text-care-muted">{firstName(patient.name)} no tiene un hospital vinculado en Bata Gris. Cuando su médico indique algo, cargalo vos en Medicación o en Indicaciones.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link href={`${base}/medicacion`} className={`cuidado-btn-outline ${btnSm}`}>
+          <Pill className="h-5 w-5" aria-hidden="true" />
+          Cargar medicación
+        </Link>
+        <Link href={`${base}/turnos`} className={`cuidado-btn-outline ${btnSm}`}>
+          <CalendarDays className="h-5 w-5" aria-hidden="true" />
+          Sus médicos y turnos
+        </Link>
+      </div>
     </Card>
   )
 }
@@ -155,13 +179,17 @@ export function CircleHub({ patient, people, profileName, enabled, onDenied }: {
   const base = circleBase(patient)
   const diario = esYo ? "/cuidado/diario" : `${base}/diario`
   const name = profileName ? firstName(profileName) : ""
-  const others = people.familiares.map((p) => (p.homonym ? `${p.name} (${p.hospitalName})` : p.name))
-  const medico = <CareDeliveries patient={patient} enabled={enabled} onDenied={onDenied} onIncorporated={() => void instructions.reload()} turnos={turnos.items} simple={esYo} summaryHref={`${base}/diario/resumen`} />
+  const others = people.familiares.map((p) => (p.homonym ? `${p.name} (${lugarDe(p)})` : p.name))
+  const medico = esPersonal(patient) ? (
+    <SinHospital patient={patient} base={base} />
+  ) : (
+    <CareDeliveries patient={patient} enabled={enabled} onDenied={onDenied} onIncorporated={() => void instructions.reload()} turnos={turnos.items} simple={esYo} summaryHref={`${base}/diario/resumen`} />
+  )
   if (esYo)
     return (
       <CareAssistanceProvider circle={patient.circleId} enabled={enabled} onDenied={onDenied} settings={false}>
         <ScreenBody>
-          <PageHead title={name ? `Hola, ${name}` : "Hola"} sub={others.length ? `Tu espacio · cuidando a ${others.join(" y a ")}` : `Tu espacio · ${patient.hospitalName}`} />
+          <PageHead title={name ? `Hola, ${name}` : "Hola"} sub={others.length ? `Tu espacio · cuidando a ${others.join(" y a ")}` : `Tu espacio · ${lugarDe(patient)}`} />
           {hoy("Lo de hoy", true)}
           <ProximoTurnoCard turnos={turnos.items} id="prox-yo" />
           {medico}
@@ -179,7 +207,15 @@ export function CircleHub({ patient, people, profileName, enabled, onDenied }: {
   return (
     <CareAssistanceProvider circle={patient.circleId} enabled={enabled} onDenied={onDenied} settings={false}>
       <ScreenBody wide>
-        <PageHead title={personaLabel(patient.name, profile.data?.personas?.[patient.circleId])} sub={`Persona que cuidás · ${patient.hospitalName}`} />
+        <PageHead
+          title={personaLabel(patient.name, profile.data?.personas?.[patient.circleId])}
+          sub={
+            <>
+              Persona que cuidás · {lugarDe(patient)}
+              {diagnosticosTexto(patient.person) && <span className="block">Diagnósticos: {diagnosticosTexto(patient.person)}</span>}
+            </>
+          }
+        />
         <PersonActions patient={patient} profile={profile} />
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
           <div className="min-w-0 space-y-5">
@@ -246,7 +282,7 @@ function PersonaCard({ p, enabled }: { p: CarePerson; enabled: boolean }) {
             {p.name}
           </span>
           <span className="block text-care-muted">{turnos.items ? (t ? `Próximo turno ${untilLabel(str(t.data.fecha))}` : "Sin turnos próximos") : "…"}</span>
-          <span className="block text-[0.875rem] text-care-muted">{p.hospitalName}</span>
+          <span className="block text-[0.875rem] text-care-muted">{lugarDe(p)}</span>
         </span>
         <ChevronRight className="h-5 w-5 text-care-subtle" aria-hidden="true" />
       </Link>
@@ -283,7 +319,7 @@ function TusTurnos({ enabled }: { enabled: boolean }) {
 export function YoHub({ people, profileName, enabled }: { people: People; profileName: string | null; enabled: boolean }) {
   const name = profileName ? firstName(profileName) : ""
   const cared = people.familiares
-  const others = cared.map((p) => (p.homonym ? `${p.name} (${p.hospitalName})` : p.name))
+  const others = cared.map((p) => (p.homonym ? `${p.name} (${lugarDe(p)})` : p.name))
   return (
     <ScreenBody wide>
       <PageHead title={name ? `Hola, ${name}` : "Hola"} sub={others.length ? `Tu espacio · cuidando a ${others.join(" y a ")}` : "Tu espacio"} />
@@ -303,10 +339,10 @@ export function YoHub({ people, profileName, enabled }: { people: People; profil
           <div className="space-y-3 text-center">
             <Mascota className="mx-auto h-28 w-auto" />
             <h2 className="text-[1.125rem] font-medium">Todavía no cuidás a nadie en Bata Gris</h2>
-            <p className="text-care-muted">El acceso a la ficha de la persona que cuidás lo habilita su hospital, o te invita un familiar que ya la cuida. Cuando pase, aparece arriba.</p>
-            <Link href="/cuidado/agregar" className="cuidado-btn-outline mx-auto">
+            <p className="text-care-muted">Cargá vos a la persona que cuidás, o esperá a que te invite un familiar que ya la cuida o su hospital. Cuando pase, aparece arriba.</p>
+            <Link href="/cuidado/agregar" className="cuidado-btn mx-auto">
               <UserPlus className="h-5 w-5" aria-hidden="true" />
-              Cómo sumar a una persona
+              Cargar a la persona que cuidás
             </Link>
           </div>
         </Card>

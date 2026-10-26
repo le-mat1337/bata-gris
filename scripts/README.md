@@ -74,6 +74,12 @@ Desde el 23/10/2026 las suites integrales de navegador de CU-01 a CU-09 recorren
 - CU-06: el procedimiento de [OPERACION](../docs/cuidador/evidence/cu-06/OPERACION.md) (`setup-care-reminders-local.mjs --reuse-push-fixture`, `serve-care-local.mjs start --push-fixture`, `start-care-reminders-cron-fixture.mjs`, `care-reminders-local-control.mjs on`) y después `check-care-reminders-browser.mjs`; al terminar, `off`, detener el contenedor y volver al servidor normal.
 - Los `check-care-*-visual.mjs` comparan con el HTML original del prototipo: quedaron sin objeto con el rework libre del 21/10 y no se corren. La cobertura visual y de accesibilidad es la de `check-rework-l6` a `l8` y el relevamiento `capture-rework-before-care.mjs --stage=after`.
 
+### Suites de la segunda ronda de feedback (CU-11)
+
+Sin servidor: `npm run test:care:catalogos` (especialidades, enfermedades y diagnósticos), `test:care:personal` (contratos de personas propias y sesión con los dos formatos), `test:care:personal:sql` (círculos personales, con rollback) y `test:care:secciones` (un color por sección, contraste AA y CSS sincronizado). La migración se instala con `node scripts/apply-care-feedback-local.mjs`.
+
+Navegador, con el servidor en 3125: `node scripts/check-care-cu11-browser.mjs [--out=…]` (fixtures nuevas, evidencia en `docs/cuidador/evidence/cu-11/navegador`). Para la regresión, cada suite anterior acepta `--out=` o `CARE_EVIDENCE_OUT`. Conviene esperar más de un minuto entre suites por el límite de ingresos de Auth local.
+
 ### Suites del feedback de la CEO (CU-10)
 
 Contratos y SQL, sin servidor: `npm run test:care:member-invites`, `test:care:member-invites:sql`, `test:care:profile`, `test:care:expenses`, `test:care:doctors`, `test:care:location`, `test:care:zarit` y `test:care:zarit:sql` (este último compara los cortes de la base con `lib/care/content/zarit_scoring.json`). Las migraciones se instalan en la base local con `node scripts/apply-care-feedback-local.mjs`.

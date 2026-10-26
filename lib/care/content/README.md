@@ -10,14 +10,13 @@ Estos archivos se editan sin tocar código. Se leen al compilar: después de cam
 | `zarit_scoring.json` | Los perfiles de corte y cuál está activo. |
 | `zarit.es.json` | Todos los textos de las pantallas, las opciones de respuesta y los mensajes por nivel. |
 
-### Reemplazar los ítems licenciados
+### Texto de los ítems
 
-El texto oficial de la Zarit Burden Interview tiene derechos (Mapi Research Trust / ePROVIDE). Hasta tener la licencia, cada ítem dice «Pregunta N – texto pendiente de licencia».
+Los 22 ítems tienen el texto oficial de la versión española de la Zarit Burden Interview (Martín y otros, 1996). La licencia la confirmó la CEO el 26/10/2026; `licencia` y `fuente` lo registran. Si el texto que vino con la licencia difiere en algo:
 
-1. Reemplazá solo el campo `texto` de cada ítem en `zarit_items.es.json`, en el mismo orden y con el mismo `id`.
-2. Revisá el campo `area` de cada ítem contra la versión licenciada. Las áreas posibles son `salud`, `vida_social`, `economia`, `relacion` y `autoeficacia`; las cargadas hoy son provisorias.
-3. Cambiá `"licencia": "pendiente"` por la referencia de la licencia.
-4. No cambies la cantidad de ítems ni las opciones de 0 a 4: el puntaje y la base esperan exactamente 22 respuestas.
+1. Corregí solo el campo `texto` del ítem en `zarit_items.es.json`, sin cambiar su `id` ni el orden.
+2. Las áreas (`salud`, `vida_social`, `economia`, `relacion`, `autoeficacia`) agrupan los ítems para el contenido y no cambian el puntaje.
+3. No cambies la cantidad de ítems ni las opciones de 0 a 4: el puntaje y la base esperan exactamente 22 respuestas. Las opciones son las de la versión española: Nunca, Rara vez, Algunas veces, Bastantes veces y Casi siempre.
 
 ### Cambiar el perfil de corte
 

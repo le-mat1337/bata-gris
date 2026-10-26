@@ -272,11 +272,11 @@ export function RedScreen() {
               {grupos.map((g) => (
                 <li key={g.id}>
                   <button type="button" id={`grupo-${g.id}`} className="cuidado-card w-full p-4 text-left hover:bg-care-bg2" onClick={() => abrir(g.name)}>
-                    <span className="flex items-center gap-3">
+                    <span className="flex flex-wrap items-center gap-3">
                       <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-care-${g.tone}-soft text-care-${g.tone}-ink`} aria-hidden="true">
                         <g.icon className="h-5 w-5" />
                       </span>
-                      <span className="min-w-0 flex-1">
+                      <span className="min-w-0 flex-1 basis-32 [overflow-wrap:anywhere]">
                         <span className="block font-medium">{g.name}</span>
                         <span className="block text-[0.875rem] text-care-muted">{g.sub}</span>
                       </span>

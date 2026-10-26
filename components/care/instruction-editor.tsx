@@ -27,6 +27,7 @@ import { CareReader, CareMessageAudio } from "./care-reader"
 import { esNuevoMedico } from "@/lib/care/professional-match"
 import { Check } from "lucide-react"
 import { DateParts } from "./sections/ui"
+import { lugarDe } from "@/lib/care/personal"
 
 export type EditorTarget = {
   kind: InstructionContent["kind"]
@@ -654,7 +655,7 @@ export function InstructionEditor({
                   <input className={fieldClass} id={`${id}-fuente`} placeholder="ej: receta, mensaje del médico" maxLength={500} value={content.source ?? ""} onChange={(e) => field("source", e.target.value)} />
                 </div>
                 {m && <DateParts key={`ind-${version}`} id={`${id}-fecha`} legend="Fecha de la indicación" value={content.indicationDate} onChange={(v) => field("indicationDate", v)} />}
-                <CareReader label="Escuchar paciente y acción" sections={[{ title: "Carga", lines: [`Para ${patient.name}. Hospital: ${patient.hospitalName}.`, actionLabels[target.action], "Guardar comparte esta carga con integrantes autorizados del círculo."] }]} enabled={enabled} />
+                <CareReader label="Escuchar paciente y acción" sections={[{ title: "Carga", lines: [`Para ${patient.name}. Hospital: ${lugarDe(patient)}.`, actionLabels[target.action], "Guardar comparte esta carga con integrantes autorizados del círculo."] }]} enabled={enabled} />
                 <CareFieldGuide form="instruction" draftId={id} fields={fields} revisionKey={JSON.stringify({ content, reason, version })} disabled={locked} onEvidence={(r) => setEvidence((v) => [...v.filter((x) => x.operationId !== r.operationId), r])} />
               </div>
             </details>
