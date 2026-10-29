@@ -5,16 +5,11 @@
  * app/globals.css y el marco (columna, barra inferior y personas) está en components/care/frame.
  * Las pantallas las usan hasta su rediseño (lotes L7 y L8).
  */
-@font-face { font-family: "DM Sans"; src: url("/care/fonts/dm-sans-300.ttf") format("truetype"); font-weight: 300; font-display: swap; }
-@font-face { font-family: "DM Sans"; src: url("/care/fonts/dm-sans-400.ttf") format("truetype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "DM Sans"; src: url("/care/fonts/dm-sans-500.ttf") format("truetype"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Syne"; src: url("/care/fonts/syne-600.ttf") format("truetype"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Syne"; src: url("/care/fonts/syne-700.ttf") format("truetype"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Syne"; src: url("/care/fonts/syne-800.ttf") format("truetype"); font-weight: 800; font-display: swap; }
 
 /* ── Marco (rework L6) ── */
 html:has(.care-root) body { background: var(--care-bg); }
-.care-root { font-family: var(--care-font); background: var(--care-bg); color: var(--care-ink); min-height: 100dvh; }
+/* L9: texto base de 17 px con buen interlineado (guía de marca: «quien cuida suele leer cansado»). */
+.care-root { font-family: var(--care-font); font-size: 17px; line-height: 1.55; background: var(--care-bg); color: var(--care-ink); min-height: 100dvh; }
 /* Encabezado de cada pantalla, alineado con su contenido. */
 .care-root .care-heading { padding: 20px 18px 6px; }
 @media(min-width:680px){
@@ -22,8 +17,8 @@ html:has(.care-root) body { background: var(--care-bg); }
 }
 /* ── Feedback de voz estilo iOS: se ve/siente sin necesitar leer texto ── */
 @keyframes bg-pulso-escucha {
-  0%,100% { box-shadow:0 0 0 0 rgba(196,83,126,.35); }
-  50% { box-shadow:0 0 0 10px rgba(196,83,126,0); }
+  0%,100% { box-shadow:0 0 0 0 rgba(150,72,130,.35); }
+  50% { box-shadow:0 0 0 10px rgba(150,72,130,0); }
 }
 
 @keyframes bg-punto-pensando {
@@ -32,21 +27,21 @@ html:has(.care-root) body { background: var(--care-bg); }
 }
 
 @keyframes bg-brillo-nuevo {
-  0%,100% { box-shadow:0 0 0 0 rgba(83,74,183,.4); }
-  50% { box-shadow:0 0 0 6px rgba(83,74,183,0); }
+  0%,100% { box-shadow:0 0 0 0 rgba(106,79,192,.4); }
+  50% { box-shadow:0 0 0 6px rgba(106,79,192,0); }
 }
 
 :where(.care-root) *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .care-root{
   --fh:var(--care-font-title);
-  --sh:0 2px 14px rgba(33,26,46,.06);
-  --shm:0 10px 32px rgba(33,26,46,.12);
-  --bg:var(--care-bg);--bg2:var(--care-bg2);--bg3:#EFEBF7;
-  --card:var(--care-surface);--border:rgba(20,15,35,.10);
+  --sh:0 2px 14px rgba(42,33,72,.07);
+  --shm:0 10px 32px rgba(42,33,72,.12);
+  --bg:var(--care-bg);--bg2:var(--care-bg2);--bg3:#e6e3f6;
+  --card:var(--care-surface);--border:rgba(42,33,72,.10);
   --text:var(--care-ink);--muted:var(--care-muted);--muted2:var(--care-subtle);
-  --rose:#C4537E;--rose-l:rgba(196,83,126,.12);--rose-t:var(--care-rose-ink);
-  --blue:#6478DC;--blue-l:rgba(100,120,220,.12);--blue-t:#3B4FAE;
-  --purple:#7B6FD4;--purple-l:rgba(123,111,212,.12);--purple-t:var(--care-purple-ink);
+  --rose:var(--care-rose);--rose-l:rgba(150,72,130,.12);--rose-t:var(--care-rose-ink);
+  --blue:var(--care-cobalt);--blue-l:rgba(58,103,207,.12);--blue-t:var(--care-cobalt-ink);
+  --purple:var(--care-purple);--purple-l:rgba(106,79,192,.12);--purple-t:var(--care-purple-ink);
   --teal:#3CA0A0;--teal-l:rgba(60,160,160,.12);--teal-t:#236A6A;
   --green-t:#24693F;
   --grad:var(--care-grad);
@@ -75,7 +70,7 @@ html:has(.care-root) body { background: var(--care-bg); }
 .care-root .li:last-child{border-bottom:none;padding-bottom:0}
 
 /* BTNS */
-.care-root .btn{width:100%;padding:13px;border-radius:var(--rs);border:none;font-family:'DM Sans',sans-serif;font-size:1.125rem;font-weight:500;cursor:pointer;transition:opacity .15s,transform .1s,box-shadow .15s}
+.care-root .btn{width:100%;padding:13px;border-radius:var(--rs);border:none;font-family:var(--care-font);font-size:1.125rem;font-weight:500;cursor:pointer;transition:opacity .15s,transform .1s,box-shadow .15s}
 .care-root .btn:active{transform:scale(.97)}
 .care-root .btn:active{transform:scale(.98);opacity:.85}
 

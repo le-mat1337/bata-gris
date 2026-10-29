@@ -77,7 +77,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
     ["reject","cancel"].includes(review.action)?"La propuesta terminará. Si hay un responsable aceptado, conserva su compromiso hasta el fin de su vigencia.":
     review.action==="handover"?"Continuás a cargo mientras espera, hasta el fin de tu vigencia. Solo la aceptación de la otra persona hace efectivo el relevo.":
     "Al confirmar aceptás el compromiso hasta el límite indicado en la propuesta. Su vigencia empieza al aceptar o al inicio de la organización si es posterior. La responsabilidad anterior, si existe, termina al aceptar.",scope,"Proponer no significa aceptar. Registrar un resultado conserva su autor real. No se activan avisos."]:[]
- const btn="min-h-11 px-4 text-[0.9375rem]", note="text-[0.875rem] text-care-muted", alert="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem]"
+ const btn="min-h-11 px-4 text-[0.9375rem]", note="text-[0.9375rem] text-care-muted", alert="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem]"
  const until=(v:string)=>new Date(v).toLocaleDateString("es-AR",{timeZone:schedule?.config.zone,day:"numeric",month:"long"})
  return <section className={schedule?"space-y-3 py-3":"cuidado-card space-y-4 p-5"} id={schedule?`org-${schedule.id}`:"integrantes"} aria-label={schedule?`Quién se ocupa: ${title??"organización"}`:"Integrantes y propuestas"}>
   {schedule?<h3 className="care-literal font-medium">{title??"Organización"}</h3>:<h2 className="text-[1.0625rem] font-medium">Quiénes cuidan a {patient.name.split(/\s+/)[0]}</h2>}
@@ -117,7 +117,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
    </>}
   </>}
   <Dialog.Root open={!!action} onOpenChange={open=>{if(!open&&!busy&&!pending){setAction(null);setReview(null);setConflict(false)}}}>
-   <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-[#211a2e66]"/><Dialog.Content onCloseAutoFocus={e=>{e.preventDefault();opener.current?.focus()}} className="cuidado-dialog fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[480px] -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto p-6" aria-describedby="coordination-description">
+   <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-[#2a214866]"/><Dialog.Content onCloseAutoFocus={e=>{e.preventDefault();opener.current?.focus()}} className="cuidado-dialog fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[480px] -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto p-6" aria-describedby="coordination-description">
     <Dialog.Title className="text-[1.375rem]">{action?`${coordinationActionLabels[action]}${title?` «${title}»`:""}`:"Coordinación"}</Dialog.Title>
     <Dialog.Description id="coordination-description" className="text-care-muted">{patient.name} · {lugarDe(patient)}. Revisá antes de confirmar. Cerrar no guarda.</Dialog.Description>
     {data&&schedule&&<details><summary className="flex min-h-11 cursor-pointer items-center text-[0.9375rem]">Pauta de esta organización</summary><InstructionSummary content={schedule.source.content} revision={schedule.source}/></details>}

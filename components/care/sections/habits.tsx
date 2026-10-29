@@ -12,7 +12,7 @@ import { useFollow, type Habit } from "../proto/use-follow"
 import { firstName } from "../proto/people"
 import { ChecklistConfirm, zoneLabel } from "../proto/habit-confirm"
 import { Card, Empty, ErrorBox, Note, OriginTag, PageHead, ScreenBody, btnSm } from "./ui"
-import { circleBase, hubBack } from "./hub"
+import { circleBase } from "./hub"
 import { habitName, OccasionRow, weekOf } from "./today"
 
 // Hábitos (mockup 18): lo de hoy con confirmación, «N de M ocasiones con registro» y la semana día por
@@ -72,7 +72,6 @@ export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePati
         <PageHead
           title="Hábitos y avisos"
           sub={patient.name}
-          back={hubBack(patient)}
           actions={
             <>
               <Link href={`${base}/avisos`} className="cuidado-btn-outline">
@@ -136,7 +135,7 @@ export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePati
               <li key={h.schedule.id} className="cuidado-card p-5" id={`hab-card-${h.schedule.id}`}>
                 <h2 className="care-literal text-[1.125rem] font-medium">{name}</h2>
                 <div className="mt-2 flex flex-wrap gap-2">{record && <OriginTag record={record} />}</div>
-                <p className="mt-2 text-[0.875rem] text-care-muted">
+                <p className="mt-2 text-[0.9375rem] text-care-muted">
                   Desde el {longDay(h.schedule.config.start)} · hora de {zoneLabel(h.schedule.config.zone)}
                 </p>
                 {h.today.length > 0 ? (

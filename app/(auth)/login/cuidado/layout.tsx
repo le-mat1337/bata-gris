@@ -8,7 +8,7 @@ export const metadata = {
   manifest: "/care.webmanifest",
   icons: { icon: [{ url: "/care/brand/favicon.png", type: "image/png" }], apple: "/care/brand/apple-touch-icon.png" },
 }
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FBFAFD" }
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F5F4FB" }
 export default function CarePublicLayout({ children }: { children: ReactNode }) {
   return children
 }

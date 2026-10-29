@@ -28,7 +28,7 @@ export function RecursosApoyo({ pais, id = "recursos" }: { pais: string | null |
               {r.lineas.map((l) => (
                 <li key={l.numero} className="space-y-1 py-3">
                   <p className="font-medium">{l.nombre}</p>
-                  <p className="text-[0.875rem] text-care-muted">{l.detalle}</p>
+                  <p className="text-[0.9375rem] text-care-muted">{l.detalle}</p>
                   <a href={tel(l.numero)} className={`cuidado-btn-outline ${btnSm}`}>
                     <Phone className="h-5 w-5" aria-hidden="true" />
                     {l.numero}

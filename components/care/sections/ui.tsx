@@ -49,7 +49,7 @@ export function CardTitle({ id, children, icon: Icon, extra, level = 2 }: { id?:
   const H = level === 2 ? "h2" : "h3"
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <H id={id} className="flex items-center gap-2 text-[1.0625rem] font-medium">
+      <H id={id} className="flex items-center gap-2 text-[1.125rem]">
         {Icon && (
           <span className="cuidado-icon-sec" aria-hidden="true">
             <Icon className="h-5 w-5" />
@@ -99,7 +99,7 @@ export function OriginTag({ record }: { record: CareInstruction }) {
 
 export function Note({ children, icon: Icon = Info }: { children: ReactNode; icon?: LucideIcon }) {
   return (
-    <p className="flex items-start gap-2 text-[0.875rem] text-care-muted">
+    <p className="flex items-start gap-2 text-[0.9375rem] text-care-muted">
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>{children}</span>
     </p>
@@ -136,7 +136,7 @@ export function Dl({ rows }: { rows: [string, ReactNode][] }) {
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
       {rows.map(([k, v]) => (
         <div key={k}>
-          <dt className="text-[0.8125rem] text-care-muted">{k}</dt>
+          <dt className="text-[0.875rem] text-care-muted">{k}</dt>
           <dd className="font-medium">{v}</dd>
         </div>
       ))}
@@ -152,7 +152,7 @@ export function SectionLink({ href, icon: Icon, title, summary, seccion }: { hre
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{title}</span>
-        <span className="block text-[0.875rem] text-care-muted">{summary}</span>
+        <span className="block text-[0.9375rem] text-care-muted">{summary}</span>
       </span>
       <ChevronRight className="h-5 w-5 text-care-subtle" aria-hidden="true" />
     </Link>
@@ -189,7 +189,7 @@ export function DateParts({ id, legend, value, onChange, disabled, invalid, desc
   }
   const box = (k: "d" | "m" | "a", label: string, width: string, max: number) => (
     <label className="block">
-      <span className="block text-[0.8125rem] text-care-muted">{label}</span>
+      <span className="block text-[0.875rem] text-care-muted">{label}</span>
       <input id={k === "d" ? id : `${id}-${k === "m" ? "mes" : "anio"}`} className="cuidado-field num text-center" style={{ width }} inputMode="numeric" maxLength={max} value={parts[k]} disabled={disabled} aria-invalid={invalid || undefined} aria-describedby={describedBy} onChange={(e) => set(k, e.target.value)} />
     </label>
   )

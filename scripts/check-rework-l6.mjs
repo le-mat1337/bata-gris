@@ -111,9 +111,13 @@ try {
     const { context, page } = await open(1440, "camila")
     await page.goto(`${base}/cuidado`); await ready(page)
     const rail = page.getByRole("complementary", { name: "Menú del portal" })
-    for (const name of ["Inicio", "Diario", "Gastos", "Bienestar", "Para vos", "Red", "Mi perfil", "Sumar a otra persona"]) await rail.getByRole("link", { name, exact: true }).waitFor()
+    // L9: «Mi perfil» lleva el nombre de la cuenta debajo.
+    for (const name of ["Inicio", "Diario", "Gastos", "Bienestar", "Para vos", "Red", "Sumar a otra persona"]) await rail.getByRole("link", { name, exact: true }).waitFor()
+    await rail.getByRole("link", { name: /^Mi perfil/ }).waitFor()
     await rail.getByRole("button", { name: "Salir" }).waitFor()
-    assert.equal(await page.getByRole("navigation", { name: "Principal" }).filter({ visible: true }).count(), 1)
+    // L9: en escritorio el menú se arma con «Lo tuyo» (o «Lo de …») y «Tu espacio»; la barra «Principal» es del celular.
+    assert.equal(await page.getByRole("navigation", { name: "Principal" }).filter({ visible: true }).count(), 0)
+    await rail.getByRole("navigation", { name: "Lo tuyo" }).waitFor(); await rail.getByRole("navigation", { name: "Tu espacio" }).waitFor()
     await page.getByRole("heading", { level: 1, name: "Hola, Camila" }).waitFor()
     assert.equal(await page.getByRole("link", { name: "Yo (estás viendo)" }).getAttribute("aria-current"), "page")
     await shot(page, "yo"); await axe(page, "marco-yo")

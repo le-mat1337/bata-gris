@@ -13,7 +13,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   return { title: care === "1" || careLoginReturn(next) ? "Ingresar · Bata Gris" : `Ingresar · ${APP_NAME}` }
 }
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FBFAFD" }
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F5F4FB" }
 
 export default async function LoginPage({
   searchParams,

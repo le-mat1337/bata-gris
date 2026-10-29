@@ -48,17 +48,17 @@ export function SosCard({ pais }: { pais?: string | null }) {
     "Bata Gris todavía no tiene atención humana en vivo.",
   ].join("\n\n")
   return (
-    <section aria-labelledby="sos" className="rounded-3xl bg-[#2a1430] p-5 text-[#f2edf7]">
+    <section aria-labelledby="sos" className="rounded-3xl bg-[#2a2148] p-5 text-[#f5f4fb]">
       <h2 id="sos" className="flex items-center gap-2 text-[1.0625rem] font-medium">
         <LifeBuoy className="h-5 w-5" aria-hidden="true" />
         ¿Tenés a alguien con quién hablar?
       </h2>
-      <p className="mt-1 text-[0.9375rem] text-[#e6dcef]">Si lo necesitás en algún momento, acá tenés por dónde empezar.</p>
+      <p className="mt-1 text-[0.9375rem] text-[#dcd6f5]">Si lo necesitás en algún momento, acá tenés por dónde empezar.</p>
       <div className="mt-4 flex flex-col gap-2">
         <button type="button" className="cuidado-btn w-full" onClick={() => setSos("now")}>
           Necesito hablar con alguien ahora
         </button>
-        <button type="button" className="min-h-12 w-full rounded-[14px] border border-[#f2edf766] px-4 text-[#f2edf7] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#f2edf7]" onClick={() => setSos("turno")}>
+        <button type="button" className="min-h-12 w-full rounded-[14px] border border-[#f5f4fb66] px-4 text-[#f5f4fb] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#f5f4fb]" onClick={() => setSos("turno")}>
           Que me ayuden a conseguir un turno con un profesional
         </button>
       </div>
@@ -134,7 +134,7 @@ type Salud = NonNullable<PersonalProfile["salud"]>
 function Step({ title, icon: Icon, children }: { title: string; icon?: typeof Heart; children: ReactNode }) {
   return (
     <div className="space-y-3 rounded-2xl bg-care-bg2 p-4">
-      <p className="flex items-center gap-2 text-[0.875rem] font-medium text-care-muted">
+      <p className="flex items-center gap-2 text-[0.9375rem] font-medium text-care-muted">
         {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
         {title}
       </p>
@@ -201,7 +201,7 @@ export function SaludPropia({ profile }: { profile: PersonalProfileState }) {
           {chips("¿Querés algo para leer?", [["si", "Sí, quiero algo"], ["no", "Ahora no"]], s.lectura, (v) => void set({ lectura: v as "si" | "no" }))}
           {s.lectura === "si" && (
             <Link href="/cuidado/para-vos" className="cuidado-card cuidado-nav-item block p-4 hover:bg-care-bg2">
-              <span className="block text-[0.875rem] text-care-muted">Para esta noche</span>
+              <span className="block text-[0.9375rem] text-care-muted">Para esta noche</span>
               <span className="block font-medium">«Cómo apagar la cabeza antes de dormir»</span>
             </Link>
           )}
@@ -230,7 +230,7 @@ export function SaludPropia({ profile }: { profile: PersonalProfileState }) {
           <ul className="space-y-2" aria-label="Actividades de ejemplo">
             {cerca.map((e) => (
               <li key={e.id} className="rounded-2xl border border-care-line p-4">
-                <p className="text-[0.875rem] text-care-muted">
+                <p className="text-[0.9375rem] text-care-muted">
                   {e.cupo} · {e.cuando}
                 </p>
                 <p className="font-medium">{e.titulo}</p>
@@ -284,7 +284,7 @@ export function MedicoCabecera({ profile }: { profile: PersonalProfileState }) {
         <>
           <div>
             <p className="font-medium">{m.nombre || "—"}</p>
-            <p className="text-[0.875rem] text-care-muted">{m.especialidad || "Médico/a"}</p>
+            <p className="text-[0.9375rem] text-care-muted">{m.especialidad || "Médico/a"}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {tel && (
@@ -397,7 +397,7 @@ export function Recordatorios({ escala }: { escala?: { proxima: string; toca: bo
               Hacerla ahora
             </Link>
           )}
-          <p className="text-[0.875rem] text-care-muted">Te lo mostramos acá, en la app; no enviamos avisos.</p>
+          <p className="text-[0.9375rem] text-care-muted">Te lo mostramos acá, en la app; no enviamos avisos.</p>
         </div>
       ) : (
         <p className="mt-2 text-care-muted">Todavía no tenés recordatorios propios.</p>

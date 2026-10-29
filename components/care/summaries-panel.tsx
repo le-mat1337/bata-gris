@@ -226,7 +226,7 @@ export function CareSummariesPanel({
                 <input type="checkbox" className="mt-1 h-5 w-5 accent-[#5446B5]" checked={period.olderQuestions} onChange={(e) => setPeriod((p) => ({ ...p, olderQuestions: e.target.checked }))} />
                 <span>Reunir también preguntas pendientes anteriores, en una sección separada</span>
               </label>
-              <p className="text-[0.875rem] text-care-muted">Máximo 93 días inclusivos. Cada programación conserva su fecha local y zona de origen. El servidor confirma las fechas de los períodos rápidos.</p>
+              <p className="text-[0.9375rem] text-care-muted">Máximo 93 días inclusivos. Cada programación conserva su fecha local y zona de origen. El servidor confirma las fechas de los períodos rápidos.</p>
               <CareReader label="Escuchar período y pasos" enabled={!disabled} sections={[{title:"Preparar consulta",lines:[`${patient.name}. ${lugarDe(patient)}.`,`Período elegido: ${periodFields[0].options?.find(o=>o.value===period.preset)?.label}. ${period.preset==="custom"?`Desde ${period.from || "Sin elegir"} hasta ${period.to || "Sin elegir"}, inclusive.`:"El servidor mostrará las fechas inclusivas concretas al preparar la vista previa."}`,`Zona: ${period.zone}.`,"Preparar no guarda una versión ni comparte. Después revisás la selección, guardás una versión y confirmás por separado Compartir en BataGris."]}]}/>
               <button className="cuidado-btn w-full sm:w-auto">Preparar vista previa</button>
             </fieldset>
@@ -235,7 +235,7 @@ export function CareSummariesPanel({
         {step === 2 && record && (
           <div className="space-y-4">
             <div className="rounded-2xl bg-care-bg2 p-4">
-              <p className="text-[0.875rem] text-care-muted">Período</p>
+              <p className="text-[0.9375rem] text-care-muted">Período</p>
               <p className="font-medium">Del {careDate(record.document.period.from)} al {careDate(record.document.period.to)}, inclusive</p>
               <button type="button" className="cuidado-btn-ghost -ml-3 mt-1 text-[0.9375rem]" disabled={disabled} onClick={() => setRecord(null)}>
                 Cambiar período
@@ -262,9 +262,9 @@ export function CareSummariesPanel({
                       }}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[0.875rem] font-medium">{newsCategories[n.current.content.category]}{n.section === "older_question" ? " · pregunta pendiente anterior" : ""}</span>
+                      <span className="block text-[0.9375rem] font-medium">{newsCategories[n.current.content.category]}{n.section === "older_question" ? " · pregunta pendiente anterior" : ""}</span>
                       <span className="care-literal block">{n.current.content.text}</span>
-                      <span className="block text-[0.875rem] text-care-muted">{newsWhen(n.current.content)}</span>
+                      <span className="block text-[0.9375rem] text-care-muted">{newsWhen(n.current.content)}</span>
                     </span>
                   </label>
                 )
@@ -284,14 +284,14 @@ export function CareSummariesPanel({
                 Volver al período
               </button>
             </div>
-            <p className="flex items-start gap-2 text-[0.875rem] text-care-muted"><Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Guardar no comparte: el paso siguiente pide elegir el médico y confirmar.</p>
+            <p className="flex items-start gap-2 text-[0.9375rem] text-care-muted"><Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />Guardar no comparte: el paso siguiente pide elegir el médico y confirmar.</p>
           </div>
         )}
         {step === 3 && record && (
           <div className="space-y-4">
             <div className="rounded-2xl bg-care-bg2 p-4">
               <p className="font-medium">Versión {record.version} · del {careDate(record.document.period.from)} al {careDate(record.document.period.to)}</p>
-              <p className="text-[0.875rem] text-care-muted">{record.document.news.length === 1 ? "1 elemento elegido" : `${record.document.news.length} elementos elegidos`}</p>
+              <p className="text-[0.9375rem] text-care-muted">{record.document.news.length === 1 ? "1 elemento elegido" : `${record.document.news.length} elementos elegidos`}</p>
             </div>
             <details className="rounded-2xl border border-care-line px-4"><summary className="flex min-h-11 cursor-pointer items-center font-medium">Ver la versión</summary><div className="pb-4"><CareSummaryViewer key={record.id} record={record} enabled={enabled} onDenied={onDenied} exportUrl={`${base}?id=${record.id}`} look="cuidado" /></div></details>
             <CareReader label="Escuchar versión y destinatario" enabled={!disabled} sections={[{title:"Compartir una versión concreta",lines:[`Versión ${record.version}. Del ${record.document.period.from} al ${record.document.period.to}, inclusive.`,`Destinatario: ${chosen?.name || "Todavía no elegido"}.`,"Compartir requiere otra confirmación. No envía mensajes ni acredita lectura médica.",...(list?.recipients.map(r=>`Destinatario habilitado: ${r.name}`) || [])]}]}/>
@@ -323,7 +323,7 @@ export function CareSummariesPanel({
                 Preparar nueva versión
               </button>
             </div>
-            <p className="flex items-start gap-2 text-[0.875rem] text-care-muted"><Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />No envía mensajes ni avisa al médico, y no acredita que lo haya leído. Podés retirar la publicación después; las copias ya descargadas no se pueden retirar.</p>
+            <p className="flex items-start gap-2 text-[0.9375rem] text-care-muted"><Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />No envía mensajes ni avisa al médico, y no acredita que lo haya leído. Podés retirar la publicación después; las copias ya descargadas no se pueden retirar.</p>
           </div>
         )}
         {message && <p className="rounded-2xl bg-care-bg2 px-4 py-3 text-[0.9375rem]" role="status">{message}</p>}
@@ -346,7 +346,7 @@ export function CareSummariesPanel({
                   <li key={s.id}>
                     <button type="button" className="flex min-h-12 w-full flex-col items-start justify-center py-2 text-left hover:underline" disabled={disabled} onClick={() => { setMessage(""); void load(s.id).catch(() => setMessage("No pudimos consultar la versión.")) }}>
                       <span>Versión {s.version} · {careDate(s.from)} a {careDate(s.to)}</span>
-                      <span className="text-[0.875rem] text-care-muted">{s.name} · {careDateTime(s.at)}</span>
+                      <span className="text-[0.9375rem] text-care-muted">{s.name} · {careDateTime(s.at)}</span>
                     </button>
                   </li>
                 ))}
@@ -354,13 +354,13 @@ export function CareSummariesPanel({
             </div>
             <div>
               <h3 className="font-medium">Publicaciones en Bata Gris</h3>
-              <p className="text-[0.875rem] text-care-muted">Retirar una publicación conserva la autorización administrativa y la historia. No recupera copias descargadas.</p>
+              <p className="text-[0.9375rem] text-care-muted">Retirar una publicación conserva la autorización administrativa y la historia. No recupera copias descargadas.</p>
               {list && !list.publications.length && <p className="text-care-muted">Sin publicaciones.</p>}
               <ul className="divide-y divide-care-line">
                 {list?.publications.map((p) => (
                   <li key={p.id} className="space-y-1 py-3">
                     <p>Versión {p.version} · {p.recipient} · {p.state === "active" ? "Disponible" : p.state === "replaced" ? "Sustituida" : "Retirada"}</p>
-                    <p className="text-[0.875rem] text-care-muted">Del {careDate(p.from)} al {careDate(p.to)}, inclusive · Compartió {p.name} · {careDateTime(p.at)}</p>
+                    <p className="text-[0.9375rem] text-care-muted">Del {careDate(p.from)} al {careDate(p.to)}, inclusive · Compartió {p.name} · {careDateTime(p.at)}</p>
                     {p.affected && <p className="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem]">Hay fuentes corregidas o retiradas después de esta publicación. Su contenido original se conserva.</p>}
                     {p.state !== "withdrawn" && (
                       <button type="button" className={`cuidado-btn-outline ${sm}`} disabled={disabled} onClick={() => { setWithdraw(p.id); setReason("") }}>

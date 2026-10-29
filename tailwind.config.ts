@@ -69,6 +69,7 @@ const config: Config = {
                 ink: 'var(--care-ink)', muted: 'var(--care-muted)', subtle: 'var(--care-subtle)',
                 rose: { DEFAULT: 'var(--care-rose)', ink: 'var(--care-rose-ink)', soft: 'var(--care-rose-soft)' },
                 purple: { DEFAULT: 'var(--care-purple)', ink: 'var(--care-purple-ink)', soft: 'var(--care-purple-soft)' },
+                cobalt: { DEFAULT: 'var(--care-cobalt)', ink: 'var(--care-cobalt-ink)', soft: 'var(--care-cobalt-soft)' },
                 green: { ink: 'var(--care-green-ink)', soft: 'var(--care-green-soft)' },
                 teal: { ink: 'var(--care-teal-ink)', soft: 'var(--care-teal-soft)' },
                 amber: { ink: 'var(--care-amber-ink)', soft: 'var(--care-amber-soft)' },

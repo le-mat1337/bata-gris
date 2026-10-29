@@ -161,13 +161,13 @@ export function WellbeingPanel({ context, enabled, onDenied, onContext, mode = "
   </Card>
   const detailCard = detail && <Card label="wb-detalle" className="space-y-3">
     <CardTitle id="wb-detalle" icon={Lock}>{detail.entry.kind === "checkin" ? `Check-in del ${dayName(detail.entry.day)}` : "Nota privada"}</CardTitle>
-    <p className="text-[0.875rem] text-care-muted">{dayName(detail.entry.day)} · hora de {zoneLabel(detail.entry.zone)} · versión {detail.entry.version}</p>
+    <p className="text-[0.9375rem] text-care-muted">{dayName(detail.entry.day)} · hora de {zoneLabel(detail.entry.zone)} · versión {detail.entry.version}</p>
     {"text" in detail.entry.content ? <p className="care-literal whitespace-pre-wrap">{detail.entry.content.text}</p> : <ul className="space-y-1">{checkinLines(detail.entry.content).map((line, i) => <li key={i} className="care-literal">{line}</li>)}</ul>}
     {noteAside && detail.entry.kind === "note" && noteAside(detail.entry)}
     <CareReader label="Escuchar registro guardado" enabled={enabled} locale={locale} sections={wellbeingSections(detail.entry)} />
-    <p className="text-[0.875rem] text-care-muted">Creado: {sentence(careDateTime(detail.entry.createdAt, detail.entry.zone, locale))} Último guardado: {sentence(careDateTime(detail.entry.updatedAt, detail.entry.zone, locale))}</p>
+    <p className="text-[0.9375rem] text-care-muted">Creado: {sentence(careDateTime(detail.entry.createdAt, detail.entry.zone, locale))} Último guardado: {sentence(careDateTime(detail.entry.updatedAt, detail.entry.zone, locale))}</p>
     <div className="flex flex-wrap gap-2 border-t border-care-line pt-3"><button type="button" className={btnO} disabled={locked || Boolean(draft)} onClick={() => begin(detail.entry.kind, detail.entry.day, detail.entry)}><Pencil className="h-5 w-5" aria-hidden="true" />Corregir</button><button type="button" className={`${btnG} !text-care-danger-ink`} disabled={locked || Boolean(draft)} onClick={e => { stopCareAudio(); reviewTrigger.current = e.currentTarget; setReview({ action: "delete", operationId: crypto.randomUUID(), id: detail.entry.id, expectedVersion: detail.entry.version, reviewed: true }) }}><Trash2 className="h-5 w-5" aria-hidden="true" />Eliminar contenido</button><button type="button" className={btnG} onClick={() => { stopCareAudio(); setSelected(null); setDetail(null) }}><X className="h-5 w-5" aria-hidden="true" />Cerrar detalle</button></div>
-    <details><summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium"><History className="h-5 w-5 text-care-purple-ink" aria-hidden="true" />Historia de cambios</summary><div className="space-y-2 pt-1"><p className="text-[0.875rem] text-care-muted">Solo fechas, acciones y versiones. El contenido reemplazado no se conserva. Solo tu cuenta puede consultar esta historia.</p>{detail.history.map(h => <p key={h.version} className="text-[0.9375rem]">Versión {h.version} · {actionLabels[h.action]} · {careDateTime(h.at, detail.entry.zone, locale)}</p>)}{detail.next && <button type="button" className={btnG} onClick={async () => {
+    <details><summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium"><History className="h-5 w-5 text-care-purple-ink" aria-hidden="true" />Historia de cambios</summary><div className="space-y-2 pt-1"><p className="text-[0.9375rem] text-care-muted">Solo fechas, acciones y versiones. El contenido reemplazado no se conserva. Solo tu cuenta puede consultar esta historia.</p>{detail.history.map(h => <p key={h.version} className="text-[0.9375rem]">Versión {h.version} · {actionLabels[h.action]} · {careDateTime(h.at, detail.entry.zone, locale)}</p>)}{detail.next && <button type="button" className={btnG} onClick={async () => {
       try { const result = wellbeingDetailSchema.parse(await io(`?view=detail&id=${detail.entry.id}&beforeVersion=${detail.next}`)); setDetail(d => d?.entry.id === result.entry.id ? { ...result, history: [...d.history, ...result.history.filter(h => !d.history.some(old => old.version === h.version))] } : d) } catch { setMessage("No pudimos consultar más historia.") }
     }}>Más cambios</button>}</div></details>
   </Card>
@@ -210,7 +210,7 @@ export function WellbeingPanel({ context, enabled, onDenied, onContext, mode = "
   </Card>
   const days = checks && <Card label="wb-dias">
     <CardTitle id="wb-dias" icon={CalendarDays} extra={<span className="cuidado-tag bg-care-bg2 text-care-ink">{checks.items.length} de 7 días registrados</span>}>Tus últimos días</CardTitle>
-    <p className="mt-1 text-[0.875rem] text-care-muted">Del {dayName(checks.from!).toLowerCase()} al {dayName(checks.to!).toLowerCase()}, inclusive · tus respuestas tal como las elegiste, sin puntajes.</p>
+    <p className="mt-1 text-[0.9375rem] text-care-muted">Del {dayName(checks.from!).toLowerCase()} al {dayName(checks.to!).toLowerCase()}, inclusive · tus respuestas tal como las elegiste, sin puntajes.</p>
     <ul className="mt-1 divide-y divide-care-line">{Array.from({ length: 7 }, (_, i) => shiftDay(checks.to!, -i)).map(day => { const entry = checks.items.find(e => e.day === day); const allowed = !entry && day >= context.earliestDay! && day <= context.today!; return <li key={day} className="flex flex-wrap items-start justify-between gap-2 py-3">
       <span className="min-w-0 flex-1"><time dateTime={day} className="block font-medium">{dayName(day)}</time><span className={`block text-[0.9375rem] ${entry ? "" : "text-care-muted"}`}>{entry && !("text" in entry.content) ? checkinShort(entry.content) : "Sin registro"}</span></span>
       {(entry || allowed) && <button type="button" className={btnG} disabled={locked || Boolean(draft)} onClick={() => entry ? void openEntry(entry) : begin("checkin", day)}>{entry ? "Ver" : "Registrar"}<span className="sr-only"> {dayName(day)}</span></button>}
@@ -237,7 +237,7 @@ export function WellbeingPanel({ context, enabled, onDenied, onContext, mode = "
         {editorTail}
       </section>}
     {notes && notes.items.length > 0 && <ul className="divide-y divide-care-line">{notes.items.slice(0, noteTrail.length || noteCursor ? notes.items.length : shown).map(e => <li key={e.id} className="space-y-1 py-3">
-      <p className="text-[0.875rem] text-care-muted">Escrita el {dayName(e.day)} · versión {e.version}</p>
+      <p className="text-[0.9375rem] text-care-muted">Escrita el {dayName(e.day)} · versión {e.version}</p>
       <p className="care-literal whitespace-pre-wrap">{"text" in e.content ? e.content.text : ""}</p>
       {noteAside?.(e)}
       <button type="button" className={`${btnG} -ml-3`} disabled={locked || Boolean(draft)} onClick={() => void openEntry(e)}>Abrir nota<span className="sr-only"> del {dayName(e.day)}</span></button>
@@ -257,7 +257,7 @@ export function WellbeingPanel({ context, enabled, onDenied, onContext, mode = "
         await reloadContext()
       } catch { onDenied() }
     }}><option value="es-AR">Español · Argentina</option><option value="es-MX">Español · México</option><option value="es-ES">Español · España</option></select>
-    <p className="text-[0.875rem] text-care-muted">La lectura usa voces españolas que el navegador declara locales. Si no hay una compatible, el texto sigue disponible. No se garantiza funcionamiento sin conexión. El dictado privado todavía no está disponible.</p>
+    <p className="text-[0.9375rem] text-care-muted">La lectura usa voces españolas que el navegador declara locales. Si no hay una compatible, el texto sigue disponible. No se garantiza funcionamiento sin conexión. El dictado privado todavía no está disponible.</p>
   </Card>
   const reviewDialog = <Dialog open={Boolean(review) && enabled} onOpenChange={open => { if (!open) { stopCareAudio(); setReview(null) } }}><DialogContent className="cuidado-dialog" onCloseAutoFocus={e => { e.preventDefault(); reviewTrigger.current?.focus() }}><DialogTitle className="cuidado-title text-[1.375rem]">{review?.action === "delete" ? "Eliminar contenido personal" : "Revisar antes de confirmar"}</DialogTitle><DialogDescription className="text-care-muted">{privacy} Cerrar esta revisión no guarda.</DialogDescription>
     <div className="space-y-2">{reviewLines.map((line, i) => <p className="care-literal" key={i}>{line}</p>)}</div>{read("Escuchar revisión", reviewLines)}

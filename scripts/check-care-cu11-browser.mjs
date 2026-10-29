@@ -182,10 +182,10 @@ try {
   await page.getByRole("heading", { name: "Lo último del médico" }).waitFor()
   ok("La persona del hospital sigue igual: su hospital y «Lo último del médico»")
 
-  // 7. Un color por sección: encabezado, menú y accesos.
+  // 7. Un color por sección: encabezado, menú y accesos. Desde L9, tonos de la paleta «Bandada al amanecer».
   const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`
-  const TONOS = { violeta: "#efedfb", ambar: "#fbf1de", verde: "#e8f4ec", rosa: "#f9ecf2", coral: "#fdeee6", turquesa: "#e5f2f2", azul: "#eaeefb" }
-  const paginas = [[`/cuidado/${C}`, "violeta"], [`/cuidado/${C}/medicacion`, "azul"], [`/cuidado/${C}/turnos`, "turquesa"], [`/cuidado/${C}/gastos`, "verde"], ["/cuidado/diario", "ambar"], ["/cuidado/bienestar", "rosa"], ["/cuidado/para-vos", "coral"], ["/cuidado/red", "turquesa"]]
+  const TONOS = { violeta: "#ecebfa", cobalto: "#e6edfb", pervinca: "#e9ebfa", lila: "#f1ecfa", indigo: "#eae7f4", orquidea: "#fbeaf4", ciruela: "#f7e8f1" }
+  const paginas = [[`/cuidado/${C}`, "violeta"], [`/cuidado/${C}/medicacion`, "cobalto"], [`/cuidado/${C}/turnos`, "pervinca"], [`/cuidado/${C}/gastos`, "indigo"], ["/cuidado/diario", "lila"], ["/cuidado/bienestar", "orquidea"], ["/cuidado/para-vos", "ciruela"], ["/cuidado/red", "pervinca"]]
   await page.setViewportSize({ width: 1440, height: 900 })
   for (const [path, tono] of paginas) {
     await page.goto(base + path)
@@ -194,12 +194,15 @@ try {
     assert.equal(await page.locator("main .cuidado-pagehead").first().evaluate((e) => getComputedStyle(e).backgroundColor), rgb(TONOS[tono]), `${path}: banda de su color`)
   }
   const menu = page.getByRole("complementary", { name: "Menú del portal" })
-  const tonosMenu = await menu.locator("a.cuidado-nav-sec").evaluateAll((as) => as.map((a) => a.getAttribute("data-tono")))
-  assert.deepEqual(tonosMenu, ["violeta", "ambar", "verde", "rosa", "coral", "turquesa", "azul", "violeta"])
+  // Cada destino del menú con el color de su sección (el bloque de la persona cambia según a quién se esté viendo).
+  const MENU = { Inicio: "violeta", Diario: "lila", Gastos: "indigo", "Tus turnos": "pervinca", Medicación: "cobalto", Indicaciones: "cobalto", "Turnos y médicos": "pervinca", "Trámites y estudios": "lila", "Hábitos y avisos": "indigo", Integrantes: "violeta", Bienestar: "orquidea", "Para vos": "ciruela", Red: "pervinca", "Sumar a otra persona": "violeta", "Mi perfil": "cobalto" }
+  const tonosMenu = await menu.locator("a.cuidado-nav-sec").evaluateAll((as) => as.map((a) => { const c = a.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove()); return [c.textContent.trim(), a.getAttribute("data-tono")] }))
+  for (const [texto, tono] of tonosMenu) assert.equal(tono, MENU[Object.keys(MENU).find((k) => texto.startsWith(k))], texto)
+  for (const k of ["Inicio", "Diario", "Gastos", "Bienestar", "Para vos", "Red", "Sumar a otra persona", "Mi perfil"]) assert(tonosMenu.some(([t]) => t.startsWith(k)), `falta ${k} en el menú`)
   await page.goto(`${base}/cuidado/${C}`)
   await page.getByRole("region", { name: "Todo sobre Alex" }).locator("[data-tono]").first().waitFor()
   const accesos = await page.getByRole("region", { name: "Todo sobre Alex" }).locator("[data-tono]").evaluateAll((s) => s.map((e) => e.getAttribute("data-tono")))
-  assert.deepEqual(accesos, ["azul", "azul", "turquesa", "ambar", "verde", "violeta"])
+  assert.deepEqual(accesos, ["cobalto", "cobalto", "pervinca", "lila", "indigo", "violeta"])
   // Con zoom al 200 % en 390 px, la banda de color no hace desbordar la página (WCAG 1.4.10).
   await page.setViewportSize({ width: 390, height: 844 })
   for (const [path] of paginas) {

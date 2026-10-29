@@ -201,8 +201,8 @@ export function InviteFamily({ patient, enabled, onDenied, startOpen = false }: 
               <label className="sr-only" htmlFor="if-link">
                 Enlace de invitación
               </label>
-              <input id="if-link" className="cuidado-field text-[0.875rem]" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
-              <p className="text-[0.875rem]">Se muestra una sola vez. Si lo perdés, revocá la invitación y creá otra.</p>
+              <input id="if-link" className="cuidado-field text-[0.9375rem]" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
+              <p className="text-[0.9375rem]">Se muestra una sola vez. Si lo perdés, revocá la invitación y creá otra.</p>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -245,7 +245,7 @@ export function InviteFamily({ patient, enabled, onDenied, startOpen = false }: 
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-medium [overflow-wrap:anywhere]">{i.name}</p>
-                    <p className="text-[0.875rem] text-care-muted">
+                    <p className="text-[0.9375rem] text-care-muted">
                       {i.maskedEmail} · invitó {i.self ? "vos" : i.createdByName} · {i.status === "pending" ? `vence el ${day(i.expiresAt)}` : `creada el ${day(i.createdAt)}`}
                     </p>
                   </div>

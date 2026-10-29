@@ -25,7 +25,7 @@ function CareDialog({ title, onClose, children }: { title: string; onClose: () =
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#211a2e66]" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#2a214866]" />
         <Dialog.Content
           className="cuidado-dialog fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-6"
           aria-describedby={undefined}
@@ -85,7 +85,7 @@ export function DemoModal({ onClose }: { onClose: () => void }) {
             Tu email
           </label>
           <input id="demo-mail" type="email" className="cuidado-field" placeholder="tu@mail.com" autoComplete="email" value={mail} onChange={(e) => setMail(e.target.value)} aria-invalid={msg?.error || undefined} aria-describedby="demo-estado" />
-          <p id="demo-estado" role={msg?.error ? "alert" : "status"} className={`mt-1.5 min-h-5 text-[0.875rem] ${msg?.error ? "text-care-danger-ink" : "text-care-muted"}`}>
+          <p id="demo-estado" role={msg?.error ? "alert" : "status"} className={`mt-1.5 min-h-5 text-[0.9375rem] ${msg?.error ? "text-care-danger-ink" : "text-care-muted"}`}>
             {msg?.text}
           </p>
         </div>
@@ -153,7 +153,7 @@ export function CodeModal({ onClose, then = "conoce" }: { onClose: () => void; t
           <p id="codigo-ayuda" className="cuidado-hint mt-1.5">
             Está en el mail de tu invitación. También podés pegar el enlace completo.
           </p>
-          <p id="codigo-error" role="alert" className="mt-1 min-h-5 text-[0.875rem] text-care-danger-ink">
+          <p id="codigo-error" role="alert" className="mt-1 min-h-5 text-[0.9375rem] text-care-danger-ink">
             {msg}
           </p>
         </div>
@@ -215,7 +215,7 @@ export function Landing() {
                 ¿No tenés código? Solicitar demo
               </button>
             </p>
-            <p className="text-[0.875rem] text-care-subtle">Sin tarjeta · cancelás cuando querés</p>
+            <p className="text-[0.9375rem] text-care-subtle">Sin tarjeta · cancelás cuando querés</p>
           </div>
         </div>
       </div>
@@ -259,7 +259,7 @@ export function Landing2() {
         </section>
         <figure className="rounded-2xl border-l-4 border-care-rose bg-care-surface p-5">
           <blockquote className="text-[1.0625rem] italic">«Sabemos que hay algo que necesitás. Yo estuve en tu lugar y sé que a veces es caótico todo.»</blockquote>
-          <figcaption className="mt-2 text-[0.875rem] text-care-muted">BAC Credomatic · 2026</figcaption>
+          <figcaption className="mt-2 text-[0.9375rem] text-care-muted">BAC Credomatic · 2026</figcaption>
         </figure>
         <div className="flex justify-center">
           <button type="button" className="cuidado-btn w-full sm:w-auto" onClick={() => toInvite(() => setModal(true))}>

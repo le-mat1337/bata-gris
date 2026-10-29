@@ -14,7 +14,7 @@ import { firstName } from "../proto/people"
 import { useCircleItems, ESTUDIOS, FREC, INDICACIONES, proxFecha, type CircleItemsState } from "../proto/items"
 import { useOwnTurnos, usePersonalProfile } from "../proto/profile"
 import { Card, CardTitle, DateParts, Empty, ErrorBox, Especialidad, ModeToggle, Note, PageHead, ScreenBody, Tag, btnSm } from "./ui"
-import { circleBase, hubBack, untilLabel } from "./hub"
+import { circleBase, untilLabel } from "./hub"
 
 // Turnos y médicos, y trámites y estudios (mockup 17), sobre los ítems compartidos del círculo.
 // Los turnos propios («Yo») viven en el perfil personal, con la misma forma.
@@ -206,7 +206,7 @@ function TurnosCards({ state, patient, yo }: { state: CircleItemsState; patient:
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{name(t)}</p>
                 <p className="num text-care-muted">{when(t)}</p>
-                {t.data.direccion ? <p className="text-[0.875rem] text-care-muted">{str(t.data.direccion)}</p> : null}
+                {t.data.direccion ? <p className="text-[0.9375rem] text-care-muted">{str(t.data.direccion)}</p> : null}
               </div>
               <Tag tone="amber">{untilLabel(str(t.data.fecha))}</Tag>
             </li>
@@ -346,7 +346,7 @@ function Medicos({ state, who, records, circleId }: { state: CircleItemsState; w
               </div>
               {circleId && indicacionesDe(str(d.nombre), activos).length > 0 && (
                 <div>
-                  <p className="text-[0.875rem] text-care-muted">Indicó:</p>
+                  <p className="text-[0.9375rem] text-care-muted">Indicó:</p>
                   <ul className="mt-1 flex flex-wrap gap-2" aria-label={`Lo que indicó ${str(d.nombre)}`}>
                     {indicacionesDe(str(d.nombre), activos).map((r) => (
                       <li key={r.id}>
@@ -458,7 +458,6 @@ export function TurnosScreen({ patient, enabled, onDenied }: { patient: CarePati
       <PageHead
         title="Turnos y médicos"
         sub={patient.name}
-        back={hubBack(patient)}
         actions={
           !form && (
             <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setForm(true)}>
@@ -499,7 +498,6 @@ export function OwnTurnosScreen({ enabled }: { enabled: boolean }) {
       <PageHead
         title="Tus turnos"
         sub="Solo los ves vos"
-        back={{ href: "/cuidado", label: "Inicio" }}
         actions={
           !form && (
             <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setForm(true)}>
@@ -634,7 +632,7 @@ function TramiteForm({ state, onDone }: { state: CircleItemsState; onDone: () =>
             ] as const
           ).map(([k, label, type, max]) => (
             <div key={k}>
-              <label className="text-[0.875rem] text-care-muted" htmlFor={`tr-${k}`}>
+              <label className="text-[0.9375rem] text-care-muted" htmlFor={`tr-${k}`}>
                 {label}
               </label>
               <input className="cuidado-field" id={`tr-${k}`} type={type} maxLength={max} value={v[k]} onChange={set(k)} />
@@ -667,7 +665,7 @@ function TramiteRow({ t, state }: { t: CircleItem; state: CircleItemsState }) {
             {prox ? capital(longDay(prox)) : "Sin fecha"}
             {d.frecuencia !== "unico" ? ` · ${FREC[str(d.frecuencia) as keyof typeof FREC] ?? ""}` : ""}
           </p>
-          {d.destNom ? <p className="text-[0.875rem] text-care-muted">Avisar a {str(d.destNom)}</p> : null}
+          {d.destNom ? <p className="text-[0.9375rem] text-care-muted">Avisar a {str(d.destNom)}</p> : null}
         </div>
         {vence && <Tag tone="amber">vencido</Tag>}
         {hecho && (
@@ -718,7 +716,6 @@ export function TramitesScreen({ patient, enabled }: { patient: CarePatientSumma
       <PageHead
         title="Trámites y estudios"
         sub={patient.name}
-        back={hubBack(patient)}
         actions={
           !form && (
             <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setForm(true)}>

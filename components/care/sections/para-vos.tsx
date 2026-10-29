@@ -53,10 +53,10 @@ function ItemButton({ kind, tone, when, title, sub, icon: Icon, onClick }: { kin
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <Tag tone={tone}>{kind}</Tag>
-            <span className="text-[0.875rem] text-care-muted">{when}</span>
+            <span className="text-[0.9375rem] text-care-muted">{when}</span>
           </span>
           <span className="mt-1 block font-medium">{title}</span>
-          <span className="block text-[0.875rem] text-care-muted">{sub}</span>
+          <span className="block text-[0.9375rem] text-care-muted">{sub}</span>
         </span>
         <ChevronRight className="mt-3 h-5 w-5 text-care-subtle" aria-hidden="true" />
       </button>
@@ -200,7 +200,7 @@ export function ParaVosScreen() {
                 <li key={t}>
                   <button type="button" className="flex min-h-12 w-full items-center gap-3 py-2 text-left" onClick={soon}>
                     <span className="care-literal min-w-0 flex-1">{t}</span>
-                    <span className="text-[0.875rem] text-care-muted">{m}</span>
+                    <span className="text-[0.9375rem] text-care-muted">{m}</span>
                     <ChevronRight className="h-5 w-5 text-care-subtle" aria-hidden="true" />
                   </button>
                 </li>
@@ -278,7 +278,7 @@ export function RedScreen() {
                       </span>
                       <span className="min-w-0 flex-1 basis-32 [overflow-wrap:anywhere]">
                         <span className="block font-medium">{g.name}</span>
-                        <span className="block text-[0.875rem] text-care-muted">{g.sub}</span>
+                        <span className="block text-[0.9375rem] text-care-muted">{g.sub}</span>
                       </span>
                       <Tag tone={g.state[1]}>{g.state[0]}</Tag>
                     </span>
@@ -321,7 +321,7 @@ export function RedScreen() {
                 <li key={x.id} className="flex items-start gap-3 py-3">
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{x.titulo}</span>
-                    <span className="block text-[0.875rem] text-care-muted">{x.cuando}</span>
+                    <span className="block text-[0.9375rem] text-care-muted">{x.cuando}</span>
                   </span>
                   <Tag tone={x.tono as Tone}>{x.cupo}</Tag>
                 </li>
@@ -345,7 +345,7 @@ export function RedScreen() {
                       <span className="block font-medium">
                         {autor} · {ciudad}
                       </span>
-                      <span className="block text-[0.875rem] text-care-muted">{sub}</span>
+                      <span className="block text-[0.9375rem] text-care-muted">{sub}</span>
                     </span>
                   </div>
                   <p className="mt-3">{text}</p>

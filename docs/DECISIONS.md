@@ -771,3 +771,39 @@ Los círculos de hospital no cambian. Las comprobaciones de acceso pasan de «ho
 
 La CEO pidió «que resalten un poco más los colores entre páginas». Cada sección del cuidado tiene un color propio: Inicio violeta, Diario ámbar, Gastos verde, Bienestar rosa, Para vos coral, Red turquesa, Mi perfil azul. Dentro de la persona, Medicación e Indicaciones van en azul y Turnos y médicos en turquesa; Trámites usa ámbar, Hábitos verde e Integrantes violeta. El color se aplica en una banda del encabezado de la página, el borde superior de las tarjetas, los íconos de los títulos, el menú y los accesos de «Todo sobre». La fuente es `lib/care/secciones.ts`; `app/globals.css` repite los valores en variables `data-tono` y una prueba verifica que coincidan. Los textos usan el tono oscuro de cada color, con contraste AA sobre su fondo y sobre blanco. La acción principal conserva el degradado de la marca, y los estados (pendiente, error, confirmado) conservan sus colores.
 
+
+## ADR-033 — Portal de cuidado en escritorio con la identidad «Bandada al amanecer» (2026-10-29)
+
+La CEO probó el portal en escritorio y escribió que «hay mucho scroll para abajo y no aparece al costado izquierdo el menú; todo hace que vuelvas siempre a la pantalla principal». Además mandó la guía de marca de La Bata Gris: Montserrat para títulos y cifras, Nunito Sans para el texto, Lora itálica solo para «Cuidamos a quienes cuidan.», y la paleta «Bandada al amanecer». El usuario decidió el 29/10:
+- La identidad va a todo el producto, empezando por el cuidado; el lado médico, el ingreso y la administración van después, con sus propias maquetas.
+- Los colores por sección pasan a la paleta.
+- Maquetas antes de implementar.
+- La navegación de la persona va también en el celular.
+
+Aprobó el lote L9 (maquetas 23 a 25) con las recomendaciones.
+
+**Navegación (mockups 23 y 24).**
+- En escritorio, el menú lateral lista lo de la persona que se está viendo bajo su nombre: Inicio, Diario, Gastos, Medicación, Indicaciones, Turnos y médicos, Trámites y estudios, Hábitos y avisos e Integrantes. «Yo» sin círculo propio muestra Inicio, Diario, Gastos y Tus turnos.
+- Debajo van «Tu espacio» (Bienestar, Para vos, Red), «Sumar a otra persona», «Mi perfil» y «Salir».
+- En el celular, una tira de pestañas debajo de las personas lleva a las mismas secciones. La barra inferior no cambia.
+- «Inicio» se marca solo en el inicio, y las secciones ya no tienen «← Inicio de X».
+- «Sumar a otra persona» y «Mi perfil» pasan dentro del marco, en dos columnas en escritorio. La bienvenida y el perfil del primer ingreso siguen fuera del marco, con un panel de marca.
+
+**Identidad (mockup 25).**
+- Tokens: los `--care-*` apuntan a primitivas `--bandada-*` de la paleta. El fondo es Niebla, los títulos Noche índigo, las líneas Lila y la acción principal un degradado de cobalto a violeta.
+- Verde, turquesa, ámbar y rojo quedan solo para estados.
+- Fuentes: se cargan con `next/font` en `app/layout.tsx`, sin precarga mientras solo las use el cuidado. Reemplazan a DM Sans y Syne de ADR-028.
+- Tamaños: el texto base pasa a 17 px y lo de lectura a 15 px como mínimo.
+
+**Colores por sección.** Reemplazan la tabla de ADR-032 y conservan su mecánica:
+- Inicio, Sumar e Integrantes: violeta.
+- Medicación, Indicaciones y Mi perfil: cobalto.
+- Turnos y Red: pervinca.
+- Diario y Trámites: lila.
+- Gastos y Hábitos: índigo.
+- Bienestar: orquídea. Es un tono más oscuro que el de la paleta para mantener 3:1 sobre blanco.
+- Para vos: ciruela.
+
+Violeta, lila, pervinca e índigo se parecen, por eso cada sección lleva siempre su ícono y su nombre.
+
+**Qué no cambia.** No cambian las rutas, las API ni los contratos. Los colores de prioridad clínica no se tocan. Detalle en [CU-12](cuidador/CU-12_FEEDBACK_CEO.md) y [evidencia](ux/evidence/rework-L9-cuidado-marca/README.md).

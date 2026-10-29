@@ -37,20 +37,23 @@ export function PersonaCampos({ id, v, onChange, relacion, disabled }: { id: str
   const chip = (on: boolean) => `cuidado-chip border ${on ? "border-care-purple bg-care-purple-soft text-care-purple-ink" : "border-care-line-strong bg-care-surface"}`
   return (
     <div className="space-y-4">
-      <div>
-        <label className="cuidado-label" htmlFor={`${id}-nombre`}>
-          Nombre y apellido
-        </label>
-        <input id={`${id}-nombre`} className="cuidado-field" maxLength={120} autoComplete="off" value={v.name} disabled={disabled} onChange={(e) => set({ name: e.target.value })} />
-      </div>
-      {relacion && (
+      {/* L9: con relación, nombre y relación van lado a lado desde 640 px. */}
+      <div className={relacion ? "grid gap-4 sm:grid-cols-2" : undefined}>
         <div>
-          <label className="cuidado-label" htmlFor={`${id}-relacion`}>
-            ¿Qué es tuyo?
+          <label className="cuidado-label" htmlFor={`${id}-nombre`}>
+            Nombre y apellido
           </label>
-          <input id={`${id}-relacion`} className="cuidado-field" maxLength={120} placeholder="ej: mi mamá, mi tío" value={relacion.value} disabled={disabled} onChange={(e) => relacion.onChange(e.target.value)} />
+          <input id={`${id}-nombre`} className="cuidado-field" maxLength={120} autoComplete="off" value={v.name} disabled={disabled} onChange={(e) => set({ name: e.target.value })} />
         </div>
-      )}
+        {relacion && (
+          <div>
+            <label className="cuidado-label" htmlFor={`${id}-relacion`}>
+              ¿Qué es tuyo?
+            </label>
+            <input id={`${id}-relacion`} className="cuidado-field" maxLength={120} placeholder="ej: mi mamá, mi tío" value={relacion.value} disabled={disabled} onChange={(e) => relacion.onChange(e.target.value)} />
+          </div>
+        )}
+      </div>
       <DateParts id={`${id}-nacimiento`} legend="Fecha de nacimiento (opcional)" value={v.birthDate || null} disabled={disabled} onChange={(iso) => set({ birthDate: iso })} />
       <fieldset disabled={disabled}>
         <legend className="cuidado-label">¿Tiene algún diagnóstico? Podés marcar varios (opcional)</legend>

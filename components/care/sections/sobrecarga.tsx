@@ -286,7 +286,7 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
             {!enviando && <ArrowRight className="h-5 w-5" aria-hidden="true" />}
           </button>
         </div>
-        <p className="text-[0.875rem] text-care-muted">{T.pregunta.guardado}</p>
+        <p className="text-[0.9375rem] text-care-muted">{T.pregunta.guardado}</p>
       </Card>
     )
   }
@@ -326,7 +326,7 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
             ))}
           </ul>
         </div>
-        <p className="text-[0.875rem] text-care-muted">
+        <p className="text-[0.9375rem] text-care-muted">
           {T.intro.aviso} {textoCon(T.resultado.cortes, { perfil: PERFILES[PERFIL_ACTIVO].cita })}
         </p>
       </Card>
@@ -448,7 +448,7 @@ function Evolucion({ items, zona }: { items: BurdenItem[]; zona: string }) {
           </g>
         )}
       </svg>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.875rem] text-care-muted" aria-label="Niveles de la escala">
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem] text-care-muted" aria-label="Niveles de la escala">
         {bandas.map((b) => (
           <li key={b.nivel} className="flex items-center gap-2">
             <span className={`h-3 w-3 rounded-sm border border-care-line-strong ${TONO[b.color].soft}`} aria-hidden="true" />
@@ -507,7 +507,7 @@ export function SobrecargaHistorial({ profile, burden, zona }: { profile: Person
           <table className="w-full text-left text-[0.9375rem]">
             <caption className="sr-only">{T.historial.tabla}</caption>
             <thead>
-              <tr className="border-b border-care-line text-[0.875rem] text-care-muted">
+              <tr className="border-b border-care-line text-[0.9375rem] text-care-muted">
                 <th scope="col" className="py-2 pr-3 font-normal">{T.historial.fecha}</th>
                 <th scope="col" className="py-2 pr-3 font-normal">{T.historial.puntaje}</th>
                 <th scope="col" className="py-2 font-normal">{T.historial.nivel}</th>
@@ -536,10 +536,10 @@ export function SobrecargaHistorial({ profile, burden, zona }: { profile: Person
           {T.historial.borrar}
         </button>
       </div>
-      <p className="text-[0.875rem] text-care-muted">{T.intro.aviso}</p>
+      <p className="text-[0.9375rem] text-care-muted">{T.intro.aviso}</p>
       <AlertDialog.Root open={borrar} onOpenChange={(o) => !busy && setBorrar(o)}>
         <AlertDialog.Portal>
-          <AlertDialog.Overlay className="fixed inset-0 z-50 bg-[#211a2e66]" />
+          <AlertDialog.Overlay className="fixed inset-0 z-50 bg-[#2a214866]" />
           <AlertDialog.Content className="cuidado-dialog fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 p-6">
             <AlertDialog.Title className="text-[1.375rem]">{T.historial.borrar_titulo}</AlertDialog.Title>
             <AlertDialog.Description className="mt-3 text-care-muted">{T.historial.borrar_texto}</AlertDialog.Description>

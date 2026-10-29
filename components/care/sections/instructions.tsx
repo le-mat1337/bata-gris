@@ -21,7 +21,7 @@ import { mismoMedico, opcionesMedicos } from "@/lib/care/professional-match"
 import { firstName } from "../proto/people"
 import { ChecklistConfirm } from "../proto/habit-confirm"
 import { Card, CardTitle, Dl, Empty, ErrorBox, Note, OriginTag, PageHead, ScreenBody, Tag, btnSm } from "./ui"
-import { circleBase, hubBack } from "./hub"
+import { circleBase } from "./hub"
 import { lugarDe } from "@/lib/care/personal"
 
 // Medicación e indicaciones (mockup 17): lista con la procedencia a la vista, detalle con la pauta, de
@@ -57,7 +57,7 @@ function NoteList({ notes }: { notes: Notes }) {
     <ul className="mt-3 space-y-2">
       {notes.map((n, i) => (
         <li key={i} className={`rounded-xl p-3 ${n.patient ? "bg-care-rose-soft" : "bg-care-bg2"}`}>
-          <p className="text-[0.8125rem] text-care-muted">{n.patient ? "Nota de la persona cuidada" : `Nota de ${n.who ? firstName(n.who) : "quien cuida"} (cuidado)`}</p>
+          <p className="text-[0.9375rem] text-care-muted">{n.patient ? "Nota de la persona cuidada" : `Nota de ${n.who ? firstName(n.who) : "quien cuida"} (cuidado)`}</p>
           <p className="care-literal">{n.text}</p>
         </li>
       ))}
@@ -234,7 +234,7 @@ function Detail({ id, kind, patient, state, notas, doctors, enabled, onDenied, o
                 {detail.current.attachment.name}
               </button>
             )}
-            <p className="mt-3 text-[0.875rem] text-care-muted">{prof ? "Viene de una consulta en Bata Gris." : "Es una carga familiar revisada: no reemplaza la indicación del médico."}</p>
+            <p className="mt-3 text-[0.9375rem] text-care-muted">{prof ? "Viene de una consulta en Bata Gris." : "Es una carga familiar revisada: no reemplaza la indicación del médico."}</p>
             {detail && <div className="mt-3">{prof ? <ProfessionalNote circleId={patient.circleId} instructionId={detail.id} revision={detail.current} enabled={enabled} onDenied={onDenied} onSaved={() => void state.reload()} /> : <CareProvenance target="instruction" id={detail.id} />}</div>}
           </Card>
         </div>
@@ -261,7 +261,7 @@ function Detail({ id, kind, patient, state, notas, doctors, enabled, onDenied, o
                           <span className="font-medium">
                             Versión {r.version} · {actionLabels[r.action]}
                           </span>
-                          <span className="text-[0.875rem] text-care-muted">
+                          <span className="text-[0.9375rem] text-care-muted">
                             {r.reviewer.name} · {timestamp(r.reviewer.at)}
                           </span>
                         </span>
@@ -271,7 +271,7 @@ function Detail({ id, kind, patient, state, notas, doctors, enabled, onDenied, o
                     </details>
                   </li>
                 ))}
-                <li className="text-[0.875rem] text-care-muted">
+                <li className="text-[0.9375rem] text-care-muted">
                   Creó {detail.creator.name} · {timestamp(detail.creator.at)}
                 </li>
               </ol>
@@ -380,7 +380,6 @@ export function InstructionsScreen({ kind, patient, enabled, onDenied }: { kind:
               <PageHead
                 title={label}
                 sub={patient.name}
-                back={hubBack(patient)}
                 actions={
                   <>
                     <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setEditor({ kind, action: "create" })}>

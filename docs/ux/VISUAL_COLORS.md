@@ -51,7 +51,7 @@ Tema claro único. La galería A/B/C es un artefacto de exploración independien
 
 Aprobado por el usuario como mockup [00-fundamentos](rework/mockups/00-fundamentos.html) ([ADR-028](../DECISIONS.md)). La identidad índigo opción C no cambia; se agregan:
 
-- **Tipografía.** Inter en el lado médico, cargada con `next/font` en `app/layout.tsx` (variable `--font-inter`, token `--font-sans`). Se eligió por sus dígitos tabulares: horas, documentos y signos vitales se alinean en columna. El portal de cuidado conserva DM Sans y Syne. Escala nueva en `tailwind.config.ts`: `text-title` (30/36), `text-title-sm` (24/32), `text-section` (20/28), `text-block` y `text-body` (16/24), `text-body-sm` (14/20) y `text-meta` (12/16). Ningún dato esencial por debajo de 12 px.
+- **Tipografía.** Inter en el lado médico, cargada con `next/font` en `app/layout.tsx` (variable `--font-inter`, token `--font-sans`). Se eligió por sus dígitos tabulares: horas, documentos y signos vitales se alinean en columna. El portal de cuidado conservó DM Sans y Syne hasta L9 (ver más abajo). Escala nueva en `tailwind.config.ts`: `text-title` (30/36), `text-title-sm` (24/32), `text-section` (20/28), `text-block` y `text-body` (16/24), `text-body-sm` (14/20) y `text-meta` (12/16). Ningún dato esencial por debajo de 12 px.
 - **Neutros con un rol cada uno.** `--surface`, `--surface-muted`, `--line`, `--line-strong`, `--field-border` (3,6:1, también `--input`), `--text`, `--text-muted`, `--text-subtle`. En Tailwind: `surface`, `line`, `ink`.
 - **Prioridad orientativa como tokens.** `--priority-{1..5,none}` con `-on`, `-ink`, `-soft` y `-border`, una sola fuente para la consulta, el documento confirmado y Métricas. Los `-soft` coinciden con los fondos anteriores. Componentes: `PriorityBadge` (número + etiqueta) y `PrioritySelector` (seis opciones a la vista). El 2 usa `#C2410C` para que el número blanco cumpla AA.
 - **Estados.** `StatusTag` (adjetivo + ícono, sin enlace). Estado de consulta: «Por terminar» y «Confirmada» en todo el producto. Diagnóstico: presuntivo índigo punteado, confirmado verde, descartado gris.
@@ -62,6 +62,8 @@ Las vistas adoptan `PageHeader`, la escala y el resto de los componentes en sus 
 
 ## Portal de cuidado (L6, 22/10/2026)
 
+> Fuentes, paleta y colores por persona reemplazados por L9 (29/10/2026); la estructura de tokens y clases sigue vigente.
+
 Aprobado como mockup [14-cuidado-sistema](rework/mockups/14-cuidado-sistema.html). Conserva la mascota, DM Sans y Syne (archivos locales en `public/care/fonts`) y la paleta rosa y violeta, con texto AA:
 
 - **Tokens.** `--care-bg`, `--care-bg2`, `--care-surface`, `--care-line`, `--care-line-strong`, `--care-ink`, `--care-muted`, `--care-subtle`; `--care-rose`/`-ink`/`-soft`, `--care-purple`/`-ink`/`-soft`, y `-ink`/`-soft` para verde, turquesa, ámbar y peligro. El degradado de los botones (`--care-grad`, `#A3355E → #5446B5`) deja el texto blanco a 6,4:1 en su extremo más claro (antes ≈ 4:1). En Tailwind: `care` (`bg-care-surface`, `text-care-muted`, `text-care-purple-ink`…).
@@ -70,6 +72,8 @@ Aprobado como mockup [14-cuidado-sistema](rework/mockups/14-cuidado-sistema.html
 - **Contenido heredado.** `components/care/proto.css` toma sus variables de estos tokens; los textos de color de las tarjetas (`--green-t`, `--blue-t`, `--teal-t`, ámbar) se oscurecieron hasta 4,5:1 sobre sus fondos teñidos. Se quitaron el agrandado de texto en escritorio (104 %, 112 % y 120 %) y el marco de teléfono: la escala de 16 px es la misma en todos los anchos.
 
 ## Colores por sección del portal de cuidado (CU-11, 26/10/2026)
+
+> Tabla reemplazada por la de L9 (29/10/2026, ADR-033); la mecánica es la misma.
 
 A pedido de la CEO («que resalten un poco más los colores entre páginas»), cada sección del cuidado tiene su color ([ADR-032](../DECISIONS.md)). La fuente es `lib/care/secciones.ts`; `app/globals.css` define las variables `--sec-ink`, `--sec-soft`, `--sec` y `--sec-line` por `data-tono`, y `npm run test:care:secciones` verifica que coincidan y que el texto cumpla AA.
 
@@ -84,4 +88,46 @@ A pedido de la CEO («que resalten un poco más los colores entre páginas»), c
 | Azul | `#3b4fae` | `#eaeefb` | Mi perfil, Medicación, Indicaciones |
 
 El color aparece en la banda del encabezado (`.cuidado-pagehead`), el borde superior de las tarjetas (`.cuidado-card-sec`), el ícono de los títulos (`.cuidado-icon-sec`), el menú (`.cuidado-nav-sec`) y los accesos de «Todo sobre». La acción principal conserva el degradado rosa-violeta de la marca, y los estados conservan sus colores. El lado médico no cambia.
+
+## Identidad «Bandada al amanecer» en el portal de cuidado (L9, 29/10/2026)
+
+Guía de marca de la CEO, aprobada como maquetas [23](rework/mockups/23-cuidado-marca-escritorio.html), [24](rework/mockups/24-cuidado-sumar-persona.html) y [25](rework/mockups/25-cuidado-identidad.html) ([ADR-033](../DECISIONS.md)).
+
+- **Tipografía.** Se carga con `next/font` en `app/layout.tsx` (variables `--font-montserrat`, `--font-nunito-sans` y `--font-lora`, sin precarga).
+  - Montserrat en títulos, cifras y etiquetas cortas: `cuidado-title`, `cuidado-brand`/`cuidado-etiqueta`, `cuidado-cifra`, y los `h2`/`h3` del portal en SemiBold.
+  - Nunito Sans en el texto: base de 17 px en `.care-root` y lectura de 15 px como mínimo.
+  - Lora itálica solo en «Cuidamos a quienes cuidan.» (`cuidado-frase`).
+- **Paleta.** Las primitivas `--bandada-*` están en `app/globals.css`, y los `--care-*` apuntan a ellas:
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `--care-bg` | `#f5f4fb` Niebla | Fondo |
+| `--care-bg2` | `#ecebfa` Lavanda claro | Fondos secundarios |
+| `--care-line` | `#dcd9f2` Lila línea | Líneas y bordes de tarjetas |
+| `--care-line-strong` | `#8e87bc` | Borde de campos y botones secundarios (3,3:1) |
+| `--care-ink` | `#2a2148` Noche índigo | Títulos y texto (14,9:1) |
+| `--care-muted` | `#4e4870` | Texto corrido (8,5:1) |
+| `--care-subtle` | `#6f6a8c` | Notas y fuentes (5,1:1) |
+| `--care-cobalt` / `-ink` | `#3a67cf` / `#2f57b5` | Enlaces, cifras y foco |
+| `--care-purple` / `-ink` | `#6a4fc0` / `#5a40ae` | Etiquetas e íconos |
+| `--care-rose` / `-ink` | `#964882` / `#86386f` | Ciruela: detalle puntual |
+| `--care-grad` | `#3a67cf → #6a4fc0` | Acción principal (texto blanco 5,2:1) |
+
+Verde, turquesa, ámbar y rojo (`--care-green-*`, `--care-teal-*`, `--care-amber-*`, `--care-danger-*`) quedan solo para estados.
+
+- **Colores por sección.** `lib/care/secciones.ts` y `data-tono`; `npm run test:care:secciones` exige esta tabla, AA del texto y 3:1 del color fuerte.
+
+| Tono | Texto (`ink`) | Fondo (`soft`) | Fuerte (`--sec`) | Secciones |
+| --- | --- | --- | --- | --- |
+| Violeta | `#5a40ae` | `#ecebfa` | `#6a4fc0` | Inicio, Sumar a otra persona, Integrantes |
+| Cobalto | `#2f57b5` | `#e6edfb` | `#3a67cf` | Medicación, Indicaciones, Mi perfil |
+| Pervinca | `#4652b5` | `#e9ebfa` | `#626ed3` | Turnos y médicos, Red |
+| Lila | `#6c4caa` | `#f1ecfa` | `#9575cf` | Diario y su resumen, Trámites |
+| Índigo | `#504188` | `#eae7f4` | `#504188` | Gastos, Hábitos y avisos |
+| Orquídea | `#8c3d88` | `#fbeaf4` | `#b160ba` | Bienestar y la escala |
+| Ciruela | `#86386f` | `#f7e8f1` | `#964882` | Para vos |
+
+- **Íconos y personas.** Los íconos de sección van en el color fuerte, que se distingue más que la tinta. Las personas siguen la paleta por orden: violeta, ciruela, cobalto, pervinca, orquídea e índigo. «Yo» es neutro.
+- **Menú y tira.** `cuidado-menu-label`, `cuidado-tabs` y `cuidado-tab` (L9). El panel de marca del primer ingreso usa `cuidado-marca` y `cuidado-cielo` (el degradé del cielo).
+- **Lado médico.** No cambia en L9: Inter, índigo opción C y prioridad clínica.
 
