@@ -1,7 +1,7 @@
 "use client"
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { BellRing, BookOpen, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, FlaskConical, HeartPulse, List, Pill, Plus, Stethoscope, UserPlus, Users, Wallet } from "lucide-react"
+import { BookOpen, CalendarDays, CheckCircle2, ChevronRight, HeartPulse, List, Pill, Plus, Stethoscope, UserPlus, Wallet } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { personaLabel, type CircleItem } from "@/lib/care/quick-items"
 import type { CareInstruction } from "@/lib/care/instructions"
@@ -19,7 +19,7 @@ import { Card, CardTitle, Empty, ErrorBox, Note, PageHead, ScreenBody, SectionLi
 import { habitName, OccasionRow, todayItems } from "./today"
 import { PersonActions } from "./person-actions"
 import { diagnosticosTexto, esPersonal, lugarDe } from "@/lib/care/personal"
-import { seccionDe } from "@/lib/care/secciones"
+import { SECCIONES_PERSONA, type SeccionPersona } from "../frame/secciones-persona"
 
 type People = { yo: CarePerson | null; familiares: CarePerson[] }
 const str = (v: unknown) => (typeof v === "string" ? v : "")
@@ -28,8 +28,6 @@ const longDay = (v: string) => new Date(v + "T12:00:00").toLocaleDateString("es-
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export const circleBase = (p: CarePatientSummary) => `/cuidado/${p.circleId}`
-/** Volver al inicio: para la persona titular su inicio es «Inicio»; para quien cuida, el de esa persona. */
-export const hubBack = (p: CarePatientSummary) => (p.role === "patient" ? { href: "/cuidado", label: "Inicio" } : { href: circleBase(p), label: `Inicio de ${firstName(p.name)}` })
 
 export function nextTurno(turnos: CircleItem[] | null) {
   const hoy = todayKey()
@@ -121,21 +119,18 @@ function Secciones({ patient, title, turnos, medicos, tramites }: { patient: Car
   const prox = (turnos.items ?? []).filter((t) => str(t.data.fecha) >= hoy).length
   const pend = (tramites.items ?? []).filter((t) => !(Array.isArray(t.data.marcas) && (t.data.marcas as string[]).includes(hoy))).length
   const n = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`
-  const rows: [string, typeof Pill, string, ReactNode][] = [
-    ["medicacion", Pill, "Medicación", "Lo que toma y cómo"],
-    ["indicaciones", ClipboardList, "Indicaciones", "Lo que indicó el médico"],
-    ["turnos", CalendarDays, "Turnos y médicos", turnos.items && medicos.items ? `${n(prox, "próximo", "próximos")} · ${n(medicos.items.length, "médico", "médicos")}` : "Turnos y contactos"],
-    ["tramites", FlaskConical, "Trámites y estudios", tramites.items ? n(pend, "pendiente", "pendientes") : "Estudios, controles y trámites"],
-    ["habitos", BellRing, "Hábitos y avisos", "Registro del día y recordatorios"],
-    ["integrantes", Users, "Integrantes", "Quiénes cuidan y quién se ocupa"],
-  ]
+  // L9: la misma lista que el menú y la tira del celular, con el resumen de turnos y trámites.
+  const resumen: Partial<Record<SeccionPersona, ReactNode>> = {
+    turnos: turnos.items && medicos.items ? `${n(prox, "próximo", "próximos")} · ${n(medicos.items.length, "médico", "médicos")}` : undefined,
+    tramites: tramites.items ? n(pend, "pendiente", "pendientes") : undefined,
+  }
   return (
     <Card label="secciones">
       <CardTitle id="secciones">{title}</CardTitle>
       <ul className="-mx-2 mt-2">
-        {rows.map(([slug, Icon, label, summary]) => (
+        {SECCIONES_PERSONA.map(({ slug, Icon, label, sub, seccion }) => (
           <li key={slug}>
-            <SectionLink href={`${base}/${slug}`} icon={Icon} title={label} summary={summary} seccion={seccionDe(`${base}/${slug}`)} />
+            <SectionLink href={`${base}/${slug}`} icon={Icon} title={label} summary={resumen[slug] ?? sub} seccion={seccion} />
           </li>
         ))}
       </ul>

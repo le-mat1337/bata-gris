@@ -12,7 +12,7 @@ import { useFollow, type Habit } from "../proto/use-follow"
 import { firstName } from "../proto/people"
 import { ChecklistConfirm, zoneLabel } from "../proto/habit-confirm"
 import { Card, Empty, ErrorBox, Note, OriginTag, PageHead, ScreenBody, btnSm } from "./ui"
-import { circleBase, hubBack } from "./hub"
+import { circleBase } from "./hub"
 import { habitName, OccasionRow, weekOf } from "./today"
 
 // Hábitos (mockup 18): lo de hoy con confirmación, «N de M ocasiones con registro» y la semana día por
@@ -72,7 +72,6 @@ export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePati
         <PageHead
           title="Hábitos y avisos"
           sub={patient.name}
-          back={hubBack(patient)}
           actions={
             <>
               <Link href={`${base}/avisos`} className="cuidado-btn-outline">

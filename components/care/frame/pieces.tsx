@@ -28,6 +28,32 @@ export function AccessCard({ children, back, wide = false }: { children: ReactNo
   )
 }
 
+/** Primer ingreso (L9, mockup 25): fuera del marco; en escritorio, a la izquierda, el panel de marca con la frase. */
+export function MarcaFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-[100dvh] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="cuidado-marca sticky top-0 hidden h-[100dvh] flex-col justify-between p-12 lg:flex">
+        <p className="cuidado-etiqueta !text-[color:var(--bandada-celeste)]">Bata Gris</p>
+        <div className="space-y-6">
+          <Mascota className="h-56 w-auto" />
+          <p className="cuidado-frase text-[2.25rem] leading-tight text-[color:var(--bandada-rosa)]">Cuidamos a quienes cuidan.</p>
+          <p className="max-w-[38ch] text-[1.0625rem]">Medicación, turnos, gastos y lo que pasa cada día, en un solo lugar y compartido con tu familia.</p>
+        </div>
+        <div className="cuidado-cielo h-2 rounded-full" aria-hidden="true" />
+      </div>
+      <div className="flex items-center justify-center px-[18px] pb-10 pt-[max(1.5rem,env(safe-area-inset-top))] min-[680px]:px-10 lg:py-12">
+        <div className="w-full max-w-[520px] space-y-6">
+          <div className="flex items-center gap-3 lg:hidden">
+            <Mascota className="h-16 w-auto" />
+            <p className="cuidado-frase text-[1.25rem] text-care-purple-ink">Cuidamos a quienes cuidan.</p>
+          </div>
+          {children}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function AccessHead({ title, sub, mascot = false, center = true, titleId }: { title: ReactNode; sub?: ReactNode; mascot?: boolean; center?: boolean; titleId?: string }) {
   return (
     <div className={`space-y-2 ${center ? "text-center" : ""}`}>

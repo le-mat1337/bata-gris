@@ -14,7 +14,7 @@ import { firstName } from "../proto/people"
 import { useCircleItems, ESTUDIOS, FREC, INDICACIONES, proxFecha, type CircleItemsState } from "../proto/items"
 import { useOwnTurnos, usePersonalProfile } from "../proto/profile"
 import { Card, CardTitle, DateParts, Empty, ErrorBox, Especialidad, ModeToggle, Note, PageHead, ScreenBody, Tag, btnSm } from "./ui"
-import { circleBase, hubBack, untilLabel } from "./hub"
+import { circleBase, untilLabel } from "./hub"
 
 // Turnos y médicos, y trámites y estudios (mockup 17), sobre los ítems compartidos del círculo.
 // Los turnos propios («Yo») viven en el perfil personal, con la misma forma.
@@ -458,7 +458,6 @@ export function TurnosScreen({ patient, enabled, onDenied }: { patient: CarePati
       <PageHead
         title="Turnos y médicos"
         sub={patient.name}
-        back={hubBack(patient)}
         actions={
           !form && (
             <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setForm(true)}>
@@ -499,7 +498,6 @@ export function OwnTurnosScreen({ enabled }: { enabled: boolean }) {
       <PageHead
         title="Tus turnos"
         sub="Solo los ves vos"
-        back={{ href: "/cuidado", label: "Inicio" }}
         actions={
           !form && (
             <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setForm(true)}>
@@ -718,7 +716,6 @@ export function TramitesScreen({ patient, enabled }: { patient: CarePatientSumma
       <PageHead
         title="Trámites y estudios"
         sub={patient.name}
-        back={hubBack(patient)}
         actions={
           !form && (
             <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setForm(true)}>

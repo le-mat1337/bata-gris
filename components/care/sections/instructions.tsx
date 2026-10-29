@@ -21,7 +21,7 @@ import { mismoMedico, opcionesMedicos } from "@/lib/care/professional-match"
 import { firstName } from "../proto/people"
 import { ChecklistConfirm } from "../proto/habit-confirm"
 import { Card, CardTitle, Dl, Empty, ErrorBox, Note, OriginTag, PageHead, ScreenBody, Tag, btnSm } from "./ui"
-import { circleBase, hubBack } from "./hub"
+import { circleBase } from "./hub"
 import { lugarDe } from "@/lib/care/personal"
 
 // Medicación e indicaciones (mockup 17): lista con la procedencia a la vista, detalle con la pauta, de
@@ -380,7 +380,6 @@ export function InstructionsScreen({ kind, patient, enabled, onDenied }: { kind:
               <PageHead
                 title={label}
                 sub={patient.name}
-                back={hubBack(patient)}
                 actions={
                   <>
                     <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setEditor({ kind, action: "create" })}>
