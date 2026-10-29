@@ -134,7 +134,7 @@ type Salud = NonNullable<PersonalProfile["salud"]>
 function Step({ title, icon: Icon, children }: { title: string; icon?: typeof Heart; children: ReactNode }) {
   return (
     <div className="space-y-3 rounded-2xl bg-care-bg2 p-4">
-      <p className="flex items-center gap-2 text-[0.875rem] font-medium text-care-muted">
+      <p className="flex items-center gap-2 text-[0.9375rem] font-medium text-care-muted">
         {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
         {title}
       </p>
@@ -201,7 +201,7 @@ export function SaludPropia({ profile }: { profile: PersonalProfileState }) {
           {chips("¿Querés algo para leer?", [["si", "Sí, quiero algo"], ["no", "Ahora no"]], s.lectura, (v) => void set({ lectura: v as "si" | "no" }))}
           {s.lectura === "si" && (
             <Link href="/cuidado/para-vos" className="cuidado-card cuidado-nav-item block p-4 hover:bg-care-bg2">
-              <span className="block text-[0.875rem] text-care-muted">Para esta noche</span>
+              <span className="block text-[0.9375rem] text-care-muted">Para esta noche</span>
               <span className="block font-medium">«Cómo apagar la cabeza antes de dormir»</span>
             </Link>
           )}
@@ -230,7 +230,7 @@ export function SaludPropia({ profile }: { profile: PersonalProfileState }) {
           <ul className="space-y-2" aria-label="Actividades de ejemplo">
             {cerca.map((e) => (
               <li key={e.id} className="rounded-2xl border border-care-line p-4">
-                <p className="text-[0.875rem] text-care-muted">
+                <p className="text-[0.9375rem] text-care-muted">
                   {e.cupo} · {e.cuando}
                 </p>
                 <p className="font-medium">{e.titulo}</p>
@@ -284,7 +284,7 @@ export function MedicoCabecera({ profile }: { profile: PersonalProfileState }) {
         <>
           <div>
             <p className="font-medium">{m.nombre || "—"}</p>
-            <p className="text-[0.875rem] text-care-muted">{m.especialidad || "Médico/a"}</p>
+            <p className="text-[0.9375rem] text-care-muted">{m.especialidad || "Médico/a"}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {tel && (
@@ -397,7 +397,7 @@ export function Recordatorios({ escala }: { escala?: { proxima: string; toca: bo
               Hacerla ahora
             </Link>
           )}
-          <p className="text-[0.875rem] text-care-muted">Te lo mostramos acá, en la app; no enviamos avisos.</p>
+          <p className="text-[0.9375rem] text-care-muted">Te lo mostramos acá, en la app; no enviamos avisos.</p>
         </div>
       ) : (
         <p className="mt-2 text-care-muted">Todavía no tenés recordatorios propios.</p>

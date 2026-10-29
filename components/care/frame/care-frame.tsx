@@ -320,7 +320,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block">Mi perfil</span>
-              {profileName && <span className="block truncate text-[0.875rem] font-normal text-care-muted">{profileName}</span>}
+              {profileName && <span className="block truncate text-[0.9375rem] font-normal text-care-muted">{profileName}</span>}
             </span>
           </Link>
           {work && (
@@ -388,7 +388,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
                 </span>
                 <div className="min-w-0 flex-1">
                   <Dialog.Title className="font-medium">{profileName ?? "Más opciones"}</Dialog.Title>
-                  {cared.length > 0 && <p className="text-[0.875rem] text-care-muted">Cuida a {cared.length > 1 ? `${cared.slice(0, -1).join(", ")} y a ${cared.at(-1)}` : cared[0]}</p>}
+                  {cared.length > 0 && <p className="text-[0.9375rem] text-care-muted">Cuida a {cared.length > 1 ? `${cared.slice(0, -1).join(", ")} y a ${cared.at(-1)}` : cared[0]}</p>}
                 </div>
                 <Dialog.Close className="cuidado-btn-ghost h-11 w-11 justify-center p-0 text-care-muted">
                   <CloseButton label="Cerrar" />
@@ -403,7 +403,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{label}</span>
-                      <span className="block text-[0.875rem] text-care-muted">{sub}</span>
+                      <span className="block text-[0.9375rem] text-care-muted">{sub}</span>
                     </span>
                     <ChevronRight className="h-5 w-5 text-care-subtle" aria-hidden="true" />
                   </Link>
@@ -415,7 +415,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">Ir al trabajo</span>
-                      <span className="block text-[0.875rem] text-care-muted">Volver a la app clínica</span>
+                      <span className="block text-[0.9375rem] text-care-muted">Volver a la app clínica</span>
                     </span>
                     <ChevronRight className="h-5 w-5 text-care-subtle" aria-hidden="true" />
                   </a>

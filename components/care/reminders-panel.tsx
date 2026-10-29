@@ -166,7 +166,7 @@ export function CareReminders({patient,enabled,onDenied}:{patient:CarePatientSum
   const btn="min-h-11 px-4 text-[0.9375rem]"
   const card="cuidado-card space-y-4 p-5"
   const h2="text-[1.0625rem] font-medium"
-  const note="text-[0.875rem] text-care-muted"
+  const note="text-[0.9375rem] text-care-muted"
   const alert="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem]"
   const activateButton=<button type="button" className={`cuidado-btn-outline ${btn}`} disabled={!enabled||busy||!data?.ready||Boolean(support)||!prepared||(permission==="denied"&&!registration)} onClick={()=>void activate()}>{registration?"Comprobar o reintentar vinculación":current&&native?"Comprobar este dispositivo":"Activar avisos en este dispositivo"}</button>
   const mode=(m:Schedule["config"]["mode"])=>({once:"Una ocasión puntual",daily:"Ocasiones por día",weekly:"Días de la semana",interval:"Intervalo de horas",conditional:"Cuando ocurre una condición"}[m])

@@ -135,7 +135,7 @@ export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePati
               <li key={h.schedule.id} className="cuidado-card p-5" id={`hab-card-${h.schedule.id}`}>
                 <h2 className="care-literal text-[1.125rem] font-medium">{name}</h2>
                 <div className="mt-2 flex flex-wrap gap-2">{record && <OriginTag record={record} />}</div>
-                <p className="mt-2 text-[0.875rem] text-care-muted">
+                <p className="mt-2 text-[0.9375rem] text-care-muted">
                   Desde el {longDay(h.schedule.config.start)} · hora de {zoneLabel(h.schedule.config.zone)}
                 </p>
                 {h.today.length > 0 ? (

@@ -399,7 +399,7 @@ export function ObservationDetail({ n, news, instructions, niveles, onBack }: { 
                   <span className="block font-medium">
                     Versión {r.version} · {r.withdrawn ? `retirada: ${r.reason ?? ""}` : category(r.content.category).label + (r.content.questionState ? ` · ${r.content.questionState === "resolved" ? "resuelta" : "pendiente"}` : "")}
                   </span>
-                  <span className="block text-[0.875rem] text-care-muted">
+                  <span className="block text-[0.9375rem] text-care-muted">
                     {r.author.name} · {careDateTime(r.author.at)}
                   </span>
                   {!r.withdrawn && <span className="care-literal block text-[0.9375rem]">{r.content.text}</span>}

@@ -109,7 +109,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
   }
   const dateField = (key: "d" | "m" | "a", label: string, width: string, max: number) => (
     <label className="block">
-      <span className="block text-[0.8125rem] text-care-muted">{label}</span>
+      <span className="block text-[0.875rem] text-care-muted">{label}</span>
       <input
         className="cuidado-field num text-center"
         style={{ width }}
@@ -321,7 +321,7 @@ export function Agregar() {
         {n}
       </span>
       <div>
-        <h2 className="text-[1.0625rem] font-medium">{t}</h2>
+        <h2 className="text-[1.125rem]">{t}</h2>
         <p className="text-[0.9375rem] text-care-muted">{sub}</p>
       </div>
     </div>

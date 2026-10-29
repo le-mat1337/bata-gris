@@ -62,7 +62,7 @@ export function ReminderOpening({id,patient,enabled,onDenied}:{id:string;patient
       <Link className="cuidado-btn-outline w-full" href={followHref}><Bell className="h-5 w-5" aria-hidden="true"/>Ver en Hábitos y avisos</Link>
       <details><summary className="flex min-h-11 cursor-pointer items-center text-[0.9375rem]">Pauta recibida</summary><InstructionSummary content={data.source.content} revision={data.source}/></details>
     </section>}
-    <p className="text-[0.875rem] text-care-muted">Un aviso es un recordatorio: abrirlo o descartarlo no registra lo ocurrido y no valida ni modifica la pauta. Registrar pide confirmar la ocasión.</p>
+    <p className="text-[0.9375rem] text-care-muted">Un aviso es un recordatorio: abrirlo o descartarlo no registra lo ocurrido y no valida ni modifica la pauta. Registrar pide confirmar la ocasión.</p>
     <Link href={`/cuidado/${patient.circleId}/avisos`} className="cuidado-btn-ghost -ml-3 text-[0.9375rem]"><SlidersHorizontal className="h-5 w-5" aria-hidden="true"/>Ajustar mis avisos</Link>
   </div>
 }

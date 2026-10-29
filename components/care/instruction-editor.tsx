@@ -592,7 +592,7 @@ export function InstructionEditor({
                   <input type="checkbox" id="fi-checklist" className="mt-1 h-5 w-5 accent-[#5446B5]" checked={checklist} onChange={(e) => setChecklist(e.target.checked)} />
                   <span>
                     <span className="block font-medium">Organizar como checklist diario</span>
-                    <span className="block text-[0.875rem] text-care-muted">Después de guardar confirmás la zona y las próximas ocasiones.</span>
+                    <span className="block text-[0.9375rem] text-care-muted">Después de guardar confirmás la zona y las próximas ocasiones.</span>
                   </span>
                 </label>
               )}
@@ -605,7 +605,7 @@ export function InstructionEditor({
               </label>
               <input className={`${fieldClass} text-[0.9375rem]`} id="fi-archivo" type="file" accept={attachmentTypes.join(",")} onChange={(e) => void chooseAttachment(e.target, e.target.files?.[0] ?? null)} />
               {preparing && (
-                <p role="status" className="mt-2 text-[0.875rem] text-care-muted">
+                <p role="status" className="mt-2 text-[0.9375rem] text-care-muted">
                   Preparando la foto en este dispositivo…
                 </p>
               )}

@@ -206,7 +206,7 @@ function TurnosCards({ state, patient, yo }: { state: CircleItemsState; patient:
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{name(t)}</p>
                 <p className="num text-care-muted">{when(t)}</p>
-                {t.data.direccion ? <p className="text-[0.875rem] text-care-muted">{str(t.data.direccion)}</p> : null}
+                {t.data.direccion ? <p className="text-[0.9375rem] text-care-muted">{str(t.data.direccion)}</p> : null}
               </div>
               <Tag tone="amber">{untilLabel(str(t.data.fecha))}</Tag>
             </li>
@@ -346,7 +346,7 @@ function Medicos({ state, who, records, circleId }: { state: CircleItemsState; w
               </div>
               {circleId && indicacionesDe(str(d.nombre), activos).length > 0 && (
                 <div>
-                  <p className="text-[0.875rem] text-care-muted">Indicó:</p>
+                  <p className="text-[0.9375rem] text-care-muted">Indicó:</p>
                   <ul className="mt-1 flex flex-wrap gap-2" aria-label={`Lo que indicó ${str(d.nombre)}`}>
                     {indicacionesDe(str(d.nombre), activos).map((r) => (
                       <li key={r.id}>
@@ -632,7 +632,7 @@ function TramiteForm({ state, onDone }: { state: CircleItemsState; onDone: () =>
             ] as const
           ).map(([k, label, type, max]) => (
             <div key={k}>
-              <label className="text-[0.875rem] text-care-muted" htmlFor={`tr-${k}`}>
+              <label className="text-[0.9375rem] text-care-muted" htmlFor={`tr-${k}`}>
                 {label}
               </label>
               <input className="cuidado-field" id={`tr-${k}`} type={type} maxLength={max} value={v[k]} onChange={set(k)} />
@@ -665,7 +665,7 @@ function TramiteRow({ t, state }: { t: CircleItem; state: CircleItemsState }) {
             {prox ? capital(longDay(prox)) : "Sin fecha"}
             {d.frecuencia !== "unico" ? ` · ${FREC[str(d.frecuencia) as keyof typeof FREC] ?? ""}` : ""}
           </p>
-          {d.destNom ? <p className="text-[0.875rem] text-care-muted">Avisar a {str(d.destNom)}</p> : null}
+          {d.destNom ? <p className="text-[0.9375rem] text-care-muted">Avisar a {str(d.destNom)}</p> : null}
         </div>
         {vence && <Tag tone="amber">vencido</Tag>}
         {hecho && (

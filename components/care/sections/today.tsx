@@ -57,18 +57,18 @@ export function OccasionRow({ habit, occasion, name, follow, enabled, big = fals
           {named ? (
             <>
               <p className={big ? "text-[1.125rem]" : "font-medium"}>{name}</p>
-              <p className="text-[0.875rem] text-care-muted">{when}</p>
+              <p className="text-[0.9375rem] text-care-muted">{when}</p>
             </>
           ) : (
             <p className="font-medium">{when}</p>
           )}
           {done && last ? (
-            <p className="flex items-center gap-1.5 text-[0.875rem] text-care-green-ink">
+            <p className="flex items-center gap-1.5 text-[0.9375rem] text-care-green-ink">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               Registrado por {last.name.split(/\s+/)[0]} a las {careDateTime(last.recordedAt, zone).split(/,\s*/).pop()}
             </p>
           ) : (
-            <p className="text-[0.875rem] text-care-muted">Sin registro</p>
+            <p className="text-[0.9375rem] text-care-muted">Sin registro</p>
           )}
         </div>
         {done ? (

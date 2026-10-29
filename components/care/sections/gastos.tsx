@@ -246,7 +246,7 @@ function Compartir({ profile, patient, texto }: { profile: PersonalProfileState;
             <li key={c.id} className="space-y-2 py-3">
               <div>
                 <p className="font-medium [overflow-wrap:anywhere]">{c.nombre}</p>
-                <p className="text-[0.875rem] text-care-muted">
+                <p className="text-[0.9375rem] text-care-muted">
                   {c.telefono ? `WhatsApp ${c.telefono}` : "Sin teléfono: elegís el chat al enviar"} · {frecuencia(c.frecuencia)}
                 </p>
               </div>
@@ -389,7 +389,7 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
         Informar o comunicar gastos
       </CardTitle>
       <p className="text-[0.9375rem] text-care-muted">Mandá el resumen a quien necesites — familiar, obra social o para tu propio registro</p>
-      <p className="text-[0.875rem] text-care-muted">
+      <p className="text-[0.9375rem] text-care-muted">
         El resumen incluye: <span className="font-medium text-care-ink">{periodoTexto(periodo as Periodo, today()).toLowerCase()}</span>. Cambialo en «Mostrar».
       </p>
       <ul className="space-y-2">
@@ -464,7 +464,7 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="care-literal block font-medium">{str(i.data.descripcion) || "Gasto"}</span>
-                            <span className="block text-[0.875rem] text-care-muted">
+                            <span className="block text-[0.9375rem] text-care-muted">
                               {c.label} · {longDay(str(i.data.fecha))} · {frecuencia}
                               {i.data.nota ? ` · ${str(i.data.nota)}` : ""}
                             </span>
@@ -509,7 +509,7 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
                     ))}
                 </ul>
                 {porCat.some(([, v]) => v === 0) && (
-                  <p className="mt-2 text-[0.875rem] text-care-muted">
+                  <p className="mt-2 text-[0.9375rem] text-care-muted">
                     Sin gastos en{" "}
                     {porCat
                       .filter(([, v]) => v === 0)

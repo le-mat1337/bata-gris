@@ -30,16 +30,16 @@ export function CareDeliveries({patient,enabled,onDenied,onIncorporated,turnos,s
     finally{setBusy(false)}
   }
   const content=<div className="space-y-4">
-    <p className="text-[0.875rem] text-care-muted">{patient.name} · {lugarDe(patient)}</p>
+    <p className="text-[0.9375rem] text-care-muted">{patient.name} · {lugarDe(patient)}</p>
     {review&&<>
       <p>Publicó <strong className="font-medium">{review.professional.name}</strong> · revisión {review.revision}</p>
-      <p className="text-[0.875rem] text-care-muted">Confirmación: {timestamp(review.confirmedAt)} · Publicación: {timestamp(review.publishedAt)}</p>
-      <p className="text-[0.875rem] text-care-muted">Revisá los textos completos. Incorporar conserva el original; la organización y los resultados requieren acciones separadas.</p>
+      <p className="text-[0.9375rem] text-care-muted">Confirmación: {timestamp(review.confirmedAt)} · Publicación: {timestamp(review.publishedAt)}</p>
+      <p className="text-[0.9375rem] text-care-muted">Revisá los textos completos. Incorporar conserva el original; la organización y los resultados requieren acciones separadas.</p>
       <ul className="space-y-3">{review.items.map(item=><li key={item.id} className="rounded-2xl border border-care-line p-4">
         <label className="flex cursor-pointer items-start gap-3"><input type="checkbox" className="mt-1 h-5 w-5 accent-[#5446B5]" checked={selected.includes(item.id)} disabled={busy||!!pending||!!item.incorporation||item.status.state!=="available"} onChange={e=>setSelected(s=>e.target.checked?[...s,item.id]:s.filter(x=>x!==item.id))}/><span className="font-medium">{deliveryLabels[item.field]}</span></label>
         <p className="care-literal mt-2">{item.text??"Contenido retirado antes de incorporar."}</p>
         {item.text&&<CareReader label={`Escuchar ${deliveryLabels[item.field]}`} sections={[{title:deliveryLabels[item.field],lines:[item.text]}]}/>}
-        <p className="mt-2 text-[0.875rem] text-care-muted">{item.incorporation?`Ya incorporado por ${item.incorporation.author.name} · ${timestamp(item.incorporation.author.at)}`:item.status.state==="available"?"Pendiente de incorporar":item.status.state==="replaced"?"Fuente reemplazada":"Publicación retirada"}</p>
+        <p className="mt-2 text-[0.9375rem] text-care-muted">{item.incorporation?`Ya incorporado por ${item.incorporation.author.name} · ${timestamp(item.incorporation.author.at)}`:item.status.state==="available"?"Pendiente de incorporar":item.status.state==="replaced"?"Fuente reemplazada":"Publicación retirada"}</p>
       </li>)}</ul>
     </>}
     {error&&<p role="alert" className="rounded-2xl bg-care-danger-soft p-3 text-[0.9375rem]">{error}</p>}
@@ -53,7 +53,7 @@ export function CareDeliveries({patient,enabled,onDenied,onIncorporated,turnos,s
   const state=(i:Delivery["items"][number])=>i.status.state==="withdrawn"?"Retirada por el médico":i.status.state==="replaced"?"Reemplazada · hay una versión nueva":i.incorporation?"Incorporada al cuidado":"Pendiente de incorporar al cuidado"
   const itemRow=(i:Delivery["items"][number])=><li className="py-3" key={i.id}>
     <p className="care-literal">{i.text??deliveryLabels[i.field]}</p>
-    <p className="text-[0.875rem] text-care-muted">{deliveryLabels[i.field]} · {state(i)}</p>
+    <p className="text-[0.9375rem] text-care-muted">{deliveryLabels[i.field]} · {state(i)}</p>
   </li>
   const [latest,...older]=items??[]
   // Sin entregas del médico, la última consulta cargada como turno (con lo que se anotó que indicó).
@@ -75,14 +75,14 @@ export function CareDeliveries({patient,enabled,onDenied,onIncorporated,turnos,s
       <div className="mt-2 flex flex-wrap gap-2"><span className="cuidado-tag bg-care-purple-soft text-care-purple-ink"><Stethoscope className="h-3.5 w-3.5" aria-hidden="true"/>Del médico</span><span className="cuidado-tag bg-care-bg2 text-care-ink">{latest.items.length} {latest.items.length===1?"indicación":"indicaciones"}</span>{pendingItems(latest)&&<span className="cuidado-tag bg-care-amber-soft text-care-amber-ink">sin incorporar</span>}</div>
       <details className="mt-4"><summary className="cuidado-btn-outline min-h-11 w-fit list-none px-4 text-[0.9375rem]"><FileText className="h-5 w-5" aria-hidden="true"/>Ver la entrega</summary>
         {latest.items.length?<ul className="mt-2 divide-y divide-care-line">{latest.items.map(itemRow)}</ul>:<p className="mt-2 text-care-muted">Sin indicaciones en esta consulta.</p>}
-        <p className="mt-2 text-[0.875rem] text-care-muted">Publicó {latest.professional.name} · revisión {latest.revision}. Encuentro: {timestamp(latest.encounterAt)} · Confirmación: {timestamp(latest.confirmedAt)} · Publicación: {timestamp(latest.publishedAt)}. La publicación no acredita lectura ni cumplimiento.</p>
+        <p className="mt-2 text-[0.9375rem] text-care-muted">Publicó {latest.professional.name} · revisión {latest.revision}. Encuentro: {timestamp(latest.encounterAt)} · Confirmación: {timestamp(latest.confirmedAt)} · Publicación: {timestamp(latest.publishedAt)}. La publicación no acredita lectura ni cumplimiento.</p>
       </details>
       <div className="mt-3 flex flex-wrap gap-2">{reviewButton(latest)}{summaryHref&&!simple&&<Link href={summaryHref} className="cuidado-btn-ghost text-[0.9375rem]"><ClipboardList className="h-5 w-5" aria-hidden="true"/>Preparar resumen para la consulta</Link>}</div>
     </>}
     {items&&!latest&&ts.length>0&&<>
       <p className="mt-3 font-medium">{str(ts[0].data.medico)||"Consulta"}{ts[0].data.especialidad?` · ${str(ts[0].data.especialidad)}`:""}</p>
       <p className="text-care-muted">Consulta del {dmy(str(ts[0].data.fecha))} · cargada por la familia</p>
-      {str(ts[0].data.indicaciones)?<ul className="mt-2 divide-y divide-care-line">{split(str(ts[0].data.indicaciones)).map((x,i)=><li key={i} className="py-2"><p>{x}</p><p className="text-[0.875rem] text-care-muted">Anotado como indicación del turno</p></li>)}</ul>:<p className="mt-2 text-[0.875rem] text-care-muted">Sin indicaciones anotadas en esta consulta.</p>}
+      {str(ts[0].data.indicaciones)?<ul className="mt-2 divide-y divide-care-line">{split(str(ts[0].data.indicaciones)).map((x,i)=><li key={i} className="py-2"><p>{x}</p><p className="text-[0.9375rem] text-care-muted">Anotado como indicación del turno</p></li>)}</ul>:<p className="mt-2 text-[0.9375rem] text-care-muted">Sin indicaciones anotadas en esta consulta.</p>}
       {summaryHref&&!simple&&<Link href={summaryHref} className="cuidado-btn-ghost -ml-3 mt-2 text-[0.9375rem]"><ClipboardList className="h-5 w-5" aria-hidden="true"/>Preparar resumen para la consulta</Link>}
     </>}
     {items&&!latest&&ts.length===0&&<>
@@ -90,7 +90,7 @@ export function CareDeliveries({patient,enabled,onDenied,onIncorporated,turnos,s
       {summaryHref&&!simple&&<Link href={summaryHref} className="cuidado-btn-ghost -ml-3 mt-2 text-[0.9375rem]"><ClipboardList className="h-5 w-5" aria-hidden="true"/>Preparar resumen para la consulta</Link>}
     </>}
     {older.length>0&&<details className="mt-4 border-t border-care-line pt-3"><summary className="flex min-h-11 cursor-pointer items-center font-medium">Consultas anteriores ({older.length})</summary>
-      <ul className="space-y-3">{older.map(d=><li key={d.id} className="rounded-2xl bg-care-bg2 p-4"><p className="font-medium">{d.professional.name} · {date(d.encounterAt)}</p>{d.items.length?<ul className="divide-y divide-care-line">{d.items.map(itemRow)}</ul>:<p className="text-[0.875rem] text-care-muted">Sin indicaciones registradas</p>}<div className="mt-2">{reviewButton(d)}</div></li>)}</ul>
+      <ul className="space-y-3">{older.map(d=><li key={d.id} className="rounded-2xl bg-care-bg2 p-4"><p className="font-medium">{d.professional.name} · {date(d.encounterAt)}</p>{d.items.length?<ul className="divide-y divide-care-line">{d.items.map(itemRow)}</ul>:<p className="text-[0.9375rem] text-care-muted">Sin indicaciones registradas</p>}<div className="mt-2">{reviewButton(d)}</div></li>)}</ul>
     </details>}
     {pending&&!review&&<button type="button" className="cuidado-btn mt-3 w-full" disabled={!enabled||busy} onClick={()=>void save(pending,true)}>Comprobar incorporación pendiente</button>}
     {pending&&!review&&rejected&&<button type="button" className="cuidado-btn-outline mt-2 w-full" onClick={()=>{setPending(null);setSelected([]);setError("");setRejected(false);void load()}}>Descartar selección</button>}

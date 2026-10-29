@@ -260,7 +260,7 @@ function TuEspacio({ enabled }: { enabled: boolean }) {
           Tus notas privadas
         </Link>
       </div>
-      <p className="mt-3 text-[0.875rem] text-care-muted">Solo vos ves esto.</p>
+      <p className="mt-3 text-[0.9375rem] text-care-muted">Solo vos ves esto.</p>
     </Card>
   )
 }
@@ -277,7 +277,7 @@ function PersonaCard({ p, enabled }: { p: CarePerson; enabled: boolean }) {
             {p.name}
           </span>
           <span className="block text-care-muted">{turnos.items ? (t ? `Próximo turno ${untilLabel(str(t.data.fecha))}` : "Sin turnos próximos") : "…"}</span>
-          <span className="block text-[0.875rem] text-care-muted">{lugarDe(p)}</span>
+          <span className="block text-[0.9375rem] text-care-muted">{lugarDe(p)}</span>
         </span>
         <ChevronRight className="h-5 w-5 text-care-subtle" aria-hidden="true" />
       </Link>

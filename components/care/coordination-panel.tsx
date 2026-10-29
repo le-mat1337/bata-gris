@@ -77,7 +77,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
     ["reject","cancel"].includes(review.action)?"La propuesta terminará. Si hay un responsable aceptado, conserva su compromiso hasta el fin de su vigencia.":
     review.action==="handover"?"Continuás a cargo mientras espera, hasta el fin de tu vigencia. Solo la aceptación de la otra persona hace efectivo el relevo.":
     "Al confirmar aceptás el compromiso hasta el límite indicado en la propuesta. Su vigencia empieza al aceptar o al inicio de la organización si es posterior. La responsabilidad anterior, si existe, termina al aceptar.",scope,"Proponer no significa aceptar. Registrar un resultado conserva su autor real. No se activan avisos."]:[]
- const btn="min-h-11 px-4 text-[0.9375rem]", note="text-[0.875rem] text-care-muted", alert="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem]"
+ const btn="min-h-11 px-4 text-[0.9375rem]", note="text-[0.9375rem] text-care-muted", alert="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem]"
  const until=(v:string)=>new Date(v).toLocaleDateString("es-AR",{timeZone:schedule?.config.zone,day:"numeric",month:"long"})
  return <section className={schedule?"space-y-3 py-3":"cuidado-card space-y-4 p-5"} id={schedule?`org-${schedule.id}`:"integrantes"} aria-label={schedule?`Quién se ocupa: ${title??"organización"}`:"Integrantes y propuestas"}>
   {schedule?<h3 className="care-literal font-medium">{title??"Organización"}</h3>:<h2 className="text-[1.0625rem] font-medium">Quiénes cuidan a {patient.name.split(/\s+/)[0]}</h2>}

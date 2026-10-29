@@ -174,14 +174,14 @@ export function PrivateNotesBlock({ enabled }: { enabled: boolean }) {
     return (
       <>
         {label && (
-          <p className="flex items-center gap-2 text-[0.875rem] text-care-muted">
+          <p className="flex items-center gap-2 text-[0.9375rem] text-care-muted">
             <Smile className="h-4 w-4" aria-hidden="true" />
             {label}
           </p>
         )}
         {rec && (
           <div className="rounded-2xl bg-care-rose-soft p-3">
-            <p className="flex items-center gap-2 text-[0.8125rem] font-medium text-care-rose-ink">
+            <p className="flex items-center gap-2 text-[0.875rem] font-medium text-care-rose-ink">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               Basado en lo que escribiste
             </p>
@@ -285,7 +285,7 @@ function DiarioCircle({ patient, enabled, onDenied, profileName, startNew }: { p
       </div>
       <p className="care-literal mt-2">{n.current.content.text}</p>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
-        <p className="text-[0.875rem] text-care-muted">
+        <p className="text-[0.9375rem] text-care-muted">
           {obsWhen(n, t)} · {firstName(n.creator.name)}
         </p>
         <Link href={`${diario}?ver=${n.id}`} className="cuidado-btn-ghost text-[0.9375rem]">
@@ -348,7 +348,7 @@ function DiarioCircle({ patient, enabled, onDenied, profileName, startNew }: { p
         ) : (
           <p className="mt-2 text-care-muted">No hay preguntas pendientes. Anotá una con el tipo «Pregunta».</p>
         )}
-        <p className="mt-1 text-[0.875rem] text-care-muted">Marcala como resuelta cuando la hayas consultado. No es una respuesta médica.</p>
+        <p className="mt-1 text-[0.9375rem] text-care-muted">Marcala como resuelta cuando la hayas consultado. No es una respuesta médica.</p>
         {!esPersonal(patient) && (
           <Link href={`${diario}/resumen`} className={`cuidado-btn ${btnSm} mt-3`}>
             <ClipboardList className="h-5 w-5" aria-hidden="true" />
@@ -364,7 +364,7 @@ function DiarioCircle({ patient, enabled, onDenied, profileName, startNew }: { p
           <li className="flex flex-wrap items-center justify-between gap-2 py-3">
             <span className="min-w-0 flex-1">
               <span className="block font-medium">Mi resumen para la consulta</span>
-              <span className="block text-[0.875rem] text-care-muted">Solo para vos: preguntas pendientes y cómo estuvo estos días. No se envía.</span>
+              <span className="block text-[0.9375rem] text-care-muted">Solo para vos: preguntas pendientes y cómo estuvo estos días. No se envía.</span>
             </span>
             <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={(e) => { opener.current = e.currentTarget; setModal("mio") }} aria-label="Ver y copiar mi resumen para la consulta">
               <Copy className="h-5 w-5" aria-hidden="true" />
@@ -374,7 +374,7 @@ function DiarioCircle({ patient, enabled, onDenied, profileName, startNew }: { p
           <li className="flex flex-wrap items-center justify-between gap-2 py-3">
             <span className="min-w-0 flex-1">
               <span className="block font-medium">Resumen semanal para un familiar</span>
-              <span className="block text-[0.875rem] text-care-muted">Texto para pegar en un chat desde tu teléfono.</span>
+              <span className="block text-[0.9375rem] text-care-muted">Texto para pegar en un chat desde tu teléfono.</span>
             </span>
             <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={(e) => { opener.current = e.currentTarget; setModal("familia") }} aria-label="Ver y copiar el resumen semanal para un familiar">
               <Copy className="h-5 w-5" aria-hidden="true" />
