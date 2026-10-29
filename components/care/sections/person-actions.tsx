@@ -17,7 +17,7 @@ import { comandoEditar, PersonaCampos, type PersonaDatos } from "./person-form"
 // persona (alias privado) y quien cuida puede dejar de acompañar por su cuenta, sin borrar historia.
 // CU-11: si la persona la cargó la familia, sus datos se corrigen acá y los ven todos los que la cuidan.
 const dialog = "cuidado-dialog fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-[460px] -translate-x-1/2 -translate-y-1/2 p-6"
-const overlay = "fixed inset-0 z-50 bg-[#211a2e66]"
+const overlay = "fixed inset-0 z-50 bg-[#2a214866]"
 
 export function PersonActions({ patient, profile }: { patient: CarePatientSummary; profile: PersonalProfileState }) {
   const toast = useToast()

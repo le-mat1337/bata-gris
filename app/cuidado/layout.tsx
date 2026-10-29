@@ -24,7 +24,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#FBFAFD",
+  themeColor: "#F5F4FB",
 }
 export default async function CareLayout({ children }: { children: ReactNode }) {
   const client = await createClient()

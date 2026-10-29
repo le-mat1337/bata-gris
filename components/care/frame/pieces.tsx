@@ -14,8 +14,8 @@ export function Mascota({ className, alt = "" }: { className?: string; alt?: str
 /** Marco de acceso (mockup 15): columna clara en celulares; tarjeta centrada en escritorio. */
 export function AccessCard({ children, back, wide = false }: { children: ReactNode; back?: { href: string; label?: string }; wide?: boolean }) {
   return (
-    <div className="min-h-[100dvh] bg-[radial-gradient(ellipse_at_30%_20%,rgba(123,111,212,.14),transparent_60%)] px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] lg:py-12">
-      <div className={`mx-auto ${wide ? "max-w-[960px]" : "max-w-[480px]"} space-y-6 lg:rounded-[28px] lg:border lg:border-care-line lg:bg-care-surface lg:p-10 lg:shadow-[0_20px_60px_rgba(33,26,46,.08)]`}>
+    <div className="min-h-[100dvh] bg-[radial-gradient(ellipse_at_30%_20%,rgba(106,79,192,.14),transparent_60%)] px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] lg:py-12">
+      <div className={`mx-auto ${wide ? "max-w-[960px]" : "max-w-[480px]"} space-y-6 lg:rounded-[28px] lg:border lg:border-care-line lg:bg-care-surface lg:p-10 lg:shadow-[0_20px_60px_rgba(42,33,72,.08)]`}>
         {back && (
           <Link href={back.href} className="cuidado-btn-ghost -ml-3">
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
@@ -75,7 +75,7 @@ export function LogoutDialog({ open, onOpenChange, form, returnFocus }: { open: 
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-[#211a2e66]" />
+        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-[#2a214866]" />
         <AlertDialog.Content
           className="cuidado-dialog fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 p-6"
           onCloseAutoFocus={(e) => {

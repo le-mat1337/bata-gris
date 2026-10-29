@@ -14,7 +14,7 @@ export const metadata = {
   referrer: "no-referrer",
   icons: { icon: [{ url: "/care/brand/favicon.png", type: "image/png" }], apple: "/care/brand/apple-touch-icon.png" },
 }
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FBFAFD" }
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F5F4FB" }
 export default async function CareResetPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   const { data, error } = careTokenSchema.safeParse(token).success

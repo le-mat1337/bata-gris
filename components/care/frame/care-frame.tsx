@@ -301,7 +301,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
             Más
           </Dialog.Trigger>
           <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-40 bg-[#211a2e66] lg:hidden" />
+            <Dialog.Overlay className="fixed inset-0 z-40 bg-[#2a214866] lg:hidden" />
             <Dialog.Content className="cuidado-font fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-care-surface px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-12px_40px_rgba(33,26,46,.18)] lg:hidden" aria-describedby={undefined}>
               <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-care-bg2" aria-hidden="true" />
               <div className="flex items-center gap-3 px-3 py-2">

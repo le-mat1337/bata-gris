@@ -25,7 +25,7 @@ function CareDialog({ title, onClose, children }: { title: string; onClose: () =
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#211a2e66]" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#2a214866]" />
         <Dialog.Content
           className="cuidado-dialog fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-6"
           aria-describedby={undefined}

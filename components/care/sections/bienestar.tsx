@@ -48,17 +48,17 @@ export function SosCard({ pais }: { pais?: string | null }) {
     "Bata Gris todavía no tiene atención humana en vivo.",
   ].join("\n\n")
   return (
-    <section aria-labelledby="sos" className="rounded-3xl bg-[#2a1430] p-5 text-[#f2edf7]">
+    <section aria-labelledby="sos" className="rounded-3xl bg-[#2a2148] p-5 text-[#f5f4fb]">
       <h2 id="sos" className="flex items-center gap-2 text-[1.0625rem] font-medium">
         <LifeBuoy className="h-5 w-5" aria-hidden="true" />
         ¿Tenés a alguien con quién hablar?
       </h2>
-      <p className="mt-1 text-[0.9375rem] text-[#e6dcef]">Si lo necesitás en algún momento, acá tenés por dónde empezar.</p>
+      <p className="mt-1 text-[0.9375rem] text-[#dcd6f5]">Si lo necesitás en algún momento, acá tenés por dónde empezar.</p>
       <div className="mt-4 flex flex-col gap-2">
         <button type="button" className="cuidado-btn w-full" onClick={() => setSos("now")}>
           Necesito hablar con alguien ahora
         </button>
-        <button type="button" className="min-h-12 w-full rounded-[14px] border border-[#f2edf766] px-4 text-[#f2edf7] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#f2edf7]" onClick={() => setSos("turno")}>
+        <button type="button" className="min-h-12 w-full rounded-[14px] border border-[#f5f4fb66] px-4 text-[#f5f4fb] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#f5f4fb]" onClick={() => setSos("turno")}>
           Que me ayuden a conseguir un turno con un profesional
         </button>
       </div>

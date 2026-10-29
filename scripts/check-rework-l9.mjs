@@ -86,7 +86,7 @@ try {
     assert.equal(await css(page, ".care-root", "font-size"), "17px")
     assert(await page.evaluate(() => document.fonts.check("700 32px Montserrat") || [...document.fonts].some((x) => /Montserrat/.test(x.family) && x.status === "loaded")), "Montserrat no cargó")
     assert.equal(await page.locator("main").getAttribute("data-tono"), "violeta")
-    assert.equal(await css(page, "main", "--sec"), "#6A4FC0")
+    assert.equal(await css(page, "main", "--sec"), "#6a4fc0")
     await shot(page, "mi-inicio"); await axe(page, "mi-inicio")
     await page.goto(`${base}/cuidado/gastos`); await ready(page); await settle(page)
     assert.equal(await page.locator("main").getAttribute("data-tono"), "indigo")

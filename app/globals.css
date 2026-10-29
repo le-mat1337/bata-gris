@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tipografía del lado médico: Inter (rework L0). El portal de cuidado define DM Sans y Syne en su propio CSS. */
+/* Tipografía del lado médico: Inter (rework L0). El portal de cuidado usa sus propias familias (--care-font, L9). */
 body {
   font-family: var(--font-sans);
 }
@@ -244,77 +244,100 @@ body {
   @keyframes skel { from { background-position: 100% 0 } to { background-position: -100% 0 } }
 }
 
-/* Portal de cuidado (rework L6, docs/ux/rework/mockups/14-cuidado-sistema). Rosa y violeta con
-   texto AA; DM Sans y Syne vienen de components/care/proto.css (archivos locales). */
+/* Portal de cuidado (rework L6, docs/ux/rework/mockups/14-cuidado-sistema). Desde L9 (29/10/2026, ADR-033,
+   mockups 23 a 25) usa la identidad «Bandada al amanecer» de la guía de marca: Montserrat en títulos, cifras y
+   etiquetas; Nunito Sans en el texto; Lora solo en la frase de marca (next/font, app/layout.tsx). Los tokens
+   --care-* apuntan a la paleta; verde, turquesa, ámbar y rojo quedan para estados. */
 @layer base {
   :root {
-    --care-bg: #fbfafd; --care-bg2: #f3f0f8; --care-surface: #ffffff;
-    --care-line: #e7e2ef; --care-line-strong: #cbc3d9;
-    --care-ink: #211a2e; --care-muted: #5e566b; --care-subtle: #736b80;
-    --care-rose: #c4537e; --care-rose-ink: #a3355e; --care-rose-soft: #f9ecf2;
-    --care-purple: #7b6fd4; --care-purple-ink: #5446b5; --care-purple-soft: #efedfb;
+    /* Paleta de la guía de marca (primitivas: los componentes usan --care-*). */
+    --bandada-cobalto: #3a67cf; --bandada-violeta: #6a4fc0; --bandada-rosa: #eea7cf; --bandada-noche-indigo: #2a2148;
+    --bandada-noche: #1e1838; --bandada-noche-violeta: #342453; --bandada-indigo: #504188; --bandada-ciruela: #964882;
+    --bandada-pervinca: #626ed3; --bandada-lila: #9575cf; --bandada-orquidea: #c685ce; --bandada-celeste: #a9b9f5;
+    --bandada-niebla: #f5f4fb; --bandada-lavanda: #ecebfa; --bandada-cobalto-claro: #e6edfb; --bandada-rosa-niebla: #fbeaf4; --bandada-lila-linea: #dcd9f2;
+    --bandada-texto: #2a2148; --bandada-texto-corrido: #4e4870; --bandada-notas: #6f6a8c; --bandada-texto-oscuro: #dcd6f5;
+    --bandada-cielo: linear-gradient(90deg, #2a2148 0%, #504188 30%, #626ed3 55%, #c685ce 80%, #eea7cf 100%);
+
+    --care-bg: var(--bandada-niebla); --care-bg2: var(--bandada-lavanda); --care-surface: #ffffff;
+    /* Borde de campos y botones secundarios: 3,3:1 sobre blanco (WCAG 1.4.11). */
+    --care-line: var(--bandada-lila-linea); --care-line-strong: #8e87bc;
+    --care-ink: var(--bandada-texto); --care-muted: var(--bandada-texto-corrido); --care-subtle: var(--bandada-notas);
+    --care-rose: var(--bandada-ciruela); --care-rose-ink: #86386f; --care-rose-soft: var(--bandada-rosa-niebla);
+    --care-purple: var(--bandada-violeta); --care-purple-ink: #5a40ae; --care-purple-soft: var(--bandada-lavanda);
+    --care-cobalt: var(--bandada-cobalto); --care-cobalt-ink: #2f57b5; --care-cobalt-soft: var(--bandada-cobalto-claro);
     --care-green-ink: #2a7a4e; --care-green-soft: #e8f4ec;
     --care-teal-ink: #2b7575; --care-teal-soft: #e5f2f2;
     --care-amber-ink: #85570d; --care-amber-soft: #fbf1de;
     --care-danger-ink: #a3263c; --care-danger-soft: #fbe9ec;
-    /* Texto blanco sobre el degradado: 6,4:1 en el extremo más claro (antes ≈ 4:1). */
-    --care-grad: linear-gradient(135deg, #a3355e, #5446b5);
-    --care-shadow: 0 2px 14px rgba(33, 26, 46, .06);
-    --care-font: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-    --care-font-title: "Syne", "DM Sans", ui-sans-serif, sans-serif;
+    /* Acción principal: cobalto → violeta. Texto blanco 5,2:1 en el extremo más claro. */
+    --care-grad: linear-gradient(135deg, #3a67cf, #6a4fc0);
+    --care-shadow: 0 2px 14px rgba(42, 33, 72, .07);
+    --care-font: var(--font-nunito-sans, "Nunito Sans"), ui-sans-serif, system-ui, sans-serif;
+    --care-font-title: var(--font-montserrat, "Montserrat"), var(--font-nunito-sans, "Nunito Sans"), ui-sans-serif, sans-serif;
+    --care-font-frase: var(--font-lora, "Lora"), Georgia, serif;
   }
 }
 @layer components {
   .cuidado-font { font-family: var(--care-font); color: var(--care-ink); }
-  .cuidado-title { font-family: var(--care-font-title); font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
-  .cuidado-brand { font-family: var(--care-font-title); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: .75rem; color: var(--care-muted); }
+  .cuidado-title { font-family: var(--care-font-title); font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
+  .cuidado-brand, .cuidado-etiqueta { font-family: var(--care-font-title); font-weight: 600; letter-spacing: .16em; text-transform: uppercase; font-size: .75rem; color: var(--care-muted); }
+  .cuidado-frase { font-family: var(--care-font-frase); font-style: italic; font-weight: 500; }
+  .cuidado-cifra { font-family: var(--care-font-title); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
   .cuidado-card { background: var(--care-surface); border: 1px solid var(--care-line); border-radius: 16px; box-shadow: var(--care-shadow); }
-  .cuidado-btn, .cuidado-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: 0 1.25rem; border-radius: 14px; font-family: var(--care-font); font-size: 1rem; font-weight: 500; line-height: 1.25rem; text-align: center; text-decoration: none; cursor: pointer; }
-  .cuidado-btn { background: var(--care-grad); color: #fff; border: 0; box-shadow: 0 6px 18px rgba(84, 70, 181, .22); }
+  .cuidado-btn, .cuidado-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: 0 1.25rem; border-radius: 14px; font-family: var(--care-font); font-size: 1rem; font-weight: 700; line-height: 1.25rem; text-align: center; text-decoration: none; cursor: pointer; }
+  .cuidado-btn { background: var(--care-grad); color: #fff; border: 0; box-shadow: 0 6px 18px rgba(58, 103, 207, .25); }
   .cuidado-btn-outline { background: var(--care-surface); color: var(--care-ink); border: 1px solid var(--care-line-strong); }
   .cuidado-btn-outline:hover { background: var(--care-bg2); }
-  .cuidado-btn-ghost { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .75rem; border-radius: 12px; color: var(--sec-ink, var(--care-purple-ink)); font-weight: 500; text-decoration: none; }
+  .cuidado-btn-ghost { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .75rem; border-radius: 12px; color: var(--sec-ink, var(--care-purple-ink)); font-weight: 600; text-decoration: none; }
   .cuidado-btn-ghost:hover { background: var(--sec-soft, var(--care-purple-soft)); }
   :is(.cuidado-btn, .cuidado-btn-outline, .cuidado-btn-ghost):disabled, :is(.cuidado-btn, .cuidado-btn-outline)[aria-disabled="true"] { cursor: not-allowed; opacity: .55; box-shadow: none; }
   .cuidado-nav-item { color: var(--care-ink); text-decoration: none; }
   /* CU-11: un color por sección (lib/care/secciones.ts, mismos valores). La sección actual llega como data-tono. */
-  .care-root, [data-tono="violeta"] { --sec-ink: #5446b5; --sec-soft: #efedfb; --sec: #7b6fd4; --sec-line: #d6d1f4; }
-  [data-tono="ambar"] { --sec-ink: #85570d; --sec-soft: #fbf1de; --sec: #c0841f; --sec-line: #f0dbb2; }
-  [data-tono="verde"] { --sec-ink: #2a7a4e; --sec-soft: #e8f4ec; --sec: #3c9a62; --sec-line: #c5e3cf; }
-  [data-tono="rosa"] { --sec-ink: #a3355e; --sec-soft: #f9ecf2; --sec: #c4537e; --sec-line: #efcadb; }
-  [data-tono="coral"] { --sec-ink: #a3441a; --sec-soft: #fdeee6; --sec: #d9693a; --sec-line: #f6d3c1; }
-  [data-tono="turquesa"] { --sec-ink: #2b7575; --sec-soft: #e5f2f2; --sec: #36908f; --sec-line: #c2e0e0; }
-  [data-tono="azul"] { --sec-ink: #3b4fae; --sec-soft: #eaeefb; --sec: #6478dc; --sec-line: #cdd5f4; }
+  .care-root, [data-tono="violeta"] { --sec-ink: #5a40ae; --sec-soft: #ecebfa; --sec: #6a4fc0; --sec-line: #cfc7f0; }
+  [data-tono="cobalto"] { --sec-ink: #2f57b5; --sec-soft: #e6edfb; --sec: #3a67cf; --sec-line: #bfd0f3; }
+  [data-tono="pervinca"] { --sec-ink: #4652b5; --sec-soft: #e9ebfa; --sec: #626ed3; --sec-line: #c6cbf1; }
+  [data-tono="lila"] { --sec-ink: #6c4caa; --sec-soft: #f1ecfa; --sec: #9575cf; --sec-line: #d9ccf0; }
+  [data-tono="indigo"] { --sec-ink: #504188; --sec-soft: #eae7f4; --sec: #504188; --sec-line: #c9c2e2; }
+  [data-tono="orquidea"] { --sec-ink: #8c3d88; --sec-soft: #fbeaf4; --sec: #b160ba; --sec-line: #edc6e6; }
+  [data-tono="ciruela"] { --sec-ink: #86386f; --sec-soft: #f7e8f1; --sec: #964882; --sec-line: #e5c2d7; }
   /* Con zoom al 200 % en 390 px la banda no desborda: relleno menor en angosto y títulos y botones que pueden partirse. */
   .cuidado-pagehead { background: var(--sec-soft); border: 1px solid var(--sec-line); border-left: 4px solid var(--sec); border-radius: 20px; padding: .75rem .875rem; }
   .cuidado-pagehead h1, .cuidado-pagehead :is(.cuidado-btn, .cuidado-btn-outline) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   @media (min-width: 680px) { .cuidado-pagehead { border-left-width: 6px; padding: 1rem 1.25rem; } }
   .cuidado-card-sec { border-top: 4px solid var(--sec); }
-  .cuidado-icon-sec { display: inline-grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: var(--sec-soft); color: var(--sec-ink); }
-  .cuidado-nav-sec[aria-current="page"] { background: var(--sec-soft); color: var(--sec-ink); box-shadow: inset 4px 0 0 var(--sec); }
-  .cuidado-nav-sec svg { color: var(--sec-ink); }
+  /* L9: los íconos de sección van en el color pleno (3:1 o más sobre blanco y sobre su fondo): se distinguen más que las tintas. */
+  .cuidado-icon-sec { display: inline-grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: var(--sec-soft); color: var(--sec); }
+  .cuidado-nav-sec[aria-current="page"] { background: var(--sec-soft); color: var(--sec-ink); box-shadow: inset 4px 0 0 var(--sec); font-weight: 700; }
+  .cuidado-nav-sec svg { color: var(--sec); }
+  /* L9: menú lateral con las secciones de la persona bajo su nombre, y su tira de pestañas en el celular. */
+  .cuidado-menu-label { display: flex; align-items: center; gap: .5rem; padding: 0 .75rem; margin-bottom: .25rem; font-family: var(--care-font-title); font-weight: 600; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--care-muted); }
+  .cuidado-tabs { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; }
+  .cuidado-tabs::-webkit-scrollbar { display: none; }
+  .cuidado-tab { display: inline-flex; align-items: center; gap: .375rem; flex-shrink: 0; min-height: 2.75rem; padding: 0 .875rem; border-radius: 999px; font-weight: 600; font-size: .9375rem; color: var(--care-muted); text-decoration: none; white-space: nowrap; }
+  .cuidado-tab svg { color: var(--sec); }
+  .cuidado-tab[aria-current="page"] { background: var(--sec-soft); color: var(--sec-ink); box-shadow: inset 0 0 0 1.5px var(--sec-line); }
   /* Desplegables del portal: un summary en flex pierde el marcador nativo; el chevron indica abrir y cerrar. */
   .care-frame details > summary.flex { list-style: none; column-gap: .5rem; }
   .care-frame details > summary.flex::-webkit-details-marker { display: none; }
   .care-frame details > summary.flex:not(.flex-col)::after { content: ""; flex-shrink: 0; width: .5rem; height: .5rem; margin-left: auto; margin-right: .25rem; border-right: 2px solid var(--care-muted); border-bottom: 2px solid var(--care-muted); transform: translateY(-2px) rotate(45deg); }
   .care-frame details[open] > summary.flex:not(.flex-col)::after { transform: translateY(2px) rotate(-135deg); }
-  .cuidado-link { color: var(--care-purple-ink); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
-  .cuidado-field { width: 100%; min-height: 3rem; padding: .75rem 1rem; border: 1px solid var(--care-line-strong); border-radius: 12px; background: var(--care-surface); color: var(--care-ink); font-family: var(--care-font); font-size: 1rem; line-height: 1.5rem; }
+  .cuidado-link { color: var(--care-cobalt-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  .cuidado-field { width: 100%; min-height: 3rem; padding: .75rem 1rem; border: 1px solid var(--care-line-strong); border-radius: 12px; background: var(--care-surface); color: var(--care-ink); font-family: var(--care-font); font-size: 1.0625rem; line-height: 1.5rem; }
   .cuidado-field::placeholder { color: var(--care-subtle); }
   .cuidado-field[readonly] { background: var(--care-bg2); }
   .cuidado-field[aria-invalid="true"] { border-color: var(--care-danger-ink); box-shadow: inset 0 0 0 1px var(--care-danger-ink); }
-  select.cuidado-field { appearance: none; padding-right: 2.75rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235e566b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; }
-  .cuidado-label { display: block; margin-bottom: .375rem; font-size: .9375rem; font-weight: 500; color: var(--care-ink); }
-  .cuidado-hint { font-size: .875rem; line-height: 1.25rem; color: var(--care-muted); }
-  .cuidado-chip { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 999px; font-size: .9375rem; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; }
-  .cuidado-tag { display: inline-flex; align-items: center; gap: .25rem; min-height: 1.75rem; padding: 0 .625rem; border-radius: 999px; font-size: .8125rem; font-weight: 500; }
-  .cuidado-skel { border-radius: 10px; background: linear-gradient(90deg, #efeaf5 25%, #f7f4fa 50%, #efeaf5 75%); background-size: 200% 100%; animation: cuidado-shimmer 1.4s infinite; }
+  select.cuidado-field { appearance: none; padding-right: 2.75rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%234e4870' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; }
+  .cuidado-label { display: block; margin-bottom: .375rem; font-size: 1rem; font-weight: 700; color: var(--care-ink); }
+  .cuidado-hint { font-size: .9375rem; line-height: 1.4rem; color: var(--care-muted); }
+  .cuidado-chip { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 999px; font-size: 1rem; font-weight: 600; white-space: nowrap; text-decoration: none; cursor: pointer; }
+  .cuidado-tag { display: inline-flex; align-items: center; gap: .25rem; min-height: 1.75rem; padding: 0 .625rem; border-radius: 999px; font-size: .875rem; font-weight: 600; }
+  .cuidado-skel { border-radius: 10px; background: linear-gradient(90deg, #ecebfa 25%, #f5f4fb 50%, #ecebfa 75%); background-size: 200% 100%; animation: cuidado-shimmer 1.4s infinite; }
   @keyframes cuidado-shimmer { to { background-position: -200% 0 } }
-  :is(.cuidado-btn, .cuidado-btn-outline, .cuidado-btn-ghost, .cuidado-chip, .cuidado-field, .cuidado-link, .cuidado-nav-item):focus-visible { outline: 3px solid var(--care-purple); outline-offset: 2px; }
+  :is(.cuidado-btn, .cuidado-btn-outline, .cuidado-btn-ghost, .cuidado-chip, .cuidado-field, .cuidado-link, .cuidado-nav-item, .cuidado-tab):focus-visible { outline: 3px solid var(--care-cobalt); outline-offset: 2px; }
   /* El encabezado fijo y la barra inferior no tapan el foco (WCAG 2.4.11). */
-  html:has(.care-frame) { scroll-padding-block: 9rem 6.5rem; }
+  html:has(.care-frame) { scroll-padding-block: 12rem 6.5rem; }
   @media (min-width: 1024px) { html:has(.care-frame) { scroll-padding-block: 6rem 1rem; } }
   /* Diálogos y paneles del portal (se montan fuera de .care-root). */
-  .cuidado-dialog { font-family: var(--care-font); color: var(--care-ink); background: var(--care-surface); border: 0; border-radius: 24px; box-shadow: 0 20px 60px rgba(33, 26, 46, .25); }
+  .cuidado-dialog { font-family: var(--care-font); color: var(--care-ink); background: var(--care-surface); border: 0; border-radius: 24px; box-shadow: 0 20px 60px rgba(42, 33, 72, .25); }
   .cuidado-dialog :is(h2, [role="heading"]) { font-family: var(--care-font-title); font-weight: 700; }
 }

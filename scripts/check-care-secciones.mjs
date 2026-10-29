@@ -19,6 +19,9 @@ for (const [nombre, t] of Object.entries(s.TONOS)) {
   assert(contraste(t.strong, "#ffffff") >= 3, `${nombre}: color fuerte visible sobre blanco ${contraste(t.strong, "#ffffff").toFixed(2)}`)
 }
 assert(Object.keys(s.TONOS).length >= 6, "Al menos seis colores")
+// L9 (29/10/2026, ADR-033): los colores salen de la paleta «Bandada al amanecer» (docs/ux/rework/mockups/25).
+assert.deepEqual(Object.keys(s.TONOS).sort(), ["ciruela", "cobalto", "indigo", "lila", "orquidea", "pervinca", "violeta"])
+assert.deepEqual({ ...s.SECCIONES }, { inicio: "violeta", diario: "lila", gastos: "indigo", bienestar: "orquidea", paravos: "ciruela", red: "pervinca", perfil: "cobalto", agregar: "violeta", medicacion: "cobalto", turnos: "pervinca", tramites: "lila", habitos: "indigo", integrantes: "violeta" })
 
 // Cada página tiene su sección.
 const casos = {

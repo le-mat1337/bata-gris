@@ -117,7 +117,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
    </>}
   </>}
   <Dialog.Root open={!!action} onOpenChange={open=>{if(!open&&!busy&&!pending){setAction(null);setReview(null);setConflict(false)}}}>
-   <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-[#211a2e66]"/><Dialog.Content onCloseAutoFocus={e=>{e.preventDefault();opener.current?.focus()}} className="cuidado-dialog fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[480px] -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto p-6" aria-describedby="coordination-description">
+   <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-[#2a214866]"/><Dialog.Content onCloseAutoFocus={e=>{e.preventDefault();opener.current?.focus()}} className="cuidado-dialog fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[480px] -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto p-6" aria-describedby="coordination-description">
     <Dialog.Title className="text-[1.375rem]">{action?`${coordinationActionLabels[action]}${title?` «${title}»`:""}`:"Coordinación"}</Dialog.Title>
     <Dialog.Description id="coordination-description" className="text-care-muted">{patient.name} · {lugarDe(patient)}. Revisá antes de confirmar. Cerrar no guarda.</Dialog.Description>
     {data&&schedule&&<details><summary className="flex min-h-11 cursor-pointer items-center text-[0.9375rem]">Pauta de esta organización</summary><InstructionSummary content={schedule.source.content} revision={schedule.source}/></details>}

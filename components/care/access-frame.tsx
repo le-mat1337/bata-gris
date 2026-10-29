@@ -4,7 +4,7 @@ import "./proto.css"
 import { AccessCard, AccessHead } from "./frame/pieces"
 
 // Ingreso, invitación y recuperación del cuidado (mockup 15): la misma tarjeta que el lado médico,
-// con la mascota, DM Sans y Syne.
+// con la mascota y las fuentes de la marca (L9).
 export function CareAccessFrame({ title, description, children, back }: { title: string; description?: string; children: ReactNode; back?: string | null }) {
   return (
     <div className="care-root">

@@ -539,7 +539,7 @@ export function SobrecargaHistorial({ profile, burden, zona }: { profile: Person
       <p className="text-[0.875rem] text-care-muted">{T.intro.aviso}</p>
       <AlertDialog.Root open={borrar} onOpenChange={(o) => !busy && setBorrar(o)}>
         <AlertDialog.Portal>
-          <AlertDialog.Overlay className="fixed inset-0 z-50 bg-[#211a2e66]" />
+          <AlertDialog.Overlay className="fixed inset-0 z-50 bg-[#2a214866]" />
           <AlertDialog.Content className="cuidado-dialog fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 p-6">
             <AlertDialog.Title className="text-[1.375rem]">{T.historial.borrar_titulo}</AlertDialog.Title>
             <AlertDialog.Description className="mt-3 text-care-muted">{T.historial.borrar_texto}</AlertDialog.Description>

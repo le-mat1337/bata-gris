@@ -1,31 +1,34 @@
 // CU-11 (feedback de la CEO, 26/10/2026): «que resalten un poco más los colores entre páginas». Cada sección del
 // cuidado tiene un color propio; las pantallas lo toman de variables CSS (`data-tono`, app/globals.css), así un
 // cambio de color se hace acá y en esas variables. Los textos usan `ink` (AA sobre `soft` y sobre blanco).
+// L9 (29/10/2026, ADR-033): los colores salen de la paleta «Bandada al amanecer» de la guía de marca. Violeta,
+// lila, pervinca e índigo se parecen: cada sección lleva siempre su ícono y su nombre. El orquídea fuerte es un
+// tono más oscuro que el de la paleta (#c685ce) para que la banda y los íconos se vean sobre blanco (3:1).
 
 export const TONOS = {
-  violeta: { ink: "#5446b5", soft: "#efedfb", strong: "#7b6fd4", line: "#d6d1f4" },
-  ambar: { ink: "#85570d", soft: "#fbf1de", strong: "#c0841f", line: "#f0dbb2" },
-  verde: { ink: "#2a7a4e", soft: "#e8f4ec", strong: "#3c9a62", line: "#c5e3cf" },
-  rosa: { ink: "#a3355e", soft: "#f9ecf2", strong: "#c4537e", line: "#efcadb" },
-  coral: { ink: "#a3441a", soft: "#fdeee6", strong: "#d9693a", line: "#f6d3c1" },
-  turquesa: { ink: "#2b7575", soft: "#e5f2f2", strong: "#36908f", line: "#c2e0e0" },
-  azul: { ink: "#3b4fae", soft: "#eaeefb", strong: "#6478dc", line: "#cdd5f4" },
+  violeta: { ink: "#5a40ae", soft: "#ecebfa", strong: "#6a4fc0", line: "#cfc7f0" },
+  cobalto: { ink: "#2f57b5", soft: "#e6edfb", strong: "#3a67cf", line: "#bfd0f3" },
+  pervinca: { ink: "#4652b5", soft: "#e9ebfa", strong: "#626ed3", line: "#c6cbf1" },
+  lila: { ink: "#6c4caa", soft: "#f1ecfa", strong: "#9575cf", line: "#d9ccf0" },
+  indigo: { ink: "#504188", soft: "#eae7f4", strong: "#504188", line: "#c9c2e2" },
+  orquidea: { ink: "#8c3d88", soft: "#fbeaf4", strong: "#b160ba", line: "#edc6e6" },
+  ciruela: { ink: "#86386f", soft: "#f7e8f1", strong: "#964882", line: "#e5c2d7" },
 } as const
 export type Tono = keyof typeof TONOS
 
 export const SECCIONES = {
   inicio: "violeta",
-  diario: "ambar",
-  gastos: "verde",
-  bienestar: "rosa",
-  paravos: "coral",
-  red: "turquesa",
-  perfil: "azul",
+  diario: "lila",
+  gastos: "indigo",
+  bienestar: "orquidea",
+  paravos: "ciruela",
+  red: "pervinca",
+  perfil: "cobalto",
   agregar: "violeta",
-  medicacion: "azul",
-  turnos: "turquesa",
-  tramites: "ambar",
-  habitos: "verde",
+  medicacion: "cobalto",
+  turnos: "pervinca",
+  tramites: "lila",
+  habitos: "indigo",
   integrantes: "violeta",
 } as const satisfies Record<string, Tono>
 export type Seccion = keyof typeof SECCIONES
