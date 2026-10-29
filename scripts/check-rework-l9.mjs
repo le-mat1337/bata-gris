@@ -137,6 +137,13 @@ try {
     const box = await cur.boundingBox()
     assert(box && box.x >= 0 && box.x + box.width <= 390, `la pestaña abierta queda fuera de la vista (${JSON.stringify(box)})`)
     for (const h of await tabs.getByRole("link").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) assert(h >= 44, `pestaña de ${h}px`)
+    // El foco de teclado de una pestaña se dibuja hacia adentro: la tira recorta lo que sale de su caja.
+    let foco = null
+    for (let i = 0; i < 20 && !foco; i++) {
+      await page.keyboard.press("Tab")
+      foco = await page.evaluate(() => (document.activeElement?.classList.contains("cuidado-tab") ? getComputedStyle(document.activeElement).outlineOffset : null))
+    }
+    assert.equal(foco, "-3px", "foco de la pestaña recortado por la tira")
     await shot(page, "integrantes"); await axe(page, "integrantes")
     await tabs.getByRole("link", { name: "Medicación", exact: true }).click()
     await page.waitForURL(`**/cuidado/${f.circleAlex}/medicacion`)
@@ -194,6 +201,17 @@ try {
     await shot(page, "bienvenida")
     await context.close()
     ok("Bienvenida y perfil del primer ingreso fuera del marco; en escritorio, panel de marca con la frase en Lora; sin desborde a 390 y 320 px")
+  }
+
+  // 5b. Los títulos del portal van en Montserrat, pero las etiquetas en mayúsculas espaciadas conservan su espaciado.
+  {
+    const { context, page } = await open(1440)
+    await page.goto(`${base}/login/cuidado/conoce`)
+    const etiqueta = page.locator("h2.cuidado-brand").first()
+    await etiqueta.waitFor()
+    assert(parseFloat(await etiqueta.evaluate((el) => getComputedStyle(el).letterSpacing)) > 1, "etiqueta en mayúsculas sin su espaciado")
+    await context.close()
+    ok("Las etiquetas en mayúsculas («Lo que Bata Gris hace por vos») conservan su espaciado")
   }
 
   // 6. Persona titular: su propio bloque con sus secciones.
