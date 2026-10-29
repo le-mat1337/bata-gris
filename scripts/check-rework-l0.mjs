@@ -43,7 +43,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message))
   page.on("dialog", (d) => { nativeDialogs++; d.dismiss() })
 
-  // 1. Tipografía: Inter en el lado médico, DM Sans en cuidado.
+  // 1. Tipografía: Inter en el lado médico; desde L9, Nunito Sans (texto) y Montserrat (títulos) en cuidado.
   await page.goto(base + "/login")
   await page.evaluate(() => document.fonts.ready)
   const medicalFont = await page.evaluate(() => getComputedStyle(document.body).fontFamily)
@@ -51,9 +51,10 @@ try {
   assert(await page.evaluate(() => [...document.fonts].some((f) => /Inter/.test(f.family) && f.status === "loaded")), "Inter cargada")
   const carePage = await browser.newPage({ viewport: { width: 390, height: 844 } })
   await carePage.goto(care + "/login/cuidado"); await carePage.evaluate(() => document.fonts.ready)
-  assert.match(await carePage.locator(".care-root").first().evaluate((n) => getComputedStyle(n).fontFamily), /DM Sans/)
+  assert.match(await carePage.locator(".care-root").first().evaluate((n) => getComputedStyle(n).fontFamily), /Nunito Sans/)
+  assert.match(await carePage.locator("h1").first().evaluate((n) => getComputedStyle(n).fontFamily), /Montserrat/)
   await carePage.close()
-  ok("Inter en el lado médico; DM Sans se conserva en el portal de cuidado")
+  ok("Inter en el lado médico; Nunito Sans y Montserrat en el portal de cuidado (L9)")
 
   await page.getByLabel("Email", { exact: true }).fill(email); await page.getByLabel("Contraseña", { exact: true }).fill(password)
   await page.getByRole("button", { name: "Ingresar", exact: true }).click(); await page.waitForURL(base + "/")

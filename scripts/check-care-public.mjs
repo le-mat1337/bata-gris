@@ -67,7 +67,8 @@ try {
   await page.evaluate(() => document.fonts.ready)
   assert(
     await page.evaluate(
-      () => document.fonts.check('400 16px "DM Sans"') && document.fonts.check("700 16px Syne"),
+      // L9: fuentes de la guía de marca (next/font las sirve desde el propio sitio).
+      () => document.fonts.check('400 16px "Nunito Sans"') && document.fonts.check("700 16px Montserrat"),
     ),
   )
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

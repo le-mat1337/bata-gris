@@ -225,12 +225,15 @@ try {
     await page.getByRole("heading", { name: "Lo que te dejó tu médico" }).waitFor()
     assert.deepEqual(await page.getByRole("navigation", { name: "Acciones rápidas" }).getByRole("link").allInnerTexts(), ["Anotar cómo estoy", "Mis gastos"])
     await page.getByText("Ver todo: medicación, turnos, trámites y más").click()
-    await page.getByRole("link", { name: /^Medicación/ }).waitFor()
+    await page.getByRole("main").getByRole("link", { name: /^Medicación/ }).waitFor()
     await clean(page, "titular")
     await shots(page, "titular")
-    await page.getByRole("link", { name: /^Medicación/ }).click()
+    await page.getByRole("main").getByRole("link", { name: /^Medicación/ }).click()
     await page.getByRole("heading", { level: 1, name: "Medicación" }).waitFor()
-    assert.equal(await page.getByRole("main").getByRole("link", { name: "Inicio", exact: true }).getAttribute("href"), "/cuidado")
+    // L9: sin «← Inicio» en la sección; la tira de pestañas lleva al inicio y marca Medicación.
+    const tira = page.getByRole("navigation", { name: "Tus secciones" })
+    assert.equal(await tira.getByRole("link", { name: "Inicio", exact: true }).getAttribute("href"), "/cuidado")
+    assert.equal(await tira.getByRole("link", { name: "Medicación", exact: true }).getAttribute("aria-current"), "page")
     // «Anotar cómo estoy» (?nueva=1) abre la carga de una observación; desde L8 en su propia pantalla.
     await page.goto(`${base}/cuidado/diario?nueva=1`); await ready(page)
     await page.getByRole("heading", { level: 1, name: "Nueva observación" }).waitFor()
