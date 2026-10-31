@@ -38,7 +38,8 @@ export type CreateInvitationResult =
 
 /**
  * Crea una invitación pending y devuelve el token CRUDO una sola vez (para armar
- * el invite link). Falla si ya hay una invitación pending para ese email.
+ * el invite link). Falla si ya hay una invitación pending vigente para ese email;
+ * una pending ya vencida se marca expired y no bloquea la nueva.
  */
 export async function createInvitation(
   input: CreateInvitationInput,
@@ -48,6 +49,20 @@ export async function createInvitation(
   const hospital = await supabase.from("hospitals").select("id").eq("id", input.hospitalId).eq("active", true).maybeSingle()
   if (hospital.error || !hospital.data) return { ok: false, reason: "error" }
   const email = input.email // ya viene normalizado (lowercase + trim) por Zod
+
+  // Nadie pasa una invitación a expired al vencer (solo la RPC al intentar
+  // aceptarla), así que una pending vencida ocuparía el índice único parcial.
+  const { error: expireError } = await supabase
+    .from("doctor_invitations")
+    .update({ status: "expired" })
+    .ilike("email", email)
+    .eq("status", "pending")
+    .lte("expires_at", new Date().toISOString())
+
+  if (expireError) {
+    console.error("[admin/invitations] expire stale failed", { code: expireError.code })
+    return { ok: false, reason: "error" }
+  }
 
   // Pre-chequeo de invitación pending para ese email (case-insensitive). El
   // índice único parcial es la garantía real ante carreras; esto da mensaje claro.
