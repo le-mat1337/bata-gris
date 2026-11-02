@@ -9,3 +9,6 @@ export const APP_DESCRIPTION =
 export const APP_SHORT_DESCRIPTION =
   "Consulta médica asistida por IA con validación profesional."
 export const ADMIN_EMAILS_ENV = "BATAGRIS_ADMIN_EMAILS"
+/** Piloto con profesionales y familias reales (ADR-034): se muestra al activar una cuenta. */
+export const PILOT_NOTICE =
+  "Es una versión de prueba: lo que cargues se guarda en BataGris. Cargá solo la información necesaria."

@@ -2,6 +2,7 @@
 import { createAdminClient } from "@/lib/supabase/admin"
 import { hashInviteToken } from "@/lib/admin/tokens"
 import { carePasswordSchema, careTokenSchema } from "@/lib/care/contracts"
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from "@/lib/auth/password-policy"
 import { consumeCareReset } from "@/lib/care/provisioning"
 import type { CareFormState } from "@/components/care/password-form"
 export async function resetCarePassword(
@@ -15,7 +16,7 @@ export async function resetCarePassword(
   })
   if (!parsed.success)
     return {
-      message: "Usá de 12 a 72 caracteres (los acentos, la ñ y los emojis ocupan más) y confirmá la misma contraseña.",
+      message: `Usá de ${PASSWORD_MIN_LENGTH} a ${PASSWORD_MAX_BYTES} caracteres (los acentos, la ñ y los emojis ocupan más) y confirmá la misma contraseña.`,
     }
   if (!careTokenSchema.safeParse(token).success) return { message: "Enlace no disponible." }
   const client = createAdminClient(),
@@ -53,6 +54,6 @@ export async function resetCarePassword(
     message:
       result === "uncertain"
         ? "No pudimos confirmar el cambio. La contraseña puede haber cambiado. Probá ingresar; si no podés, pedí a administración que revoque este enlace y cree otro."
-        : "Enlace no disponible o cambio rechazado. Pedí un nuevo enlace a administración.",
+        : "Enlace no disponible o cambio rechazado. Pedí uno nuevo desde «¿Olvidaste tu contraseña?», en el ingreso.",
   }
 }

@@ -109,7 +109,7 @@ try {
   await rp.getByLabel("Nueva contraseña").fill(tooLong)
   await rp.getByLabel("Confirmá la contraseña").fill(tooLong)
   // El requisito se ve antes de enviar y el envío queda bloqueado: el enlace no se reclama.
-  await rp.getByRole("list", { name: "Requisitos de la contraseña" }).getByText("De 12 a 72 caracteres: pendiente", { exact: false }).waitFor()
+  await rp.getByRole("list", { name: "Requisitos de la contraseña" }).getByText("De 8 a 72 caracteres: pendiente", { exact: false }).waitFor()
   await rp.getByText("Los acentos, la ñ y los emojis ocupan más espacio.", { exact: true }).waitFor()
   assert(await rp.getByRole("button", { name: "Guardar contraseña" }).isDisabled())
   assert.equal(

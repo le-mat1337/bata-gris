@@ -11,7 +11,7 @@ El flujo vigente es `voice.v1`. Reemplaza los recorridos anteriores sin retrocom
 - Guardado manual si falla la IA; correcciones mediante nuevas versiones confirmadas.
 - Audio y transcripción privados hasta confirmar o vencer las 24 horas desde el inicio. El borrador clínico se conserva.
 
-MVP para evaluación con casos ficticios y revisión médica. Las pruebas técnicas no constituyen validación clínica.
+MVP en piloto con profesionales y familias invitadas, que cargan datos reales ([ADR-034](docs/DECISIONS.md)). Las pruebas técnicas usan casos ficticios y no constituyen validación clínica.
 
 ## Desarrollo
 

@@ -14,7 +14,7 @@ Las opciones farmacológicas son orientativas, sin posología generada, con fuen
 
 Las correcciones conservan versiones anteriores del documento confirmado. Un conflicto de pestañas conserva el texto local y solicita cargar explícitamente la versión guardada. La pérdida de una respuesta no duplica una operación.
 
-Las pruebas técnicas utilizan pacientes ficticios y no validan decisiones médicas. Antes de un uso clínico real se requiere evaluación de transcripción, atribución, urgencia, recomendaciones y comportamiento con datos incompletos. Ver [guardrails](AI_GUARDRAILS.md), [privacidad](SECURITY_AND_PRIVACY.md) y [evidencia](ux/evidence/voice/README.md).
+Las pruebas técnicas utilizan pacientes ficticios y no validan decisiones médicas. Desde el piloto (ADR-034) profesionales invitados cargan pacientes reales; esa evaluación de transcripción, atribución, urgencia, recomendaciones y comportamiento con datos incompletos sigue pendiente, y toda salida de IA requiere validación médica. Ver [guardrails](AI_GUARDRAILS.md), [privacidad](SECURITY_AND_PRIVACY.md) y [evidencia](ux/evidence/voice/README.md).
 
 ## Indicaciones compartidas de cuidado — CU-02
 

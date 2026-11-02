@@ -51,7 +51,7 @@ En la raíz del repo existe `graphify-out/`, un **grafo de conocimiento del proy
 
 ## Advertencias
 
-- Este software es un prototipo de investigación/desarrollo. **No usar con pacientes reales** hasta completar las fases de seguridad y piloto controlado del [ROADMAP.md](./ROADMAP.md).
+- Este software es un prototipo en piloto ([ADR-034](./DECISIONS.md)): profesionales y familias invitadas cargan datos reales en producción. La evaluación clínica de [CLINICAL_SAFETY.md](./CLINICAL_SAFETY.md) y la revisión legal siguen pendientes.
 - Las salidas de IA son orientativas, pueden contener errores y **requieren validación médica obligatoria**.
 - "No informa" **nunca** se interpreta como "niega" o "ausente". Ver [AI_GUARDRAILS.md](./AI_GUARDRAILS.md).
 

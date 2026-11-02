@@ -95,6 +95,23 @@ export const careCommandSchema = z.discriminatedUnion("kind", [
       resetId: z.string().uuid(),
     })
     .strict(),
+  // ADR-034: cuenta del portal sin ficha de hospital. `replace` revoca la pendiente («Reenviar»).
+  z
+    .object({
+      kind: z.literal("invite_account"),
+      ...operation,
+      email: emailSchema,
+      name: z.string().trim().min(2).max(120),
+      replace: z.boolean().default(false),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("revoke_account_invitation"),
+      ...operation,
+      invitationId: z.string().uuid(),
+    })
+    .strict(),
 ])
 export type CareCommand = z.infer<typeof careCommandSchema>
 export const careSearchSchema = z

@@ -48,4 +48,4 @@ export function AuthAlert({ children, tone = "danger" }: { children: React.React
 }
 
 export const AI_NOTICE =
-  "Sistema de apoyo a la decisión clínica no autónomo. Toda salida de IA requiere validación médica. Prototipo con casos ficticios."
+  "Sistema de apoyo a la decisión clínica no autónomo. Toda salida de IA requiere validación médica. Versión de prueba."

@@ -7,6 +7,7 @@ import { CareAccessFrame, CareAccessPage } from "@/components/care/access-frame"
 import { AccessNotice, CareAlert } from "@/components/care/frame/pieces"
 import { CareAcceptForm, CarePasswordForm } from "@/components/care/password-form"
 import { createCareAccount, acceptCareAccount } from "./actions"
+import { PILOT_NOTICE } from "@/lib/brand"
 export const dynamic = "force-dynamic"
 export const metadata = {
   title: "Invitación · Bata Gris",
@@ -65,6 +66,7 @@ export default async function CareInvitePage({ params }: { params: Promise<{ tok
         </>
       ) : (
         <>
+          {invitation.status === "pending" && <p className="text-[0.9375rem] text-care-muted">{PILOT_NOTICE}</p>}
           {invitation.status === "pending" && <CarePasswordForm mode="signup" action={createCareAccount.bind(null, token)} />}
           {invitation.status === "accepted" && <CareAlert tone="info" role="status">Esta invitación ya fue aceptada. Ingresá con tu cuenta para entrar a tu espacio de cuidado.</CareAlert>}
           <p className="text-center text-[0.9375rem]">
@@ -73,7 +75,11 @@ export default async function CareInvitePage({ params }: { params: Promise<{ tok
               Ingresá
             </Link>
           </p>
-          <p className="rounded-2xl bg-care-bg2 p-4 text-center text-[0.9375rem] text-care-muted">Si necesitás recuperar tu contraseña, contactá a administración.</p>
+          <p className="text-center text-[0.9375rem]">
+            <Link className="cuidado-link inline-flex min-h-11 items-center" href="/login/recuperar?care=1">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </p>
         </>
       )}
     </CareAccessFrame>

@@ -807,3 +807,26 @@ Aprobó el lote L9 (maquetas 23 a 25) con las recomendaciones.
 Violeta, lila, pervinca e índigo se parecen, por eso cada sección lleva siempre su ícono y su nombre.
 
 **Qué no cambia.** No cambian las rutas, las API ni los contratos. Los colores de prioridad clínica no se tocan. Detalle en [CU-12](cuidador/CU-12_FEEDBACK_CEO.md) y [evidencia](ux/evidence/rework-L9-cuidado-marca/README.md).
+
+## ADR-034 — Piloto con profesionales y familias reales (2026-11-02)
+
+La CEO quiere pasarle un enlace a médicos y a personas que cuidan a un familiar para que usen BataGris con sus propios pacientes o personas cuidadas, e invitar ella misma a quien quiera. Pidió además una contraseña de 8 caracteres en vez de 12, recuperación de contraseña por mail y entrar con Google. El usuario decidió el 2/11:
+
+- **Datos reales.** Las personas invitadas cargan a sus propios pacientes o personas cuidadas; ya no todo es ficticio. Producción (`batagris.vercel.app` + Supabase `batagris-frankfurt`) pasa a ser el entorno del piloto. Reemplaza la separación demo/piloto/producción que reservaba los datos reales para un proyecto aparte y para después de una revisión legal (ver [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md#separación-de-entornos)).
+- **Contraseña de 8 a 72 caracteres** (`lib/auth/password-policy.ts`), para personal y cuidado.
+- **Mails desde `labatagris.com` con Resend**, sin SDK. Los registros DNS se cargan con la API de Hostinger y un token, no con la contraseña de la cuenta. Supabase sigue sin SMTP: los enlaces son los propios de un solo uso.
+- **Recuperación por mail con los enlaces de siempre.** «¿Olvidaste tu contraseña?» crea el mismo enlace de un solo uso que hoy genera administración (`/reset-password/<token>` o `/reset-password/care/<token>`) y lo manda por mail. La respuesta nunca revela si el mail tiene cuenta.
+- **Invitación al portal de cuidado sin ficha**, desde `/admin/cuidado`: crea la cuenta de cuidado y la persona suma a quien cuida desde el portal (círculo personal, ADR-031).
+- **Google solo en el ingreso y solo para cuentas invitadas.** Con el alta cerrada, Supabase enlaza la identidad de Google a la cuenta existente con el mismo mail; un mail sin invitación vuelve a `/login` con una explicación. Aceptar una invitación sigue siendo con contraseña.
+
+Propuestas aceptadas con el plan:
+- La invitación de personal puede crear un **centro nuevo** («Nuevo centro…»). Quienes comparten centro ven los mismos pacientes, así que cada consultorio real va en el suyo.
+- La **matrícula** pasa a ser opcional al invitar: el médico la completa en el primer ingreso (`/profile`).
+- **«Reenviar»** crea un enlace nuevo con los mismos datos y revoca el anterior.
+- El aviso «Prototipo: solo casos ficticios» pasa a «Versión de prueba», y al activar una cuenta se aclara que lo cargado se guarda en BataGris.
+
+Descartados: el mailer por defecto de Supabase (solo entrega a miembros del proyecto, con un límite por hora mínimo), el SMTP de las casillas de Hostinger (sin panel de envíos), `resetPasswordForEmail` (exige SMTP en Supabase y una página nueva con sesión), Google también al aceptar la invitación (obliga a crear la cuenta antes de ir a Google) y la cola de pedidos de recuperación que administración resuelve a mano (innecesaria con mail directo).
+
+Pendientes fuera del código: a cargo de la dirección del producto.
+
+Se publica por fases: A (contraseña, invitación más simple, avisos), B (mails y recuperación), C (cuenta de cuidado sin ficha) y D (Google). Evidencia en [piloto-acceso](ux/evidence/piloto-acceso/README.md).

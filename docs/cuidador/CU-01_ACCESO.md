@@ -24,7 +24,7 @@ Las decisiones de usuario que gobiernan la entrega son: pacientes y cuidadores c
 
 Las siguientes elecciones técnicas completan el alcance de CU-01:
 
-- Autenticación por correo y contraseña mediante el proveedor ya configurado. Alta pública cerrada; sin Google, SMS, magic links o nuevas dependencias de mensajería en esta entrega.
+- Autenticación por correo y contraseña mediante el proveedor ya configurado. Alta pública cerrada; sin Google, SMS, magic links o nuevas dependencias de mensajería en esta entrega. Desde ADR-034 (2/11/2026): mails con Resend, «¿Olvidaste tu contraseña?» por mail e invitación al portal sin ficha, con el mismo enlace `/invite/care/<token>`.
 - Invitación de un uso con vigencia fija de 14 días; recuperación de contraseña con vigencia de 3 días, coherentes con los valores actuales.
 - Administración copia el enlace y lo entrega por su canal habitual. La aplicación dice «Enlace creado» o «Copiar enlace», nunca «Invitación enviada».
 - Identidad de cuidado separada de `staff_profiles`. No ampliar el enum de personal ni convertir a un cuidador en secretario para permitirle entrar.
@@ -62,7 +62,7 @@ Una invitación pendiente vigente para el mismo círculo y correo produce un con
 
 La ruta pública es `/invite/care/[token]`, separada del alta de personal. Una invitación válida permite crear una cuenta con contraseña y confirmación, o entrar con una existente. Antes de autenticar no se muestran nombre, documento, nacimiento ni hospital del paciente; solo el propósito de la invitación y el correo destinatario enmascarado.
 
-La contraseña nueva tiene entre 12 y 128 caracteres, debe coincidir con su confirmación y nunca se registra. El correo de alta sale de la invitación; el formulario no puede reemplazarlo. Se conserva el patrón actual de alta administrativa sin SMTP. Poseer el enlace no verifica por sí solo la identidad civil del destinatario; esa comprobación se registró al invitar.
+La contraseña nueva tiene entre 8 y 72 caracteres (12 hasta ADR-034; 72 bytes es el tope de bcrypt), debe coincidir con su confirmación y nunca se registra. El correo de alta sale de la invitación; el formulario no puede reemplazarlo. Se conserva el patrón actual de alta administrativa sin SMTP. Poseer el enlace no verifica por sí solo la identidad civil del destinatario; esa comprobación se registró al invitar.
 
 La creación en Auth y la aceptación en Postgres no son una transacción global. Hasta completar la aceptación no existe acceso al paciente. Si se creó la cuenta pero se perdió la respuesta, iniciar sesión y aceptar la invitación pendiente debe permitir recuperar el recorrido. No se borra una cuenta tras un resultado incierto ni se elimina un usuario preexistente para «reintentar».
 

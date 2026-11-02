@@ -34,7 +34,7 @@ export default async function CareResetPage({ params }: { params: Promise<{ toke
     return (
       <CareAccessPage>
         <AccessNotice icon={<Link2Off className="h-8 w-8" />} tone="danger" title="Enlace no disponible" actions={<Link className="cuidado-btn-outline w-full" href="/login?care=1&modo=ingresar">Ir al ingreso</Link>}>
-          <p className="text-care-muted">Contactá a administración para recuperar tu acceso.</p>
+          <p className="text-care-muted">Pedí uno nuevo desde «¿Olvidaste tu contraseña?», en el ingreso.</p>
           <p className="text-[0.9375rem] text-care-muted">El enlace puede haber vencido, haberse usado o estar incompleto. Administración puede crearte uno nuevo.</p>
         </AccessNotice>
       </CareAccessPage>

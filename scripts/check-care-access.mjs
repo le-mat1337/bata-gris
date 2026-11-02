@@ -40,8 +40,8 @@ for (const extra of [
   assert(!c.careInviteInputSchema.safeParse({ ...caregiver, ...extra }).success)
 assert(
   !c.carePasswordSchema.safeParse({
-    password: "12345678901",
-    confirmation: "12345678901",
+    password: "1234567",
+    confirmation: "1234567",
   }).success,
 )
 assert(
@@ -70,8 +70,10 @@ assert(!pair("x".repeat(100)).success, "Previously accepted 100-character passwo
 assert(pair("ñ".repeat(36)).success, "36 ñ = 72 bytes")
 assert(!pair("ñ".repeat(37)).success, "37 ñ = 74 bytes")
 assert(!pair("a".repeat(69) + "😀").success, "Emoji counts 4 bytes")
-assert.match(pair("a".repeat(73)).error.issues[0].message, /12 a 72/)
-assert.match(pair("corta").error.issues[0].message, /12 a 72/, "Spanish minimum message")
+assert(pair("a".repeat(8)).success, "8 characters is the minimum")
+assert(!pair("a".repeat(7)).success, "7 characters is too short")
+assert.match(pair("a".repeat(73)).error.issues[0].message, /8 a 72/)
+assert.match(pair("corta").error.issues[0].message, /8 a 72/, "Spanish minimum message")
 const token = t.generateInviteToken(),
   path = "/invite/care/" + token
 assert(c.careTokenSchema.safeParse(token).success)

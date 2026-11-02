@@ -1,6 +1,6 @@
 "use server"
 
-import { passwordSchema } from "@/lib/auth/password-policy"
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, passwordSchema } from "@/lib/auth/password-policy"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { consumePasswordReset } from "@/lib/admin/password-resets"
@@ -15,7 +15,7 @@ import type { ResetPasswordFormState } from "./form-state"
 
 const GENERIC_ERROR = "No se pudo actualizar la contraseña. Contactá al administrador."
 
-// Contraseña mínima de 12 caracteres (igual que el alta por invitación).
+// Contraseña de 8 a 72 caracteres (igual que el alta por invitación).
 const resetSchema = z
   .object({
     token: z.string().min(1),
@@ -45,7 +45,7 @@ export async function resetPasswordAction(
       status: "error",
       message:
         passwordIssue?.message ??
-        "La contraseña debe tener de 12 a 72 caracteres y coincidir con la confirmación.",
+        `La contraseña debe tener de ${PASSWORD_MIN_LENGTH} a ${PASSWORD_MAX_BYTES} caracteres y coincidir con la confirmación.`,
     }
   }
 

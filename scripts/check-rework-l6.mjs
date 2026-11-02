@@ -315,7 +315,7 @@ try {
       const create = page.getByRole("button", { name: "Crear cuenta" })
       assert(await create.isDisabled())
       await page.getByLabel("Contraseña", { exact: true }).fill("una-clave-larga-ficticia")
-      await page.getByText("De 12 a 72 caracteres: cumplido").waitFor()
+      await page.getByText("De 8 a 72 caracteres: cumplido").waitFor()
       await page.getByLabel("Confirmá la contraseña").fill("otra")
       assert(await create.isDisabled())
       await shots(page, "crear"); await axe(page, "crear")

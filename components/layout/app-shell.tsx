@@ -54,7 +54,7 @@ const destinations: Destination[] = [
 // En móvil la barra lleva hasta cuatro destinos más «Más»; Métricas pasa a «Más» (mockup 01).
 const MOBILE_IN_MORE = new Set(["/metrics"])
 
-export const DISCLAIMER = "Prototipo: solo casos ficticios. Toda salida de IA es orientativa y requiere validación médica."
+export const DISCLAIMER = "Versión de prueba. Toda salida de IA es orientativa y requiere validación médica."
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === href : pathname.startsWith(href))
 

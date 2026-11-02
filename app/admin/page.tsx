@@ -38,6 +38,8 @@ export default async function AdministrationPage({ searchParams }: { searchParam
     <AdminPage section="personal">
       <AdminPersonal
         hospitals={hospitals.data ?? []}
+        // El centro de la última invitación: la siguiente suele ser para el mismo.
+        defaultHospitalId={invitations[0]?.hospital_id ?? ""}
         invitations={invitations.map((i) => ({
           id: i.id,
           name: i.name,
@@ -53,6 +55,7 @@ export default async function AdministrationPage({ searchParams }: { searchParam
           status: resetStatus(r),
           // Se usa el estado guardado y no el derivado: un pendiente vencido sigue siendo revocable.
           revocable: r.status === "pending",
+          self: r.created_by === null,
           created: relativeMoment(r.created_at),
           expires: relativeMoment(r.expires_at),
         }))}
