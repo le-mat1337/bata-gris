@@ -2,7 +2,7 @@
 
 ## Piloto con profesionales y familias reales (ADR-034) — 2/11/2026
 
-**Datos reales.** Desde el piloto, las personas invitadas cargan pacientes o personas cuidadas reales en producción. Valen los mismos controles de siempre: RLS por hospital y por círculo, alta solo por invitación, ficha administrativa fuera de los prompts y sin contenido clínico en logs. Lo que todavía no existe: política de privacidad y términos aceptados por las personas, revisión de la Ley 25.326, backups automáticos (Supabase Free no los tiene) y la configuración documentada de retención de OpenAI (`store:false` no equivale a retención cero). Al activar una cuenta, la pantalla dice que es una versión de prueba y que lo cargado se guarda en BataGris.
+**Datos reales.** Desde el piloto, las personas invitadas cargan pacientes o personas cuidadas reales en producción. Valen los mismos controles de siempre: RLS por hospital y por círculo, alta solo por invitación, ficha administrativa fuera de los prompts y sin contenido clínico en logs. Política de privacidad pública en `/privacidad` (`app/privacidad/page.tsx`), enlazada desde los dos ingresos y desde la pantalla de consentimiento de Google. Describe solo lo implementado: datos, proveedores, retención, IA y derechos de la Ley 25.326. Si cambia el tratamiento, hay que actualizarla. Lo que todavía no existe: revisión legal de esa política, términos aceptados por las personas, backups automáticos (Supabase Free no los tiene) y la configuración documentada de retención de OpenAI (`store:false` no equivale a retención cero). Al activar una cuenta, la pantalla dice que es una versión de prueba y que lo cargado se guarda en BataGris.
 
 **Contraseña de 8 a 72 caracteres** (`lib/auth/password-policy.ts`), para personal y cuidado. El tope de 72 bytes es de bcrypt. Supabase Auth debe tener `minimum_password_length` ≤ 8 (local: 6).
 
@@ -241,7 +241,7 @@ Reglas:
 ## Separación de entornos
 
 - **Local**: Supabase local con fixtures ficticios. Es el único lugar donde corren las pruebas automatizadas.
-- **Piloto** (desde el 2/11/2026, [ADR-034](DECISIONS.md)): el proyecto de producción (`labatagris.com` + Supabase `batagris-frankfurt`; `batagris.vercel.app` redirige). Profesionales y familias invitadas cargan datos reales de sus pacientes o personas cuidadas. Pendientes: política de privacidad y términos, backups, retención de OpenAI documentada y revisión legal (Ley 25.326).
+- **Piloto** (desde el 2/11/2026, [ADR-034](DECISIONS.md)): el proyecto de producción (`labatagris.com` + Supabase `batagris-frankfurt`; `batagris.vercel.app` redirige). Profesionales y familias invitadas cargan datos reales de sus pacientes o personas cuidadas. Pendientes: revisión legal de la política de privacidad, términos, backups, retención de OpenAI documentada y revisión legal (Ley 25.326).
 - **Producción abierta**: fuera de alcance; requiere revisión legal/regulatoria (Ley 25.326, eventual registro como software médico).
 
 Nunca compartir base, claves ni datos entre entornos.

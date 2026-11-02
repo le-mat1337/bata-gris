@@ -53,7 +53,8 @@ export async function updateSession(request: NextRequest) {
     path.startsWith("/login") ||
     path.startsWith("/auth") ||
     path.startsWith("/invite") ||
-    path.startsWith("/reset-password")
+    path.startsWith("/reset-password") ||
+    path === "/privacidad"
 
   if (!user && !isPublic) {
     if (authError && (!authError.status || authError.status >= 500)) {

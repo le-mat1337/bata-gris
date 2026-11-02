@@ -44,6 +44,11 @@ export default async function LoginPage({
             ¿Olvidaste tu contraseña?
           </a>
         </p>
+        <p className="text-center text-[0.9375rem]">
+          <a href="/privacidad" className="cuidado-link inline-flex min-h-11 items-center">
+            Política de privacidad
+          </a>
+        </p>
       </CareAccessFrame>
     )
 
@@ -62,7 +67,12 @@ export default async function LoginPage({
             Ingresá al portal de cuidado
           </a>
         </div>
-        <p className="text-meta text-ink-subtle">{AI_NOTICE}</p>
+        <p className="text-meta text-ink-subtle">
+          {AI_NOTICE}{" "}
+          <a href="/privacidad" className="underline underline-offset-4">
+            Política de privacidad
+          </a>
+        </p>
       </div>
     </AuthCard>
   )

@@ -98,6 +98,7 @@ try {
     assert.equal(await page.getByRole("button", { name: "Mostrar contraseña" }).getAttribute("aria-pressed"), "true")
     assert.equal(await page.getByRole("link", { name: "¿Olvidaste tu contraseña?" }).getAttribute("href"), "/login/recuperar")
     assert.equal(await page.getByRole("link", { name: "Ingresá al portal de cuidado" }).getAttribute("href"), "/login?care=1")
+    assert.equal(await page.getByRole("link", { name: "Política de privacidad" }).getAttribute("href"), "/privacidad")
     assert.deepEqual(await axe(page, "login"), [])
     await page.getByLabel("Email", { exact: true }).fill(doctor.email)
     await page.getByRole("button", { name: "Ingresar", exact: true }).click()
@@ -112,6 +113,21 @@ try {
     assert.deepEqual(await axe(page, "login-error"), [])
     await context.close()
     ok("Ingreso: sin mínimo de longitud, mostrar contraseña, ayuda fija y error llano que conserva el email sin usar la dirección")
+  }
+
+  // 1a. Política de privacidad (ADR-034): pública, enlazada desde los dos ingresos y accesible.
+  {
+    const { context, page } = await open(390)
+    await page.goto(base + "/login?care=1&modo=ingresar")
+    assert.equal(await page.getByRole("link", { name: "Política de privacidad" }).getAttribute("href"), "/privacidad")
+    await page.goto(base + "/privacidad")
+    assert.equal(new URL(page.url()).pathname, "/privacidad", "Se ve sin sesión")
+    await page.getByRole("heading", { name: "Política de privacidad", level: 1 }).waitFor()
+    await shot(page, "privacidad")
+    assert(await noOverflow(page))
+    assert.deepEqual(await axe(page, "privacidad"), [])
+    await context.close()
+    ok("Política de privacidad: pública, enlazada desde ambos ingresos, sin desborde a 390 px y sin violaciones de axe")
   }
 
   // 1b. El ingreso del portal de cuidado comparte la validación (rediseñado en L6): error en la pantalla y email conservado.
