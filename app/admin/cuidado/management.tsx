@@ -20,6 +20,7 @@ import { CareRecipientManagement } from "@/components/care/recipient-management"
 import { PatientAvatar } from "@/components/patients/patient-avatar"
 import { dayInWords, patientDocument, relativeMoment } from "@/lib/ui-patient"
 import { cn } from "@/lib/utils"
+import { CareAccountInvites, type CareAccountInvitation } from "./account-invites"
 
 type Tone = "warning" | "success" | "danger" | "neutral" | "brand"
 const states: Record<string, [string, Tone]> = {
@@ -69,7 +70,15 @@ function Choice({ name, value, checked, onChange, title, hint }: { name: string;
   )
 }
 /** Accesos de cuidado (rework L4): solicitudes, búsqueda de la ficha e invitaciones, con la piel de Administración. */
-export function CareManagement({ hospitals, requests }: { hospitals: { id: string; name: string }[]; requests: CareAccessRequest[] | null }) {
+export function CareManagement({
+  hospitals,
+  requests,
+  accountInvitations,
+}: {
+  hospitals: { id: string; name: string }[]
+  requests: CareAccessRequest[] | null
+  accountInvitations: CareAccountInvitation[]
+}) {
   const [hospitalId, setHospital] = useState(hospitals.length === 1 ? hospitals[0].id : ""),
     [query, setQuery] = useState("")
   const [results, setResults] = useState<CareAdminPatient[] | null>(null),
@@ -198,8 +207,9 @@ export function CareManagement({ hospitals, requests }: { hospitals: { id: strin
               ))}
             </ul>
           )}
-          {prefill && <p className="text-body-sm text-ink-muted">Se completa en la invitación de la ficha que elijas.</p>}
+          {prefill && <p className="text-body-sm text-ink-muted">Se completa en «Invitar al portal de cuidado» y en la invitación de la ficha que elijas.</p>}
         </Card>
+        <CareAccountInvites invitations={accountInvitations} prefill={prefill} />
         <Card id="cuidado-ficha" title="Invitar a una ficha" sub="El código es el enlace de la invitación. Habilita el espacio de cuidado, no la historia clínica completa.">
           <form
             className="grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] sm:items-end"

@@ -2,11 +2,12 @@
 // (WhatsApp y mail con el texto armado), aceptar con una contraseña de 8, completar la matrícula en el
 // primer ingreso y «Reenviar» una pendiente. Fase B (con MAIL_OUTBOX_DIR igual al del servidor): el mail
 // de invitación llega con el mismo enlace y «¿Olvidaste tu contraseña?» manda un enlace que sirve; con un
-// mail sin cuenta la respuesta es la misma y no sale nada. Requiere el host de producción local
+// mail sin cuenta la respuesta es la misma y no sale nada. Fase C: invitar al portal de cuidado sin ficha. Requiere el host de producción local
 // (127.0.0.1:3121, scripts/visual-test-server.mjs) y el Supabase local. Crea y elimina sus cuentas `piloto-*`.
 import fs from "node:fs"
 import assert from "node:assert/strict"
 import { randomUUID, randomBytes } from "node:crypto"
+import { execFileSync } from "node:child_process"
 import { createClient } from "@supabase/supabase-js"
 import { localTestSettings } from "./lib/local-test-settings.mjs"
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "/home/mat/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.mjs")
@@ -22,7 +23,7 @@ const center = `Consultorio Piloto ${tag}`
 const adminEmail = `piloto-admin-${tag}@example.test`, adminPassword = randomBytes(16).toString("hex")
 const doctorEmail = `piloto-medica-${tag}@example.test`
 const otherEmail = `piloto-otra-${tag}@example.test`
-const users = [], audits = [], passed = []
+const audits = [], passed = []
 let browser
 // Bandeja de pruebas compartida con el servidor (lib/mail/send.ts): los mails quedan como JSON.
 const outbox = process.env.MAIL_OUTBOX_DIR
@@ -60,7 +61,6 @@ async function signIn(page, email, password) {
 try {
   const created = await db.auth.admin.createUser({ email: adminEmail, password: adminPassword, email_confirm: true })
   assert.ifError(created.error)
-  users.push(created.data.user.id)
   assert.ifError((await db.from("admin_users").insert({ user_id: created.data.user.id, email: adminEmail })).error)
   browser = await chromium.launch({ executablePath: "/usr/bin/chromium", headless: true, args: ["--no-sandbox"] })
 
@@ -125,7 +125,6 @@ try {
     await page.getByRole("button", { name: "Activar cuenta" }).click()
     await page.waitForURL(/\/login/)
     const { data: staff } = await db.from("staff_profiles").select("user_id").eq("email", doctorEmail).single()
-    users.push(staff.user_id)
     await signIn(page, doctorEmail, "ocho1234")
     await page.waitForURL(/\/profile/)
     await page.getByLabel("Matrícula").fill("MP 4242")
@@ -195,28 +194,74 @@ try {
     ok("Mail de invitación con el mismo enlace; «¿Olvidaste tu contraseña?» manda un enlace que sirve y no delata mails sin cuenta")
   }
 
+  // Fase C: invitación al portal de cuidado sin ficha; la cuenta nace sin personas y puede cargar a quien cuida.
+  {
+    const carer = `piloto-cuida-${tag}@example.test`
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "es-AR", timezoneId: "America/Argentina/Tucuman" })
+    const page = await context.newPage()
+    await signIn(page, adminEmail, adminPassword)
+    await page.waitForURL(/\/admin$/)
+    await page.goto(base + "/admin/cuidado", { waitUntil: "networkidle" })
+    const card = page.locator("section", { has: page.getByRole("heading", { name: "Invitar al portal de cuidado" }) })
+    await card.getByLabel("Nombre y apellido").fill("Ana Cuidadora Piloto")
+    await card.getByLabel("Email").fill(carer)
+    await card.getByRole("button", { name: "Crear invitación" }).click()
+    await card.getByText(outbox ? `Le mandamos la invitación por mail a ${carer}.` : "Invitación creada. Mandale el enlace ahora").waitFor()
+    const link = await card.getByLabel("Enlace de invitación").inputValue()
+    assert.match(link, /^http:\/\/127\.0\.0\.1:3121\/invite\/care\/[A-Za-z0-9_-]{43}$/)
+    const wa = decodeURIComponent((await card.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).replace("https://wa.me/?text=", ""))
+    assert(wa.startsWith("Hola Ana, te invito a probar Bata Gris para organizar el cuidado de tu familia.") && wa.includes(link))
+    if (outbox) {
+      const [sent] = mailsTo(carer)
+      assert.equal(sent?.subject, "Tu invitación a Bata Gris")
+      assert.equal(linkIn(sent), link)
+      assert(!/paciente|ficha/i.test(sent.text), "El mail no habla de una ficha")
+    }
+    await card.getByRole("list", { name: "Invitaciones al portal pendientes" }).getByText("Ana Cuidadora Piloto", { exact: true }).waitFor()
+    await shot(page, "portal-invitar")
+    await axe(page, "portal-invitar")
+    await context.close()
+
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "es-AR", timezoneId: "America/Argentina/Tucuman" })
+    const cp = await phone.newPage()
+    await cp.goto(link, { waitUntil: "networkidle" })
+    await cp.getByRole("heading", { name: "Creá tu cuenta" }).waitFor()
+    await cp.getByText("Es una versión de prueba: lo que cargues se guarda en BataGris.").waitFor()
+    await cp.getByLabel("Contraseña", { exact: true }).fill("cuida-88")
+    await cp.getByLabel("Confirmá la contraseña").fill("cuida-88")
+    await shot(cp, "portal-crear")
+    await axe(cp, "portal-crear")
+    await cp.getByRole("button", { name: "Crear cuenta" }).click()
+    await cp.waitForURL(/\/cuidado\/perfil\?nuevo=1$/)
+    await cp.goto(base + "/cuidado", { waitUntil: "networkidle" })
+    await cp.getByRole("heading", { name: "Todavía no cuidás a nadie en Bata Gris" }).waitFor()
+    await cp.getByRole("link", { name: "Cargar a la persona que cuidás" }).waitFor()
+    await shot(cp, "portal-inicio")
+    await phone.close()
+    const { data: invitation } = await db.from("care_account_invitations").select("status").eq("email", carer).single()
+    assert.equal(invitation.status, "accepted")
+    ok("Invitar al portal de cuidado sin ficha: mail y enlace, cuenta con contraseña de 8 y un inicio listo para cargar a quien cuida")
+  }
+
   fs.writeFileSync(`${out}/resultado.json`, JSON.stringify({ passed, audits }, null, 2) + "\n")
-  console.log(`Piloto ${outbox ? "fases A y B" : "fase A"}: ${passed.length} comprobaciones correctas.`)
+  console.log(`Piloto ${outbox ? "fases A, B y C" : "fases A y C"}: ${passed.length} comprobaciones correctas.`)
 } finally {
   if (browser) await browser.close()
-  const { data: invs } = await db.from("doctor_invitations").select("id").in("email", [doctorEmail, otherEmail])
-  const ids = (invs ?? []).map((i) => i.id)
-  for (const id of users) {
-    await db.from("password_reset_requests").delete().eq("doctor_id", id)
-    await db.from("doctors").delete().eq("id", id)
-    await db.from("staff_profiles").delete().eq("user_id", id)
-    await db.from("hospital_audit").delete().eq("actor_id", id)
-    await db.from("admin_audit_logs").delete().eq("actor_id", id)
-    await db.from("admin_users").delete().eq("user_id", id)
-  }
-  if (ids.length) {
-    await db.from("admin_audit_logs").delete().in("target_invitation_id", ids)
-    await db.from("doctor_invitations").delete().in("id", ids)
-  }
-  for (const id of users) await db.auth.admin.deleteUser(id)
-  const { data: centers } = await db.from("hospitals").select("id").eq("name", center)
-  for (const c of centers ?? []) {
-    await db.from("hospital_audit").delete().eq("hospital_id", c.id)
-    await db.from("hospitals").delete().eq("id", c.id)
-  }
+  // Todo lo que cuelga de las cuentas `piloto-*-<tag>` (personal, cuidado e invitaciones), el centro nuevo y Auth.
+  execFileSync("psql", [settings.DB_URL, "-v", "ON_ERROR_STOP=1", "-qc", `begin; set local session_replication_role=replica;
+create temp table gone on commit drop as select id from auth.users where email like 'piloto-%-${tag}@example.test';
+create temp table invs on commit drop as select id from public.doctor_invitations where email like 'piloto-%-${tag}@example.test';
+delete from public.admin_audit_logs where target_invitation_id in (select id from invs);
+delete from public.doctor_invitations where id in (select id from invs);
+delete from public.care_account_invitations where email like 'piloto-%-${tag}@example.test';
+do $$ declare t record; begin
+ for t in select table_name, column_name from information_schema.columns c join information_schema.tables using(table_schema,table_name)
+  where c.table_schema='public' and table_type='BASE TABLE' and column_name in ('user_id','actor_id','doctor_id','created_by','target_user_id') loop
+  execute format('delete from public.%I where %I in (select id from gone)', t.table_name, t.column_name); end loop;
+end $$;
+delete from public.doctors where id in (select id from gone);
+delete from public.hospital_audit where hospital_id in (select id from public.hospitals where name='${center}');
+delete from public.hospitals where name='${center}';
+delete from auth.users where id in (select id from gone);
+commit;`], { stdio: "pipe" })
 }

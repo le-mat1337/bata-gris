@@ -24,7 +24,7 @@ Las decisiones de usuario que gobiernan la entrega son: pacientes y cuidadores c
 
 Las siguientes elecciones técnicas completan el alcance de CU-01:
 
-- Autenticación por correo y contraseña mediante el proveedor ya configurado. Alta pública cerrada; sin Google, SMS, magic links o nuevas dependencias de mensajería en esta entrega.
+- Autenticación por correo y contraseña mediante el proveedor ya configurado. Alta pública cerrada; sin Google, SMS, magic links o nuevas dependencias de mensajería en esta entrega. Desde ADR-034 (2/11/2026): mails con Resend, «¿Olvidaste tu contraseña?» por mail e invitación al portal sin ficha, con el mismo enlace `/invite/care/<token>`.
 - Invitación de un uso con vigencia fija de 14 días; recuperación de contraseña con vigencia de 3 días, coherentes con los valores actuales.
 - Administración copia el enlace y lo entrega por su canal habitual. La aplicación dice «Enlace creado» o «Copiar enlace», nunca «Invitación enviada».
 - Identidad de cuidado separada de `staff_profiles`. No ampliar el enum de personal ni convertir a un cuidador en secretario para permitirle entrar.

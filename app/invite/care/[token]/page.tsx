@@ -75,7 +75,11 @@ export default async function CareInvitePage({ params }: { params: Promise<{ tok
               Ingresá
             </Link>
           </p>
-          <p className="rounded-2xl bg-care-bg2 p-4 text-center text-[0.9375rem] text-care-muted">Si necesitás recuperar tu contraseña, contactá a administración.</p>
+          <p className="text-center text-[0.9375rem]">
+            <Link className="cuidado-link inline-flex min-h-11 items-center" href="/login/recuperar?care=1">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </p>
         </>
       )}
     </CareAccessFrame>

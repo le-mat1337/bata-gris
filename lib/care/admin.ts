@@ -5,7 +5,7 @@ import { generateInviteToken, hashInviteToken } from "@/lib/admin/tokens"
 import { careCommandSchema, careSearchSchema, type CareAdminDetail, type CareCommand } from "./contracts"
 import { appUrl } from "@/lib/auth/app-url"
 import { sendMail } from "@/lib/mail/send"
-import { careInviteMail, careResetMail } from "@/lib/mail/templates"
+import { careAccountInviteMail, careInviteMail, careResetMail } from "@/lib/mail/templates"
 import { CareError } from "./server"
 
 export async function careAdministrator() {
@@ -111,12 +111,14 @@ const messages: Record<string, string> = {
   already_accepted: "La invitación ya fue aceptada. Para retirar el acceso, revocá el vínculo.",
   pending_reset: "Hay una recuperación pendiente o en proceso. Revocala antes de crear otra.",
   reset_finished: "La recuperación ya terminó y no puede revocarse.",
+  active_account: "Esa persona ya tiene cuenta en el portal de cuidado.",
 }
 export async function executeCareCommand(input: unknown) {
   const { actor, client } = await careAdministrator()
   const parsed = careCommandSchema.safeParse(input)
   if (!parsed.success) throw new CareError(400, "Revisá los datos y la autorización requerida.")
   const command = parsed.data
+  if (command.kind === "invite_account" || command.kind === "revoke_account_invitation") return accountCommand(actor, client, command)
   const token =
     command.kind === "invite" || command.kind === "create_reset" ? generateInviteToken() : null
   const { data, error } = await client.rpc("care_admin_command", {
@@ -137,6 +139,39 @@ export async function executeCareCommand(input: unknown) {
   const link =
     token && !data.replayed ? `${command.kind === "invite" ? "/invite/care/" : "/reset-password/care/"}${token}` : null
   return { ...data, link, mailSent: link && token ? await mailCareLink(client, command, link, hashInviteToken(token)) : false }
+}
+
+/** Invitación al portal sin ficha (ADR-034): mismo enlace /invite/care/<token>, otra tabla. */
+async function accountCommand(
+  actor: string,
+  client: ReturnType<typeof createAdminClient>,
+  command: Extract<CareCommand, { kind: "invite_account" | "revoke_account_invitation" }>,
+) {
+  if (command.kind === "revoke_account_invitation") {
+    const { data, error } = await client.rpc("care_account_revoke", { p_actor: actor, p_id: command.invitationId })
+    if (error || !data) throw new CareError(503, "No pudimos confirmar la operación. Comprobá el resultado.")
+    if (data.status !== 200) throw new CareError(data.status, messages[data.code] ?? "Invitación no disponible.")
+    return { status: 200, link: null, mailSent: false }
+  }
+  const token = generateInviteToken()
+  const { data, error } = await client.rpc("care_account_invite", {
+    p_actor: actor,
+    p_email: command.email,
+    p_name: command.name,
+    p_token_hash: hashInviteToken(token),
+    p_replace: command.replace,
+  })
+  if (error || !data) throw new CareError(503, "No pudimos confirmar la operación. Revisá la lista antes de reintentar.")
+  if (data.status !== 200) throw new CareError(data.status, messages[data.code] ?? "Revisá el mail y el nombre.")
+  const path = `/invite/care/${token}`
+  let mailSent = false
+  try {
+    const mail = careAccountInviteMail({ name: command.name, link: await appUrl(path), expiresAt: data.expiresAt })
+    mailSent = (await sendMail(command.email, mail)).ok
+  } catch {
+    /* El enlace se muestra igual para compartirlo. */
+  }
+  return { status: 200, link: path, mailSent, expiresAt: data.expiresAt as string }
 }
 
 /** Manda por mail el enlace recién creado (ADR-034). Un fallo no deshace la operación: el enlace se muestra igual. */

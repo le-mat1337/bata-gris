@@ -19,7 +19,7 @@ export function ShareLink({
   expiresAt,
 }: {
   id: string
-  kind: "invite" | "reset"
+  kind: "invite" | "reset" | "care-invite"
   link: string
   name: string
   email: string
@@ -27,16 +27,18 @@ export function ShareLink({
 }) {
   const [copied, setCopied] = useState("")
   const until = expiresAt ? ` Vence el ${expiryDay(expiresAt)}.` : ""
-  const subject = kind === "invite" ? "Tu invitación a BataGris" : "Elegí una contraseña nueva para BataGris"
-  const message =
-    kind === "invite"
-      ? `Hola ${firstName(name)}, te invito a probar BataGris. Activá tu cuenta con este enlace (es personal, de un solo uso):\n${link}\n${until.trim()}`
-      : `Hola ${firstName(name)}, con este enlace elegís una contraseña nueva para BataGris (es personal, de un solo uso):\n${link}\n${until.trim()}`
+  const subject = { invite: "Tu invitación a BataGris", reset: "Elegí una contraseña nueva para BataGris", "care-invite": "Tu invitación a Bata Gris" }[kind]
+  const intro = {
+    invite: "te invito a probar BataGris. Activá tu cuenta con este enlace",
+    reset: "con este enlace elegís una contraseña nueva para BataGris",
+    "care-invite": "te invito a probar Bata Gris para organizar el cuidado de tu familia. Creá tu cuenta con este enlace",
+  }[kind]
+  const message = `Hola ${firstName(name)}, ${intro} (es personal, de un solo uso):\n${link}\n${until.trim()}`
   return (
     <div className="space-y-3">
       <div className="space-y-1.5">
         <label htmlFor={id} className="block text-body-sm font-semibold">
-          {kind === "invite" ? "Enlace de invitación" : "Enlace de recuperación"}
+          {kind === "reset" ? "Enlace de recuperación" : "Enlace de invitación"}
         </label>
         <Input id={id} readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="min-w-0 font-mono text-body-sm" />
       </div>

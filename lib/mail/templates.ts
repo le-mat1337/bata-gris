@@ -78,6 +78,22 @@ export function careInviteMail({ name, link, expiresAt, inviter }: LinkMail & { 
   )
 }
 
+/** Invitación al portal sin ficha: la persona carga después a quien cuida (ADR-034). */
+export function careAccountInviteMail({ name, link, expiresAt }: LinkMail): Mail {
+  return compose(
+    "care",
+    "Tu invitación a Bata Gris",
+    `Hola ${firstName(name)}:`,
+    [
+      "Te invitaron a probar Bata Gris, el espacio para organizar el cuidado de un familiar: medicación, indicaciones, turnos, gastos y un diario.",
+      "Entrá con este enlace para crear tu cuenta con este mail. Después cargás a la persona que cuidás.",
+    ],
+    "Crear mi cuenta",
+    link,
+    personal(expiresAt),
+  )
+}
+
 export function careResetMail({ name, link, expiresAt }: LinkMail): Mail {
   return compose(
     "care",

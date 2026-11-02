@@ -2,15 +2,35 @@ import { requireAdmin } from "@/lib/admin/auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { CareManagement, type CareAccessRequest } from "./management"
+import type { CareAccountInvitation } from "./account-invites"
 import { relativeMoment } from "@/lib/ui-patient"
 import { AdminPage } from "@/components/admin/admin-page"
 export const dynamic = "force-dynamic"
+
+function accountStatus(i: { status: CareAccountInvitation["status"]; expires_at: string }) {
+  return i.status === "pending" && Date.parse(i.expires_at) <= Date.now() ? "expired" : i.status
+}
 
 /** Administración · Cuidado (rework L4): misma piel que el resto de Administración. */
 export default async function CareAdministration() {
   await requireAdmin()
   const hospitals = await createAdminClient().from("hospitals").select("id,name").eq("active", true).order("name")
   const requests = await (await createClient()).rpc("care_access_requests_list")
+  // ADR-034: invitaciones al portal sin ficha (service role, después de requireAdmin()).
+  const accounts = await createAdminClient()
+    .from("care_account_invitations")
+    .select("id,name,email,status,expires_at")
+    .order("created_at", { ascending: false })
+    .limit(50)
+  const accountInvitations = (accounts.data ?? []).map(
+    (i): CareAccountInvitation => ({
+      id: i.id,
+      name: i.name,
+      email: i.email,
+      status: accountStatus(i),
+      expires: relativeMoment(i.expires_at),
+    }),
+  )
   // La fecha se formatea en el servidor: así no cambia al hidratar la página en el navegador.
   const list =
     !requests.error && requests.data?.status === 200
@@ -21,7 +41,7 @@ export default async function CareAdministration() {
       {hospitals.error ? (
         <p role="alert">No pudimos cargar los hospitales. Recargá para reintentar.</p>
       ) : (
-        <CareManagement hospitals={hospitals.data ?? []} requests={list} />
+        <CareManagement hospitals={hospitals.data ?? []} requests={list} accountInvitations={accountInvitations} />
       )}
     </AdminPage>
   )
