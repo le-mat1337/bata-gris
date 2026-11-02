@@ -1,9 +1,9 @@
 import { z } from "zod"
 
 // Supabase Auth hashes with bcrypt, which only accepts up to 72 bytes of UTF-8.
-export const PASSWORD_MIN_LENGTH = 12
+export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_MAX_BYTES = 72
-export const PASSWORD_RULE = "Usá de 12 a 72 caracteres. Los acentos, la ñ y los emojis ocupan más espacio."
+export const PASSWORD_RULE = `Usá de ${PASSWORD_MIN_LENGTH} a ${PASSWORD_MAX_BYTES} caracteres. Los acentos, la ñ y los emojis ocupan más espacio.`
 
 export const passwordBytes = (value: string) => new TextEncoder().encode(value).length
 

@@ -38,6 +38,8 @@ export default async function AdministrationPage({ searchParams }: { searchParam
     <AdminPage section="personal">
       <AdminPersonal
         hospitals={hospitals.data ?? []}
+        // El centro de la última invitación: la siguiente suele ser para el mismo.
+        defaultHospitalId={invitations[0]?.hospital_id ?? ""}
         invitations={invitations.map((i) => ({
           id: i.id,
           name: i.name,

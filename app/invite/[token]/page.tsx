@@ -1,4 +1,5 @@
 import { AuthCard, AuthHeading, AI_NOTICE } from "@/components/auth/auth-card"
+import { PILOT_NOTICE } from "@/lib/brand"
 import { getInvitationByRawToken } from "@/lib/admin/invitations"
 import { InvalidLink } from "@/components/auth/invalid-link"
 import { AcceptInvitationForm } from "./accept-form"
@@ -44,6 +45,7 @@ export default async function InvitePage({
             )}
           </dl>
           <p className="text-body-sm text-ink-muted">Podés corregir nombre y matrícula después, en Mi perfil.</p>
+          <p className="text-body-sm text-ink-muted">{PILOT_NOTICE}</p>
         </div>
         <AcceptInvitationForm token={token} />
         <p className="text-meta text-ink-subtle">{AI_NOTICE}</p>

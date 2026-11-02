@@ -1,6 +1,6 @@
 "use client"
 import { useActionState, useState, type FormEvent, type ReactNode } from "react"
-import { Ban, Check, ChevronDown, Clock3, Copy, KeyRound, Search, Send, UserPlus } from "lucide-react"
+import { Ban, Check, ChevronDown, Clock3, KeyRound, RefreshCw, Search, Send, UserPlus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
@@ -15,11 +15,13 @@ import {
   createPasswordResetAction,
   deactivateDoctorAction,
   reactivateDoctorAction,
+  renewInvitationAction,
   revokeInvitationAction,
   revokePasswordResetAction,
   updateDoctorProfileAction,
 } from "@/app/admin/actions"
 import { editDoctorFormInitialState, inviteFormInitialState, resetFormInitialState } from "@/app/admin/form-state"
+import { ShareLink } from "@/components/admin/share-link"
 
 export type PersonInvitation = { id: string; name: string; email: string; license: string; status: "pending" | "accepted" | "revoked" | "expired"; expires: string }
 export type PersonReset = { id: string; name: string; email: string; status: "pending" | "used" | "revoked" | "expired"; revocable: boolean; created: string; expires: string }
@@ -73,38 +75,11 @@ function confirmFirst(options: Parameters<typeof confirmAction>[0]) {
     }
   }
 }
-function CopyField({ id, label, value }: { id: string; label: string; value: string }) {
-  const [copied, setCopied] = useState("")
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-body-sm font-semibold">
-        {label}
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <Input id={id} readOnly value={value} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 font-mono text-body-sm" />
-        <Button
-          type="button"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(value)
-              setCopied("Enlace copiado.")
-            } catch {
-              setCopied("Seleccioná y copiá el enlace del campo.")
-            }
-          }}
-        >
-          <Copy aria-hidden="true" />
-          Copiar
-        </Button>
-      </div>
-      <p role="status" className="text-body-sm text-ink-muted">
-        {copied}
-      </p>
-    </div>
-  )
-}
-function InviteForm({ hospitals, onDone }: { hospitals: { id: string; name: string }[]; onDone: () => void }) {
+function InviteForm({ hospitals, defaultHospitalId, onDone }: { hospitals: { id: string; name: string }[]; defaultHospitalId: string; onDone: () => void }) {
   const [role, setRole] = useState("doctor")
+  const [hospital, setHospital] = useState(
+    hospitals.some((h) => h.id === defaultHospitalId) ? defaultHospitalId : hospitals.length === 1 ? hospitals[0].id : hospitals.length ? "" : "new",
+  )
   const [state, formAction, pending] = useActionState(createInvitationAction, inviteFormInitialState)
   if (state.status === "success" && state.inviteLink)
     return (
@@ -113,8 +88,7 @@ function InviteForm({ hospitals, onDone }: { hospitals: { id: string; name: stri
           <Check className="mt-0.5 size-4 shrink-0 text-ok-ink" aria-hidden="true" />
           {state.message}
         </p>
-        <CopyField id="enlace-invitacion" label="Enlace de invitación (copialo ahora)" value={state.inviteLink} />
-        <p className="text-body-sm text-ink-muted">Pasalo por tu canal habitual. La aplicación no envía mensajes.</p>
+        <ShareLink id="enlace-invitacion" kind="invite" link={state.inviteLink} name={state.name ?? ""} email={state.email ?? ""} expiresAt={state.expiresAt} />
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={onDone}>
             <UserPlus aria-hidden="true" />
@@ -133,17 +107,27 @@ function InviteForm({ hospitals, onDone }: { hospitals: { id: string; name: stri
         )}
         <div className="space-y-1.5">
           <label htmlFor="invite-hospital" className="block text-body-sm font-semibold">
-            Hospital
+            Hospital o consultorio
           </label>
-          <NativeSelect id="invite-hospital" name="hospitalId" required defaultValue={hospitals.length === 1 ? hospitals[0].id : ""}>
+          <NativeSelect id="invite-hospital" name="hospitalId" required value={hospital} onChange={(e) => setHospital(e.target.value)}>
             <option value="">Elegí un hospital</option>
             {hospitals.map((h) => (
               <option key={h.id} value={h.id}>
                 {h.name}
               </option>
             ))}
+            <option value="new">Nuevo centro…</option>
           </NativeSelect>
+          <p className="text-body-sm text-ink-muted">Quienes comparten centro ven los mismos pacientes.</p>
         </div>
+        {hospital === "new" && (
+          <div className="space-y-1.5">
+            <label htmlFor="invite-hospital-name" className="block text-body-sm font-semibold">
+              Nombre del centro nuevo
+            </label>
+            <Input id="invite-hospital-name" name="hospitalName" minLength={2} maxLength={160} required placeholder="Consultorio Dra. Pérez" />
+          </div>
+        )}
         <fieldset className="space-y-2">
           <legend className="mb-1 text-body-sm font-semibold">Rol</legend>
           {(
@@ -176,23 +160,32 @@ function InviteForm({ hospitals, onDone }: { hospitals: { id: string; name: stri
         {role === "doctor" && (
           <div className="space-y-1.5">
             <label htmlFor="licenseNumber" className="block text-body-sm font-semibold">
-              Matrícula
+              Matrícula <span className="font-normal text-ink-muted">(opcional)</span>
             </label>
-            <Input id="licenseNumber" name="licenseNumber" minLength={2} maxLength={40} required />
+            <Input id="licenseNumber" name="licenseNumber" minLength={2} maxLength={40} aria-describedby="licenseNumber-ayuda" />
+            <p id="licenseNumber-ayuda" className="text-body-sm text-ink-muted">
+              Si no la sabés, la completa el médico al entrar.
+            </p>
           </div>
         )}
-        <div className="space-y-1.5">
-          <label htmlFor="expiresInDays" className="block text-body-sm font-semibold">
-            Vence en
-          </label>
-          <div className="flex items-center gap-2">
-            <Input id="expiresInDays" name="expiresInDays" type="number" min={1} max={90} placeholder="14" className="w-24 tabular-nums" aria-describedby="expiresInDays-ayuda" />
-            <span className="text-body-sm text-ink-muted">días</span>
+        <details className="text-body-sm">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-brand-ink">
+            <ChevronDown className="size-4" aria-hidden="true" />
+            Opciones
+          </summary>
+          <div className="space-y-1.5 pt-2">
+            <label htmlFor="expiresInDays" className="block text-body-sm font-semibold">
+              Vence en
+            </label>
+            <div className="flex items-center gap-2">
+              <Input id="expiresInDays" name="expiresInDays" type="number" min={1} max={90} placeholder="14" className="w-24 tabular-nums" aria-describedby="expiresInDays-ayuda" />
+              <span className="text-body-sm text-ink-muted">días</span>
+            </div>
+            <p id="expiresInDays-ayuda" className="text-body-sm text-ink-muted">
+              Sin completar, vence a los 14 días.
+            </p>
           </div>
-          <p id="expiresInDays-ayuda" className="text-body-sm text-ink-muted">
-            Opcional. Sin completar, vence a los 14 días.
-          </p>
-        </div>
+        </details>
       </fieldset>
       <div className="flex shrink-0 flex-wrap gap-2 border-t border-line px-5 py-4">
         <Button type="submit" disabled={pending}>
@@ -201,6 +194,43 @@ function InviteForm({ hospitals, onDone }: { hospitals: { id: string; name: stri
         </Button>
       </div>
     </form>
+  )
+}
+/** «Reenviar»: confirma antes, porque el enlace anterior deja de servir; después, el nuevo para compartir. */
+function RenewPanel({ invitation, onDone }: { invitation: PersonInvitation; onDone: () => void }) {
+  const [state, formAction, pending] = useActionState(renewInvitationAction, inviteFormInitialState)
+  return (
+    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+      {state.status === "success" && state.inviteLink ? (
+        <>
+          <p role="status" className="flex items-start gap-2 rounded-card border border-ok-border bg-ok-soft p-4 text-body-sm">
+            <Check className="mt-0.5 size-4 shrink-0 text-ok-ink" aria-hidden="true" />
+            {state.message}
+          </p>
+          <ShareLink id="enlace-reenvio" kind="invite" link={state.inviteLink} name={state.name ?? invitation.name} email={state.email ?? invitation.email} expiresAt={state.expiresAt} />
+          <Button variant="outline" onClick={onDone}>
+            Listo
+          </Button>
+        </>
+      ) : (
+        <form action={formAction} className="space-y-4">
+          {state.status === "error" && state.message && (
+            <p role="alert" className="rounded-card border border-danger-border bg-danger-soft p-3 text-body-sm text-danger-ink">
+              {state.message}
+            </p>
+          )}
+          <p className="text-body-sm">
+            Se crea un enlace nuevo con los mismos datos y vence en 14 días.
+            {invitation.status === "pending" && " El enlace anterior deja de servir."}
+          </p>
+          <input type="hidden" name="invitationId" value={invitation.id} />
+          <Button type="submit" disabled={pending}>
+            <RefreshCw aria-hidden="true" />
+            {pending ? "Creando…" : "Crear enlace nuevo"}
+          </Button>
+        </form>
+      )}
+    </div>
   )
 }
 function DoctorPanel({ doctor }: { doctor: PersonDoctor }) {
@@ -262,7 +292,7 @@ function DoctorPanel({ doctor }: { doctor: PersonDoctor }) {
             <p role="status" className="text-body-sm">
               {resetState.message}
             </p>
-            <CopyField id={`reset-${doctor.id}`} label="Enlace de recuperación" value={resetState.resetLink} />
+            <ShareLink id={`reset-${doctor.id}`} kind="reset" link={resetState.resetLink} name={doctor.name} email={doctor.email} expiresAt={resetState.expiresAt} />
           </>
         ) : (
           <form action={resetAction} className="space-y-2">
@@ -313,11 +343,13 @@ function DoctorPanel({ doctor }: { doctor: PersonDoctor }) {
 /** Personal (rework L4): invitaciones y recuperaciones pendientes primero, médicos con búsqueda y «Gestionar» en un panel. */
 export function AdminPersonal({
   hospitals,
+  defaultHospitalId,
   invitations,
   resets,
   doctors,
 }: {
   hospitals: { id: string; name: string }[]
+  defaultHospitalId: string
   invitations: PersonInvitation[]
   resets: PersonReset[]
   doctors: PersonDoctor[]
@@ -326,6 +358,7 @@ export function AdminPersonal({
   const [page, setPage] = useState(1)
   const [inviting, setInviting] = useState(0)
   const [managing, setManaging] = useState<string | null>(null)
+  const [renewing, setRenewing] = useState<PersonInvitation | null>(null)
   const q = query.trim().toLowerCase()
   const match = (...values: string[]) => !q || values.some((v) => v.toLowerCase().includes(q))
   const pendingInvites = invitations.filter((i) => i.status === "pending" && match(i.name, i.email, i.license))
@@ -382,8 +415,12 @@ export function AdminPersonal({
                       {i.license ? ` · ${i.license}` : ""} · vence {i.expires}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {status(INVITATION[i.status][1], INVITATION[i.status][0])}
+                    <Button variant="outline" onClick={() => setRenewing(i)}>
+                      <RefreshCw aria-hidden="true" />
+                      Reenviar<span className="sr-only"> la invitación de {i.name}</span>
+                    </Button>
                     <form
                       action={revokeInvitationAction}
                       onSubmit={confirmFirst({ title: `¿Revocar la invitación de ${i.name}?`, description: "El enlace deja de servir para crear la cuenta.", confirmLabel: "Revocar", tone: "danger" })}
@@ -407,7 +444,14 @@ export function AdminPersonal({
                 <span className="break-words">
                   {i.name} · {i.email}
                 </span>
-                {status(INVITATION[i.status][1], INVITATION[i.status][0])}
+                <span className="flex flex-wrap items-center gap-2">
+                  {status(INVITATION[i.status][1], INVITATION[i.status][0])}
+                  {i.status !== "accepted" && (
+                    <Button variant="ghost" onClick={() => setRenewing(i)}>
+                      Invitar de nuevo<span className="sr-only"> a {i.name}</span>
+                    </Button>
+                  )}
+                </span>
               </li>
             )),
           )}
@@ -538,9 +582,18 @@ export function AdminPersonal({
         <SheetContent side="right" overlayClassName="bg-[#1e293b66]" className="flex w-full flex-col gap-0 border-line bg-surface p-0 sm:max-w-[480px]">
           <div className="shrink-0 border-b border-line px-5 py-4 pr-14">
             <SheetTitle className="text-section">Invitar personal</SheetTitle>
-            <SheetDescription className="text-body-sm text-ink-muted">Se crea un enlace de un solo uso.</SheetDescription>
+            <SheetDescription className="text-body-sm text-ink-muted">Se crea un enlace de un solo uso para mandarle por WhatsApp o mail.</SheetDescription>
           </div>
-          {inviting > 0 && <InviteForm key={inviting} hospitals={hospitals} onDone={() => setInviting((n) => n + 1)} />}
+          {inviting > 0 && <InviteForm key={inviting} hospitals={hospitals} defaultHospitalId={defaultHospitalId} onDone={() => setInviting((n) => n + 1)} />}
+        </SheetContent>
+      </Sheet>
+      <Sheet open={!!renewing} onOpenChange={(open) => !open && setRenewing(null)}>
+        <SheetContent side="right" overlayClassName="bg-[#1e293b66]" className="flex w-full flex-col gap-0 border-line bg-surface p-0 sm:max-w-[480px]">
+          <div className="shrink-0 border-b border-line px-5 py-4 pr-14">
+            <SheetTitle className="break-words text-section">Reenviar la invitación de {renewing?.name}</SheetTitle>
+            <SheetDescription className="break-all text-body-sm text-ink-muted">{renewing?.email}</SheetDescription>
+          </div>
+          {renewing && <RenewPanel key={renewing.id} invitation={renewing} onDone={() => setRenewing(null)} />}
         </SheetContent>
       </Sheet>
       <Sheet open={!!managed} onOpenChange={(open) => !open && setManaging(null)}>

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { getCurrentUser, isCurrentUserAdmin } from "@/lib/admin/auth"
 import { createInvitationSchema, updateDoctorProfileSchema } from "@/lib/schemas/admin"
-import { createInvitation, revokeInvitation } from "@/lib/admin/invitations"
+import { createInvitation, renewInvitation, revokeInvitation } from "@/lib/admin/invitations"
 import { createPasswordReset, revokePasswordReset } from "@/lib/admin/password-resets"
 import { deactivateDoctor, reactivateDoctor, updateDoctorProfile } from "@/lib/admin/doctors"
 import type { EditDoctorFormState, InviteFormState, ResetFormState } from "./form-state"
@@ -36,11 +36,14 @@ export async function createInvitationAction(
   }
 
   const expiresRaw = formData.get("expiresInDays")
+  // «Nuevo centro…» llega como hospitalId = "new" junto con el nombre del centro.
+  const hospitalChoice = formData.get("hospitalId")
   const parsed = createInvitationSchema.safeParse({
     email: formData.get("email"),
     name: formData.get("name"),
     licenseNumber: formData.get("licenseNumber") || "",
-    hospitalId: formData.get("hospitalId"),
+    hospitalId: hospitalChoice && hospitalChoice !== "new" ? hospitalChoice : undefined,
+    hospitalName: hospitalChoice === "new" ? formData.get("hospitalName") : undefined,
     role: formData.get("role"),
     expiresInDays: expiresRaw ? Number(expiresRaw) : undefined,
   })
@@ -48,7 +51,7 @@ export async function createInvitationAction(
   if (!parsed.success) {
     return {
       status: "error",
-      message: "Datos inválidos. Revisá email, nombre, matrícula y (opcional) días de expiración.",
+      message: "Datos inválidos. Revisá hospital, nombre, email y (opcional) matrícula y días de vencimiento.",
     }
   }
 
@@ -64,12 +67,48 @@ export async function createInvitationAction(
   }
 
   revalidatePath("/admin")
-  const inviteLink = await buildAppUrl(`/invite/${result.rawToken}`)
+  return invitationCreated(result.rawToken, result.invitation)
+}
+
+async function invitationCreated(
+  rawToken: string,
+  invitation: { name: string; email: string; expires_at: string },
+): Promise<InviteFormState> {
   return {
     status: "success",
-    message: "Invitación creada. Copiá el enlace ahora: se muestra una sola vez.",
-    inviteLink,
+    message: "Invitación creada. Mandale el enlace ahora: se muestra una sola vez.",
+    inviteLink: await buildAppUrl(`/invite/${rawToken}`),
+    name: invitation.name,
+    email: invitation.email,
+    expiresAt: invitation.expires_at,
   }
+}
+
+/** «Reenviar»: enlace nuevo con los mismos datos; el anterior deja de servir. */
+export async function renewInvitationAction(
+  _prevState: InviteFormState,
+  formData: FormData,
+): Promise<InviteFormState> {
+  const user = await getCurrentUser()
+  if (!user || !(await isCurrentUserAdmin())) {
+    return { status: "error", message: GENERIC_ERROR }
+  }
+  const invitationId = formData.get("invitationId")
+  if (!z.string().uuid().safeParse(invitationId).success) {
+    return { status: "error", message: GENERIC_ERROR }
+  }
+  const result = await renewInvitation(invitationId as string, user.id)
+  if (!result.ok) {
+    return {
+      status: "error",
+      message:
+        result.reason === "duplicate_pending"
+          ? "Ya existe otra invitación pendiente para ese email."
+          : "No se pudo crear el enlace nuevo. La invitación puede haberse aceptado o el hospital estar inactivo.",
+    }
+  }
+  revalidatePath("/admin")
+  return invitationCreated(result.rawToken, result.invitation)
 }
 
 export async function revokeInvitationAction(formData: FormData): Promise<void> {
@@ -118,8 +157,9 @@ export async function createPasswordResetAction(
   const resetLink = await buildAppUrl(`/reset-password/${result.rawToken}`)
   return {
     status: "success",
-    message: "Reset creado. Copiá el enlace ahora: se muestra una sola vez.",
+    message: "Enlace de recuperación creado. Mandáselo ahora: se muestra una sola vez.",
     resetLink,
+    expiresAt: result.reset.expires_at,
   }
 }
 

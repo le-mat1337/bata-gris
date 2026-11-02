@@ -1,0 +1,169 @@
+// Piloto (ADR-034), fase A: invitar desde /admin con «Nuevo centro…» y sin matrícula, compartir el enlace
+// (WhatsApp y mail con el texto armado), aceptar con una contraseña de 8, completar la matrícula en el
+// primer ingreso y «Reenviar» una pendiente. Requiere el host de producción local (127.0.0.1:3121,
+// scripts/visual-test-server.mjs) y el Supabase local. Crea y elimina sus cuentas `piloto-*`.
+import fs from "node:fs"
+import assert from "node:assert/strict"
+import { randomUUID, randomBytes } from "node:crypto"
+import { createClient } from "@supabase/supabase-js"
+import { localTestSettings } from "./lib/local-test-settings.mjs"
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "/home/mat/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.mjs")
+
+const settings = localTestSettings()
+assert.equal(settings.API_URL, "http://127.0.0.1:55321", "Solo Supabase local")
+const base = "http://127.0.0.1:3121"
+const out = (process.argv.find((a) => a.startsWith("--out=")) ?? "--out=docs/ux/evidence/piloto-acceso/fase-a").slice(6)
+fs.mkdirSync(out, { recursive: true })
+const db = createClient(settings.API_URL, settings.SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+const tag = randomUUID().slice(0, 8)
+const center = `Consultorio Piloto ${tag}`
+const adminEmail = `piloto-admin-${tag}@example.test`, adminPassword = randomBytes(16).toString("hex")
+const doctorEmail = `piloto-medica-${tag}@example.test`
+const otherEmail = `piloto-otra-${tag}@example.test`
+const users = [], audits = [], passed = []
+let browser
+
+async function axe(page, label) {
+  await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" })
+  const r = await page.evaluate(async () => {
+    const res = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] })
+    return res.violations.map((v) => ({ id: v.id, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map((n) => n.target.join(" ")) }))
+  })
+  audits.push({ page: label, width: page.viewportSize().width, violations: r })
+  assert.deepEqual(r, [], `axe en ${label}`)
+}
+// Espera a que terminen las animaciones (el panel lateral entra deslizándose) antes de capturar.
+const shot = async (page, name) => {
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))))
+  await page.screenshot({ path: `${out}/${name}-${page.viewportSize().width}.png` })
+}
+const ok = (text) => {
+  passed.push(text)
+  console.log(`OK: ${text}`)
+}
+async function signIn(page, email, password) {
+  await page.goto(base + "/login", { waitUntil: "networkidle" })
+  await page.getByLabel("Email").fill(email)
+  await page.getByLabel("Contraseña", { exact: true }).fill(password)
+  await page.getByRole("button", { name: "Ingresar" }).click()
+}
+
+try {
+  const created = await db.auth.admin.createUser({ email: adminEmail, password: adminPassword, email_confirm: true })
+  assert.ifError(created.error)
+  users.push(created.data.user.id)
+  assert.ifError((await db.from("admin_users").insert({ user_id: created.data.user.id, email: adminEmail })).error)
+  browser = await chromium.launch({ executablePath: "/usr/bin/chromium", headless: true, args: ["--no-sandbox"] })
+
+  let invite
+  for (const width of [1440, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: width >= 1024 ? 900 : 844 }, locale: "es-AR", timezoneId: "America/Argentina/Tucuman" })
+    const page = await context.newPage()
+    await signIn(page, adminEmail, adminPassword)
+    await page.waitForURL(/\/admin$/)
+    await page.getByRole("button", { name: "Invitar personal" }).click()
+    const sheet = page.getByRole("dialog")
+    if (width === 1440) {
+      await sheet.getByLabel("Hospital o consultorio").selectOption("new")
+      await sheet.getByLabel("Nombre del centro nuevo").fill(center)
+    } else {
+      // La invitación siguiente ya propone el centro de la anterior.
+      const { data } = await db.from("hospitals").select("id").eq("name", center).single()
+      assert.equal(await sheet.getByLabel("Hospital o consultorio").inputValue(), data.id, "Centro preseleccionado")
+    }
+    await sheet.getByLabel("Nombre y apellido").fill("Dra. Lucía Piloto")
+    await sheet.getByLabel("Email").fill(width === 1440 ? doctorEmail : otherEmail)
+    await sheet.getByText("Si no la sabés, la completa el médico al entrar.").waitFor()
+    await shot(page, "invitar")
+    await axe(page, "invitar")
+    await sheet.getByRole("button", { name: "Crear invitación" }).click()
+    await sheet.getByText("Invitación creada. Mandale el enlace ahora").waitFor()
+    const link = await sheet.getByLabel("Enlace de invitación").inputValue()
+    assert.match(link, /^http:\/\/127\.0\.0\.1:3121\/invite\/[A-Za-z0-9_-]{43}$/)
+    const wa = decodeURIComponent((await sheet.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).replace("https://wa.me/?text=", ""))
+    assert(wa.startsWith("Hola Lucía, te invito a probar BataGris.") && wa.includes(link) && /Vence el \d{1,2} de \w+\./.test(wa), "Mensaje de WhatsApp")
+    const mail = await sheet.getByRole("link", { name: "Mail" }).getAttribute("href")
+    assert(mail.startsWith(`mailto:${width === 1440 ? doctorEmail : otherEmail}?subject=Tu%20invitaci%C3%B3n%20a%20BataGris&body=`), "Mail con destinatario y asunto")
+    await shot(page, "compartir")
+    await axe(page, "compartir")
+    if (width === 1440) invite = link
+    await context.close()
+  }
+  const { data: centers } = await db.from("hospitals").select("id").eq("name", center)
+  assert.equal(centers.length, 1, "Un solo centro nuevo")
+  const { data: second } = await db.from("doctor_invitations").select("hospital_id, license_number").eq("email", otherEmail).single()
+  assert.deepEqual(second, { hospital_id: centers[0].id, license_number: null })
+  ok("Invitar con «Nuevo centro…» y sin matrícula: crea el centro y deja el enlace listo para WhatsApp o mail")
+  ok("La invitación siguiente propone el mismo centro")
+
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "es-AR", timezoneId: "America/Argentina/Tucuman" })
+    const page = await context.newPage()
+    await page.goto(invite, { waitUntil: "networkidle" })
+    await page.getByRole("heading", { name: "Activá tu cuenta" }).waitFor()
+    await page.getByText("Es una versión de prueba: lo que cargues se guarda en BataGris.").waitFor()
+    await page.getByLabel("Contraseña nueva", { exact: true }).fill("ocho1234")
+    await page.getByRole("list", { name: "Requisitos de la contraseña" }).getByText("Entre 8 y 72 caracteres (cumplido)").waitFor()
+    await page.getByLabel("Repetí la contraseña", { exact: true }).fill("ocho1234")
+    await shot(page, "activar")
+    await axe(page, "activar")
+    await page.getByRole("button", { name: "Activar cuenta" }).click()
+    await page.waitForURL(/\/login/)
+    const { data: staff } = await db.from("staff_profiles").select("user_id").eq("email", doctorEmail).single()
+    users.push(staff.user_id)
+    await signIn(page, doctorEmail, "ocho1234")
+    await page.waitForURL(/\/profile/)
+    await page.getByLabel("Matrícula").fill("MP 4242")
+    await shot(page, "primer-ingreso")
+    await page.getByRole("button", { name: /Guardar|Continuar/ }).click()
+    await page.waitForURL((u) => u.pathname === "/")
+    const { data: doctor } = await db.from("doctors").select("license_number").eq("id", staff.user_id).single()
+    assert.equal(doctor.license_number, "MP 4242")
+    await context.close()
+  }
+  ok("Aceptar con contraseña de 8, primer ingreso pide la matrícula y después entra a Inicio")
+
+  {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "es-AR", timezoneId: "America/Argentina/Tucuman" })
+    const page = await context.newPage()
+    await signIn(page, adminEmail, adminPassword)
+    await page.waitForURL(/\/admin$/)
+    const { data: before } = await db.from("doctor_invitations").select("id").eq("email", otherEmail).eq("status", "pending").single()
+    await page.getByRole("button", { name: "Reenviar la invitación de Dra. Lucía Piloto" }).click()
+    const sheet = page.getByRole("dialog")
+    await sheet.getByText("El enlace anterior deja de servir.").waitFor()
+    await sheet.getByRole("button", { name: "Crear enlace nuevo" }).click()
+    await sheet.getByLabel("Enlace de invitación").waitFor()
+    await shot(page, "reenviar")
+    await axe(page, "reenviar")
+    const { data: rows } = await db.from("doctor_invitations").select("id, status").eq("email", otherEmail)
+    assert.equal(rows.find((r) => r.id === before.id).status, "revoked")
+    assert.equal(rows.filter((r) => r.status === "pending").length, 1)
+    await context.close()
+  }
+  ok("«Reenviar» revoca el enlace anterior y muestra uno nuevo para compartir")
+
+  fs.writeFileSync(`${out}/resultado.json`, JSON.stringify({ passed, audits }, null, 2) + "\n")
+  console.log(`Piloto fase A: ${passed.length} comprobaciones correctas.`)
+} finally {
+  if (browser) await browser.close()
+  const { data: invs } = await db.from("doctor_invitations").select("id").in("email", [doctorEmail, otherEmail])
+  const ids = (invs ?? []).map((i) => i.id)
+  for (const id of users) {
+    await db.from("doctors").delete().eq("id", id)
+    await db.from("staff_profiles").delete().eq("user_id", id)
+    await db.from("hospital_audit").delete().eq("actor_id", id)
+    await db.from("admin_audit_logs").delete().eq("actor_id", id)
+    await db.from("admin_users").delete().eq("user_id", id)
+  }
+  if (ids.length) {
+    await db.from("admin_audit_logs").delete().in("target_invitation_id", ids)
+    await db.from("doctor_invitations").delete().in("id", ids)
+  }
+  for (const id of users) await db.auth.admin.deleteUser(id)
+  const { data: centers } = await db.from("hospitals").select("id").eq("name", center)
+  for (const c of centers ?? []) {
+    await db.from("hospital_audit").delete().eq("hospital_id", c.id)
+    await db.from("hospitals").delete().eq("id", c.id)
+  }
+}

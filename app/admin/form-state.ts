@@ -7,6 +7,10 @@ export type InviteFormState = {
   status: "idle" | "success" | "error"
   message?: string
   inviteLink?: string
+  // Para el mensaje que se comparte por WhatsApp o mail.
+  name?: string
+  email?: string
+  expiresAt?: string
 }
 
 export const inviteFormInitialState: InviteFormState = { status: "idle" }
@@ -16,6 +20,7 @@ export type ResetFormState = {
   status: "idle" | "success" | "error"
   message?: string
   resetLink?: string
+  expiresAt?: string
 }
 
 export const resetFormInitialState: ResetFormState = { status: "idle" }

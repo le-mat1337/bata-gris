@@ -1,6 +1,6 @@
 "use server"
 
-import { passwordSchema } from "@/lib/auth/password-policy"
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, passwordSchema } from "@/lib/auth/password-policy"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { acceptInvitation } from "@/lib/admin/invitations"
@@ -16,7 +16,7 @@ import type { AcceptFormState } from "./form-state"
 
 const GENERIC_ERROR = "No se pudo aceptar la invitación. Contactá al administrador."
 
-// Contraseña mínima de 12 caracteres (más fuerte que el mínimo de login; no rompe UX).
+// Contraseña de 8 a 72 caracteres (lib/auth/password-policy.ts).
 const acceptSchema = z
   .object({
     token: z.string().min(1),
@@ -46,7 +46,7 @@ export async function acceptInvitationAction(
       status: "error",
       message:
         passwordIssue?.message ??
-        "La contraseña debe tener de 12 a 72 caracteres y coincidir con la confirmación.",
+        `La contraseña debe tener de ${PASSWORD_MIN_LENGTH} a ${PASSWORD_MAX_BYTES} caracteres y coincidir con la confirmación.`,
     }
   }
 

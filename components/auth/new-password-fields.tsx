@@ -19,7 +19,7 @@ export function NewPasswordFields({ submitLabel, pendingLabel }: { submitLabel: 
   const lengthOk = password.length >= PASSWORD_MIN_LENGTH && !tooLong
   const matchOk = repeat.length > 0 && password === repeat
   const rules = [
-    { ok: lengthOk, label: "Entre 12 y 72 caracteres", detail: tooLong ? "Los acentos, la ñ y los emojis ocupan más espacio." : undefined },
+    { ok: lengthOk, label: `Entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_BYTES} caracteres`, detail: tooLong ? "Los acentos, la ñ y los emojis ocupan más espacio." : undefined },
     { ok: matchOk, label: "Las dos contraseñas coinciden" },
   ]
   return (

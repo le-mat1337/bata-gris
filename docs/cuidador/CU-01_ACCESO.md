@@ -62,7 +62,7 @@ Una invitación pendiente vigente para el mismo círculo y correo produce un con
 
 La ruta pública es `/invite/care/[token]`, separada del alta de personal. Una invitación válida permite crear una cuenta con contraseña y confirmación, o entrar con una existente. Antes de autenticar no se muestran nombre, documento, nacimiento ni hospital del paciente; solo el propósito de la invitación y el correo destinatario enmascarado.
 
-La contraseña nueva tiene entre 12 y 128 caracteres, debe coincidir con su confirmación y nunca se registra. El correo de alta sale de la invitación; el formulario no puede reemplazarlo. Se conserva el patrón actual de alta administrativa sin SMTP. Poseer el enlace no verifica por sí solo la identidad civil del destinatario; esa comprobación se registró al invitar.
+La contraseña nueva tiene entre 8 y 72 caracteres (12 hasta ADR-034; 72 bytes es el tope de bcrypt), debe coincidir con su confirmación y nunca se registra. El correo de alta sale de la invitación; el formulario no puede reemplazarlo. Se conserva el patrón actual de alta administrativa sin SMTP. Poseer el enlace no verifica por sí solo la identidad civil del destinatario; esa comprobación se registró al invitar.
 
 La creación en Auth y la aceptación en Postgres no son una transacción global. Hasta completar la aceptación no existe acceso al paciente. Si se creó la cuenta pero se perdió la respuesta, iniciar sesión y aceptar la invitación pendiente debe permitir recuperar el recorrido. No se borra una cuenta tras un resultado incierto ni se elimina un usuario preexistente para «reintentar».
 

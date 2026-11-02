@@ -1,6 +1,6 @@
 # Guía del repositorio
 
-BataGris es un MVP de consulta médica por voz, para evaluación con casos ficticios. El contrato vigente es [voice.v1](docs/ux/VOICE_CONSULTATION.md). La instrucción del usuario reemplazó las restricciones de los recorridos anteriores: no hay retrocompatibilidad, IA obligatoria para guardar, confirmación intermedia de resumen ni incorporación por secciones.
+BataGris es un MVP de consulta médica por voz, en piloto con profesionales y familias invitadas que cargan datos reales (ADR-034); las pruebas siguen usando casos ficticios locales. El contrato vigente es [voice.v1](docs/ux/VOICE_CONSULTATION.md). La instrucción del usuario reemplazó las restricciones de los recorridos anteriores: no hay retrocompatibilidad, IA obligatoria para guardar, confirmación intermedia de resumen ni incorporación por secciones.
 
 ## Flujo y arquitectura
 

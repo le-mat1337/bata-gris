@@ -14,13 +14,18 @@ export const createInvitationSchema = z
       .email()
       .max(320),
     name: z.string().trim().min(2).max(120),
+    // Opcional: el médico la completa en /profile al entrar (el layout protegido lo manda ahí).
     licenseNumber: z.string().trim().max(40).default(""),
-    hospitalId: z.string().uuid(),
+    // Un hospital existente o el nombre de un centro nuevo que se crea con la invitación.
+    hospitalId: z.string().uuid().optional(),
+    hospitalName: z.string().trim().min(2).max(160).optional(),
     role: z.enum(["doctor", "secretary"]).default("doctor"),
     // Días hasta el vencimiento. Opcional; default 14 (lo aplica el caller).
     expiresInDays: z.number().int().min(1).max(90).optional(),
   })
-  .strict().refine(v => v.role === "secretary" || v.licenseNumber.length >= 2, "La matrícula es obligatoria para médicos")
+  .strict()
+  .refine((v) => (v.hospitalId === undefined) !== (v.hospitalName === undefined), "Elegí un hospital o escribí el nombre del centro nuevo")
+  .refine((v) => v.licenseNumber.length === 0 || v.licenseNumber.length >= 2, "La matrícula tiene que tener al menos 2 caracteres")
 
 export type CreateInvitationInput = z.infer<typeof createInvitationSchema>
 

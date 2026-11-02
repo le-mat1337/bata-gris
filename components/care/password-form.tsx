@@ -40,7 +40,7 @@ export function CarePasswordForm({ action, mode }: { action: (state: CareFormSta
   const lengthOk = password.length >= PASSWORD_MIN_LENGTH && !tooLong
   const matchOk = repeat.length > 0 && password === repeat
   const rules = [
-    { ok: lengthOk, label: "De 12 a 72 caracteres", detail: tooLong ? "Los acentos, la ñ y los emojis ocupan más espacio." : undefined },
+    { ok: lengthOk, label: `De ${PASSWORD_MIN_LENGTH} a ${PASSWORD_MAX_BYTES} caracteres`, detail: tooLong ? "Los acentos, la ñ y los emojis ocupan más espacio." : undefined },
     { ok: matchOk, label: "Las dos contraseñas coinciden" },
   ]
   return (

@@ -24,7 +24,7 @@ export async function listInvitations(): Promise<InvitationRow[]> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from("doctor_invitations")
-    .select("id, email, name, license_number, status, expires_at, created_at, accepted_at")
+    .select("id, email, name, license_number, status, expires_at, created_at, accepted_at, hospital_id")
     .order("created_at", { ascending: false })
 
   if (error) {

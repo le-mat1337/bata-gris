@@ -27,10 +27,11 @@ export type InvitationRow = {
   expires_at: string
   created_at: string
   accepted_at: string | null
+  hospital_id: string
 }
 
 const INVITATION_COLUMNS =
-  "id, email, name, license_number, status, expires_at, created_at, accepted_at"
+  "id, email, name, license_number, status, expires_at, created_at, accepted_at, hospital_id"
 
 export type CreateInvitationResult =
   | { ok: true; rawToken: string; invitation: InvitationRow }
@@ -39,15 +40,18 @@ export type CreateInvitationResult =
 /**
  * Crea una invitación pending y devuelve el token CRUDO una sola vez (para armar
  * el invite link). Falla si ya hay una invitación pending vigente para ese email;
- * una pending ya vencida se marca expired y no bloquea la nueva.
+ * una pending ya vencida se marca expired y no bloquea la nueva. Con `hospitalName`
+ * crea antes un centro nuevo (si la invitación no se crea, el centro se borra).
  */
 export async function createInvitation(
   input: CreateInvitationInput,
   actorId: string,
 ): Promise<CreateInvitationResult> {
   const supabase = createAdminClient()
-  const hospital = await supabase.from("hospitals").select("id").eq("id", input.hospitalId).eq("active", true).maybeSingle()
-  if (hospital.error || !hospital.data) return { ok: false, reason: "error" }
+  if (input.hospitalId) {
+    const hospital = await supabase.from("hospitals").select("id").eq("id", input.hospitalId).eq("active", true).maybeSingle()
+    if (hospital.error || !hospital.data) return { ok: false, reason: "error" }
+  }
   const email = input.email // ya viene normalizado (lowercase + trim) por Zod
 
   // Nadie pasa una invitación a expired al vencer (solo la RPC al intentar
@@ -81,6 +85,20 @@ export async function createInvitation(
     return { ok: false, reason: "duplicate_pending" }
   }
 
+  let hospitalId = input.hospitalId
+  if (!hospitalId) {
+    const { data: created, error: hospitalError } = await supabase
+      .from("hospitals")
+      .insert({ name: input.hospitalName })
+      .select("id")
+      .single()
+    if (hospitalError || !created) {
+      console.error("[admin/invitations] hospital insert failed", { code: hospitalError?.code })
+      return { ok: false, reason: "error" }
+    }
+    hospitalId = created.id as string
+  }
+
   const rawToken = generateInviteToken()
   const tokenHash = hashInviteToken(rawToken)
   const days = input.expiresInDays ?? DEFAULT_INVITATION_DAYS
@@ -91,8 +109,8 @@ export async function createInvitation(
     .insert({
       email,
       name: input.name,
-      license_number: input.role === "doctor" ? input.licenseNumber : null,
-      hospital_id: input.hospitalId,
+      license_number: input.role === "doctor" && input.licenseNumber ? input.licenseNumber : null,
+      hospital_id: hospitalId,
       staff_role: input.role,
       token_hash: tokenHash,
       invited_by: actorId,
@@ -102,6 +120,8 @@ export async function createInvitation(
     .single()
 
   if (error || !invitation) {
+    // Un centro recién creado sin invitación no le sirve a nadie: se borra (todavía nada lo referencia).
+    if (!input.hospitalId) await supabase.from("hospitals").delete().eq("id", hospitalId)
     // 23505 = unique_violation (carrera contra el índice parcial de pending).
     if (error?.code === "23505") {
       return { ok: false, reason: "duplicate_pending" }
@@ -110,6 +130,14 @@ export async function createInvitation(
     return { ok: false, reason: "error" }
   }
 
+  if (!input.hospitalId)
+    await supabase.from("hospital_audit").insert({
+      hospital_id: hospitalId,
+      actor_id: actorId,
+      entity_id: hospitalId,
+      action: "hospital_created",
+      details: { name: input.hospitalName, origin: "invitation" },
+    })
   await supabase.from("admin_audit_logs").insert({
     actor_id: actorId,
     action: "doctor_invitation_created",
@@ -117,6 +145,33 @@ export async function createInvitation(
   })
 
   return { ok: true, rawToken, invitation: invitation as InvitationRow }
+}
+
+/**
+ * «Reenviar»: crea una invitación nueva con los mismos datos (email, nombre, matrícula,
+ * hospital y rol) y, si la anterior seguía pending, la revoca antes. Sirve cuando el
+ * enlace se perdió o venció. Una invitación ya aceptada no se reenvía.
+ */
+export async function renewInvitation(invitationId: string, actorId: string): Promise<CreateInvitationResult> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase
+    .from("doctor_invitations")
+    .select("email, name, license_number, hospital_id, staff_role, status")
+    .eq("id", invitationId)
+    .maybeSingle()
+  if (error || !data || data.status === "accepted") return { ok: false, reason: "error" }
+  // Si otra pestaña la aceptó o revocó entre la lectura y este paso, no se crea otra.
+  if (data.status === "pending" && !(await revokeInvitation(invitationId, actorId))) return { ok: false, reason: "error" }
+  return createInvitation(
+    {
+      email: data.email,
+      name: data.name,
+      licenseNumber: data.license_number ?? "",
+      hospitalId: data.hospital_id,
+      role: data.staff_role,
+    },
+    actorId,
+  )
 }
 
 /** Revoca una invitación pending. No-op silencioso si no estaba pending. */
