@@ -4,7 +4,7 @@ import { emailSchema } from "@/lib/care/contracts"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { generateInviteToken, hashInviteToken } from "@/lib/admin/tokens"
 import { appUrl } from "@/lib/auth/app-url"
-import { sendMail } from "@/lib/mail/send"
+import { mailEnabled, sendMail } from "@/lib/mail/send"
 import { careResetMail, staffResetMail } from "@/lib/mail/templates"
 
 export type RecoverState = { status: "idle" | "sent" | "limited" | "error"; attempt?: number }
@@ -16,7 +16,7 @@ export type RecoverState = { status: "idle" | "sent" | "limited" | "error"; atte
  */
 export async function requestPasswordReset(prev: RecoverState, formData: FormData): Promise<RecoverState> {
   const email = emailSchema.safeParse(formData.get("email"))
-  if (!email.success) return { status: "error", attempt: (prev.attempt ?? 0) + 1 }
+  if (!email.success || !mailEnabled()) return { status: "error", attempt: (prev.attempt ?? 0) + 1 }
   const token = generateInviteToken()
   const { data, error } = await createAdminClient().rpc("self_password_reset", {
     p_mail: email.data,

@@ -18,6 +18,11 @@ export type MailResult = { ok: true } | { ok: false; reason: "disabled" | "error
 
 const DEFAULT_FROM = "BataGris <no-reply@labatagris.com>"
 
+/** Hay envío configurado: sin él, «¿Olvidaste tu contraseña?» no puede prometer un mail. */
+export function mailEnabled() {
+  return Boolean(process.env.MAIL_OUTBOX_DIR || process.env.RESEND_API_KEY)
+}
+
 export async function sendMail(to: string, mail: Mail): Promise<MailResult> {
   const outbox = process.env.MAIL_OUTBOX_DIR
   if (outbox) {

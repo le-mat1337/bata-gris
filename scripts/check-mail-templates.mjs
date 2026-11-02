@@ -13,7 +13,7 @@ Module._load = function (request, ...rest) {
   return request === "server-only" ? {} : loadModule.call(this, request, ...rest)
 }
 const t = load("lib/mail/templates.ts")
-const { sendMail } = load("lib/mail/send.ts")
+const { sendMail, mailEnabled } = load("lib/mail/send.ts")
 
 const link = "https://batagris.vercel.app/invite/AbC_123-xyz"
 const expiresAt = "2026-11-16T18:31:00.000Z"
@@ -38,8 +38,10 @@ const saved = { key: process.env.RESEND_API_KEY, outbox: process.env.MAIL_OUTBOX
 delete process.env.RESEND_API_KEY
 delete process.env.MAIL_OUTBOX_DIR
 assert.deepEqual(await sendMail("a@example.invalid", t.staffResetMail({ name: "Ana", link, expiresAt })), { ok: false, reason: "disabled" })
+assert.equal(mailEnabled(), false, "Sin envío, la recuperación vuelve a administración")
 const outbox = fs.mkdtempSync(path.join(os.tmpdir(), "batagris-outbox-"))
 process.env.MAIL_OUTBOX_DIR = outbox
+assert.equal(mailEnabled(), true)
 try {
   assert.deepEqual(await sendMail("a@example.invalid", t.staffResetMail({ name: "Ana", link, expiresAt })), { ok: true })
   const [file] = fs.readdirSync(outbox)
