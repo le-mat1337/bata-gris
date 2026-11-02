@@ -241,7 +241,7 @@ Reglas:
 ## Separación de entornos
 
 - **Local**: Supabase local con fixtures ficticios. Es el único lugar donde corren las pruebas automatizadas.
-- **Piloto** (desde el 2/11/2026, [ADR-034](DECISIONS.md)): el proyecto de producción (`batagris.vercel.app` + Supabase `batagris-frankfurt`). Profesionales y familias invitadas cargan datos reales de sus pacientes o personas cuidadas. Pendientes: política de privacidad y términos, backups, retención de OpenAI documentada y revisión legal (Ley 25.326).
+- **Piloto** (desde el 2/11/2026, [ADR-034](DECISIONS.md)): el proyecto de producción (`labatagris.com` + Supabase `batagris-frankfurt`; `batagris.vercel.app` redirige). Profesionales y familias invitadas cargan datos reales de sus pacientes o personas cuidadas. Pendientes: política de privacidad y términos, backups, retención de OpenAI documentada y revisión legal (Ley 25.326).
 - **Producción abierta**: fuera de alcance; requiere revisión legal/regulatoria (Ley 25.326, eventual registro como software médico).
 
 Nunca compartir base, claves ni datos entre entornos.
