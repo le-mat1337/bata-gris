@@ -3,13 +3,7 @@ import { useState } from "react"
 import { Copy, Mail, MessageCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-
-/** «16 de noviembre» en la zona del hospital, para el mensaje que se comparte. */
-function dayOf(iso: string) {
-  return new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Tucuman", day: "numeric", month: "long" }).format(new Date(iso))
-}
-
-const firstName = (name: string) => name.replace(/^(Dr|Dra)\.?\s+/i, "").trim().split(/\s+/)[0] ?? name
+import { expiryDay, firstName } from "@/lib/mail/templates"
 
 /**
  * Enlace de un solo uso listo para mandar: copiar, WhatsApp (sin número: elige el chat quien
@@ -32,7 +26,7 @@ export function ShareLink({
   expiresAt?: string
 }) {
   const [copied, setCopied] = useState("")
-  const until = expiresAt ? ` Vence el ${dayOf(expiresAt)}.` : ""
+  const until = expiresAt ? ` Vence el ${expiryDay(expiresAt)}.` : ""
   const subject = kind === "invite" ? "Tu invitación a BataGris" : "Elegí una contraseña nueva para BataGris"
   const message =
     kind === "invite"

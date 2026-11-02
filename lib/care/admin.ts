@@ -2,7 +2,10 @@ import "server-only"
 import { getCurrentUser, isCurrentUserAdmin } from "@/lib/admin/auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { generateInviteToken, hashInviteToken } from "@/lib/admin/tokens"
-import { careCommandSchema, careSearchSchema, type CareAdminDetail } from "./contracts"
+import { careCommandSchema, careSearchSchema, type CareAdminDetail, type CareCommand } from "./contracts"
+import { appUrl } from "@/lib/auth/app-url"
+import { sendMail } from "@/lib/mail/send"
+import { careInviteMail, careResetMail } from "@/lib/mail/templates"
 import { CareError } from "./server"
 
 export async function careAdministrator() {
@@ -131,11 +134,31 @@ export async function executeCareCommand(input: unknown) {
       data.status,
       messages[data.code] ?? "Acceso no disponible. Comprobá la ficha, la cuenta y el hospital.",
     )
-  return {
-    ...data,
-    link:
-      token && !data.replayed
-        ? `${command.kind === "invite" ? "/invite/care/" : "/reset-password/care/"}${token}`
-        : null,
+  const link =
+    token && !data.replayed ? `${command.kind === "invite" ? "/invite/care/" : "/reset-password/care/"}${token}` : null
+  return { ...data, link, mailSent: link && token ? await mailCareLink(client, command, link, hashInviteToken(token)) : false }
+}
+
+/** Manda por mail el enlace recién creado (ADR-034). Un fallo no deshace la operación: el enlace se muestra igual. */
+async function mailCareLink(client: ReturnType<typeof createAdminClient>, command: CareCommand, path: string, hash: string) {
+  try {
+    const link = await appUrl(path)
+    if (command.kind === "invite") {
+      const row = await client.from("care_invitations").select("expires_at").eq("token_hash", hash).single()
+      if (row.error) return false
+      const mail = careInviteMail({ name: command.input.name, link, expiresAt: row.data.expires_at, inviter: null })
+      return (await sendMail(command.input.email, mail)).ok
+    }
+    if (command.kind !== "create_reset") return false
+    const [row, account, profile] = await Promise.all([
+      client.from("care_password_resets").select("expires_at").eq("token_hash", hash).single(),
+      client.auth.admin.getUserById(command.userId),
+      client.from("care_profiles").select("name").eq("user_id", command.userId).single(),
+    ])
+    const email = account.data.user?.email
+    if (row.error || profile.error || !email) return false
+    return (await sendMail(email, careResetMail({ name: profile.data.name, link, expiresAt: row.data.expires_at }))).ok
+  } catch {
+    return false
   }
 }

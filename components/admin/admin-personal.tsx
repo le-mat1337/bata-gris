@@ -24,7 +24,7 @@ import { editDoctorFormInitialState, inviteFormInitialState, resetFormInitialSta
 import { ShareLink } from "@/components/admin/share-link"
 
 export type PersonInvitation = { id: string; name: string; email: string; license: string; status: "pending" | "accepted" | "revoked" | "expired"; expires: string }
-export type PersonReset = { id: string; name: string; email: string; status: "pending" | "used" | "revoked" | "expired"; revocable: boolean; created: string; expires: string }
+export type PersonReset = { id: string; name: string; email: string; status: "pending" | "used" | "revoked" | "expired"; revocable: boolean; self: boolean; created: string; expires: string }
 export type PersonDoctor = { id: string; name: string; email: string; license: string; created: string; active: boolean }
 
 const INVITATION: Record<PersonInvitation["status"], [string, "warning" | "success" | "danger" | "neutral"]> = {
@@ -456,7 +456,7 @@ export function AdminPersonal({
             )),
           )}
         </Card>
-        <Card id="admin-recuperaciones" title="Recuperaciones de contraseña" count={pendingResets.length} sub="Enlaces de un solo uso creados desde «Gestionar».">
+        <Card id="admin-recuperaciones" title="Recuperaciones de contraseña" count={pendingResets.length} sub="Enlaces de un solo uso, creados desde «Gestionar» o pedidos por la persona.">
           {pendingResets.length ? (
             <ul className="divide-y divide-line">
               {pendingResets.map((r) => (
@@ -464,7 +464,7 @@ export function AdminPersonal({
                   <div className="min-w-0">
                     <p className="break-words text-body font-semibold">{r.name}</p>
                     <p className="break-words text-body-sm text-ink-muted">
-                      {r.email} · creada {r.created} · vence {r.expires}
+                      {r.email} · {r.self ? "pedida por la persona" : "creada"} {r.created} · vence {r.expires}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -582,7 +582,7 @@ export function AdminPersonal({
         <SheetContent side="right" overlayClassName="bg-[#1e293b66]" className="flex w-full flex-col gap-0 border-line bg-surface p-0 sm:max-w-[480px]">
           <div className="shrink-0 border-b border-line px-5 py-4 pr-14">
             <SheetTitle className="text-section">Invitar personal</SheetTitle>
-            <SheetDescription className="text-body-sm text-ink-muted">Se crea un enlace de un solo uso para mandarle por WhatsApp o mail.</SheetDescription>
+            <SheetDescription className="text-body-sm text-ink-muted">Le llega por mail un enlace de un solo uso; también lo podés compartir por WhatsApp.</SheetDescription>
           </div>
           {inviting > 0 && <InviteForm key={inviting} hospitals={hospitals} defaultHospitalId={defaultHospitalId} onDone={() => setInviting((n) => n + 1)} />}
         </SheetContent>

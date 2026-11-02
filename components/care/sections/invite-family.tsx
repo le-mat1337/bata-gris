@@ -30,6 +30,7 @@ export function InviteFamily({ patient, enabled, onDenied, startOpen = false }: 
   const [command, setCommand] = useState<Extract<MemberCommand, { kind: "member_invite" }> | null>(null)
   const [uncertain, setUncertain] = useState(false)
   const [link, setLink] = useState<string | null>(null)
+  const [mailSent, setMailSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [revoking, setRevoking] = useState<MemberInvitation | null>(null)
   const nameRef = useRef<HTMLInputElement>(null)
@@ -64,9 +65,10 @@ export function InviteFamily({ patient, enabled, onDenied, startOpen = false }: 
     setBusy(true)
     setFormError("")
     try {
-      const r = (await io("", command)) as { link: string | null; replayed?: boolean }
+      const r = (await io("", command)) as { link: string | null; replayed?: boolean; mailSent?: boolean }
       setUncertain(false)
       setLink(r.link ? new URL(r.link, window.location.origin).href : null)
+      setMailSent(Boolean(r.mailSent))
       setStep("done")
       void reload()
     } catch (e) {
@@ -197,7 +199,11 @@ export function InviteFamily({ patient, enabled, onDenied, startOpen = false }: 
         <div role="status" className="space-y-3 rounded-2xl bg-care-green-soft p-4">
           {link ? (
             <>
-              <p className="font-medium">Invitación creada. Compartí este enlace con {command ? firstName(command.name) : "esa persona"}:</p>
+              <p className="font-medium">
+                {mailSent
+                  ? `Le mandamos la invitación por mail a ${command ? firstName(command.name) : "esa persona"}. Si no le llega, compartí este enlace:`
+                  : `Invitación creada. Compartí este enlace con ${command ? firstName(command.name) : "esa persona"}:`}
+              </p>
               <label className="sr-only" htmlFor="if-link">
                 Enlace de invitación
               </label>

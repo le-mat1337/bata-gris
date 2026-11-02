@@ -54,6 +54,6 @@ export async function resetCarePassword(
     message:
       result === "uncertain"
         ? "No pudimos confirmar el cambio. La contraseña puede haber cambiado. Probá ingresar; si no podés, pedí a administración que revoque este enlace y cree otro."
-        : "Enlace no disponible o cambio rechazado. Pedí un nuevo enlace a administración.",
+        : "Enlace no disponible o cambio rechazado. Pedí uno nuevo desde «¿Olvidaste tu contraseña?», en el ingreso.",
   }
 }

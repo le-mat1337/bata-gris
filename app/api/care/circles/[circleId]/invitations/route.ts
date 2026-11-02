@@ -2,6 +2,9 @@ import { CareError, careFailure, privateJson } from "@/lib/care/server"
 import { instructionClient, limitedBody, sameOrigin } from "@/lib/care/instruction-server"
 import { generateInviteToken, hashInviteToken } from "@/lib/admin/tokens"
 import { memberCommandSchema, memberInvitationsReadSchema, memberInviteLink, memberInviteMessages } from "@/lib/care/member-invitations"
+import { appUrl } from "@/lib/auth/app-url"
+import { sendMail } from "@/lib/mail/send"
+import { careInviteMail } from "@/lib/mail/templates"
 type Context = { params: Promise<{ circleId: string }> }
 
 // CU-10: invitaciones de familiares creadas por integrantes del círculo y baja propia. Sesión
@@ -42,7 +45,17 @@ export async function POST(request: Request, { params }: Context) {
       const token = generateInviteToken()
       const { data, error } = await client.rpc("care_member_invite", { p_circle: circleId, p_command: command, p_token_hash: hashInviteToken(token) })
       const ok = failed(data, error)
-      return privateJson({ ...ok, link: ok.replayed ? null : memberInviteLink(token) })
+      if (ok.replayed) return privateJson({ ...ok, link: null, mailSent: false })
+      // ADR-034: también por mail, con el nombre de quien invita y sin datos de la persona cuidada.
+      let mailSent = false
+      try {
+        const inviter = await client.from("care_profiles").select("name").maybeSingle()
+        if (typeof ok.expiresAt === "string")
+          mailSent = (await sendMail(command.email, careInviteMail({ name: command.name, link: await appUrl(memberInviteLink(token)), expiresAt: ok.expiresAt, inviter: inviter.data?.name ?? null }))).ok
+      } catch {
+        /* El enlace se muestra igual para compartirlo. */
+      }
+      return privateJson({ ...ok, link: memberInviteLink(token), mailSent })
     }
     const { data, error } = await client.rpc(command.kind === "member_leave" ? "care_member_leave" : "care_member_invitation_revoke", { p_circle: circleId, p_command: command })
     return privateJson(failed(data, error))

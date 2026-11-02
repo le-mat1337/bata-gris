@@ -96,7 +96,7 @@ try {
     await page.getByRole("button", { name: "Mostrar contraseña" }).click()
     assert.equal(await pass.getAttribute("type"), "text")
     assert.equal(await page.getByRole("button", { name: "Mostrar contraseña" }).getAttribute("aria-pressed"), "true")
-    await page.getByText("¿Olvidaste tu contraseña? Pedile a administración un enlace para restablecerla.", { exact: true }).waitFor()
+    assert.equal(await page.getByRole("link", { name: "¿Olvidaste tu contraseña?" }).getAttribute("href"), "/login/recuperar")
     assert.equal(await page.getByRole("link", { name: "Ingresá al portal de cuidado" }).getAttribute("href"), "/login?care=1")
     assert.deepEqual(await axe(page, "login"), [])
     await page.getByLabel("Email", { exact: true }).fill(doctor.email)

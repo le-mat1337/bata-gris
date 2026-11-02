@@ -1,7 +1,9 @@
-// Piloto (ADR-034), fase A: invitar desde /admin con «Nuevo centro…» y sin matrícula, compartir el enlace
+// Piloto (ADR-034). Fase A: invitar desde /admin con «Nuevo centro…» y sin matrícula, compartir el enlace
 // (WhatsApp y mail con el texto armado), aceptar con una contraseña de 8, completar la matrícula en el
-// primer ingreso y «Reenviar» una pendiente. Requiere el host de producción local (127.0.0.1:3121,
-// scripts/visual-test-server.mjs) y el Supabase local. Crea y elimina sus cuentas `piloto-*`.
+// primer ingreso y «Reenviar» una pendiente. Fase B (con MAIL_OUTBOX_DIR igual al del servidor): el mail
+// de invitación llega con el mismo enlace y «¿Olvidaste tu contraseña?» manda un enlace que sirve; con un
+// mail sin cuenta la respuesta es la misma y no sale nada. Requiere el host de producción local
+// (127.0.0.1:3121, scripts/visual-test-server.mjs) y el Supabase local. Crea y elimina sus cuentas `piloto-*`.
 import fs from "node:fs"
 import assert from "node:assert/strict"
 import { randomUUID, randomBytes } from "node:crypto"
@@ -22,6 +24,13 @@ const doctorEmail = `piloto-medica-${tag}@example.test`
 const otherEmail = `piloto-otra-${tag}@example.test`
 const users = [], audits = [], passed = []
 let browser
+// Bandeja de pruebas compartida con el servidor (lib/mail/send.ts): los mails quedan como JSON.
+const outbox = process.env.MAIL_OUTBOX_DIR
+const mailsTo = (address) =>
+  outbox && fs.existsSync(outbox)
+    ? fs.readdirSync(outbox).sort().map((f) => JSON.parse(fs.readFileSync(`${outbox}/${f}`, "utf8"))).filter((m) => m.to === address)
+    : []
+const linkIn = (mail) => mail.text.match(/https?:\/\/\S+/)[0]
 
 async function axe(page, label) {
   await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" })
@@ -77,8 +86,14 @@ try {
     await shot(page, "invitar")
     await axe(page, "invitar")
     await sheet.getByRole("button", { name: "Crear invitación" }).click()
-    await sheet.getByText("Invitación creada. Mandale el enlace ahora").waitFor()
+    const invited = width === 1440 ? doctorEmail : otherEmail
+    await sheet.getByText(outbox ? `Le mandamos la invitación por mail a ${invited}.` : "Listo. Mandale el enlace ahora").waitFor()
     const link = await sheet.getByLabel("Enlace de invitación").inputValue()
+    if (outbox) {
+      const [sent] = mailsTo(invited)
+      assert.equal(sent?.subject, "Tu invitación a BataGris")
+      assert.equal(linkIn(sent), link, "El mail lleva el mismo enlace que se muestra")
+    }
     assert.match(link, /^http:\/\/127\.0\.0\.1:3121\/invite\/[A-Za-z0-9_-]{43}$/)
     const wa = decodeURIComponent((await sheet.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).replace("https://wa.me/?text=", ""))
     assert(wa.startsWith("Hola Lucía, te invito a probar BataGris.") && wa.includes(link) && /Vence el \d{1,2} de \w+\./.test(wa), "Mensaje de WhatsApp")
@@ -143,13 +158,51 @@ try {
   }
   ok("«Reenviar» revoca el enlace anterior y muestra uno nuevo para compartir")
 
+  if (outbox) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "es-AR", timezoneId: "America/Argentina/Tucuman" })
+    const page = await context.newPage()
+    await page.goto(base + "/login", { waitUntil: "networkidle" })
+    await page.getByRole("link", { name: "¿Olvidaste tu contraseña?" }).click()
+    await page.waitForURL(/\/login\/recuperar$/)
+    await page.getByLabel("Email").fill(doctorEmail)
+    await page.getByRole("button", { name: "Mandarme el enlace" }).click()
+    await page.getByText("Si ese mail tiene una cuenta, te mandamos un enlace").waitFor()
+    await shot(page, "recuperar")
+    await axe(page, "recuperar")
+    const reset = mailsTo(doctorEmail).find((m) => m.subject === "Elegí una contraseña nueva para BataGris")
+    assert(reset, "Llega el mail de recuperación")
+    assert.match(linkIn(reset), /^http:\/\/127\.0\.0\.1:3121\/reset-password\/[A-Za-z0-9_-]{43}$/)
+    await page.goto(linkIn(reset), { waitUntil: "networkidle" })
+    await page.getByLabel("Contraseña nueva", { exact: true }).fill("nueva-88")
+    await page.getByLabel("Repetí la contraseña", { exact: true }).fill("nueva-88")
+    await page.getByRole("button", { name: "Guardar contraseña" }).click()
+    await page.waitForURL(/\/login/)
+    await signIn(page, doctorEmail, "nueva-88")
+    await page.waitForURL((u) => u.pathname === "/")
+    // Portal de cuidado y un mail sin cuenta: la misma respuesta, y no sale ningún mail.
+    const nobody = `piloto-nadie-${tag}@example.test`
+    await context.clearCookies()
+    await page.goto(base + "/login?care=1&modo=ingresar", { waitUntil: "networkidle" })
+    await page.getByRole("link", { name: "¿Olvidaste tu contraseña?" }).click()
+    await page.waitForURL(/\/login\/recuperar\?care=1$/)
+    await page.getByLabel("Tu email").fill(nobody)
+    await page.getByRole("button", { name: "Mandarme el enlace" }).click()
+    await page.getByText("Si ese mail tiene una cuenta, te mandamos un enlace").waitFor()
+    await shot(page, "recuperar-cuidado")
+    await axe(page, "recuperar-cuidado")
+    assert.equal(mailsTo(nobody).length, 0)
+    await context.close()
+    ok("Mail de invitación con el mismo enlace; «¿Olvidaste tu contraseña?» manda un enlace que sirve y no delata mails sin cuenta")
+  }
+
   fs.writeFileSync(`${out}/resultado.json`, JSON.stringify({ passed, audits }, null, 2) + "\n")
-  console.log(`Piloto fase A: ${passed.length} comprobaciones correctas.`)
+  console.log(`Piloto ${outbox ? "fases A y B" : "fase A"}: ${passed.length} comprobaciones correctas.`)
 } finally {
   if (browser) await browser.close()
   const { data: invs } = await db.from("doctor_invitations").select("id").in("email", [doctorEmail, otherEmail])
   const ids = (invs ?? []).map((i) => i.id)
   for (const id of users) {
+    await db.from("password_reset_requests").delete().eq("doctor_id", id)
     await db.from("doctors").delete().eq("id", id)
     await db.from("staff_profiles").delete().eq("user_id", id)
     await db.from("hospital_audit").delete().eq("actor_id", id)

@@ -143,7 +143,11 @@ export function CareManagement({ hospitals, requests }: { hospitals: { id: strin
       setUncertain(null)
       if (data.link) {
         setLink(new URL(data.link, window.location.origin).href)
-        setMessage("Enlace creado. Copialo y entregalo por tu canal habitual.")
+        setMessage(
+          data.mailSent
+            ? "Enlace creado y enviado por mail. Si no le llega, copialo y compartilo."
+            : "Enlace creado. Copialo y entregalo por tu canal habitual.",
+        )
       } else
         setMessage(
           data.replayed && ["invite", "create_reset"].includes(command.kind)

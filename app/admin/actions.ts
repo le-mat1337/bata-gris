@@ -1,6 +1,5 @@
 "use server"
 
-import { headers } from "next/headers"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { getCurrentUser, isCurrentUserAdmin } from "@/lib/admin/auth"
@@ -8,6 +7,9 @@ import { createInvitationSchema, updateDoctorProfileSchema } from "@/lib/schemas
 import { createInvitation, renewInvitation, revokeInvitation } from "@/lib/admin/invitations"
 import { createPasswordReset, revokePasswordReset } from "@/lib/admin/password-resets"
 import { deactivateDoctor, reactivateDoctor, updateDoctorProfile } from "@/lib/admin/doctors"
+import { appUrl } from "@/lib/auth/app-url"
+import { sendMail, type MailResult } from "@/lib/mail/send"
+import { staffInviteMail, staffResetMail } from "@/lib/mail/templates"
 import type { EditDoctorFormState, InviteFormState, ResetFormState } from "./form-state"
 
 /**
@@ -19,11 +21,11 @@ import type { EditDoctorFormState, InviteFormState, ResetFormState } from "./for
 
 const GENERIC_ERROR = "No se pudo completar la acción. Intentá de nuevo."
 
-async function buildAppUrl(path: string): Promise<string> {
-  const h = await headers()
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000"
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")
-  return `${proto}://${host}${path}`
+/** Texto del resultado según haya salido el mail: el enlace se muestra siempre, una sola vez. */
+function sentMessage(mail: MailResult, email: string, what: string) {
+  if (mail.ok) return `Le mandamos ${what} por mail a ${email}. Si no le llega, compartile el enlace:`
+  if (mail.reason === "error") return `No pudimos mandar el mail. Compartile el enlace ahora: se muestra una sola vez.`
+  return `Listo. Mandale el enlace ahora: se muestra una sola vez.`
 }
 
 export async function createInvitationAction(
@@ -74,13 +76,16 @@ async function invitationCreated(
   rawToken: string,
   invitation: { name: string; email: string; expires_at: string },
 ): Promise<InviteFormState> {
+  const inviteLink = await appUrl(`/invite/${rawToken}`)
+  const mail = await sendMail(invitation.email, staffInviteMail({ name: invitation.name, link: inviteLink, expiresAt: invitation.expires_at }))
   return {
     status: "success",
-    message: "Invitación creada. Mandale el enlace ahora: se muestra una sola vez.",
-    inviteLink: await buildAppUrl(`/invite/${rawToken}`),
+    message: sentMessage(mail, invitation.email, "la invitación"),
+    inviteLink,
     name: invitation.name,
     email: invitation.email,
     expiresAt: invitation.expires_at,
+    mailSent: mail.ok,
   }
 }
 
@@ -154,12 +159,14 @@ export async function createPasswordResetAction(
   }
 
   revalidatePath("/admin")
-  const resetLink = await buildAppUrl(`/reset-password/${result.rawToken}`)
+  const resetLink = await appUrl(`/reset-password/${result.rawToken}`)
+  const mail = await sendMail(result.doctor.email, staffResetMail({ name: result.doctor.name, link: resetLink, expiresAt: result.reset.expires_at }))
   return {
     status: "success",
-    message: "Enlace de recuperación creado. Mandáselo ahora: se muestra una sola vez.",
+    message: sentMessage(mail, result.doctor.email, "el enlace de recuperación"),
     resetLink,
     expiresAt: result.reset.expires_at,
+    mailSent: mail.ok,
   }
 }
 

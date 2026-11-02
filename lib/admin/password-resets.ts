@@ -32,7 +32,7 @@ export type PasswordResetRow = {
 const RESET_COLUMNS = "id, doctor_id, status, expires_at, created_at, used_at"
 
 export type CreatePasswordResetResult =
-  | { ok: true; rawToken: string; reset: PasswordResetRow }
+  | { ok: true; rawToken: string; reset: PasswordResetRow; doctor: { name: string; email: string } }
   | { ok: false; reason: "duplicate_pending" | "doctor_deactivated" | "not_found" | "error" }
 
 /**
@@ -47,7 +47,7 @@ export async function createPasswordReset(
 
   const { data: doctor, error: doctorError } = await supabase
     .from("staff_profiles")
-    .select("user_id, deactivated_at")
+    .select("user_id, deactivated_at, name, email")
     .eq("user_id", doctorId)
     .maybeSingle()
   if (doctorError) {
@@ -94,7 +94,7 @@ export async function createPasswordReset(
     target_user_id: doctorId,
   })
 
-  return { ok: true, rawToken, reset: reset as PasswordResetRow }
+  return { ok: true, rawToken, reset: reset as PasswordResetRow, doctor: { name: doctor.name, email: doctor.email } }
 }
 
 /** Revoca un reset pending. No-op silencioso si no estaba pending. */

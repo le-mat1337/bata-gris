@@ -24,7 +24,7 @@ export default async function ResetPasswordPage({
   if (!reset)
     return (
       <InvalidLink>
-        Puede haber vencido o ya haberse usado. Pedile a administración un enlace nuevo para restablecer la contraseña.
+        Puede haber vencido o ya haberse usado. Pedí uno nuevo desde «¿Olvidaste tu contraseña?», en el ingreso.
       </InvalidLink>
     )
 

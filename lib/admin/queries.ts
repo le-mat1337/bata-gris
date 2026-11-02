@@ -54,6 +54,8 @@ export type PasswordResetAdminRow = {
   expires_at: string
   created_at: string
   used_at: string | null
+  // Nulo: la pidió la propia persona desde «¿Olvidaste tu contraseña?» (ADR-034).
+  created_by: string | null
   doctor: { name: string; email: string } | null
 }
 
@@ -62,7 +64,7 @@ export async function listPasswordResets(): Promise<PasswordResetAdminRow[]> {
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from("password_reset_requests")
-    .select("id, status, expires_at, created_at, used_at, doctor:staff_profiles(name, email)")
+    .select("id, status, expires_at, created_at, used_at, created_by, doctor:staff_profiles(name, email)")
     .order("created_at", { ascending: false })
 
   if (error) {

@@ -55,6 +55,7 @@ export default async function AdministrationPage({ searchParams }: { searchParam
           status: resetStatus(r),
           // Se usa el estado guardado y no el derivado: un pendiente vencido sigue siendo revocable.
           revocable: r.status === "pending",
+          self: r.created_by === null,
           created: relativeMoment(r.created_at),
           expires: relativeMoment(r.expires_at),
         }))}
