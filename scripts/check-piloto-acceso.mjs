@@ -194,6 +194,47 @@ try {
     ok("Mail de invitación con el mismo enlace; «¿Olvidaste tu contraseña?» manda un enlace que sirve y no delata mails sin cuenta")
   }
 
+  // Fase D (con GOOGLE_AUTH_ENABLED=1 en el servidor y en el script): el botón en los dos ingresos, el pedido
+  // a Supabase con la vuelta a /auth/callback y PKCE, y los retornos de error. El ida y vuelta con Google
+  // necesita credenciales reales y se prueba en producción.
+  if (process.env.GOOGLE_AUTH_ENABLED === "1") {
+    for (const width of [1440, 390]) {
+      const context = await browser.newContext({ viewport: { width, height: width >= 1024 ? 900 : 844 }, locale: "es-AR", timezoneId: "America/Argentina/Tucuman" })
+      const page = await context.newPage()
+      for (const [path, name, care] of [["/login", "login-google", false], ["/login?care=1&modo=ingresar", "login-google-cuidado", true]]) {
+        await page.goto(base + path, { waitUntil: "networkidle" })
+        const button = page.getByRole("button", { name: "Continuar con Google" })
+        await button.waitFor()
+        await shot(page, name)
+        await axe(page, name)
+        // Seguir la redirección hasta Supabase: el pedido lleva la vuelta y el desafío PKCE.
+        const authorize = page.waitForRequest((r) => r.url().startsWith(`${settings.API_URL}/auth/v1/authorize`))
+        await button.click()
+        const url = new URL((await authorize).url())
+        assert.equal(url.searchParams.get("provider"), "google")
+        assert.equal(url.searchParams.get("code_challenge_method")?.toLowerCase(), "s256")
+        const redirect = new URL(url.searchParams.get("redirect_to"))
+        assert.equal(redirect.origin + redirect.pathname, `${base}/auth/callback`)
+        assert.equal(redirect.searchParams.get("care"), care ? "1" : null)
+      }
+      await context.close()
+    }
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "es-AR", timezoneId: "America/Argentina/Tucuman" })
+    const page = await context.newPage()
+    await page.goto(`${base}/auth/callback?error=access_denied&error_code=signup_disabled&error_description=Signups+not+allowed+for+this+instance`)
+    await page.waitForURL(/\/login\?error=/)
+    await page.getByText("Esa cuenta de Google no tiene invitación.").waitFor()
+    await shot(page, "google-sin-invitacion")
+    await page.goto(`${base}/auth/callback?care=1&error=access_denied&error_code=signup_disabled`)
+    await page.waitForURL(/\/login\?care=1&modo=ingresar&error=/)
+    await page.getByText("Esa cuenta de Google no tiene invitación.").waitFor()
+    await page.goto(`${base}/auth/callback?code=codigo-que-no-existe`)
+    await page.getByText("No pudimos ingresar con Google.").waitFor()
+    assert.equal((await context.cookies()).filter((c) => c.name.includes("auth-token")).length, 0, "Sin sesión tras un código inválido")
+    await context.close()
+    ok("Google: botón en los dos ingresos, pedido con PKCE y vuelta a /auth/callback, y un mail sin invitación vuelve al ingreso con la explicación")
+  }
+
   // Fase C: invitación al portal de cuidado sin ficha; la cuenta nace sin personas y puede cargar a quien cuida.
   {
     const carer = `piloto-cuida-${tag}@example.test`
@@ -244,7 +285,7 @@ try {
   }
 
   fs.writeFileSync(`${out}/resultado.json`, JSON.stringify({ passed, audits }, null, 2) + "\n")
-  console.log(`Piloto ${outbox ? "fases A, B y C" : "fases A y C"}: ${passed.length} comprobaciones correctas.`)
+  console.log(`Piloto (fases A y C${outbox ? ", B" : ""}${process.env.GOOGLE_AUTH_ENABLED === "1" ? ", D" : ""}): ${passed.length} comprobaciones correctas.`)
 } finally {
   if (browser) await browser.close()
   // Todo lo que cuelga de las cuentas `piloto-*-<tag>` (personal, cuidado e invitaciones), el centro nuevo y Auth.

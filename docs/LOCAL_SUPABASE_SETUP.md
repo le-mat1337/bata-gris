@@ -93,6 +93,12 @@ psql postgresql://postgres:postgres@127.0.0.1:55322/postgres \
 
 Los emails de auth (si se habilita confirmación) se ven en Mailpit: `http://127.0.0.1:55324`.
 
+## Google en local (opcional)
+
+El bloque `[auth.external.google]` de `supabase/config.toml` viene con `enabled = false`. Para probar «Continuar con Google» con credenciales propias de Google Cloud (redirección `http://127.0.0.1:55321/auth/v1/callback`): exportar `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` y `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, poner `enabled = true` sin commitearlo, reiniciar con `supabase stop && supabase start` y levantar la app con `GOOGLE_AUTH_ENABLED=1`. Solo entra una cuenta que ya exista con el mismo mail.
+
+Sin credenciales, `GOOGLE_AUTH_ENABLED=1` igual muestra el botón; `scripts/check-piloto-acceso.mjs` comprueba el pedido a Supabase y los retornos de error de `/auth/callback`.
+
 ## Comandos útiles
 
 ```bash

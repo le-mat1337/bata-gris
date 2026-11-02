@@ -7,6 +7,7 @@ import { redirect } from "next/navigation"
 import type { Viewport } from "next"
 import { CreateAccountToggle } from "@/components/care/proto/landing"
 import { CareLoginForm, InviteReturnLink } from "@/components/care/access/login-form"
+import { GoogleSignIn } from "@/components/auth/google-button"
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ care?: string; next?: string }> }) {
   const { care, next } = await searchParams
@@ -28,12 +29,15 @@ export default async function LoginPage({
 }) {
   const { error, message, care, next: rawNext, modo } = await searchParams
   const next = careLoginReturn(rawNext)
+  // ADR-034: el botón aparece cuando Google está configurado en Supabase.
+  const google = process.env.GOOGLE_AUTH_ENABLED === "1"
   // Como el prototipo, el cuidado empieza en la landing; «Ya tengo cuenta · ingresar» trae acá.
   if (care === "1" && !next && !error && !message && modo !== "ingresar") redirect("/login/cuidado")
   if (care === "1" || next)
     return (
       <CareAccessFrame title="Ingresá" description="Así podés entrar de nuevo si cambiás de celular." back={next ?? "/login/cuidado"}>
         <CareLoginForm next={next} notice={{ error, message }} />
+        {google && <GoogleSignIn care next={next} />}
         {careInviteReturn(next) ? <InviteReturnLink href={next!} /> : <CreateAccountToggle />}
         <p className="text-center text-[0.9375rem]">
           <a href="/login/recuperar?care=1" className="cuidado-link inline-flex min-h-11 items-center">
@@ -48,6 +52,7 @@ export default async function LoginPage({
       <div className="space-y-6">
         <AuthHeading title={`Ingresá a ${APP_NAME}`}>Para profesionales invitados.</AuthHeading>
         <LoginForm notice={{ error, message }} />
+        {google && <GoogleSignIn />}
         <a href="/login/recuperar" className="inline-flex min-h-11 items-center self-start text-body-sm font-semibold text-brand-ink underline-offset-4 hover:underline">
           ¿Olvidaste tu contraseña?
         </a>

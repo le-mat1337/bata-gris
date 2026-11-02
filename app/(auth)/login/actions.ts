@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server"
 import { careLoginReturn } from "@/lib/care/contracts"
 import { loginDestination } from "@/lib/care/destination"
 import { unbindBrowser } from "@/lib/care/reminder-server"
+import { appUrl } from "@/lib/auth/app-url"
 
 const credentialsSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(320),
@@ -52,6 +53,27 @@ export async function signInStaff(prev: StaffSignInState, formData: FormData): P
   const result = await attempt(formData, null)
   if (!result.ok) return { error: result.reason, attempt: (prev.attempt ?? 0) + 1 }
   redirect(result.destination)
+}
+
+/**
+ * «Continuar con Google» (ADR-034). Solo cuentas ya invitadas: con el alta cerrada, Supabase enlaza la
+ * identidad de Google a la cuenta que tiene el mismo mail y rechaza el resto (signup_disabled). La vuelta
+ * pasa por /auth/callback, que hace lo mismo que el ingreso con contraseña.
+ */
+export async function signInWithGoogle(formData: FormData) {
+  if (process.env.GOOGLE_AUTH_ENABLED !== "1") redirect("/login")
+  const care = formData.get("care") === "1"
+  const next = careLoginReturn(formData.get("next"))
+  const back = new URLSearchParams()
+  if (care) back.set("care", "1")
+  if (next) back.set("next", next)
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: await appUrl(`/auth/callback${back.size ? `?${back}` : ""}`), queryParams: { prompt: "select_account" } },
+  })
+  if (error || !data.url) redirect(`/login?${care ? "care=1&modo=ingresar&" : ""}error=${encodeURIComponent("No pudimos abrir Google. Reintentá o ingresá con tu contraseña.")}`)
+  redirect(data.url)
 }
 
 // El registro público está DESHABILITADO (signup cerrado). El alta de médicos ocurre
