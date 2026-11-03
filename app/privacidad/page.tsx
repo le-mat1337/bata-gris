@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { BrandMark } from "@/components/layout/brand-mark"
 
-export const metadata: Metadata = { title: "Política de privacidad · BataGris" }
+export const metadata: Metadata = { title: "Política de privacidad" }
 
 const CONTACT = "info@labatagris.com"
 
@@ -22,13 +22,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default function PrivacyPage() {
   return (
     <main id="contenido" className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
-      <Link href="/login" className="inline-block">
+      <Link href="/" className="inline-block">
         <BrandMark className="mb-8" />
       </Link>
       <article className="space-y-8 text-body text-ink [&_li]:leading-relaxed [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
         <header className="space-y-2">
           <h1 className="text-title-sm sm:text-title">Política de privacidad</h1>
-          <p className="text-body-sm text-ink-muted">Última actualización: 2 de noviembre de 2026</p>
+          <p className="text-body-sm text-ink-muted">Última actualización: 3 de noviembre de 2026</p>
         </header>
 
         <p>
@@ -187,6 +187,18 @@ export default function PrivacyPage() {
             incumplimiento de las normas vigentes en materia de protección de datos personales.
           </p>
         </Section>
+
+        <section aria-labelledby="formulario-web" className="space-y-3">
+          <h2 id="formulario-web" className="text-body font-semibold text-ink">
+            Formulario de la web
+          </h2>
+          <p>
+            Si nos escribís desde el formulario de labatagris.com, guardamos lo que cargás (perfil, nombre, contacto, los
+            datos que elegís completar y tu mensaje) para responderte, y nos llega un aviso por mail. Para frenar abusos
+            guardamos un código derivado de tu IP, no la IP. Lo conservamos hasta 12 meses y después se borra solo. Podés
+            pedir que lo borremos antes escribiendo a {CONTACT}. No cargues datos de salud en el formulario.
+          </p>
+        </section>
 
         <Section title="8. Menores de edad">
           <p>

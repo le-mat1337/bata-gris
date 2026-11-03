@@ -363,6 +363,22 @@ try {
     ok("Administración: pestaña «Web» con las consultas (texto escapado), «Marcar como vista» y 404 para quien no administra")
   }
 
+  // 5. Política de privacidad: único mail info@, el logo vuelve a la landing y declara el formulario.
+  {
+    const { context, page } = await open(1440)
+    await page.goto(`${BASE}/privacidad`)
+    assert.equal(await page.title(), "Política de privacidad · BataGris")
+    const texto = await page.locator("body").innerText()
+    assert(!/bbatabata84|gmail/i.test(texto), "sin mails personales")
+    assert(texto.includes("info@labatagris.com"))
+    assert.equal(await page.getByRole("link", { name: /BataGris/ }).first().getAttribute("href"), "/")
+    const seccion = page.getByRole("region", { name: "Formulario de la web" })
+    await seccion.waitFor()
+    assert.match(await seccion.innerText(), /12 meses/)
+    await context.close()
+    ok("Privacidad: info@labatagris.com como contacto, logo a la landing y sección del formulario con 12 meses")
+  }
+
   assert.deepEqual(external, [], `orígenes externos: ${[...new Set(external)].join(", ")}`)
   assert.deepEqual(errors, [], `errores de página: ${errors.join(" | ")}`)
   passed = true
