@@ -60,7 +60,7 @@ export function InstallIosDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Instalar {name} en tu iPhone o iPad</DialogTitle>
+          <DialogTitle className="pr-10">Instalar {name} en tu iPhone o iPad</DialogTitle>
           <DialogDescription>Se abre desde su ícono, como cualquier otra, y te pueden llegar avisos.</DialogDescription>
         </DialogHeader>
         <ol className="list-decimal space-y-2 pl-6 text-base">

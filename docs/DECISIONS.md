@@ -830,3 +830,22 @@ Descartados: el mailer por defecto de Supabase (solo entrega a miembros del proy
 Pendientes fuera del código: a cargo de la dirección del producto.
 
 Se publica por fases: A (contraseña, invitación más simple, avisos), B (mails y recuperación), C (cuenta de cuidado sin ficha) y D (Google). Evidencia en [piloto-acceso](ux/evidence/piloto-acceso/README.md).
+
+## ADR-035 — Logo nuevo y plataforma instalable (2026-11-03)
+
+El 30/10 la CEO mandó el logo nuevo de La Bata Gris: una figura lila con los brazos en alto entre dos curvas plateadas en forma de «B», sobre violeta noche, con «LA BATA GRIS» debajo. Aclaró que no reemplaza a la mascota. El 3/11 el usuario pidió además que la plataforma se pueda instalar en el celular («hay que dejar para que se pueda descargar una PWA»). Ese día decidió:
+
+- **El logo es el ícono de la plataforma**: favicon, ícono al instalar, ícono de las notificaciones e imagen para compartir el enlace. Los recursos salen del JPEG de la CEO con `npm run brand:icons` ([docs/marca](marca/README.md)).
+- **El logo va en los encabezados de los dos lados.** En el médico reemplaza al estetoscopio; en el cuidado, a la mascota del menú lateral y de la cabecera del celular. La mascota sigue como personaje: portada de `/login/cuidado`, inicio vacío, bienvenida y diálogos.
+- **Cuidado y médico instalables, con el logo.** Son dos manifests estáticos. El de cuidado conserva `id`, `start_url` y `scope` `/cuidado`, así quien ya la instaló en Android sigue con una sola app y solo cambia el ícono. El médico nace con `id` fijo `/medico` y `scope` `/`; en la fase B (landing en `/`) solo cambia su `start_url`.
+- **«Instalar» explícito.** El médico lo ofrece en el menú de cuenta y en la hoja «Más»; el cuidado, en «Mi perfil» y, cuando el navegador ya lo ofrece, al pie del inicio. En Android y escritorio abre el diálogo del navegador; en iPhone y iPad explica los pasos de Safari. Sin forma de instalar, o con la plataforma ya abierta como app, no aparece.
+
+Propuestas aceptadas con el plan:
+- La instalación depende solo del manifest. El service worker sigue solo para avisos, sin `fetch` ni caché (C-12): Chrome anterior a la versión 117 no ofrece instalar.
+- Sin PNG transparentes, la figura va siempre dentro de una baldosa violeta noche (`LogoTile`). Cuando Carolina entregue los PNG del brief web, se cambia el origen del script.
+
+Descartados: un único `app/manifest.ts` (Next admite uno solo y obliga a cambiar la identidad de la app de cuidado ya instalada) y un service worker con `fetch` para navegadores viejos (abre la puerta a guardar páginas con datos de salud).
+
+**Qué no cambia.** La paleta del producto («Bandada al amanecer», ADR-033). Los nombres visibles: «BataGris» en el médico y «Bata Gris» en el cuidado. Los textos que hoy dicen «app»: decirlo «plataforma» en todo el producto queda para la CEO. El service worker y sus pruebas. La administración y la futura landing no son instalables.
+
+Ronda: [CU-13](cuidador/CU-13_MARCA_E_INSTALACION.md). Evidencia: [cu-13](cuidador/evidence/cu-13/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-03-marca-pwa-design.md), [plan](superpowers/plans/2026-11-03-marca-pwa.md).

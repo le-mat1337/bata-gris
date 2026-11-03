@@ -84,6 +84,12 @@ Sin servidor: `npm run test:care:catalogos` (especialidades, enfermedades y diag
 
 Navegador, con el servidor en 3125: `node scripts/check-care-cu11-browser.mjs [--out=…]` (fixtures nuevas, evidencia en `docs/cuidador/evidence/cu-11/navegador`). Para la regresión, cada suite anterior acepta `--out=` o `CARE_EVIDENCE_OUT`. Conviene esperar más de un minuto entre suites por el límite de ingresos de Auth local.
 
+### Marca e instalación (CU-13)
+
+- `npm run brand:icons` (`scripts/brand/make-icons.mjs`): regenera íconos, favicon, imagen para compartir, logo de la portada y mascota en WebP desde `docs/marca/origen/`. Idempotente.
+- `npm run test:brand` (`check-brand-assets.mjs`): sin servidor. Medidas y opacidad de cada recurso, figura centrada sin texto, texto completo en la imagen para compartir, identidad de los dos manifests, service worker sin `fetch` y la lógica de cuándo ofrecer instalar (`lib/pwa/platform.ts`).
+- `npm run test:marca:browser` (`check-marca-browser.mjs`): requiere 3121 (`visual-test-server.mjs`) y 3125 (`serve-care-local.mjs start`), recompilados después de cada cambio. Logo en los encabezados, «Instalar» con el evento del navegador simulado, pasos de iPhone y del iPad que se presenta como Mac, foco de vuelta, nada al abrirse como app y almacenamiento vacío. Usa las cuentas de `fidelidad-ui` y crea y borra su médica `marca-*`. `--out=<dir>` guarda capturas. Si el ingreso del cuidado no navega, imprime la URL y el texto de la página: repetir la corrida.
+
 ### Suites del feedback de la CEO (CU-10)
 
 Contratos y SQL, sin servidor: `npm run test:care:member-invites`, `test:care:member-invites:sql`, `test:care:profile`, `test:care:expenses`, `test:care:doctors`, `test:care:location`, `test:care:zarit` y `test:care:zarit:sql` (este último compara los cortes de la base con `lib/care/content/zarit_scoring.json`). Las migraciones se instalan en la base local con `node scripts/apply-care-feedback-local.mjs`.

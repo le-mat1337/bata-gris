@@ -218,6 +218,13 @@ try {
     await dialogo.waitFor()
     const texto = await dialogo.innerText()
     assert.match(texto, /Compartir/); assert.match(texto, /Agregar a inicio/)
+    // El texto del título no queda debajo del botón de cerrar (se miden los renglones, no la caja con su relleno).
+    const pisa = await dialogo.evaluate((d) => {
+      const h = d.querySelector("h2"), x = [...d.querySelectorAll("button")].find((b) => b.textContent.trim() === "Cerrar").getBoundingClientRect()
+      const r = document.createRange(); r.selectNodeContents(h)
+      return [...r.getClientRects()].some((t) => t.left < x.right && x.left < t.right && t.top < x.bottom && x.top < t.bottom)
+    })
+    assert(!pisa, "el botón de cerrar tapa el título del diálogo")
     await axe(page, `pasos de instalación (${label})`, '[role="dialog"]')
     if (label === "iPhone") await shot(page, "instalar-cuidado-iphone")
     await page.keyboard.press("Escape")
