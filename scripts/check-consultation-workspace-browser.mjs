@@ -114,7 +114,7 @@ try {
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Contraseña", { exact: true }).fill(password)
   await page.getByRole("button", { name: "Ingresar", exact: true }).click()
-  await page.waitForURL(base + "/")
+  await page.waitForURL(base + "/inicio")
   // Open in place from each entry point. Cancellation must preserve URL and focus.
   for (const route of ["/", "/consultations"]) {
     await page.goto(base + route)

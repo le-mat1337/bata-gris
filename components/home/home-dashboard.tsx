@@ -198,7 +198,7 @@ function ConsultationRows({ block, kind, timeZone, remember }: { block: Block; k
               <p className="break-words text-body font-semibold">{nameOf(row.patient)}</p>
               <Meta first={patientDocument(row.patient || {})} second={when} />
             </div>
-            <Link id={id} prefetch={false} className={`${ghost} -mr-2`} onClick={() => remember(id)} href={withReturnTo(consultationHref(row.id), "/")}>
+            <Link id={id} prefetch={false} className={`${ghost} -mr-2`} onClick={() => remember(id)} href={withReturnTo(consultationHref(row.id), "/inicio")}>
               {kind === "recent" ? "Ver" : "Continuar"}
               <span className="sr-only"> la consulta de {nameOf(row.patient)}</span>
             </Link>
@@ -347,7 +347,7 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
                     </div>
                     <div className="flex w-full gap-2 sm:w-auto">
                       <Button asChild variant="outline" className="flex-1 sm:flex-none">
-                        <Link prefetch={false} onClick={() => remember(`home-patient-${p.id}`)} href={withReturnTo(`/patients/${p.id}`, "/")}>
+                        <Link prefetch={false} onClick={() => remember(`home-patient-${p.id}`)} href={withReturnTo(`/patients/${p.id}`, "/inicio")}>
                           Ver ficha<span className="sr-only"> de {p.full_name || "este paciente"}</span>
                         </Link>
                       </Button>
@@ -498,7 +498,7 @@ function FollowUps({ today, future, timeZone, remember }: { today: Block; future
               </div>
               <div className="flex flex-wrap gap-2 border-t border-line px-5 py-4">
                 <Button asChild variant="secondary" tone="brand">
-                  <Link prefetch={false} onClick={() => opener.current?.id && remember(opener.current.id)} href={withReturnTo(consultationHref(open.id), "/")}>
+                  <Link prefetch={false} onClick={() => opener.current?.id && remember(opener.current.id)} href={withReturnTo(consultationHref(open.id), "/inicio")}>
                     Ver consulta de origen
                     <ArrowRight aria-hidden="true" />
                   </Link>

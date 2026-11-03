@@ -24,7 +24,7 @@ export function AdminHeader({ name, clinical, hasCare }: { name: string; clinica
         <div className="ml-auto flex items-center gap-2">
           {clinical && (
             <Link
-              href="/"
+              href="/inicio"
               className="ui-button button-ghost tone-brand hidden min-h-11 items-center gap-2 rounded-control px-3 text-body-sm font-semibold sm:inline-flex"
             >
               <ArrowLeft className="size-[1.125rem]" aria-hidden="true" />
@@ -52,7 +52,7 @@ export function AdminHeader({ name, clinical, hasCare }: { name: string; clinica
               {clinical && (
                 <>
                   <DropdownMenuItem asChild>
-                    <Link href="/" className="min-h-11 gap-3 text-body-sm">
+                    <Link href="/inicio" className="min-h-11 gap-3 text-body-sm">
                       <ArrowLeft className="text-ink-muted" aria-hidden="true" />
                       Ir a la app clínica
                     </Link>

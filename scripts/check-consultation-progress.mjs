@@ -66,7 +66,7 @@ try {
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Contraseña", { exact: true }).fill(password)
   await page.getByRole("button", { name: "Ingresar", exact: true }).click()
-  await page.waitForURL(base + "/")
+  await page.waitForURL(base + "/inicio")
   const url = `${base}/consultations/${id}`, api = `${base}/api/consultations/${id}`
   await page.goto(url); await phase("ready", "Grabar")
   await capture("inicio", [1440, 1024, 390, 320])

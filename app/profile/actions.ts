@@ -92,6 +92,6 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
   }
 
   // Primer ingreso (sin matrícula previa): continúa a la app. Edición: se queda en el perfil.
-  if (!existing?.license_number) redirect("/")
+  if (!existing?.license_number) redirect("/inicio")
   return { status: "saved", values: changes, savedAt: Date.now() }
 }

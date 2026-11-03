@@ -4,7 +4,7 @@
   "short_name": "BataGris",
   "description": "Consulta médica por voz con revisión profesional.",
   "lang": "es-AR",
-  "start_url": "/",
+  "start_url": "/inicio",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

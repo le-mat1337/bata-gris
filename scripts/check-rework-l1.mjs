@@ -245,7 +245,7 @@ try {
 
   // 6. Administración: encabezado propio con «Ir a la app clínica» y Salir.
   await page.goto(base + "/admin"); await page.getByRole("heading", { name: "Administración", exact: true, level: 1 }).waitFor()
-  assert.equal(await page.getByRole("link", { name: "Ir a la app clínica" }).first().getAttribute("href"), "/")
+  assert.equal(await page.getByRole("link", { name: "Ir a la app clínica" }).first().getAttribute("href"), "/inicio")
   await page.getByRole("button", { name: /Mi cuenta/ }).click()
   await page.getByRole("menuitem", { name: "Salir" }).waitFor(); await page.keyboard.press("Escape")
   await page.waitForTimeout(400); await shot(page, "admin")
@@ -254,7 +254,7 @@ try {
   }
 
   // 7. Error al salir: pantalla con marca, explicación y reintento; nunca como éxito.
-  await page.goto(base + "/")
+  await page.goto(base + "/inicio")
   await page.route("**/logout", (r) => r.fulfill({ status: 503, body: "" }))
   await header.getByRole("button", { name: /Mi cuenta/ }).click(); await page.getByRole("menuitem", { name: "Salir" }).click()
   const failure = page.getByRole("alertdialog", { name: "No pudimos cerrar la sesión" }); await failure.waitFor()
@@ -263,13 +263,13 @@ try {
   await page.waitForTimeout(300); await shot(page, "salida-error")
   assert.deepEqual(await axe(page, "salida-error"), [])
   await failure.getByRole("button", { name: "Volver a BataGris" }).click(); await failure.waitFor({ state: "hidden" })
-  assert.equal(new URL(page.url()).pathname, "/")
+  assert.equal(new URL(page.url()).pathname, "/inicio")
   await page.unroute("**/logout")
   ok("Administración con encabezado propio y salida; el error al salir se explica con marca y reintento")
 
   // 8. Móvil: «Nueva consulta» arriba, barra de cuatro destinos más «Más», y Métricas dentro de «Más».
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(base + "/"); await page.locator("main h1").first().waitFor()
+  await page.goto(base + "/inicio"); await page.locator("main h1").first().waitFor()
   assert(await header.getByRole("button", { name: "Nueva consulta", exact: true }).isVisible())
   assert(!(await header.getByRole("button", { name: /Mi cuenta/ }).isVisible()))
   const bottom = page.getByRole("navigation", { name: "Principal móvil" })
@@ -352,7 +352,7 @@ try {
     assert.deepEqual(await axe(page, "primer-ingreso"), [])
     await page.getByLabel("Matrícula", { exact: true }).fill("MP 22222")
     await page.getByRole("button", { name: "Guardar y continuar", exact: true }).click()
-    await page.waitForURL(base + "/"); await page.getByRole("navigation", { name: "Principal móvil" }).waitFor()
+    await page.waitForURL(base + "/inicio"); await page.getByRole("navigation", { name: "Principal móvil" }).waitFor()
     await context.close()
     ok("Primer ingreso: pantalla propia con Salir, error junto a la matrícula y, al guardar, continúa a Inicio")
   }
@@ -381,7 +381,7 @@ try {
     const { context, page } = await open(1440)
     await login(page, doctor)
     for (const width of [1440, 1024, 768, 390, 320])
-      for (const path of ["/", "/profile", "/admin", `/consultations/${draft}`]) {
+      for (const path of ["/inicio", "/profile", "/admin", `/consultations/${draft}`]) {
         await page.setViewportSize({ width, height: 900 }); await page.goto(base + path); await page.waitForLoadState("networkidle")
         assert(await noOverflow(page), `desborde en ${path} a ${width}`)
       }

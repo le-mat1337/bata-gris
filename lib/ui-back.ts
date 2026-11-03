@@ -9,7 +9,7 @@ const TARGETS: [RegExp, string][] = [
   [/^\/patients(?:\?|$)/, "Pacientes"],
   [/^\/schedule(?:\?|$)/, "Agenda"],
   [/^\/consultations(?:\?|$)/, "Consultas"],
-  [/^\/(?:\?|$)/, "Inicio"],
+  [/^\/inicio(?:\?|$)/, "Inicio"],
 ]
 
 export const PATIENTS_BACK: BackTarget = { href: "/patients", label: "Pacientes" }

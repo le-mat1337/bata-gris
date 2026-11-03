@@ -241,7 +241,7 @@ try {
     const doc = await open(390, "doctor")
     await doc.page.goto(`${base}/cuidado`)
     await doc.page.getByRole("heading", { level: 1, name: "No tenés accesos de cuidado habilitados" }).waitFor()
-    assert.equal(await doc.page.getByRole("link", { name: "Ir al trabajo" }).getAttribute("href"), "/")
+    assert.equal(await doc.page.getByRole("link", { name: "Ir al trabajo" }).getAttribute("href"), "/inicio")
     await doc.page.getByRole("button", { name: "Salir" }).click()
     await doc.page.getByRole("alertdialog", { name: "Vas a cerrar sesión" }).waitFor()
     await doc.page.keyboard.press("Escape")

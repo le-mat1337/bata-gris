@@ -161,7 +161,7 @@ try {
     await page.goto(`${MEDICO}/profile`)
     assert.equal(await page.locator('link[rel="manifest"]').getAttribute("href"), "/medico.webmanifest", "«Mi perfil» del médico sin manifest")
     assert.equal(await page.locator('meta[name="apple-mobile-web-app-title"]').getAttribute("content"), "BataGris")
-    await page.goto(`${MEDICO}/`)
+    await page.goto(`${MEDICO}/inicio`)
     await page.waitForLoadState("networkidle")
     ok("«Mi perfil» del médico también tiene el manifest y se puede instalar desde ahí")
     await fire(page)

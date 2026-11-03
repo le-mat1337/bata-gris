@@ -247,7 +247,7 @@ try {
   await page
     .getByRole("button", { name: "Ingresar", exact: true })
     .click()
-  await page.waitForURL(base + "/")
+  await page.waitForURL(base + "/inicio")
   await page.goto(base + "/patients")
   await page
     .getByText("Mostrando 1–10 de 24 pacientes", { exact: true })
@@ -453,7 +453,7 @@ try {
   await page.getByLabel("Estado", { exact: true }).selectOption("pending")
   await page.getByRole("button", { name: "Aplicar filtros" }).click()
   await page.locator("article").first().waitFor()
-  await page.goto(base + "/")
+  await page.goto(base + "/inicio")
   await page
     .getByRole("heading", { name: /^Por terminar/ })
     .waitFor()
@@ -698,7 +698,7 @@ try {
   await other
     .getByRole("button", { name: "Ingresar", exact: true })
     .click()
-  await other.waitForURL(base + "/")
+  await other.waitForURL(base + "/inicio")
   await other.goto(base + "/patients")
   await other
     .getByText("Todavía no hay pacientes. Creá una ficha para comenzar.", {

@@ -34,7 +34,7 @@ try {
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Contraseña", { exact: true }).fill(password)
   await page.getByRole("button", { name: "Ingresar", exact: true }).click()
-  await page.waitForURL(base + "/")
+  await page.waitForURL(base + "/inicio")
   const make = await page.request.post(base + "/api/consultations", { data: { patient: { kind: "anonymous" } } })
   assert.equal(make.status(), 200)
   const id = (await make.json()).consultationId

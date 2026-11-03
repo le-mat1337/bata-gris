@@ -46,7 +46,7 @@ export type ShellAccount = {
 type Destination = { href: string; label: string; icon: LucideIcon }
 
 const destinations: Destination[] = [
-  { href: "/", label: "Inicio", icon: Home },
+  { href: "/inicio", label: "Inicio", icon: Home },
   { href: "/schedule", label: "Agenda", icon: CalendarDays },
   { href: "/patients", label: "Pacientes", icon: UserRound },
   { href: "/consultations", label: "Consultas", icon: ClipboardList },
@@ -58,7 +58,7 @@ const MOBILE_IN_MORE = new Set(["/metrics"])
 
 export const DISCLAIMER = "Versión de prueba. Toda salida de IA es orientativa y requiere validación médica."
 
-const isActive = (pathname: string, href: string) => (href === "/" ? pathname === href : pathname.startsWith(href))
+const isActive = (pathname: string, href: string) => pathname.startsWith(href)
 
 export function accountDetail(account: Pick<ShellAccount, "role" | "licenseNumber" | "hospitalName">) {
   const role = account.role === "doctor" ? `Matrícula ${account.licenseNumber}` : "Secretaría"
@@ -101,7 +101,7 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
           </a>
           <header className="app-header sticky top-0 z-30 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
             <div className="mx-auto flex min-h-16 max-w-page items-center gap-3 px-4 sm:px-6">
-              <Link href="/" aria-label="BataGris, inicio" className="rounded-control">
+              <Link href="/inicio" aria-label="BataGris, inicio" className="rounded-control">
                 <BrandMark />
               </Link>
               <nav aria-label="Principal" className="ml-4 hidden items-center gap-1 lg:flex">

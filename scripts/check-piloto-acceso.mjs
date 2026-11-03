@@ -130,7 +130,7 @@ try {
     await page.getByLabel("Matrícula").fill("MP 4242")
     await shot(page, "primer-ingreso")
     await page.getByRole("button", { name: /Guardar|Continuar/ }).click()
-    await page.waitForURL((u) => u.pathname === "/")
+    await page.waitForURL((u) => u.pathname === "/inicio")
     const { data: doctor } = await db.from("doctors").select("license_number").eq("id", staff.user_id).single()
     assert.equal(doctor.license_number, "MP 4242")
     await context.close()
@@ -177,7 +177,7 @@ try {
     await page.getByRole("button", { name: "Guardar contraseña" }).click()
     await page.waitForURL(/\/login/)
     await signIn(page, doctorEmail, "nueva-88")
-    await page.waitForURL((u) => u.pathname === "/")
+    await page.waitForURL((u) => u.pathname === "/inicio")
     // Portal de cuidado y un mail sin cuenta: la misma respuesta, y no sale ningún mail.
     const nobody = `piloto-nadie-${tag}@example.test`
     await context.clearCookies()
