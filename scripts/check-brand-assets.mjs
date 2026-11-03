@@ -3,6 +3,7 @@
 import fs from "node:fs"
 import assert from "node:assert/strict"
 import sharp from "sharp"
+import { load } from "./lib/load-ts.mjs"
 
 const checks = []
 const ok = (s) => { checks.push(s); console.log("OK:", s) }
@@ -97,5 +98,18 @@ const sw = fs.readFileSync("public/care-sw.js", "utf8")
 assert.match(sw, /icon: "\/brand\/icon-192\.png"/)
 assert.doesNotMatch(sw, /addEventListener\("fetch"|caches\./)
 ok("Notificaciones con el logo; el service worker sigue sin fetch ni caché")
+
+// Cuándo se ofrece instalar: diálogo nativo si el navegador lo dio, pasos de Safari en iPhone o iPad (incluido el iPad
+// que se presenta como Mac), nada si ya está abierta como app o si el navegador no tiene vía de instalación.
+const { isIos, installMode } = load("lib/pwa/platform.ts")
+assert.equal(isIos("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)", "iPhone", 5), true)
+assert.equal(isIos("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "MacIntel", 5), true)
+assert.equal(isIos("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "MacIntel", 0), false)
+assert.equal(isIos("Mozilla/5.0 (Linux; Android 14)", "Linux armv8l", 5), false)
+assert.equal(installMode({ standalone: true, canPrompt: true, ios: true }), "none")
+assert.equal(installMode({ standalone: false, canPrompt: true, ios: true }), "native")
+assert.equal(installMode({ standalone: false, canPrompt: false, ios: true }), "ios")
+assert.equal(installMode({ standalone: false, canPrompt: false, ios: false }), "none")
+ok("Instalar: nativo, pasos de iPhone o iPad, o nada cuando ya está instalada o no hay vía")
 
 console.log(`\n${checks.length} comprobaciones OK`)

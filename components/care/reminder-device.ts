@@ -1,9 +1,9 @@
 "use client"
+import { currentIsIos, currentIsStandalone } from "@/lib/pwa/platform"
 export function pushSupport() {
   if (typeof window === "undefined" || !window.isSecureContext) return "Necesitás una conexión segura para activar avisos."
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
-  if (ios && !window.matchMedia("(display-mode: standalone)").matches && !(navigator as Navigator & {standalone?:boolean}).standalone)
-    return "En iPhone/iPad, agregá BataGris a la pantalla de inicio y abrila desde su icono. Requiere iOS/iPadOS 16.4 o posterior."
+  if (currentIsIos() && !currentIsStandalone())
+    return "En iPhone/iPad, agregá BataGris a la pantalla de inicio y abrila desde su icono. Requiere iOS/iPadOS 16.4 o posterior. Los pasos están en Mi perfil."
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "Este navegador no admite los avisos. El cuidado manual sigue disponible."
   return null
 }

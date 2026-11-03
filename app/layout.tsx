@@ -4,6 +4,7 @@ import { Inter, Lora, Montserrat, Nunito_Sans } from "next/font/google"
 import "./globals.css"
 import { APP_NAME, APP_DESCRIPTION } from "@/lib/brand"
 import { ReminderSession } from "@/components/care/reminder-session"
+import { InstallPromptListener } from "@/components/brand/install-prompt"
 import { Toaster } from "@/components/ui/sonner"
 import { ConfirmHost } from "@/components/ui/confirm-dialog"
 
@@ -36,6 +37,7 @@ export default function RootLayout({
       <body>
         {children}
         <ReminderSession />
+        <InstallPromptListener />
         <ConfirmHost />
         <Toaster />
       </body>

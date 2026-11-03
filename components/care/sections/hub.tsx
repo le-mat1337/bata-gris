@@ -20,6 +20,7 @@ import { habitName, OccasionRow, todayItems } from "./today"
 import { PersonActions } from "./person-actions"
 import { diagnosticosTexto, esPersonal, lugarDe } from "@/lib/care/personal"
 import { SECCIONES_PERSONA, type SeccionPersona } from "../frame/secciones-persona"
+import { InstallHomeHint } from "../install-card"
 
 type People = { yo: CarePerson | null; familiares: CarePerson[] }
 const str = (v: unknown) => (typeof v === "string" ? v : "")
@@ -346,6 +347,7 @@ export function YoHub({ people, profileName, enabled }: { people: People; profil
         <TuEspacio enabled={enabled} />
         <TusTurnos enabled={enabled} />
       </div>
+      <InstallHomeHint />
       {!cared.length && <Empty>Tus gastos y tu diario personal están abajo, en la barra.</Empty>}
     </ScreenBody>
   )
