@@ -166,7 +166,6 @@ body {
   .app-navigation[aria-current="page"] { background: var(--brand-soft); color: var(--brand-ink); }
   .button-ghost.tone-account { color: hsl(var(--muted-foreground)); }
   .app-navigation:focus-visible { outline-color: var(--tone); }
-  .brand-symbol { background: var(--brand); color: white; }
   /* Dentro de la consulta (mockup 01): sin barra inferior; en móvil la barra de contexto
      reemplaza al encabezado y en escritorio el encabezado no queda fijo. */
   .app-shell:has(.consultation-bar) .app-bottom-nav { display: none; }
