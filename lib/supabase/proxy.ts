@@ -17,7 +17,7 @@ import { careNoticeReturn } from "@/lib/care/contracts"
  */
 export async function updateSession(request: NextRequest) {
   // Exact static resources; the worker route authenticates its own dedicated credential.
-  if (["/care-sw.js", "/care.webmanifest", "/api/care/reminder-worker"].includes(request.nextUrl.pathname)) return NextResponse.next({ request })
+  if (["/care-sw.js", "/care.webmanifest", "/medico.webmanifest", "/api/care/reminder-worker"].includes(request.nextUrl.pathname)) return NextResponse.next({ request })
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(

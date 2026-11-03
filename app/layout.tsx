@@ -16,11 +16,14 @@ const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat
 const nunitoSans = Nunito_Sans({ subsets: ["latin"], variable: "--font-nunito-sans", display: "swap", preload: false })
 const lora = Lora({ subsets: ["latin"], style: ["italic"], variable: "--font-lora", display: "swap", preload: false })
 
+// Íconos e imagen para compartir: los archivos icon.png, apple-icon.png, favicon.ico y opengraph-image.png de app/
+// (logo nuevo, CU-13). APP_URL fija el dominio de las URL absolutas que piden las redes.
 export const metadata: Metadata = {
-  title: APP_NAME,
+  metadataBase: new URL(process.env.APP_URL || "https://labatagris.com"),
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: APP_DESCRIPTION,
-  // Favicon del prototipo de la CEO: la mascota de Bata Gris.
-  icons: { icon: [{ url: "/care/brand/favicon.png", type: "image/png" }] },
+  openGraph: { siteName: "La Bata Gris", locale: "es_AR", type: "website" },
+  twitter: { card: "summary_large_image" },
 }
 
 export default function RootLayout({
