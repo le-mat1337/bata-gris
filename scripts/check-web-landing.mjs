@@ -335,6 +335,34 @@ try {
     ok("La sexta consulta de la misma IP en una hora muestra el aviso de tope")
   }
 
+  // 4. Administración ve las consultas y las marca como vistas; quien no administra recibe 404.
+  {
+    const { context, page } = await open(1440)
+    await ingresar(page, administra)
+    await page.goto(`${BASE}/admin/web`)
+    const tabs = page.getByRole("navigation", { name: "Secciones de administración" })
+    assert.equal(await tabs.getByRole("link", { name: "Web", exact: true }).getAttribute("aria-current"), "page")
+    const lista = page.getByRole("region", { name: "Consultas de la web" })
+    const ana = lista.getByRole("listitem").filter({ hasText: "Ana Pérez" })
+    await ana.waitFor()
+    for (const t of ["Profesional", "ana@example.test", "Clínica médica", "Quiero probarla en mi consultorio."]) await ana.getByText(t, { exact: false }).first().waitFor()
+    await lista.getByRole("listitem").filter({ hasText: "<b>Bea</b>" }).waitFor()
+    await axe(page, "administración web")
+    await shot(page, "admin-web")
+    await ana.getByRole("button", { name: /Marcar como vista/ }).click()
+    await ana.waitFor({ state: "detached" })
+    await page.reload()
+    await lista.getByRole("listitem").first().waitFor()
+    assert.equal(await lista.getByRole("listitem").filter({ hasText: "Ana Pérez" }).count(), 0, "la vista no vuelve a aparecer")
+    await context.close()
+    const m = await open(1440)
+    await ingresar(m.page, medica)
+    const r = await m.page.goto(`${BASE}/admin/web`)
+    assert.equal(r.status(), 404, "quien no administra no ve las consultas")
+    await m.context.close()
+    ok("Administración: pestaña «Web» con las consultas (texto escapado), «Marcar como vista» y 404 para quien no administra")
+  }
+
   assert.deepEqual(external, [], `orígenes externos: ${[...new Set(external)].join(", ")}`)
   assert.deepEqual(errors, [], `errores de página: ${errors.join(" | ")}`)
   passed = true

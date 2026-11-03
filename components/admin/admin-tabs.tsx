@@ -1,12 +1,13 @@
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 
-export type AdminSection = "personal" | "uso" | "hospitales" | "cuidado"
+export type AdminSection = "personal" | "uso" | "hospitales" | "cuidado" | "web"
 const SECTIONS: [AdminSection, string, string][] = [
   ["personal", "Personal", "/admin"],
   ["uso", "Uso", "/admin/uso"],
   ["hospitales", "Hospitales", "/admin/hospitals"],
   ["cuidado", "Cuidado", "/admin/cuidado"],
+  ["web", "Web", "/admin/web"],
 ]
 
 /** Secciones de Administración: enlaces con la sección actual marcada. */
