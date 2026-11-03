@@ -1,6 +1,6 @@
 # CU-13 — Logo nuevo y plataforma instalable
 
-Pedidos del 30/10/2026 (logo de la CEO) y del 3/11/2026 (PWA, pedido del usuario). Se implementó sobre `main` / `c9bd767`, en la rama `marca/A-logo-pwa`, como la fase A del plan del 3/11 (marca → landing → minuta del 29/10). Está probado en local y **sin publicar**. Decisión: [ADR-035](../DECISIONS.md). Diseño: [spec](../superpowers/specs/2026-11-03-marca-pwa-design.md); plan: [plan](../superpowers/plans/2026-11-03-marca-pwa.md).
+Pedidos del 30/10/2026 (logo de la CEO) y del 3/11/2026 (PWA, pedido del usuario). Se implementó sobre `main` / `c9bd767`, en la rama `marca/A-logo-pwa`, como la fase A del plan del 3/11 (marca → landing → minuta del 29/10). Está probado en local y **publicado** el 3/11/2026 (merge `1a2745d`; [publicación](evidence/cu-13/publicacion/README.md)). Decisión: [ADR-035](../DECISIONS.md). Diseño: [spec](../superpowers/specs/2026-11-03-marca-pwa-design.md); plan: [plan](../superpowers/plans/2026-11-03-marca-pwa.md).
 
 ## De dónde sale
 
