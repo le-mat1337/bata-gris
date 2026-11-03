@@ -19,7 +19,7 @@ const admin = createClient(settings.API_URL, settings.SERVICE_ROLE_KEY, { auth: 
 const FIXTURES = "/tmp/fidelidad-fixtures.json"
 if (!fs.existsSync(FIXTURES)) execFileSync("node", ["docs/cuidador/evidence/fidelidad-ui/herramientas/fixtures-locales.mjs"], { stdio: "inherit" })
 const f = JSON.parse(fs.readFileSync(FIXTURES, "utf8"))
-const checks = [], errors = [], users = [], hospitals = []
+const checks = [], errors = [], users = [], hospitals = [], external = []
 const ok = (s) => { checks.push(s); console.log("OK:", s) }
 let browser, passed = false
 
@@ -41,7 +41,12 @@ async function cuenta(key, { hospitalId, role, license, isAdmin } = {}) {
 }
 async function open(width = 1440, extra = {}) {
   const context = await browser.newContext({ viewport: { width, height: width >= 1024 ? 900 : 844 }, locale: "es-AR", timezoneId: "America/Argentina/Buenos_Aires", serviceWorkers: "block", ...extra })
-  await context.route("**/*", (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
+  await context.route("**/*", (r) => {
+    const url = new URL(r.request().url())
+    if (["127.0.0.1", "localhost"].includes(url.hostname)) return r.continue()
+    external.push(url.origin)
+    return r.abort()
+  })
   const page = await context.newPage()
   page.setDefaultTimeout(20000)
   page.on("pageerror", (e) => errors.push(e.message.slice(0, 200)))
@@ -69,6 +74,14 @@ async function ingresarCuidado(page, account, reintento = false) {
   }
 }
 const path = (page) => new URL(page.url()).pathname
+const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+const shot = (page, name) => (out ? page.screenshot({ path: `${out}/${name}-${page.viewportSize().width}.png`, fullPage: true }) : null)
+async function axe(page, label) {
+  await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" })
+  const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] })).violations.map((x) => ({ id: x.id, targets: x.nodes.slice(0, 3).map((n) => n.target.join(" ")) })))
+  assert.deepEqual(v, [], `${label}: ${JSON.stringify(v)}`)
+}
+const TITULOS = ["Cuidamos a quienes cuidan", "Escuchamos antes de construir", "Estuve de los dos lados", "Unimos las dos puntas del cuidado", "Tenemos tu plan", "Te acompañamos", "También cuidamos a tu equipo", "Diseñada para cuidar también tus datos", "Conocé La Bata Gris"]
 
 try {
   browser = await chromium.launch({ executablePath: "/usr/bin/chromium", headless: true, args: ["--no-sandbox"] })
@@ -125,6 +138,69 @@ try {
     ok("Una cuenta sin panel no entra en bucle: termina en «Tu cuenta no tiene un perfil profesional»")
   }
 
+  // 2. La landing.
+  {
+    const { context, page } = await open(1440)
+    const html = await (await context.request.get(`${BASE}/`)).text()
+    assert(!html.includes("info@labatagris.com"), "el mail del pie no debe venir en el HTML (bots)")
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle" })
+    assert.equal(await page.title(), "La Bata Gris · Cuidamos a quienes cuidan")
+    for (const t of TITULOS) await page.getByRole("heading", { name: t, exact: true }).first().waitFor()
+    const barra = page.getByRole("navigation", { name: "Principal" })
+    for (const [nombre, href] of [["Profesionales", "#profesionales"], ["Familias", "#familias"], ["Empresas", "#empresas"], ["Solicitá tu demo", "#demo"], ["Ingresar", "/login"]])
+      assert.equal(await barra.getByRole("link", { name: nombre, exact: true }).getAttribute("href"), href, nombre)
+    for (const [puerta, href] of [[/profesional de la salud/, "#profesionales"], [/familiar y cuidás/, "#familias"], [/empresa/, "#empresas"]])
+      assert.equal(await page.locator("#inicio").getByRole("link", { name: puerta }).getAttribute("href"), href)
+    await barra.getByRole("link", { name: "Familias", exact: true }).click()
+    await page.waitForFunction(() => { const r = document.getElementById("familias").getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 })
+    // Frases del brief que nombran apps ajenas, no la plataforma.
+    const texto = ["App Store", "Hay apps para las familias"].reduce((s, p) => s.replaceAll(p, ""), await page.locator("body").innerText())
+    for (const [re, regla] of [[/\bapps?\b/i, "«app»"], [/\$\s?\d/, "precios"], [/precio|gratis|planes/i, "precios o planes"]]) assert(!re.test(texto), `la landing muestra ${regla}`)
+    assert.equal(await page.locator("[href^='mailto:']").count(), 0, "sin mailto en el DOM")
+    // La mascota solo en Familias y en el botón fijo del celular (y en el «¡Gracias!», tarea 4).
+    const mascotas = await page.locator("img[src*='mascota']").evaluateAll((els) => els.map((e) => e.closest("#familias, .web-fab, .web-gracias") ? "ok" : e.outerHTML.slice(0, 80)))
+    assert(mascotas.length >= 1 && mascotas.every((m) => m === "ok"), `mascota fuera de lugar: ${mascotas.join(" | ")}`)
+    // Mail del pie: se arma al hidratar.
+    await page.locator("footer").getByText("info@labatagris.com").waitFor()
+    await page.locator("#historia").getByText("Foto de Carolina").waitFor()
+    assert.equal(await page.locator("#inicio").getByRole("link", { name: "Ingresar" }).count(), 0)
+    await axe(page, "landing 1440")
+    await shot(page, "landing")
+    await context.close()
+    ok("La landing tiene título, secciones, anclas, «Ingresar» y mail del pie según el brief; sin «app», precios ni mailto; mascota en su lugar; axe sin infracciones")
+  }
+  {
+    const { context, page } = await open(390)
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle" })
+    for (const w of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width: w, height: 844 }); await page.waitForTimeout(200)
+      assert(await noOverflow(page), `desborde a ${w} px`)
+    }
+    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200)
+    const fab = page.locator(".web-fab")
+    assert(await fab.isVisible(), "el botón fijo no aparece en el celular")
+    assert.equal(await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Ingresar", exact: true }).isVisible(), true, "«Ingresar» debe verse en el celular")
+    await page.locator("#demo").scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".web-fab")).visibility === "hidden")
+    await page.evaluate(() => scrollTo(0, 0))
+    await axe(page, "landing 390")
+    await shot(page, "landing")
+    await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(200)
+    assert(!(await fab.isVisible()), "el botón fijo no va en escritorio")
+    await context.close()
+    ok("Sin desborde a 320, 390, 768 y 1440 px; botón fijo en el celular que se oculta con el formulario a la vista")
+  }
+  {
+    const { context } = await open()
+    const robots = await context.request.get(`${BASE}/robots.txt`, { maxRedirects: 0 })
+    assert.equal(robots.status(), 200); assert.match(await robots.text(), /Disallow: \/inicio/)
+    const sitemap = await context.request.get(`${BASE}/sitemap.xml`, { maxRedirects: 0 })
+    assert.equal(sitemap.status(), 200); assert.match(await sitemap.text(), /<loc>https?:\/\/[^<]+\/<\/loc>/)
+    await context.close()
+    ok("robots.txt y sitemap.xml públicos")
+  }
+
+  assert.deepEqual(external, [], `orígenes externos: ${[...new Set(external)].join(", ")}`)
   assert.deepEqual(errors, [], `errores de página: ${errors.join(" | ")}`)
   passed = true
 } finally {
