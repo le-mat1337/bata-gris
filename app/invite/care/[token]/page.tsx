@@ -12,7 +12,6 @@ export const dynamic = "force-dynamic"
 export const metadata = {
   title: "Invitación · Bata Gris",
   referrer: "no-referrer",
-  icons: { icon: [{ url: "/care/brand/favicon.png", type: "image/png" }], apple: "/care/brand/apple-touch-icon.png" },
 }
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F5F4FB" }
 export default async function CareInvitePage({ params }: { params: Promise<{ token: string }> }) {

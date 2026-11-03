@@ -19,7 +19,7 @@ export function InstallProfileCard() {
         </h2>
       </div>
       <p className="text-care-muted">Instalá {NOMBRE} y abrila desde su ícono. Así también te llegan los avisos.</p>
-      <InstallButton name={NOMBRE} className="cuidado-btn" dialogClassName="cuidado-dialog" />
+      <InstallButton name={NOMBRE} className="cuidado-btn" dialogClassName="cuidado-dialog" avisos />
     </section>
   )
 }
@@ -35,7 +35,7 @@ export function InstallHomeHint() {
         <p id="instalar-inicio" className="min-w-0 flex-1 font-medium">
           Instalá {NOMBRE} en este dispositivo
         </p>
-        <InstallButton name={NOMBRE} className="cuidado-btn" dialogClassName="cuidado-dialog" />
+        <InstallButton name={NOMBRE} className="cuidado-btn" dialogClassName="cuidado-dialog" avisos />
       </div>
     </Card>
   )

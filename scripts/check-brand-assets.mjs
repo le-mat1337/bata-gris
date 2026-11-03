@@ -19,7 +19,7 @@ const SIZES = {
   "public/brand/mascota.webp": [219, 320],
   "app/icon.png": [32, 32],
   "app/apple-icon.png": [180, 180],
-  "app/opengraph-image.png": [1200, 630],
+  "app/opengraph-image.jpg": [1200, 630],
 }
 for (const [file, [w, h]] of Object.entries(SIZES)) {
   assert(fs.existsSync(file), `falta ${file}`)
@@ -29,7 +29,7 @@ for (const [file, [w, h]] of Object.entries(SIZES)) {
 ok("Íconos, imagen para compartir, logo de la portada y mascota en WebP con sus medidas")
 
 // El ícono para iPhone y la imagen para compartir son opacos: iOS y las redes ponen fondo negro a lo transparente.
-for (const file of ["app/apple-icon.png", "app/opengraph-image.png"]) assert.equal((await sharp(file).metadata()).hasAlpha, false, `${file} tiene transparencia`)
+for (const file of ["app/apple-icon.png", "app/opengraph-image.jpg"]) assert.equal((await sharp(file).metadata()).hasAlpha, false, `${file} tiene transparencia`)
 // El logo de la portada se difumina en círculo: esquinas transparentes.
 for (const file of ["public/brand/logo-hero.png", "public/brand/logo-hero.webp"]) {
   const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
@@ -65,7 +65,7 @@ for (const file of ["public/brand/icon-512.png", "public/brand/maskable-512.png"
 }
 ok("Los íconos muestran la figura sola, centrada y sin tocar el borde")
 // La imagen para compartir y el logo de la portada muestran el texto completo: la «L» y la «S» no se difuminan.
-for (const [file, frac] of [["app/opengraph-image.png", 0], ["public/brand/logo-hero.png", 0]]) {
+for (const [file, frac] of [["app/opengraph-image.jpg", 0], ["public/brand/logo-hero.png", 0]]) {
   const { at, width, height } = await claros(file)
   let minX = width, maxX = 0
   for (let y = Math.round(height * 0.55); y < height; y++) for (let x = 0; x < width; x++) if (at(x, y)) { minX = Math.min(minX, x); maxX = Math.max(maxX, x) }
@@ -74,6 +74,12 @@ for (const [file, frac] of [["app/opengraph-image.png", 0], ["public/brand/logo-
   assert(Math.abs((minX + maxX) / 2 - width / 2) < width * 0.02 + frac, `${file}: el texto está recortado o descentrado (${minX}–${maxX})`)
 }
 ok("La imagen para compartir y el logo de la portada muestran «LA BATA GRIS» completo")
+
+// WhatsApp no muestra la vista previa de imágenes de más de ~300 KB: la imagen para compartir va en JPEG y una sola.
+assert(fs.existsSync("app/opengraph-image.jpg"), "falta app/opengraph-image.jpg")
+assert(!fs.existsSync("app/opengraph-image.png"), "dos imágenes para compartir")
+assert(fs.statSync("app/opengraph-image.jpg").size < 300_000, `app/opengraph-image.jpg pesa ${fs.statSync("app/opengraph-image.jpg").size} bytes`)
+ok("Imagen para compartir en JPEG, por debajo de 300 KB")
 
 // Manifests: el de cuidado conserva su identidad (la PWA ya instalada en Android sigue siendo una sola);
 // el médico nace con id fijo. Ambos con el logo, ícono adaptable de 512 y cada ícono con la medida que declara.

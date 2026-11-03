@@ -81,11 +81,13 @@ try {
 }
 
 // Imagen para compartir: el logo completo (671 px de alto en el JPEG) ocupa el 70 % del alto, sobre violeta noche.
+// En JPEG: WhatsApp no muestra la vista previa de imágenes de más de ~300 KB y el PNG del fondo texturado pesaba 360 KB.
 const fCompartir = (LOGO.ancho * 0.7 * 630) / (671 * 1200)
+fs.rmSync("app/opengraph-image.png", { force: true })
 await recorte(fuenteLogo, LOGO, fCompartir, 1200 / 630)
   .resize(1200, 630)
-  .png({ compressionLevel: 9 })
-  .toFile("app/opengraph-image.png")
+  .jpeg({ quality: 82, mozjpeg: true })
+  .toFile("app/opengraph-image.jpg")
 
 const heroe = await logoCircular(600)
 await sharp(heroe).png({ compressionLevel: 9 }).toFile("public/brand/logo-hero.png")

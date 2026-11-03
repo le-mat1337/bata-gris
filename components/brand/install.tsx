@@ -41,12 +41,15 @@ export function InstallIosDialog({
   onOpenChange,
   className,
   returnFocus,
+  avisos = false,
 }: {
   name: string
   open: boolean
   onOpenChange: (open: boolean) => void
   className?: string
   returnFocus?: () => HTMLElement | null
+  /** Solo el cuidado tiene notificaciones: el médico no promete avisos. */
+  avisos?: boolean
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -61,21 +64,21 @@ export function InstallIosDialog({
       >
         <DialogHeader>
           <DialogTitle className="pr-10">Instalar {name} en tu iPhone o iPad</DialogTitle>
-          <DialogDescription>Se abre desde su ícono, como cualquier otra, y te pueden llegar avisos.</DialogDescription>
+          <DialogDescription>Se abre desde su ícono, como cualquier otra{avisos ? ", y te pueden llegar avisos" : ""}.</DialogDescription>
         </DialogHeader>
         <ol className="list-decimal space-y-2 pl-6 text-base">
           <li>Tocá Compartir, el cuadrado con una flecha, en la barra de Safari.</li>
           <li>Elegí «Agregar a inicio».</li>
           <li>Tocá «Agregar» y abrí {name} desde el ícono nuevo.</li>
         </ol>
-        <p className="text-sm opacity-80">Para recibir avisos hace falta iOS o iPadOS 16.4 o posterior.</p>
+        {avisos && <p className="text-sm opacity-80">Para recibir avisos hace falta iOS o iPadOS 16.4 o posterior.</p>}
       </DialogContent>
     </Dialog>
   )
 }
 
 /** Botón «Instalar …» con su diálogo de iPhone o iPad. No se muestra si no hay forma de instalar. */
-export function InstallButton({ name, className, dialogClassName }: { name: string; className?: string; dialogClassName?: string }) {
+export function InstallButton({ name, className, dialogClassName, avisos = false }: { name: string; className?: string; dialogClassName?: string; avisos?: boolean }) {
   const { mode, start, iosOpen, setIosOpen } = useInstall()
   const button = useRef<HTMLButtonElement>(null)
   if (mode === "none") return null
@@ -85,7 +88,7 @@ export function InstallButton({ name, className, dialogClassName }: { name: stri
         <Download className="h-5 w-5" aria-hidden="true" />
         Instalar {name}
       </button>
-      <InstallIosDialog name={name} open={iosOpen} onOpenChange={setIosOpen} className={dialogClassName} returnFocus={() => button.current} />
+      <InstallIosDialog name={name} open={iosOpen} onOpenChange={setIosOpen} className={dialogClassName} returnFocus={() => button.current} avisos={avisos} />
     </>
   )
 }

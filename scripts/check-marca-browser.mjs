@@ -36,7 +36,7 @@ async function open(width, { account, userAgent, init } = {}) {
   page.on("dialog", (d) => { errors.push(`diálogo nativo: ${d.message()}`); d.dismiss() })
   return { context, page }
 }
-async function loginCuidado(account) {
+async function loginCuidado(account, reintento = false) {
   const { context, page } = await open(390)
   await page.goto(`${CUIDADO}/login?care=1&modo=ingresar`, { waitUntil: "networkidle" })
   await page.getByLabel("Tu email", { exact: true }).fill(f.accounts[account].email)
@@ -45,8 +45,13 @@ async function loginCuidado(account) {
   try {
     await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60000 })
   } catch (e) {
-    console.error("DIAG ingreso cuidado:", page.url(), JSON.stringify((await page.locator("body").innerText()).slice(0, 400)))
-    throw e
+    const texto = await page.locator("body").innerText()
+    console.error("DIAG ingreso cuidado:", page.url(), JSON.stringify(texto.slice(0, 400)))
+    // Falla previa a CU-13: el primer ingreso tras arrancar el servidor local a veces termina en «No se pudo comprobar
+    // la cuenta» (accountDestinations, lib/care/destination.ts). Se reintenta una sola vez y queda en el log.
+    if (reintento || !/server error/i.test(texto)) throw e
+    await context.close()
+    return loginCuidado(account, true)
   }
   states[account] = await context.storageState()
   await context.close()
@@ -153,6 +158,12 @@ try {
     await page.keyboard.press("Escape")
     await page.getByRole("menu").waitFor({ state: "detached" })
     ok("Lado médico con su manifest; sin vía de instalación no aparece «Instalar»")
+    await page.goto(`${MEDICO}/profile`)
+    assert.equal(await page.locator('link[rel="manifest"]').getAttribute("href"), "/medico.webmanifest", "«Mi perfil» del médico sin manifest")
+    assert.equal(await page.locator('meta[name="apple-mobile-web-app-title"]').getAttribute("content"), "BataGris")
+    await page.goto(`${MEDICO}/`)
+    await page.waitForLoadState("networkidle")
+    ok("«Mi perfil» del médico también tiene el manifest y se puede instalar desde ahí")
     await fire(page)
     await cuentaMedica(page).click()
     await page.getByRole("menu").waitFor()
@@ -177,6 +188,29 @@ try {
     await page.waitForFunction(() => window.__prompted === true)
     await context.close()
     ok("En el celular, «Instalar BataGris» está en la hoja «Más» con objetivo de 44 px")
+  }
+  // Pasos de Safari en el médico: iPad como Mac desde «Mi cuenta» e iPhone desde «Más»; sin promesa de avisos
+  // (el lado médico no tiene notificaciones) y con el foco de vuelta en quien abrió el menú.
+  for (const [label, width, userAgent, init] of [["iPad como Mac", 1440, MAC, IPAD_COMO_MAC], ["iPhone", 390, IPHONE, null]]) {
+    const { context, page } = await open(width, { userAgent, init })
+    await loginMedica(page)
+    const abridor = width >= 1024 ? cuentaMedica(page) : page.getByRole("navigation", { name: "Principal móvil" }).getByRole("button", { name: "Más" })
+    await abridor.click()
+    if (width >= 1024) {
+      await page.getByRole("menu").waitFor()
+      await page.getByRole("menuitem", { name: "Instalar BataGris" }).click()
+    } else await page.getByRole("dialog").getByRole("button", { name: "Instalar BataGris" }).click()
+    const dialogo = page.getByRole("dialog", { name: "Instalar BataGris en tu iPhone o iPad" })
+    await dialogo.waitFor()
+    const texto = await dialogo.innerText()
+    assert.match(texto, /Agregar a inicio/)
+    assert.doesNotMatch(texto, /avisos/, `${label}: el médico no tiene avisos`)
+    await axe(page, `pasos de instalación del médico (${label})`, '[role="dialog"]')
+    await page.keyboard.press("Escape")
+    await dialogo.waitFor({ state: "detached" })
+    assert(await abridor.evaluate((el) => el === document.activeElement), `${label}: el foco no volvió a quien abrió el menú`)
+    await context.close()
+    ok(`Médico en ${label}: pasos de Safari sin promesa de avisos, con el foco de vuelta en el menú`)
   }
   {
     const { context, page } = await open(1440, { init: COMO_APP })
@@ -217,7 +251,7 @@ try {
     const dialogo = page.getByRole("dialog", { name: "Instalar Bata Gris en tu iPhone o iPad" })
     await dialogo.waitFor()
     const texto = await dialogo.innerText()
-    assert.match(texto, /Compartir/); assert.match(texto, /Agregar a inicio/)
+    assert.match(texto, /Compartir/); assert.match(texto, /Agregar a inicio/); assert.match(texto, /avisos/)
     // El texto del título no queda debajo del botón de cerrar (se miden los renglones, no la caja con su relleno).
     const pisa = await dialogo.evaluate((d) => {
       const h = d.querySelector("h2"), x = [...d.querySelectorAll("button")].find((b) => b.textContent.trim() === "Cerrar").getBoundingClientRect()
