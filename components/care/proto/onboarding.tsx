@@ -12,6 +12,7 @@ import { PageHead, ScreenBody } from "../sections/ui"
 import { personTone } from "../frame/care-frame"
 import { lugarDe } from "@/lib/care/personal"
 import { NuevaPersona } from "../sections/person-form"
+import { InstallProfileCard } from "../install-card"
 
 const PAISES = ["Argentina", "Bolivia", "Brasil", "Chile", "Colombia", "Costa Rica", "Cuba", "Ecuador", "El Salvador", "Guatemala", "Honduras", "México", "Nicaragua", "Panamá", "Paraguay", "Perú", "Puerto Rico", "República Dominicana", "Uruguay", "Venezuela", "España", "Estados Unidos", "Otro"]
 const GUSTOS = ["📚 leer", "🌿 naturaleza", "🎶 música", "🍳 cocinar", "🧵 tejer", "🚶 caminar", "🎨 manualidades", "🧘 meditación", "📺 series", "🌸 jardín", "✍️ escribir", "🐕 mascotas"]
@@ -263,6 +264,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
       <section aria-label="Tus datos" className="cuidado-card cuidado-card-sec space-y-6 p-5 lg:p-7">
         {body}
       </section>
+      <InstallProfileCard />
     </ScreenBody>
   )
 }

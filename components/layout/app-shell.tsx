@@ -19,9 +19,11 @@ import {
   ShieldCheck,
   UserRound,
   type LucideIcon,
+  Download,
 } from "lucide-react"
 import { AccountAvatar } from "@/components/layout/account-avatar"
 import { BrandMark } from "@/components/layout/brand-mark"
+import { InstallIosDialog, useInstall } from "@/components/brand/install"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -80,6 +82,12 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
   const inMore = visible.filter((d) => MOBILE_IN_MORE.has(d.href))
   const moreActive = inMore.some((d) => isActive(pathname, d.href)) || pathname.startsWith("/profile")
   const detail = accountDetail(account)
+  const install = useInstall()
+  // Al cerrar los pasos de iPhone, el foco vuelve a lo que abrió el menú: «Mi cuenta» en escritorio o «Más» en el celular.
+  const installReturn = () =>
+    [...document.querySelectorAll<HTMLElement>(`[aria-label="${CSS.escape(`${account.name}, Mi cuenta`)}"], nav[aria-label="Principal móvil"] button[aria-expanded]`)].find(
+      (el) => el.offsetParent !== null,
+    ) ?? null
 
   return (
     <ListMemoryProvider>
@@ -156,6 +164,12 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
                         </Link>
                       </DropdownMenuItem>
                     )}
+                    {install.mode !== "none" && (
+                      <DropdownMenuItem onSelect={install.start} className="min-h-11 gap-3 text-body-sm">
+                        <Download className="text-ink-muted" aria-hidden="true" />
+                        Instalar BataGris
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
                     <LogoutForm>
                       <DropdownMenuItem asChild>
@@ -208,6 +222,19 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
                 <MoreItem href="/profile" icon={UserRound} label="Mi perfil" current={pathname.startsWith("/profile")} onNavigate={() => setMoreOpen(false)} />
                 {account.hasCare && <MoreItem href="/cuidado" icon={Heart} label="Mi cuidado" fullReload />}
                 {account.isAdmin && <MoreItem href="/admin" icon={ShieldCheck} label="Administración" onNavigate={() => setMoreOpen(false)} />}
+                {install.mode !== "none" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreOpen(false)
+                      install.start()
+                    }}
+                    className="flex min-h-14 w-full items-center gap-3 rounded-control px-3 text-left text-body hover:bg-surface-muted"
+                  >
+                    <Download className="h-[1.125rem] w-[1.125rem] text-ink-muted" aria-hidden="true" />
+                    Instalar BataGris
+                  </button>
+                )}
               </div>
               <div className="h-px bg-line" />
               <LogoutForm>
@@ -219,6 +246,7 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
               <p className="px-3 pt-2 text-meta text-ink-subtle">{DISCLAIMER}</p>
             </SheetContent>
           </Sheet>
+          <InstallIosDialog name="BataGris" open={install.iosOpen} onOpenChange={install.setIosOpen} returnFocus={installReturn} />
         </div>
       </NewConsultationProvider>
     </ListMemoryProvider>

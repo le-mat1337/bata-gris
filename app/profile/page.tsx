@@ -8,6 +8,11 @@ import { AccountUnavailable, MinimalFrame } from "@/components/layout/minimal-fr
 import { shellAccount, shellKey } from "@/components/layout/shell-data"
 import { APP_NAME } from "@/lib/brand"
 import { ProfileForm } from "./profile-form"
+import { staffAppMetadata, staffAppViewport } from "@/lib/pwa/staff-app"
+
+// Monta el AppShell, que ofrece «Instalar BataGris»: necesita el mismo manifest que (protected).
+export const metadata = staffAppMetadata
+export const viewport = staffAppViewport
 
 /**
  * Perfil (mockup 03). Requiere sesión (el proxy ya redirige sin sesión; acá se vuelve a

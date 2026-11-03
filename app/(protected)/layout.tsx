@@ -6,6 +6,9 @@ import { AccountUnavailable } from "@/components/layout/minimal-frame"
 import { shellAccount, shellKey } from "@/components/layout/shell-data"
 import { isCurrentUserAdmin } from "@/lib/admin/auth"
 import { staffSession } from "@/lib/scheduling/session"
+import { staffAppMetadata, staffAppViewport } from "@/lib/pwa/staff-app"
+export const metadata = staffAppMetadata
+export const viewport = staffAppViewport
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const auth = await staffSession()
   const care = await auth.client.from("care_profiles").select("user_id").maybeSingle()

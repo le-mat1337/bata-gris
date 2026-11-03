@@ -59,6 +59,29 @@ try {
   await page.getByRole("heading", { name: /La app que cuida/ }).waitFor()
   assert(await page.locator('img[src="/care/brand/mascota.png"]').evaluate((img) => img.complete && img.naturalWidth > 0))
   results.push({ test: "care landing with mascot", status: "PASS" })
+  // CU-13: manifest de cuidado, íconos del logo e imagen para compartir con URL absoluta.
+  const head = await page.evaluate(() => ({
+    manifest: document.querySelector('link[rel="manifest"]')?.getAttribute("href"),
+    icon: document.querySelector('link[rel="icon"][type="image/png"]')?.getAttribute("href"),
+    apple: document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href"),
+    og: document.querySelector('meta[property="og:image"]')?.getAttribute("content"),
+  }))
+  assert.equal(head.manifest, "/care.webmanifest")
+  assert.match(head.icon ?? "", /^\/icon\.png/)
+  assert.match(head.apple ?? "", /^\/apple-icon\.png/)
+  assert.match(head.og ?? "", /^https?:\/\/[^/]+\/opengraph-image\.jpg/)
+  results.push({ test: "care landing head: manifest, logo icons and share image", status: "PASS" })
+  // La invitación es lo primero que ve una familia: también lleva el ícono del logo, aun con un enlace inválido.
+  for (const route of ["/invite/care/enlace-invalido", "/reset-password/care/enlace-invalido"]) {
+    await page.goto(base + route)
+    const icons = await page.evaluate(() => ({
+      icon: document.querySelector('link[rel="icon"][type="image/png"]')?.getAttribute("href"),
+      apple: document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href"),
+    }))
+    assert.match(icons.icon ?? "", /^\/icon\.png/, `${route}: favicon viejo`)
+    assert.match(icons.apple ?? "", /^\/apple-icon\.png/, `${route}: ícono de iPhone viejo`)
+    results.push({ test: `logo icons on ${route}`, status: "PASS" })
+  }
   const login = await page.goto(`${base}/login?care=1&modo=ingresar`)
   assert.equal(login.status(), 200)
   await page.getByRole("heading", { name: "Ingresá", exact: true }).waitFor()
@@ -141,7 +164,7 @@ try {
     assert.match(response.headers()["cache-control"], /no-store/)
     results.push({ test: `anonymous ${method.toUpperCase()} ${route}`, status: response.status(), dataWritten: false })
   }
-  for (const [route, type] of [["/care-sw.js", /javascript/], ["/care.webmanifest", /manifest\+json|application\/json/], ["/care/icon-192.png", /image\/png/], ["/care/icon-512.png", /image\/png/], ["/care/brand/favicon.png", /image\/png/], ["/care/brand/mascota.png", /image\/png/]]) {
+  for (const [route, type] of [["/care-sw.js", /javascript/], ["/care.webmanifest", /manifest\+json|application\/json/], ["/care/icon-192.png", /image\/png/], ["/care/icon-512.png", /image\/png/], ["/care/brand/favicon.png", /image\/png/], ["/care/brand/mascota.png", /image\/png/], ["/medico.webmanifest", /manifest\+json|application\/json/], ["/brand/icon-192.png", /image\/png/], ["/brand/maskable-512.png", /image\/png/], ["/icon.png", /image\/png/], ["/apple-icon.png", /image\/png/], ["/favicon.ico", /image\/(x-icon|vnd\.microsoft\.icon)/], ["/opengraph-image.jpg", /image\/jpeg/]]) {
     const response = await context.request.get(base + route, { maxRedirects: 0 })
     assert.equal(response.status(), 200, route)
     assert.match(response.headers()["content-type"], type)

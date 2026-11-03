@@ -8,7 +8,8 @@ import { firstName, type CarePerson } from "../proto/people"
 import { usePersonalProfile } from "../proto/profile"
 import { useToast } from "../proto/shell"
 import { CareAccessProvider, useCareAccess } from "./access"
-import { CloseButton, LogoutDialog, Mascota } from "./pieces"
+import { CloseButton, LogoutDialog } from "./pieces"
+import { LogoTile } from "@/components/brand/logo"
 import { lugarDe } from "@/lib/care/personal"
 import { SECCIONES, tonoDe, type Seccion } from "@/lib/care/secciones"
 import { SECCIONES_PERSONA } from "./secciones-persona"
@@ -294,7 +295,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
       {logoutForm}
       <aside aria-label="Menú del portal" className="sticky top-0 hidden h-[100dvh] flex-col gap-4 overflow-y-auto border-r border-care-line bg-care-surface px-4 pb-4 pt-5 lg:flex">
         <Link href="/cuidado" className="cuidado-nav-item flex items-center gap-3 rounded-xl px-2">
-          <Mascota className="h-11 w-auto" />
+          <LogoTile size={44} />
           <span className="cuidado-title text-[1.1875rem]">Bata Gris</span>
         </Link>
         {view && verified && ctxName && (
@@ -346,7 +347,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
         <header className="sticky top-0 z-20 border-b border-care-line bg-care-surface pb-2 pt-[max(.75rem,env(safe-area-inset-top))] lg:pt-4">
           <div className={`mx-auto ${width} space-y-2 px-[18px] min-[680px]:px-6`}>
             <Link href="/cuidado" className="cuidado-nav-item flex w-fit items-center gap-2 rounded-xl lg:hidden">
-              <Mascota className="h-9 w-auto" />
+              <LogoTile size={36} />
               <span className="cuidado-title text-[1.0625rem]">Bata Gris</span>
             </Link>
             {view && verified ? <PersonChips people={people} current={person} screen={route.screen === "bienestar" || route.screen === "para-vos" || route.screen === "red" ? "inicio" : route.screen} onPick={(name) => toast(`Viendo a ${name}`, "info")} aliases={aliases} /> : <ChipsSkeleton />}

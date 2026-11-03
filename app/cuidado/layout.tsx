@@ -15,10 +15,6 @@ export const metadata = {
   robots: { index: false, follow: false },
   manifest: "/care.webmanifest",
   appleWebApp: { capable: true, title: "Bata Gris", statusBarStyle: "default" as const },
-  icons: {
-    icon: [{ url: "/care/brand/favicon.png", type: "image/png" }],
-    apple: "/care/brand/apple-touch-icon.png",
-  },
 }
 export const viewport: Viewport = {
   width: "device-width",

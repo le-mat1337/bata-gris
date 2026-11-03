@@ -131,3 +131,11 @@ Verde, turquesa, ámbar y rojo (`--care-green-*`, `--care-teal-*`, `--care-amber
 - **Menú y tira.** `cuidado-menu-label`, `cuidado-tabs` y `cuidado-tab` (L9). El panel de marca del primer ingreso usa `cuidado-marca` y `cuidado-cielo` (el degradé del cielo).
 - **Lado médico.** No cambia en L9: Inter, índigo opción C y prioridad clínica.
 
+## Logo de La Bata Gris (CU-13, 03/11/2026)
+
+El logo de la CEO (figura lila entre dos «B» plateadas, sobre violeta noche) es la marca de los dos lados. Se genera desde el original con `npm run brand:icons` ([docs/marca](../marca/README.md)).
+
+- **Baldosa.** Sobre fondos claros la figura va siempre dentro de una baldosa violeta noche `#1a0c2a` con el radio de los controles (`LogoTile` en `components/brand/logo.tsx`): 36 px en los encabezados, 44 px en el menú lateral del cuidado y en las tarjetas de instalación. Es decorativa (`alt` vacío) porque el nombre va escrito al lado.
+- **Dónde va.** Encabezado médico, administración, ingreso, salida y privacidad (`BrandMark`); menú lateral y cabecera del celular del cuidado. Reemplaza al estetoscopio índigo de L0 y a la mascota de L9 en esos lugares.
+- **La mascota sigue.** Es el personaje: portada de `/login/cuidado`, inicio vacío, bienvenida, `AccessHead` y diálogos del cuidado.
+- **Paleta.** El violeta noche del logo entra solo como fondo del ícono. El producto conserva «Bandada al amanecer» en el cuidado y el índigo en el médico.
