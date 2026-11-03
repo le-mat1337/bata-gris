@@ -1,0 +1,53 @@
+"use server"
+
+import { headers } from "next/headers"
+import { createClient } from "@/lib/supabase/server"
+import { sendMail } from "@/lib/mail/send"
+import { webConsultaMail } from "@/lib/mail/templates"
+import { CONTENIDO } from "@/lib/web/contenido"
+import { PERFILES, esBot, leerConsulta } from "@/lib/web/consulta"
+import { ipHash } from "@/lib/web/ip"
+
+export type EstadoConsulta = { ok: boolean; errores?: Record<string, string>; aviso?: string }
+
+const { FORMULARIO } = CONTENIDO
+
+/**
+ * Formulario «Soy…» de la landing (fase B, ADR-036). Guarda la consulta con la RPC anónima (topes y retención en la
+ * base) y avisa a info@labatagris.com con respuesta a quien consultó. Un bot recibe el mismo «¡Gracias!» sin guardar
+ * nada. Los logs llevan solo el perfil y el estado: nunca nombres ni contactos.
+ */
+export async function enviarConsulta(_previo: EstadoConsulta, form: FormData): Promise<EstadoConsulta> {
+  if (esBot(form, Date.now())) return { ok: true }
+  const lectura = leerConsulta(form)
+  if (!lectura.ok) return { ok: false, errores: lectura.errores, aviso: FORMULARIO.revisar }
+  const c = lectura.consulta
+  try {
+    const client = await createClient()
+    const { data, error } = await client.rpc("web_consulta_crear", {
+      p_perfil: c.perfil,
+      p_nombre: c.nombre,
+      p_contacto: c.contacto,
+      p_datos: c.datos,
+      p_mensaje: c.mensaje,
+      p_ip_hash: ipHash(await headers()),
+    })
+    const status = error ? "rpc" : (data as { status?: number } | null)?.status
+    if (status === 429) return { ok: false, aviso: FORMULARIO.tope }
+    if (status !== 200) {
+      console.error("[web] consulta no guardada", { perfil: c.perfil, status })
+      return { ok: false, aviso: FORMULARIO.error }
+    }
+  } catch {
+    console.error("[web] consulta no guardada", { perfil: c.perfil, status: "excepción" })
+    return { ok: false, aviso: FORMULARIO.error }
+  }
+  // Si el mail falla, la consulta igual queda en administración.
+  const mail = await sendMail(
+    process.env.WEB_CONSULTA_TO || "info@labatagris.com",
+    webConsultaMail({ perfil: PERFILES[c.perfil].asunto, nombre: c.nombre, campos: Object.entries(c.datos), mensaje: c.mensaje }),
+    c.replyTo ? { replyTo: c.replyTo } : {},
+  )
+  if (!mail.ok) console.error("[web] aviso por mail no enviado", { perfil: c.perfil, reason: mail.reason })
+  return { ok: true }
+}

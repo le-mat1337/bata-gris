@@ -22,6 +22,10 @@ const f = JSON.parse(fs.readFileSync(FIXTURES, "utf8"))
 const checks = [], errors = [], users = [], hospitals = [], external = []
 const ok = (s) => { checks.push(s); console.log("OK:", s) }
 let browser, passed = false
+const OUTBOX = process.env.MAIL_OUTBOX_DIR || "/tmp/web-outbox"
+const inicioPrueba = new Date().toISOString()
+const mails = () => (fs.existsSync(OUTBOX) ? fs.readdirSync(OUTBOX).sort().map((f) => JSON.parse(fs.readFileSync(`${OUTBOX}/${f}`, "utf8"))) : [])
+const consultas = () => mails().filter((m) => m.subject?.startsWith("Nueva consulta"))
 
 async function hospital(active = true) {
   const id = randomUUID()
@@ -200,6 +204,137 @@ try {
     ok("robots.txt y sitemap.xml públicos")
   }
 
+  // 3. Formulario «Soy…». Cada caso con su IP (x-forwarded-for) para no chocar con el tope por IP.
+  if (fs.existsSync(OUTBOX)) for (const f of fs.readdirSync(OUTBOX)) fs.rmSync(`${OUTBOX}/${f}`)
+  const formulario = async (ip, width = 1440) => {
+    const o = await open(width, { extraHTTPHeaders: { "x-forwarded-for": ip } })
+    await o.page.goto(`${BASE}/#demo`, { waitUntil: "networkidle" })
+    return { ...o, form: o.page.locator("#demo") }
+  }
+  const enviar = async (form, { esperar = true, doble = false } = {}) => {
+    if (esperar) await form.page().waitForTimeout(3200)
+    const boton = form.getByRole("button", { name: "Enviar consulta" })
+    if (doble) await boton.dblclick()
+    else await boton.click()
+  }
+  const gracias = async (form) => {
+    await form.getByRole("heading", { name: "¡Gracias!" }).waitFor()
+    await form.getByText("Recibimos tu consulta. Te contactamos en menos de 24 horas hábiles.").waitFor()
+    assert(await form.locator(".web-gracias img[src*='mascota']").count(), "el «¡Gracias!» lleva la mascota")
+  }
+  {
+    const { context, form } = await formulario("203.0.113.10")
+    await form.getByRole("radio", { name: "Profesional de la salud" }).check()
+    await form.getByLabel("Nombre", { exact: true }).fill("Ana Pérez")
+    await form.getByLabel("Especialidad", { exact: true }).fill("Clínica médica")
+    await form.getByLabel("Institución", { exact: true }).fill("Consultorio propio")
+    await form.getByLabel("País", { exact: true }).fill("Argentina")
+    await form.getByLabel("Mail", { exact: true }).fill("ana@example.test")
+    await form.getByLabel("WhatsApp", { exact: true }).fill("+54 9 11 5555-0001")
+    await form.getByLabel("¿Querés contarnos algo más? (opcional)", { exact: true }).fill("Quiero probarla en mi consultorio.")
+    await form.getByLabel("No soy un robot", { exact: true }).check()
+    assert.equal(await form.locator("[href^='mailto:']").count(), 0)
+    await enviar(form, { doble: true })
+    await gracias(form)
+    await form.page().waitForTimeout(800)
+    const m = consultas()
+    assert.equal(m.length, 1, `doble clic: ${m.length} mails`)
+    assert.equal(m[0].to, "info@labatagris.com")
+    assert.equal(m[0].subject, "Nueva consulta – Profesional – Ana Pérez")
+    assert.equal(m[0].replyTo, "ana@example.test")
+    assert.match(m[0].text, /Especialidad: Clínica médica/)
+    assert.match(m[0].text, /Quiero probarla en mi consultorio\./)
+    await shot(form.page(), "gracias")
+    await context.close()
+    ok("Profesional: envío con doble clic llega una sola vez a info@labatagris.com con asunto, campos y respuesta a quien consultó; «¡Gracias!» con la mascota")
+  }
+  {
+    const { context, form } = await formulario("203.0.113.11", 390)
+    await form.getByRole("radio", { name: "Familiar que cuida" }).check()
+    await form.getByText("No incluyas datos de salud de la persona que cuidás.").waitFor()
+    await form.getByLabel("Nombre", { exact: true }).fill("<b>Bea</b>")
+    await form.getByLabel("¿A quién cuidás?", { exact: true }).fill("A mi mamá")
+    await form.getByLabel("Mail o WhatsApp", { exact: true }).fill("+54 9 11 5555-0002")
+    await form.getByLabel("Mejor horario para contactarte", { exact: true }).fill("Tardes")
+    await form.getByLabel("No soy un robot", { exact: true }).check()
+    await enviar(form)
+    await gracias(form)
+    const m = consultas().find((x) => x.subject.includes("Familiar"))
+    assert.equal(m?.subject, "Nueva consulta – Familiar – <b>Bea</b>")
+    assert.equal(m.replyTo, undefined, "con WhatsApp no hay mail para responder")
+    assert(!m.html.includes("<b>Bea</b>"), "nombre escapado en el HTML")
+    await context.close()
+    ok("Familiar: ayuda «No incluyas datos de salud», contacto por WhatsApp y nombre escapado en el mail")
+  }
+  {
+    const { context, form } = await formulario("203.0.113.12")
+    await form.getByLabel("Nombre", { exact: true }).fill("Carla Ruiz")
+    await form.getByLabel("Mail", { exact: true }).fill("carla@acme.example")
+    await form.getByRole("radio", { name: "Empresa o institución" }).check()
+    assert.equal(await form.getByLabel("Nombre", { exact: true }).inputValue(), "Carla Ruiz", "cambiar de perfil conserva el nombre")
+    assert.equal(await form.getByLabel("Mail", { exact: true }).inputValue(), "carla@acme.example")
+    await form.getByLabel("Empresa", { exact: true }).fill("Acme")
+    await form.getByLabel("Cantidad de colaboradores", { exact: true }).fill("120")
+    await form.getByLabel("Cargo", { exact: true }).fill("RRHH")
+    await form.getByLabel("No soy un robot", { exact: true }).check()
+    await enviar(form)
+    await gracias(form)
+    assert(consultas().some((x) => x.subject === "Nueva consulta – Empresa – Carla Ruiz" && /Empresa: Acme/.test(x.text)))
+    await context.close()
+    ok("Empresa: cambiar de perfil conserva nombre y mail; el aviso lleva la empresa")
+  }
+  {
+    const { context, page, form } = await formulario("203.0.113.13", 390)
+    await enviar(form)
+    await form.getByRole("alert").filter({ hasText: "Revisá los campos marcados." }).waitFor()
+    const nombre = form.getByLabel("Nombre", { exact: true })
+    assert.equal(await nombre.getAttribute("aria-invalid"), "true")
+    const ayuda = await nombre.getAttribute("aria-describedby")
+    assert(ayuda && (await page.locator(`[id="${ayuda.split(" ")[0]}"]`).innerText()).length > 0, "error vinculado al campo")
+    assert(await nombre.evaluate((el) => el === document.activeElement), "el foco va al primer campo con error")
+    assert(await form.getByLabel("No soy un robot", { exact: true }).getAttribute("aria-invalid"))
+    await axe(page, "formulario con errores 390")
+    assert.equal(consultas().length, 3, "un envío con errores no manda mail")
+    await context.close()
+    ok("Con errores: resumen, error por campo vinculado, foco en el primero y axe sin infracciones")
+  }
+  const completar = async (form, nombre) => {
+    await form.getByLabel("Nombre", { exact: true }).fill(nombre)
+    await form.getByLabel("Mail", { exact: true }).fill("tope@example.test")
+    await form.getByLabel("No soy un robot", { exact: true }).check()
+  }
+  {
+    const { context, form } = await formulario("203.0.113.14")
+    await completar(form, "Trampa")
+    await form.locator("input[name='sitio']").evaluate((el) => { el.value = "http://spam.example" })
+    await enviar(form)
+    await gracias(form)
+    await context.close()
+    const r = await formulario("203.0.113.15")
+    await completar(r.form, "Rápido")
+    await enviar(r.form, { esperar: false })
+    await gracias(r.form)
+    await r.context.close()
+    assert.equal(consultas().length, 3, "trampa o envío rápido: «¡Gracias!» sin mail")
+    ok("Campo trampa y envío en menos de 3 s: el mismo «¡Gracias!», sin guardar ni mandar mail")
+  }
+  {
+    for (let i = 1; i <= 5; i++) {
+      const { context, form } = await formulario("203.0.113.16")
+      await completar(form, `Tope ${i}`)
+      await enviar(form)
+      await gracias(form)
+      await context.close()
+    }
+    const { context, form } = await formulario("203.0.113.16")
+    await completar(form, "Tope 6")
+    await enviar(form)
+    await form.getByRole("alert").filter({ hasText: "Recibimos muchas consultas en poco tiempo" }).waitFor()
+    assert.equal(consultas().filter((x) => x.subject.includes("Tope")).length, 5, "la sexta de la misma IP no se manda")
+    await context.close()
+    ok("La sexta consulta de la misma IP en una hora muestra el aviso de tope")
+  }
+
   assert.deepEqual(external, [], `orígenes externos: ${[...new Set(external)].join(", ")}`)
   assert.deepEqual(errors, [], `errores de página: ${errors.join(" | ")}`)
   passed = true
@@ -218,6 +353,9 @@ try {
       if (r?.error) console.error("No se pudo eliminar la cuenta de prueba:", r.error.message)
     }
   }
+  try {
+    execFileSync("psql", [settings.DB_URL, "-X", "-v", "ON_ERROR_STOP=1", "-q"], { input: `delete from public.web_consultas where created_at >= '${inicioPrueba}';`, encoding: "utf8" })
+  } catch (e) { console.error("Limpieza parcial (web_consultas):", e.message.split("\n")[0]) }
   for (const id of hospitals) {
     const r = await admin.from("hospitals").delete().eq("id", id)
     if (r.error) console.error("Limpieza parcial (hospitals):", r.error.message)

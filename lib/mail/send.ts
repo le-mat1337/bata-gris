@@ -23,12 +23,13 @@ export function mailEnabled() {
   return Boolean(process.env.MAIL_OUTBOX_DIR || process.env.RESEND_API_KEY)
 }
 
-export async function sendMail(to: string, mail: Mail): Promise<MailResult> {
+/** `replyTo`: a quién responde quien recibe (las consultas de la landing responden a quien consultó). */
+export async function sendMail(to: string, mail: Mail, opts: { replyTo?: string } = {}): Promise<MailResult> {
   const outbox = process.env.MAIL_OUTBOX_DIR
   if (outbox) {
     try {
       await fs.mkdir(outbox, { recursive: true })
-      await fs.writeFile(path.join(outbox, `${Date.now()}-${randomUUID()}.json`), JSON.stringify({ to, ...mail }), { mode: 0o600 })
+      await fs.writeFile(path.join(outbox, `${Date.now()}-${randomUUID()}.json`), JSON.stringify({ to, ...mail, ...(opts.replyTo ? { replyTo: opts.replyTo } : {}) }), { mode: 0o600 })
       return { ok: true }
     } catch {
       console.error("[mail] outbox write failed")
@@ -44,7 +45,7 @@ export async function sendMail(to: string, mail: Mail): Promise<MailResult> {
       body: JSON.stringify({
         from: process.env.MAIL_FROM || DEFAULT_FROM,
         to: [to],
-        reply_to: process.env.MAIL_REPLY_TO || undefined,
+        reply_to: opts.replyTo || process.env.MAIL_REPLY_TO || undefined,
         subject: mail.subject,
         text: mail.text,
         html: mail.html,
