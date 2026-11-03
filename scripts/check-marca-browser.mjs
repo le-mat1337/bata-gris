@@ -42,7 +42,12 @@ async function loginCuidado(account) {
   await page.getByLabel("Tu email", { exact: true }).fill(f.accounts[account].email)
   await page.getByLabel("Contraseña", { exact: true }).fill(f.accounts[account].password)
   await page.getByRole("button", { name: "Ingresar", exact: true }).click()
-  await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60000 })
+  try {
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60000 })
+  } catch (e) {
+    console.error("DIAG ingreso cuidado:", page.url(), JSON.stringify((await page.locator("body").innerText()).slice(0, 400)))
+    throw e
+  }
   states[account] = await context.storageState()
   await context.close()
 }
