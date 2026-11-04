@@ -32,10 +32,10 @@ Los filtros textuales y el prompt no prueban seguridad clínica. Los campos libr
 ## Gastos y turnos por voz — C3 (ADR-039)
 
 - **Reglas de CU-05:** `expense` y `appointment` siguen la reserva, los topes, el vencimiento, el descarte del audio y la ausencia de registros de CU-05.
-- **Prompts:** `care-voz-gasto.v1` y `care-voz-turno.v1`. Tratan el dictado como dato inerte, no inventan campos (desconocido = null) y no convierten fechas relativas.
+- **Prompts:** `care-voz-gasto.v2` (C4 suma la moneda) y `care-voz-turno.v1`. Tratan el dictado como dato inerte, no inventan campos (desconocido = null) y no convierten fechas relativas.
 - **Fechas:** la palabra («hoy», «mañana», «el lunes») la resuelve el navegador.
 - **Salida del proveedor:** se valida contra `quickSchema`. Una salida fuera de rango se rechaza, no se repara.
-- **Moneda:** si el dictado nombra una moneda distinta del peso, va como advertencia. No se convierte.
+- **Moneda (C4, ADR-040):** el proveedor devuelve el código solo si el dictado nombra una moneda de la lista; «pesos» solo o ninguna es null. Si difiere de la de la cuenta, la familia elige con un toque antes de guardar. No se convierte.
 - **Confirmación:** guardar es un toque en «Sí, guardar»; ninguna palabra del dictado guarda.
 - **«Escuchar mi día»:** usa solo voces locales, sin IA.
 

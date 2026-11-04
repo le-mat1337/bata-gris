@@ -160,7 +160,8 @@ check(() => {
   assert(leer.includes("Monto: 50."), JSON.stringify(leer))
   assert(leer.some((x) => /dólares/.test(x) && /pesos argentinos/.test(x) && /Elegí/.test(x)), JSON.stringify(leer))
   // El contrato: un resultado de C3 (sin moneda) se sigue leyendo; un código desconocido se rechaza.
-  const { moneda: _sin, ...deC3 } = gasto({ monto: 1 })
+  const deC3 = gasto({ monto: 1 })
+  delete deC3.moneda
   assert.equal(a.quickSchema.parse(deC3).moneda, null)
   assert.equal(a.quickSchema.safeParse(gasto({ monto: 1, moneda: "USD" })).success, true)
   assert.equal(a.quickSchema.safeParse(gasto({ monto: 1, moneda: "XYZ" })).success, false)

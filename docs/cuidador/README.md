@@ -23,7 +23,8 @@ Este paquete define la incorporación de pacientes y cuidadores al proyecto actu
 15. [CU-14 Color por persona, inicio y «Tu día de hoy»](CU-14_INICIO_Y_HOY.md): minuta UX del 29/10, primera tajada (C1): violeta para la cuidadora y azul para la familia, inicio con lo urgente primero de todas las personas y una lista del día para tildar. Implementado y publicado el 4/11/2026; [evidencia](evidence/cu-14/README.md) y [publicación](evidence/cu-14/publicacion/README.md).
 16. [CU-15 Check-in semanal y enfermedades crónicas](CU-15_SEMANA_Y_SALUD.md): minuta UX del 29/10, segunda tajada (C2): «¿Cómo fue tu semana?» con puntaje de bienestar privado en «Cómo estás vos», y la pregunta de enfermedades crónicas con consentimiento. Implementado y publicado el 4/11/2026; [evidencia](evidence/cu-15/README.md) y [publicación](evidence/cu-15/publicacion/README.md).
 17. [CU-16 Gastos y turnos por voz](CU-16_VOZ.md): minuta UX del 29/10, tercera tajada (C3): «Cargar por voz» con «Entendí esto. ¿Lo guardo?» y «Sí, guardar», y «Escuchar mi día». Implementado y publicado el 5/11/2026; [evidencia](evidence/cu-16/README.md) y [publicación](evidence/cu-16/publicacion/README.md).
-18. [Estado y continuidad del trabajo](ESTADO.md): qué está terminado, qué falta y qué ejecutar a continuación.
+18. [CU-17 Gastos en la moneda de cada país](CU-17_MONEDA.md): minuta UX del 29/10, cuarta tajada (C4): cada gasto en la moneda de quien lo carga, con el formato de su país, totales por moneda y la voz que pregunta si se nombra otra. Implementado y probado en local, sin publicar; [evidencia](evidence/cu-17/README.md).
+19. [Estado y continuidad del trabajo](ESTADO.md): qué está terminado, qué falta y qué ejecutar a continuación.
 
 El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la referencia de tono, mascota, tipografías, paleta y contenido del módulo de cuidado. Desde el 21/10/2026 la estructura de pantallas, la navegación y las interacciones siguen los mockups aprobados del rework ([ADR-028](../DECISIONS.md)). El PDF `/home/mat/Work/Bata_Gris_resumen.pdf` complementa el contexto de producto. Se utilizarán la aplicación, Supabase Auth, base de datos y despliegue de este repositorio. No se conectará el Supabase separado ni el Netlify del prototipo, ni se copiarán sus datos, secretos o código monolítico.
 
@@ -62,6 +63,7 @@ El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la refere
 | [CU-14: implementación publicada](CU-14_INICIO_Y_HOY.md) | Minuta UX de la CEO del 29/10, puntos 1 y 3 (C1). | CU-13 y la landing publicados. | Un color por persona; inicio y «Tu día de hoy» con lo de todas las personas juntas. |
 | [CU-15: implementación publicada](CU-15_SEMANA_Y_SALUD.md) | Minuta UX de la CEO del 29/10, punto 2 (C2). | CU-14. | Check-in semanal con puntaje privado y enfermedades crónicas con consentimiento. |
 | [CU-16: implementación publicada](CU-16_VOZ.md) | Minuta UX de la CEO del 29/10, punto 4 (C3). | CU-05 y CU-15. | Gastos y turnos por voz con confirmación táctil; escuchar el día. |
+| [CU-17: implementación local](CU-17_MONEDA.md) | Minuta UX de la CEO del 29/10, «Gastos en la moneda de cada país» (C4). | CU-16. | Moneda por gasto, formato del país, totales por moneda y elección por voz. |
 
 La relación entre varias cuentas y un paciente se prepara en CU-01 para autorizar accesos. La distribución de tareas y la vista de otros integrantes corresponden a CU-08.
 

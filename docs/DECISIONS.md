@@ -925,6 +925,23 @@ La minuta pide que quien no sabe o no puede escribir use la plataforma hablando,
 
 Descartados: una ruta nueva que transcriba y estructure de una vez (duplicaba topes, vencimiento e idempotencia ya revisados) e interpretar la transcripción con reglas en el navegador (falla con frases naturales y la minuta pide que la voz pase por la IA).
 
-**Qué no cambia.** La asistencia de indicaciones de CU-05 (su prompt `care-assist.v1.2` y su procedencia), la medicación por voz que ya existe en Medicación, el dictado del teclado de Bienestar (CU-11) y la moneda (C4).
+**Qué no cambia.** La asistencia de indicaciones de CU-05 (su prompt `care-assist.v1.2` y su procedencia), la medicación por voz que ya existe en Medicación, el dictado del teclado de Bienestar (CU-11) y la moneda (C4, ADR-040).
 
 Ronda: [CU-16](cuidador/CU-16_VOZ.md). Evidencia: [cu-16](cuidador/evidence/cu-16/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-05-cuidado-c3-voz-design.md), [plan](superpowers/plans/2026-11-05-cuidado-c3-voz.md).
+
+## ADR-040 — Minuta UX del 29/10, C4: gastos en la moneda de cada país (2026-11-06)
+
+La minuta pide registrar los gastos en la moneda del país donde se registró quien cuida, con el formato de ese país, y que la voz pregunte antes de guardar si se nombra otra moneda. Deja abierta la pregunta de una familia repartida en dos países. El usuario delegó las decisiones de la fase C.
+
+- **Moneda de la cuenta:** la del país del perfil (`PAIS_MONEDA`, los 23 países del registro) o la elegida en «Moneda de tus gastos». Sin país o con «Otro», pesos argentinos. Panamá, Ecuador, El Salvador, Puerto Rico y Estados Unidos van en dólares: la minuta dice «balboas o dólares» y el balboa vale lo mismo.
+- **Cada gasto guarda su moneda** (código ISO en el JSON del ítem, sin migración). Los gastos anteriores no la tienen y son pesos argentinos: se cargaron todos con el formato en pesos. Corregir un gasto conserva su moneda.
+- **Formato del país y símbolo que distinga:** separadores con `Intl` y el `locale` de la moneda. Símbolos: «$» pesos argentinos (igual que antes, «$25.800»), «$U» pesos uruguayos, «US$» dólares, «S/» soles, «₡» colones, «Q» quetzales. El monto se escribe y se lee con el separador decimal de esa moneda: «12.50» en dólares son doce con cincuenta.
+- **Sin conversión; totales por moneda.** Si una familia carga en dos monedas, el total, cada categoría y el resumen para compartir suman por separado («$25.800 + US$ 50»). Es la propuesta registrada para la pregunta abierta de la minuta.
+- **Voz (C3):** la propuesta de un gasto suma `moneda` (prompt `care-voz-gasto.v2`): el código si el dictado nombra una moneda de la lista; si dice solo «pesos» o ninguna, null, y va la de la cuenta. Si la nombrada es otra, la tarjeta pregunta «¿En qué moneda lo guardo?» y «Sí, guardar» espera la elección. La voz no elige por la familia. «Dólares» o «balboas» en una cuenta en dólares no preguntan. En voz alta, el monto se lee con el nombre de la moneda («5.000 pesos argentinos»), porque un lector puede leer «$» como «dólares».
+- **Base:** los contratos de la asistencia se regeneran en `202611060001_care_assist_moneda_contracts.sql`; `202611050002` ya está aplicada en Cloud y queda histórica. `moneda` no es obligatoria en el contrato, para que los resultados de C3 se sigan aceptando mientras se publica.
+
+Descartados: convertir con una cotización (cambia todos los días y no hay fuente oficial en la app); una moneda por círculo (la familia en otro país cargaría en la moneda equivocada); aceptar cualquier código ISO por voz (un gasto en una moneda que la app no conoce se mostraría como pesos).
+
+**Qué no cambia.** El formato de los gastos en pesos argentinos, los gastos ya cargados y la asistencia de indicaciones de CU-05.
+
+Ronda: [CU-17](cuidador/CU-17_MONEDA.md). Evidencia: [cu-17](cuidador/evidence/cu-17/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-06-cuidado-c4-moneda-design.md), [plan](superpowers/plans/2026-11-06-cuidado-c4-moneda.md).
