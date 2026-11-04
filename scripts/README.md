@@ -88,6 +88,8 @@ C1 de la minuta (CU-14, ADR-037): `npm run test:care:hoy` (reglas del día y ton
 
 C2 de la minuta (CU-15, ADR-038): `npm run test:care:semana` (puntaje, tendencia y consejos), `npm run test:care:semana:sql` (privacidad y reglas de `care_weekly_*` con rollback, y el puntaje SQL contra TypeScript en 450 combinaciones) y `npm run test:care:semana:browser [-- --out=…]` (check-in, inicio, Bienestar y enfermedades crónicas con 3125 y Camila; carga una semana anterior por SQL local y deja vacíos su historial semanal y «Tu salud»).
 
+C3 de la minuta (CU-16, ADR-039): `npm run test:care:voz` (fechas habladas, propuestas y esquemas del proveedor), `npm run test:care:voz:sql` (qué reserva la asistencia, con rollback, sobre Camila y Alex) y `npm run test:care:voz:browser` contra 3126 con `serve-care-local.mjs start --assist-fixture --port=3126` (dictado con micrófono falso y proveedor simulado; borra sus gastos y turnos y las operaciones de voz de Camila). Los contratos de la asistencia se generan ahora en `202611050002_care_assist_voz_contracts.sql`.
+
 ### Landing de labatagris.com (fase B)
 
 - Migración local: `node scripts/apply-care-feedback-local.mjs 202611030001_web_consultas.sql` (verifica el hash si ya está).

@@ -910,3 +910,21 @@ Descartados: extender el check-in diario de CU-09 (sus reglas de corrección y r
 **Qué no cambia.** El check-in diario y las notas de CU-09, la escala de sobrecarga y su excepción C-08a, el resto de C-08.
 
 Ronda: [CU-15](cuidador/CU-15_SEMANA_Y_SALUD.md). Evidencia: [cu-15](cuidador/evidence/cu-15/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-04-cuidado-c2-semana-design.md), [plan](superpowers/plans/2026-11-04-cuidado-c2-semana.md).
+
+## ADR-039 — Minuta UX del 29/10, C3: gastos y turnos por voz con IA, y escuchar el día (2026-11-05)
+
+La minuta pide que quien no sabe o no puede escribir use la plataforma hablando, «incluso para cargar gastos». La plataforma tiene que repetir lo que entendió y pedir confirmación «con un botón grande o diciendo sí», y leer en voz alta. CU-05 dejó gastos y agenda fuera de su asistencia, y CU-11 fijó la voz de Bienestar como dictado del teclado. El usuario aprobó el 3/11 registrar la voz con IA en un ADR y delegó las decisiones de la fase C.
+
+- **Gastos y turnos por voz sobre la asistencia de CU-05.** Dos formularios nuevos, `expense` y `appointment`, con la misma reserva, topes (30 por hora y 120 por día), vencimiento de 30 minutos, descarte del audio, consentimiento y reglas de registros. La transcripción y la estructuración tienen prompts propios (`care-voz-gasto.v1` y `care-voz-turno.v1`) y esquemas estrictos. El resultado suma `quick`: la propuesta de un gasto o un turno, con los campos desconocidos en nulo.
+- **Fechas relativas sin conversión por la IA:** el proveedor devuelve «hoy», «mañana» o «el lunes» y el navegador las resuelve con la fecha del dispositivo. Un día de la semana es el próximo; si es hoy, es dentro de una semana, y se avisa.
+- **Confirmación solo táctil.** «Entendí esto. ¿Lo guardo?» muestra y lee lo entendido; guarda «Sí, guardar». No se implementa «decí sí»: CU-05 fija que una frase dentro del dictado no tiene efecto operativo, para que un «sí» mal transcripto no guarde un gasto equivocado. Si falta un dato obligatorio (el monto, o el médico o la especialidad), no se puede guardar y «Corregir» abre el formulario con lo entendido.
+- **Guardado por la API de ítems del círculo**, como la carga manual, sin procedencia de asistencia (precedente: el resumen de CU-05). Los gastos y turnos propios de la cuidadora, que no tienen círculo, no se dictan.
+- **«Escuchar mi día»** en «Tu día de hoy» lee el conteo y los grupos con la voz del dispositivo, sin IA. El comando hablado «¿Qué tengo hoy?» no se implementa: necesitaría reconocimiento permanente o de palabras.
+- **Base:** `care_assist_begin` se recrea para permitir estructurar `expense` y `appointment`; la foto sigue siendo solo de indicaciones. Los contratos se regeneran en una migración nueva y 202610140009 queda histórica. `quick` no es obligatorio en la base para convivir con el código anterior mientras se publica.
+- **Costo:** cada dictado son dos llamadas (transcripción y estructuración). Sigue los topes por cuenta de CU-05. La cuenta se puede seguir en `care_assist_operations` por formulario (ver `docs/DEPLOYMENT.md`).
+
+Descartados: una ruta nueva que transcriba y estructure de una vez (duplicaba topes, vencimiento e idempotencia ya revisados) e interpretar la transcripción con reglas en el navegador (falla con frases naturales y la minuta pide que la voz pase por la IA).
+
+**Qué no cambia.** La asistencia de indicaciones de CU-05 (su prompt `care-assist.v1.2` y su procedencia), la medicación por voz que ya existe en Medicación, el dictado del teclado de Bienestar (CU-11) y la moneda (C4).
+
+Ronda: [CU-16](cuidador/CU-16_VOZ.md). Evidencia: [cu-16](cuidador/evidence/cu-16/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-05-cuidado-c3-voz-design.md), [plan](superpowers/plans/2026-11-05-cuidado-c3-voz.md).

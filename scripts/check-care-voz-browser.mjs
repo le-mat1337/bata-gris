@@ -5,7 +5,7 @@
 // Uso: npm run test:care:voz:browser [-- --out=<dir>]
 import fs from "node:fs"
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
+import { execFileSync, spawnSync } from "node:child_process"
 import { load } from "./lib/load-ts.mjs"
 import { pngToWebp } from "./lib/evidence-webp.mjs"
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "/home/mat/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.mjs")
@@ -24,6 +24,13 @@ const hoy = new Date().toLocaleDateString("en-CA", { timeZone: zona })
 const checks = [], errors = [], audits = []
 const ok = (s) => { checks.push(s); console.log("OK:", s) }
 const scenario = (value) => fs.writeFileSync("/tmp/cu05-provider-scenario.json", JSON.stringify(value))
+// Cada corrida usa seis operaciones de asistencia y el tope es de 30 por hora por cuenta: al empezar se borran de la
+// base local solo las de gastos y turnos dictados de Camila (no tienen procedencia ni resultados que conservar).
+const DB = "postgresql://postgres:postgres@127.0.0.1:55322/postgres"
+const limpiarOperaciones = () => {
+  const r = spawnSync("psql", [DB, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", `delete from public.care_assist_operations where actor_id='${f.accounts.camila.id}' and context->>'form' in ('expense','appointment') and state<>'processing'`], { encoding: "utf8" })
+  assert.equal(r.status, 0, r.stderr)
+}
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
 const enDos = DIAS[new Date(`${h.sumarDias(hoy, 2)}T12:00:00Z`).getUTCDay()]
 
@@ -55,6 +62,8 @@ async function borrar(page, kind, cond) {
 // Grabar con el micrófono falso, detener, enviar y usar la transcripción (CU-05); después la propuesta de C3.
 async function dictar(page, panel) {
   await panel.getByRole("button", { name: /Empezar a dictar/ }).click()
+  // Se cuenta desde que la grabación empezó (como en CU-05): el permiso y el procesador de audio tardan.
+  await panel.getByRole("button", { name: /^Detener dictado/ }).waitFor()
   await page.waitForTimeout(1500)
   await panel.getByRole("button", { name: /^Detener dictado/ }).click()
   await panel.getByRole("button", { name: "Enviar audio a transcribir" }).click()
@@ -94,6 +103,7 @@ try {
   }
   await borrar(page, "gasto", (d) => d.descripcion === "Farmacia C3")
   await borrar(page, "turno", (d) => d.especialidad === "Cardiología C3")
+  limpiarOperaciones()
 
   // 1. Gasto dictado: lo entendido a la vista y en voz alta, «Sí, guardar» y queda en la lista.
   {
