@@ -12,7 +12,11 @@ export async function accountDestinations(client: SupabaseClient, user: User) {
     client.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle(),
     client.from("care_profiles").select("user_id").eq("user_id", user.id).maybeSingle(),
   ])
-  if (staff.error || admin.error || care.error) throw Error("No se pudo comprobar la cuenta")
+  // Qué consulta falló y por qué, sin datos de la persona: el error es intermitente y no se reprodujo en local.
+  const motivo = (r: { error: { code: string; message: string } | null; status: number }) =>
+    r.error ? { status: r.status, code: r.error.code, message: r.error.message.slice(0, 160) } : null
+  if (staff.error || admin.error || care.error)
+    throw Error("No se pudo comprobar la cuenta", { cause: { staff: motivo(staff), admin: motivo(admin), care: motivo(care) } })
   let work: string | null = null
   if (staff.data && !staff.data.deactivated_at) {
     const hospital = await client
@@ -38,4 +42,15 @@ export async function accountDestinations(client: SupabaseClient, user: User) {
 }
 export async function loginDestination(client: SupabaseClient, user: User, next?: unknown) {
   return careLoginReturn(next) ?? (await accountDestinations(client, user)).destination
+}
+/** Destino justo después de un ingreso correcto. Si no se puede elegir el panel, la sesión ya está abierta: se vuelve a
+ *  `respaldo` (/login), donde el proxy lo elige de nuevo, en vez de mostrar un error. Queda registrado sin datos de la
+ *  persona, para encontrar la causa del «No se pudo comprobar la cuenta» intermitente. */
+export async function destinoTrasIngreso(client: SupabaseClient, user: User, next: unknown, respaldo: string) {
+  try {
+    return await loginDestination(client, user, next)
+  } catch (e) {
+    console.error("[ingreso] no se pudo elegir el panel", JSON.stringify((e as Error).cause ?? (e as Error).message))
+    return respaldo
+  }
 }

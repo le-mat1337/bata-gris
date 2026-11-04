@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import type { EmailOtpType } from "@supabase/supabase-js"
 import { createClient } from "@/lib/supabase/server"
-import { loginDestination } from "@/lib/care/destination"
+import { destinoTrasIngreso } from "@/lib/care/destination"
 
 /**
  * Destino del link de confirmación de email de Supabase Auth
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
       return new NextResponse(null, {
         status: 303,
         headers: {
-          Location: await loginDestination(supabase, data.user, searchParams.get("next")),
+          Location: await destinoTrasIngreso(supabase, data.user, searchParams.get("next"), "/login"),
           "Cache-Control": "private, no-store",
         },
       })

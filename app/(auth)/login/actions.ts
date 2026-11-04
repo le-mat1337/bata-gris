@@ -4,7 +4,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { careLoginReturn } from "@/lib/care/contracts"
-import { loginDestination } from "@/lib/care/destination"
+import { destinoTrasIngreso } from "@/lib/care/destination"
 import { unbindBrowser } from "@/lib/care/reminder-server"
 import { appUrl } from "@/lib/auth/app-url"
 
@@ -22,7 +22,7 @@ function parseCredentials(formData: FormData) {
 
 type Attempt = { ok: true; destination: string } | { ok: false; reason: "credentials" | "device" }
 
-async function attempt(formData: FormData, next: unknown): Promise<Attempt> {
+async function attempt(formData: FormData, next: unknown, respaldo: string): Promise<Attempt> {
   const parsed = parseCredentials(formData)
   if (!parsed.success) return { ok: false, reason: "credentials" }
 
@@ -34,7 +34,7 @@ async function attempt(formData: FormData, next: unknown): Promise<Attempt> {
     await supabase.auth.signOut({scope:"local"})
     return { ok: false, reason: "device" }
   }
-  return { ok: true, destination: await loginDestination(supabase, data.user!, next) }
+  return { ok: true, destination: await destinoTrasIngreso(supabase, data.user!, next, respaldo) }
 }
 
 export type StaffSignInState = { error?: "credentials" | "device"; attempt?: number }
@@ -42,7 +42,7 @@ export type StaffSignInState = { error?: "credentials" | "device"; attempt?: num
 // Ingreso del portal de cuidado (mockup 15): como el profesional, responde sin recargar y el error
 // queda en la pantalla, nunca en la dirección. Conserva el retorno a una invitación o a un aviso.
 export async function signInCare(prev: StaffSignInState, formData: FormData): Promise<StaffSignInState> {
-  const result = await attempt(formData, careLoginReturn(formData.get("next")))
+  const result = await attempt(formData, careLoginReturn(formData.get("next")), "/login?care=1")
   if (!result.ok) return { error: result.reason, attempt: (prev.attempt ?? 0) + 1 }
   redirect(result.destination)
 }
@@ -50,7 +50,7 @@ export async function signInCare(prev: StaffSignInState, formData: FormData): Pr
 // Ingreso profesional (mockup 02): responde sin recargar, así el email queda escrito y
 // nunca pasa por la dirección. Un único mensaje: no revela si la cuenta existe.
 export async function signInStaff(prev: StaffSignInState, formData: FormData): Promise<StaffSignInState> {
-  const result = await attempt(formData, null)
+  const result = await attempt(formData, null, "/login")
   if (!result.ok) return { error: result.reason, attempt: (prev.attempt ?? 0) + 1 }
   redirect(result.destination)
 }
