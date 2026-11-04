@@ -53,6 +53,7 @@
     "test:care:personal:sql": "node scripts/check-care-personal-sql.mjs",
     "test:care:secciones": "node scripts/check-care-secciones.mjs",
     "test:care:hoy": "node scripts/check-care-hoy.mjs",
+    "test:care:avisos": "node scripts/check-care-avisos.mjs",
     "test:care:semana": "node scripts/check-care-semana.mjs",
     "test:care:voz": "node scripts/check-care-voz.mjs",
     "test:care:monedas": "node scripts/check-care-monedas.mjs",
