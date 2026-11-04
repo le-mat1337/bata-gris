@@ -7,6 +7,7 @@ import { cuandoTurno, etiquetaVence } from "@/lib/care/hoy"
 import { Card, CardTitle, ErrorBox, Note, PageHead, ScreenBody } from "../sections/ui"
 import { habitName, OccasionRow } from "../sections/today"
 import { DiaProvider, useDia } from "./datos"
+import { EnlaceAvisos } from "../avisos/avisos-para-vos"
 import { Punto, TramiteFila, TurnoFila } from "./filas"
 
 // C1 (minuta UX del 29/10, ADR-037): «Tu día de hoy», la lista para tildar de todas las personas. Lo que quedó sin
@@ -154,6 +155,7 @@ function Hoy({ enabled }: { enabled: boolean }) {
           </ul>
         </Card>
       )}
+      {!d.cargando && <EnlaceAvisos>Avisarme cada mañana</EnlaceAvisos>}
     </ScreenBody>
   )
 }

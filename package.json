@@ -65,6 +65,7 @@
     "test:care:avisos:sql": "node scripts/check-care-avisos-sql.mjs",
     "test:care:semana:browser": "node scripts/check-care-semana-browser.mjs",
     "test:care:hoy:browser": "node scripts/check-care-hoy-browser.mjs",
+    "test:care:avisos:browser": "node scripts/check-care-avisos-browser.mjs",
     "test:care:cu11:browser": "node scripts/check-care-cu11-browser.mjs",
     "test:care:zarit": "node scripts/check-care-zarit.mjs",
     "test:care:zarit:sql": "node scripts/check-care-zarit-sql.mjs",
