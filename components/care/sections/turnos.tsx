@@ -2,7 +2,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { CalendarDays, Check, CheckCircle2, ClipboardList, FlaskConical, History, Mail, MessageCircle, Pencil, Phone, Pill, Plus, Send, Stethoscope, Trash2 } from "lucide-react"
+import { CalendarDays, Check, CheckCircle2, ClipboardList, FlaskConical, History, Mail, MessageCircle, Mic, Pencil, Phone, Pill, Plus, Send, Stethoscope, Trash2 } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import type { CircleItem } from "@/lib/care/quick-items"
 import { validDate, type CareInstruction } from "@/lib/care/instructions"
@@ -15,6 +15,7 @@ import { useCircleItems, ESTUDIOS, FREC, INDICACIONES, proxFecha, type CircleIte
 import { useOwnTurnos, usePersonalProfile } from "../proto/profile"
 import { Card, CardTitle, DateParts, Empty, ErrorBox, Especialidad, ModeToggle, Note, PageHead, ScreenBody, Tag, btnSm } from "./ui"
 import { circleBase, untilLabel } from "./hub"
+import { CargarPorVoz } from "../voz/cargar-por-voz"
 
 // Turnos y médicos, y trámites y estudios (mockup 17), sobre los ítems compartidos del círculo.
 // Los turnos propios («Yo») viven en el perfil personal, con la misma forma.
@@ -45,13 +46,15 @@ function Actions({ busy, onCancel, label = "Guardar" }: { busy: boolean; onCance
 }
 
 /* ── Turnos ── */
-function TurnoForm({ state, medicos, item, yo, onDone }: { state: CircleItemsState; medicos: string[]; item?: CircleItem; yo: boolean; onDone: () => void }) {
+// C3: `inicial` trae lo entendido por voz para corregirlo antes de guardar.
+function TurnoForm({ state, medicos, item, inicial, yo, onDone }: { state: CircleItemsState; medicos: string[]; item?: CircleItem; inicial?: Record<string, unknown>; yo: boolean; onDone: () => void }) {
   const toast = useToast()
-  const [medico, setMedico] = useState(str(item?.data.medico))
-  const [writing, setWriting] = useState(!medicos.length || Boolean(item && !medicos.includes(str(item.data.medico))))
-  const [esp, setEsp] = useState(str(item?.data.especialidad))
-  const [fecha, setFecha] = useState(str(item?.data.fecha))
-  const [hora, setHora] = useState(str(item?.data.hora))
+  const d = item?.data ?? inicial
+  const [medico, setMedico] = useState(str(d?.medico))
+  const [writing, setWriting] = useState(!medicos.length || Boolean(d?.medico && !medicos.includes(str(d.medico))))
+  const [esp, setEsp] = useState(str(d?.especialidad))
+  const [fecha, setFecha] = useState(str(d?.fecha))
+  const [hora, setHora] = useState(str(d?.hora))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   async function save() {
@@ -448,6 +451,10 @@ function Medicos({ state, who, records, circleId }: { state: CircleItemsState; w
 export function TurnosScreen({ patient, enabled, onDenied }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void }) {
   const params = useSearchParams()
   const [form, setForm] = useState(params.get("nuevo") === "1")
+  const toast = useToast()
+  // C3 (ADR-039): «Cargar por voz».
+  const [voz, setVoz] = useState(false)
+  const [inicial, setInicial] = useState<Record<string, unknown> | undefined>(undefined)
   const turnos = useCircleItems(patient, "turno", enabled)
   const medicos = useCircleItems(patient, "medico", enabled)
   const instructions = useInstructions(patient, enabled, onDenied)
@@ -460,14 +467,39 @@ export function TurnosScreen({ patient, enabled, onDenied }: { patient: CarePati
         sub={patient.name}
         actions={
           !form && (
-            <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setForm(true)}>
-              <Plus className="h-5 w-5" aria-hidden="true" />
-              Agregar turno
-            </button>
+            <>
+              <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setForm(true)}>
+                <Plus className="h-5 w-5" aria-hidden="true" />
+                Agregar turno
+              </button>
+              {!voz && (
+                <button type="button" className="cuidado-btn-outline" disabled={!enabled} onClick={() => setVoz(true)}>
+                  <Mic className="h-5 w-5" aria-hidden="true" />
+                  Cargar por voz
+                </button>
+              )}
+            </>
           )
         }
       />
-      {form && <TurnoForm state={turnos} medicos={names} yo={false} onDone={() => setForm(false)} />}
+      {voz && !form && (
+        <CargarPorVoz
+          kind="turno"
+          persona={who}
+          onGuardar={async (data) => {
+            await turnos.write(null, data)
+            toast("Turno guardado")
+            setVoz(false)
+          }}
+          onCorregir={(data) => {
+            setInicial(data)
+            setVoz(false)
+            setForm(true)
+          }}
+          onCerrar={() => setVoz(false)}
+        />
+      )}
+      {form && <TurnoForm state={turnos} medicos={names} inicial={inicial} yo={false} onDone={() => { setForm(false); setInicial(undefined) }} />}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0 space-y-5">
           <TurnosCards state={turnos} patient={patient} yo={false} />

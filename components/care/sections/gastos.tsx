@@ -1,7 +1,7 @@
 "use client"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { BarChart3, BedDouble, Building2, CalendarDays, Car, ClipboardList, Copy, FlaskConical, Mail, MessageCircle, Pencil, Pill, Plus, Receipt, Send, Stethoscope, Trash2, UserPlus, Users, Wallet, type LucideIcon } from "lucide-react"
+import { BarChart3, BedDouble, Building2, CalendarDays, Car, ClipboardList, Copy, FlaskConical, Mail, MessageCircle, Mic, Pencil, Pill, Plus, Receipt, Send, Stethoscope, Trash2, UserPlus, Users, Wallet, type LucideIcon } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import type { CircleItem } from "@/lib/care/quick-items"
 import { contactosGastos, enPeriodo, periodoTexto, pesos, resumenGastos, whatsappGastos, type ContactoGastos, type Periodo } from "@/lib/care/expenses"
@@ -9,6 +9,8 @@ import { useToast } from "../proto/shell"
 import { useCircleItems, type CircleItemsState } from "../proto/items"
 import { usePersonalProfile, type PersonalProfileState } from "../proto/profile"
 import { Card, CardTitle, Choices, Empty, ErrorBox, Note, PageHead, ScreenBody, Tag, btnSm } from "./ui"
+import { CargarPorVoz } from "../voz/cargar-por-voz"
+import { firstName } from "../proto/people"
 
 // Gastos (mockup 21): movimientos con su próximo vencimiento escrito, edición sin borrar y volver a cargar, y
 // compartir o informar con el contenido de siempre. Bata Gris no envía nada: abre la aplicación del teléfono.
@@ -73,11 +75,12 @@ function useOwnGastos(profile: PersonalProfileState): CircleItemsState {
   return { items, error: profile.error, reload: profile.reload, write }
 }
 
-function GastoForm({ state, item, onDone }: { state: CircleItemsState; item?: CircleItem; onDone: () => void }) {
+// C3: `inicial` trae lo entendido por voz para corregirlo antes de guardar.
+function GastoForm({ state, item, inicial, onDone }: { state: CircleItemsState; item?: CircleItem; inicial?: Record<string, unknown>; onDone: () => void }) {
   const toast = useToast()
-  const d = item?.data ?? {}
+  const d = item?.data ?? inicial ?? {}
   const [c, setC] = useState<Cat | null>((d.categoria as Cat) ?? null)
-  const [monto, setMonto] = useState(item ? String(num(d.monto)) : "")
+  const [monto, setMonto] = useState(item || num(d.monto) ? String(num(d.monto)) : "")
   const [frec, setFrec] = useState<string>(str(d.frecuencia) || "unico")
   const [desc, setDesc] = useState(str(d.descripcion))
   const [tel, setTel] = useState(str(d.telefono))
@@ -92,7 +95,7 @@ function GastoForm({ state, item, onDone }: { state: CircleItemsState; item?: Ci
     setBusy(true)
     try {
       // La fecha del movimiento es la de su carga; corregir no la cambia.
-      await state.write(item ?? null, { categoria: c, monto: m, frecuencia: frec, descripcion: desc.trim(), telefono: tel.trim(), nota: nota.trim(), fecha: item ? str(d.fecha) || today() : today() })
+      await state.write(item ?? null, { categoria: c, monto: m, frecuencia: frec, descripcion: desc.trim(), telefono: tel.trim(), nota: nota.trim(), fecha: item ? str(d.fecha) || today() : str(inicial?.fecha) || today() })
       toast(item ? "Gasto corregido" : "Gasto guardado")
       onDone()
     } catch (e) {
@@ -345,6 +348,9 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
   const own = useOwnGastos(profile)
   const state = patient ? circle : own
   const [form, setForm] = useState<CircleItem | "nuevo" | null>(null)
+  // C3 (ADR-039): «Cargar por voz» solo en los gastos de una persona (la asistencia exige un círculo).
+  const [voz, setVoz] = useState(false)
+  const [inicial, setInicial] = useState<Record<string, unknown> | undefined>(undefined)
   const [periodo, setPeriodo] = useState<string>("tres")
   const yo = !patient || patient.role === "patient"
   const items = state.items ?? []
@@ -380,7 +386,7 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
     return (
       <ScreenBody>
         <PageHead title={form === "nuevo" ? "Nuevo gasto" : "Editar gasto"} sub={patient ? `Gastos de ${patient.name}` : "Tus gastos"} />
-        <GastoForm state={state} item={form === "nuevo" ? undefined : form} onDone={() => setForm(null)} />
+        <GastoForm state={state} item={form === "nuevo" ? undefined : form} inicial={form === "nuevo" ? inicial : undefined} onDone={() => { setForm(null); setInicial(undefined) }} />
       </ScreenBody>
     )
   const informar = (
@@ -417,12 +423,37 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
         title="Gastos"
         sub={sub}
         actions={
-          <button type="button" className="cuidado-btn" onClick={() => setForm("nuevo")}>
-            <Plus className="h-5 w-5" aria-hidden="true" />
-            Agregar gasto
-          </button>
+          <>
+            <button type="button" className="cuidado-btn" onClick={() => setForm("nuevo")}>
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              Agregar gasto
+            </button>
+            {patient && !voz && (
+              <button type="button" className="cuidado-btn-outline" onClick={() => setVoz(true)}>
+                <Mic className="h-5 w-5" aria-hidden="true" />
+                Cargar por voz
+              </button>
+            )}
+          </>
         }
       />
+      {patient && voz && (
+        <CargarPorVoz
+          kind="gasto"
+          persona={firstName(patient.name)}
+          onGuardar={async (data) => {
+            await circle.write(null, data)
+            toast("Gasto guardado")
+            setVoz(false)
+          }}
+          onCorregir={(data) => {
+            setInicial(data)
+            setVoz(false)
+            setForm("nuevo")
+          }}
+          onCerrar={() => setVoz(false)}
+        />
+      )}
       {state.error && <ErrorBox onRetry={() => void state.reload()}>{state.error}</ErrorBox>}
       {!state.items && !state.error && <div className="cuidado-skel h-40" aria-hidden="true" />}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">

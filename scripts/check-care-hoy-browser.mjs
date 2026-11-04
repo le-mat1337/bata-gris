@@ -129,6 +129,8 @@ try {
     // cuenta» (previo a C1): se vuelve a cargar el ingreso y se reintenta una vez.
     for (let intento = 0; ; intento++) {
       await page.goto(`${base}/login?care=1&modo=ingresar`, { waitUntil: "networkidle" })
+      // Si el intento anterior dejó la sesión abierta, el ingreso redirige al portal.
+      if (!new URL(page.url()).pathname.startsWith("/login")) break
       await page.getByLabel("Tu email", { exact: true }).fill(f.accounts.camila.email)
       await page.getByLabel("Contraseña", { exact: true }).fill(f.accounts.camila.password)
       await page.getByRole("button", { name: "Ingresar", exact: true }).click()

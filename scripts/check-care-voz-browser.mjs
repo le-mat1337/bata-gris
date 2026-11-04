@@ -84,6 +84,8 @@ try {
   // El primer ingreso tras arrancar el servidor local a veces termina en «No se pudo comprobar la cuenta»: un reintento.
   for (let intento = 0; ; intento++) {
     await page.goto(`${base}/login?care=1&modo=ingresar`, { waitUntil: "networkidle" })
+    // Si el intento anterior dejó la sesión abierta, el ingreso redirige al portal.
+    if (!new URL(page.url()).pathname.startsWith("/login")) break
     await page.getByLabel("Tu email", { exact: true }).fill(f.accounts.camila.email)
     await page.getByLabel("Contraseña", { exact: true }).fill(f.accounts.camila.password)
     await page.getByRole("button", { name: "Ingresar", exact: true }).click()
@@ -105,7 +107,7 @@ try {
     for (const t of ["$ 5.000", "Medicación", "Farmacia C3", v.fechaCorta(hoy, hoy)]) await tarjeta.getByText(t, { exact: true }).waitFor()
     await panel.getByRole("button", { name: "Escuchar lo que entendí" }).click()
     await page.waitForFunction(() => window.dichos.some((t) => t.includes("¿Lo guardo?")))
-    const dicho = (await page.evaluate(() => window.dichos.join(" ")))
+    const dicho = (await page.evaluate(() => window.dichos.join(" "))).replace(/\s+/g, " ")
     assert.match(dicho, /Nuevo gasto de Alex\. Monto: \$ 5\.000\./)
     await shots(page, "voz-gasto")
     await panel.getByRole("button", { name: "Sí, guardar" }).click()
@@ -156,7 +158,8 @@ try {
     await page.evaluate(() => (window.dichos = []))
     await page.getByRole("button", { name: "Escuchar mi día" }).click()
     await page.waitForFunction(() => window.dichos.some((t) => /cosas? para hoy/.test(t)))
-    assert.match(await page.evaluate(() => window.dichos.join(" ")), /Turnos de hoy|Vence pronto|Medicación y hábitos|Quedaron sin confirmar|Hoy no tenés nada/)
+    // Una sola lectura: el conteo y, a continuación, los grupos con sus filas.
+    await page.waitForFunction(() => /Turnos de hoy|Vence pronto|Medicación y hábitos|Quedaron sin confirmar/.test(window.dichos.join(" ")), null, { timeout: 10000 })
     ok("«Escuchar mi día» lee el conteo y los grupos de «Tu día de hoy» con la voz local")
   }
 
