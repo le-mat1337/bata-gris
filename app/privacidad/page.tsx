@@ -28,7 +28,7 @@ export default function PrivacyPage() {
       <article className="space-y-8 text-body text-ink [&_li]:leading-relaxed [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
         <header className="space-y-2">
           <h1 className="text-title-sm sm:text-title">Política de privacidad</h1>
-          <p className="text-body-sm text-ink-muted">Última actualización: 3 de noviembre de 2026</p>
+          <p className="text-body-sm text-ink-muted">Última actualización: 5 de noviembre de 2026</p>
         </header>
 
         <p>
@@ -89,6 +89,11 @@ export default function PrivacyPage() {
             <li>
               Transcribir, resumir y analizar la consulta con inteligencia artificial. Lo que propone la IA es orientativo:
               el profesional lo revisa, lo corrige y decide. La IA no toma decisiones por sí sola.
+            </li>
+            <li>
+              En el portal de cuidado, si lo pedís, entender lo que dictás (indicaciones, gastos y turnos) para proponerte los
+              datos. Ves lo que entendió y no se carga nada en la ficha hasta que lo confirmás. El audio se descarta después de
+              transcribirlo, y lo transcripto se borra a los 30 minutos.
             </li>
             <li>Enviar los mails de invitación y de recuperación de contraseña y, si los activás, los avisos de recordatorios.</li>
             <li>Proteger la plataforma, auditar accesos y mejorar el servicio con métricas que no incluyen contenido clínico.</li>

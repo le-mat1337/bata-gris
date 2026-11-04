@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { CareError, privateJson } from "./server"
 import { instructionClient, limitedBody, sameOrigin, uuid } from "./instruction-server"
-import { assistRequestSchema, assistResultSchema, type AssistResult } from "./assistance"
+import { resultadoParaGuardar, assistRequestSchema, assistResultSchema, type AssistResult } from "./assistance"
 import { AssistProcessingError, normalizedImage, processAssistance, validateDictation } from "./assistance-processor"
 
 export function assistanceConfiguration() {
@@ -47,7 +47,9 @@ export async function runAssistance(request: Request, circle: string) {
   const input = parsed.data
   if ((input.kind === "structure") === Boolean(bytes) || (input.kind !== "structure" && input.text !== null) || (input.kind !== "structure" && input.parentId !== null))
     throw new CareError(400, "Revisá la entrada de asistencia.")
-  if (input.kind !== "transcribe" && input.context.form !== "instruction") throw new CareError(400, "Esta extracción solo incorpora indicaciones.")
+  // C3 (ADR-039): la foto es solo de indicaciones; estructurar acepta además gastos y turnos dictados.
+  if ((input.kind === "image" && input.context.form !== "instruction") || (input.kind === "structure" && !["instruction", "expense", "appointment"].includes(input.context.form)))
+    throw new CareError(400, "Esta extracción no está disponible para este formulario.")
   try {
     if (input.kind === "image") await normalizedImage(bytes!, mime)
     if (input.kind === "transcribe") {
@@ -81,7 +83,7 @@ export async function runAssistance(request: Request, circle: string) {
       const access = await client.rpc("care_circle_read", { p_circle: circle })
       if (access.error || !access.data || controller.signal.aborted) throw Error()
       const result = await processAssistance(input, bytes, mime, process.env.CARE_OPENAI_API_KEY!, controller.signal, parent)
-      const completed = await processor.rpc("care_assist_complete", { p_id: input.operationId, p_lease: lease, p_result: result })
+      const completed = await processor.rpc("care_assist_complete", { p_id: input.operationId, p_lease: lease, p_result: resultadoParaGuardar(result) })
       if (completed.error || !completed.data) throw Error()
     } catch {
       await processor.rpc("care_assist_complete", { p_id: input.operationId, p_lease: lease, p_result: null })

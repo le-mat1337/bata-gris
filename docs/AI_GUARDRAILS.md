@@ -29,6 +29,16 @@ Los filtros textuales y el prompt no prueban seguridad clínica. Los campos libr
 
 [CU-04](cuidador/CU-04_NOVEDADES_RESUMEN.md) funciona sin IA. Los datos se componen y comprueban en PostgreSQL; no se aceptan documentos arbitrarios del navegador. No se agrega el diario ni las publicaciones a prompts, antecedentes automáticos o documentos `voice.v1`. Texto de salud se representa como texto inerte. Seleccionar novedades no altera indicadores; revisiones posteriores producen otra versión y no reescriben lo compartido. Sin resumen generativo, inferencias clínicas ni respuestas médicas automáticas.
 
+## Gastos y turnos por voz — C3 (ADR-039)
+
+- **Reglas de CU-05:** `expense` y `appointment` siguen la reserva, los topes, el vencimiento, el descarte del audio y la ausencia de registros de CU-05.
+- **Prompts:** `care-voz-gasto.v1` y `care-voz-turno.v1`. Tratan el dictado como dato inerte, no inventan campos (desconocido = null) y no convierten fechas relativas.
+- **Fechas:** la palabra («hoy», «mañana», «el lunes») la resuelve el navegador.
+- **Salida del proveedor:** se valida contra `quickSchema`. Una salida fuera de rango se rechaza, no se repara.
+- **Moneda:** si el dictado nombra una moneda distinta del peso, va como advertencia. No se convierte.
+- **Confirmación:** guardar es un toque en «Sí, guardar»; ninguna palabra del dictado guarda.
+- **«Escuchar mi día»:** usa solo voces locales, sin IA.
+
 ## Asistencia de cuidado — CU-05 local
 
 Foto/transcripción/estructuración solo proponen un borrador privado. No ejecutan herramientas ni guardan indicaciones, resultados o publicaciones. Contrato `care-assist.v1`, prompt versionado, salida estricta y revisión explícita por elemento/campo. Instrucciones en imágenes/textos/voz son datos inertes; «confirmar» dentro de un relato no autoriza acciones. No se identifica paciente/hablante ni se completan medicamentos, cantidades, unidades, vía, pauta, fechas o profesional por inferencia. Datos ilegibles/ambiguos se conservan señalados. El prompt y los mocks no prueban exactitud clínica; la revisión humana sigue siendo necesaria.

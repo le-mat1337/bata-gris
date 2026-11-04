@@ -2,6 +2,8 @@
 import { CalendarDays, CheckCircle2, CircleHelp, FileClock, FlaskConical } from "lucide-react"
 import type { CarePerson } from "../proto/people"
 import { Mascota } from "../frame/pieces"
+import { CareReader } from "../care-reader"
+import { cuandoTurno, etiquetaVence } from "@/lib/care/hoy"
 import { Card, CardTitle, ErrorBox, Note, PageHead, ScreenBody } from "../sections/ui"
 import { habitName, OccasionRow } from "../sections/today"
 import { DiaProvider, useDia } from "./datos"
@@ -23,6 +25,23 @@ export function HoyScreen({ people, enabled, onDenied }: { people: People; enabl
   )
 }
 
+const str = (v: unknown) => (typeof v === "string" ? v : "")
+/** Lo que se lee con «Escuchar mi día»: el conteo y cada grupo con sus filas, en el orden de la pantalla. */
+function lecturaDelDia(d: ReturnType<typeof useDia>) {
+  // Revisión final: con una persona sin consultar, nunca «nada para tildar»; primero se avisa que puede faltar algo.
+  const aviso = d.fallo ? ["No pudimos consultar todo lo de hoy. Lo que sigue puede estar incompleto."] : []
+  if (!d.conteo.total && !d.fallo) return [{ title: "Tu día de hoy", lines: ["Hoy no tenés nada para tildar."] }]
+  const grupos = [
+    { title: "Quedaron sin confirmar", lines: d.sinConfirmar.map((f) => `${str(f.data.especialidad) || str(f.data.medico)} de ${f.persona.nombre}, ${cuandoTurno(str(f.data.fecha), str(f.data.hora) || null, d.hoy)}.`) },
+    { title: "Medicación y hábitos", lines: d.ocasiones.flatMap((o) => o.lista.map(({ habit, occasion }) => `${o.seguimiento ? habitName(habit, o.seguimiento.records) : ""} de ${o.persona.nombre}, ${occasion.label}.`)) },
+    { title: "Turnos de hoy", lines: d.turnosHoy.map((f) => `${str(f.data.especialidad) || str(f.data.medico)} de ${f.persona.nombre}${f.data.hora ? `, a las ${str(f.data.hora)}` : ""}.`) },
+    { title: "Vence pronto", lines: d.vence.map((f) => `${str(f.data.nombre)} de ${f.persona.nombre}, ${etiquetaVence(f.faltan)}.`) },
+    { title: "Trámites pendientes", lines: d.pendientes.map((f) => `${str(f.data.nombre)} de ${f.persona.nombre}.`) },
+  ].filter((g) => g.lines.length)
+  // Una sola sección: el lector lee una por vez, y «Escuchar mi día» tiene que leer todo seguido.
+  return [{ title: "Tu día de hoy", lines: [...aviso, `${textoConteo(d.conteo)}.`, ...grupos.flatMap((g) => [`${g.title}.`, ...g.lines])] }]
+}
+
 function Hoy({ enabled }: { enabled: boolean }) {
   const d = useDia()
   const conOcasiones = d.ocasiones.filter((o) => o.lista.length > 0 || o.seguimiento?.follow.error)
@@ -30,6 +49,8 @@ function Hoy({ enabled }: { enabled: boolean }) {
   return (
     <ScreenBody>
       <PageHead title="Tu día de hoy" sub={d.cargando ? "Cargando lo de hoy…" : textoConteo(d.conteo)} />
+      {/* C3 (ADR-039): la lista del día en voz alta, con la voz del dispositivo (sin IA). */}
+      {!d.cargando && <CareReader label="Escuchar mi día" sections={lecturaDelDia(d)} />}
       {d.errores.map((p) => (
         <ErrorBox key={p.id} onRetry={() => d.reintentar(p)}>
           No pudimos consultar los turnos y trámites de {p.nombre}. Esto no significa que no haya nada para hoy.

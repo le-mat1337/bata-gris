@@ -7,6 +7,7 @@ import { validateAttachment } from "./attachment-validation"
 import { contentProblem, instructionContentSchema, medicationSchema } from "./instructions"
 import { validWav } from "../voice/audio"
 import { ASSIST_AUDIO_BYTES, ASSIST_AUDIO_MODEL, ASSIST_IMAGE_MODEL, ASSIST_PROMPT, ASSIST_CONTRACT, extractedSchema, assistResultSchema, type AssistRequest, type AssistResult } from "./assistance"
+import { VOZ, avisosDescartados, normalizarProveedor, providerSchema } from "./voz-proveedor"
 
 export class AssistProcessingError extends Error {
   constructor(public code: "invalid_file" | "silence" | "invalid_output" | "provider_error" | "timeout") { super(code) }
@@ -64,7 +65,10 @@ const CARE_ASSIST_REVIEW_RULES = `En TODOS los elementos general, medication y n
 
 export async function processAssistance(input: AssistRequest, bytes: Uint8Array | null, mime: string, key: string, signal: AbortSignal, parent: AssistResult | null = null): Promise<AssistResult> {
   const client = new OpenAI({ apiKey: key, maxRetries: 0, timeout: 45000, logLevel: "off" })
-  const base = { contract: ASSIST_CONTRACT, operationId: input.operationId, context: input.context, prompt: ASSIST_PROMPT, original: "discarded" as const }
+  const base = { contract: ASSIST_CONTRACT, operationId: input.operationId, context: input.context, prompt: ASSIST_PROMPT, original: "discarded" as const, quick: null }
+  // C3 (ADR-039): gastos y turnos dictados tienen su propio prompt de transcripción y de estructuración.
+  const form = input.context.form
+  const voz = form === "expense" || form === "appointment" ? VOZ[form] : null
   try {
     if (input.kind === "transcribe") {
       if (!bytes) throw new AssistProcessingError("invalid_file")
@@ -73,11 +77,32 @@ export async function processAssistance(input: AssistRequest, bytes: Uint8Array 
         model: ASSIST_AUDIO_MODEL,
         file: await toFile(Buffer.from(bytes), "dictado.wav", { type: "audio/wav" }),
         language: "es", response_format: "json",
-        prompt: `Transcripción literal en español, variante solicitada ${input.locale}. Dictado de indicaciones médicas recibidas: nombres comerciales o genéricos de medicamentos, dosis con unidades (mg, ml, gotas, comprimidos), frecuencias ("cada 8 horas", "dos veces por día"), momentos del día y duraciones. Conservar negaciones, cantidades, unidades y dudas. No completar ni corregir palabras que no se escuchan.`,
+        prompt: voz
+          ? `Transcripción literal en español, variante solicitada ${input.locale}. ${voz.transcripcion} No completar ni corregir palabras que no se escuchan.`
+          : `Transcripción literal en español, variante solicitada ${input.locale}. Dictado de indicaciones médicas recibidas: nombres comerciales o genéricos de medicamentos, dosis con unidades (mg, ml, gotas, comprimidos), frecuencias ("cada 8 horas", "dos veces por día"), momentos del día y duraciones. Conservar negaciones, cantidades, unidades y dudas. No completar ni corregir palabras que no se escuchan.`,
       }, { signal })
       if (!result.text?.trim() || result.text.length > 8000) throw new AssistProcessingError("invalid_output")
       assertTextIntegrity(result.text)
-      return assistResultSchema.parse({ ...base, channel: "voice", model: ASSIST_AUDIO_MODEL, text: result.text, items: [], warnings: ["La transcripción puede equivocarse en nombres de medicamentos, números y negaciones. Revisá especialmente el nombre del medicamento antes de aplicar."], targets: [] })
+      return assistResultSchema.parse({ ...base, channel: "voice", model: ASSIST_AUDIO_MODEL, text: result.text, items: [], warnings: [voz ? voz.aviso : "La transcripción puede equivocarse en nombres de medicamentos, números y negaciones. Revisá especialmente el nombre del medicamento antes de aplicar."], targets: [] })
+    }
+    if (voz && (form === "expense" || form === "appointment")) {
+      if (input.kind !== "structure" || !input.text?.trim()) throw new AssistProcessingError("invalid_output")
+      const result = await client.responses.create({
+        model: ASSIST_IMAGE_MODEL, store: false, max_output_tokens: 1500,
+        instructions: voz.prompt,
+        input: [{ role: "user", content: [{ type: "input_text", text: input.text }] }],
+        text: { format: zodTextFormat(providerSchema(form), voz.name) },
+      }, { signal })
+      if (result.status !== "completed" || !result.output_text) throw new AssistProcessingError("invalid_output")
+      let raw: { text: string; warnings: string[] }, propuesta
+      try {
+        raw = JSON.parse(result.output_text)
+        assertTextIntegrity(raw)
+        propuesta = normalizarProveedor(form, raw)
+      } catch { throw new AssistProcessingError("invalid_output") }
+      const quick = propuesta.quick
+      const voice = parent?.channel === "voice"
+      return assistResultSchema.parse({ ...base, prompt: voz.id, channel: voice ? "voice" : "text", model: voice ? `${parent.model} → ${ASSIST_IMAGE_MODEL}` : ASSIST_IMAGE_MODEL, text: raw.text.slice(0, 8000), items: [], warnings: [...avisosDescartados(propuesta.descartados), ...raw.warnings.filter((w) => w.trim())].slice(0, 12).map((w) => w.slice(0, 300)), targets: [], quick })
     }
     let image: Buffer | null = null
     if (input.kind === "image") {

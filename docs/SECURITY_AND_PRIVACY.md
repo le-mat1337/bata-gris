@@ -16,6 +16,14 @@
 
 **Cuenta de cuidado sin ficha.** Administración invita desde `/admin/cuidado` con nombre y mail (`care_account_invitations`, una pendiente por mail, 14 días). No se puede invitar un mail que ya tiene cuenta de cuidado. El enlace es el mismo `/invite/care/<token>` de las invitaciones de círculo: `lib/care/invitations.ts` prueba primero la invitación de círculo y después la de cuenta, y solo pasa a la segunda si la primera no existe. Aceptar exige que el mail de Auth coincida y crea solo `care_profiles`, sin vínculos ni datos de pacientes; la persona carga después a quien cuida como círculo personal (ADR-031). Las cuatro RPC (`care_account_invite`, `_invitation_info`, `_accept`, `_revoke`) son solo para `service_role` y las de administración vuelven a comprobar `admin_users`. Invitar, aceptar y revocar quedan en `care_access_audit`.
 
+## CU-16 · gastos y turnos por voz (ADR-039) — implementación local
+
+- **Base:** la misma ruta y las mismas tablas de la asistencia de CU-05, con `context.form` `expense` o `appointment`.
+- **Audio y resultados:** el audio se descarta y el resultado temporal vence a los 30 minutos.
+- **Registros y almacenamiento:** los registros no llevan cuerpos, transcripciones ni respuestas del proveedor (lo controla `check-care-assistance-edges.mjs`), y el navegador no guarda nada.
+- **Guardado:** lo confirmado va por la API de ítems del círculo, con los mismos permisos que la carga manual.
+- **Política:** `/privacidad` (5/11/2026) declara el dictado de gastos y turnos.
+
 ## CU-15 · check-in semanal y enfermedades crónicas (ADR-038) — implementación local
 
 **Check-in semanal.** `care_weekly_checkins` es privada de la cuenta, como la escala de sobrecarga:

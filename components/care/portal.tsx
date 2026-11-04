@@ -26,7 +26,15 @@ export function CarePortal({ circleId, noticeId, screen = "inicio", startNew = f
   const patient = view.circle ?? own
   const common = { enabled: verified, onDenied: denied }
   if (screen === "diario") return <DiarioScreen key={`${view.account}:${patient?.circleId ?? "yo"}`} patient={patient ?? null} enabled={verified} onDenied={denied} profileName={profileName} startNew={startNew} />
-  if (screen === "gastos") return <GastosScreen key={`${view.account}:${patient?.circleId ?? "yo"}`} patient={patient ?? null} />
+  // C3 (ADR-039): «Cargar por voz» usa la asistencia del círculo; los gastos propios (sin círculo) no la tienen.
+  if (screen === "gastos")
+    return patient ? (
+      <CareAssistanceProvider key={`${view.account}:${patient.circleId}`} circle={patient.circleId} enabled={verified} onDenied={denied} settings={false}>
+        <GastosScreen patient={patient} />
+      </CareAssistanceProvider>
+    ) : (
+      <GastosScreen key={`${view.account}:yo`} patient={null} />
+    )
   if (screen === "turnos" && !patient) return <OwnTurnosScreen enabled={verified} />
   if (screen === "hoy") return <HoyScreen key={view.account} people={people} enabled={verified} onDenied={denied} />
   if (!patient) return <InicioCuidadora key={view.account} people={people} profileName={profileName} enabled={verified} onDenied={denied} />
@@ -40,7 +48,12 @@ export function CarePortal({ circleId, noticeId, screen = "inicio", startNew = f
   if (screen === "resumen") return <ResumenScreen key={key} patient={patient} {...common} />
   if (screen === "medicacion") return <InstructionsScreen key={key} kind="medication" patient={patient} {...common} />
   if (screen === "indicaciones") return <InstructionsScreen key={key} kind="general" patient={patient} {...common} />
-  if (screen === "turnos") return <TurnosScreen key={key} patient={patient} enabled={verified} onDenied={denied} />
+  if (screen === "turnos")
+    return (
+      <CareAssistanceProvider key={key} circle={patient.circleId} enabled={verified} onDenied={denied} settings={false}>
+        <TurnosScreen patient={patient} enabled={verified} onDenied={denied} />
+      </CareAssistanceProvider>
+    )
   if (screen === "tramites") return <TramitesScreen key={key} patient={patient} enabled={verified} />
   if (screen === "habitos") return <HabitsScreen key={key} patient={patient} {...common} />
   if (screen === "integrantes") return <MembersScreen key={key} patient={patient} {...common} startInvite={startNew} />

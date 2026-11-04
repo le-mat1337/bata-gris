@@ -13,7 +13,8 @@ export const ASSIST_TTL_SECONDS = 1800
 export const careLocaleSchema = z.enum(["es-AR", "es-MX", "es-ES"])
 export type CareLocale = z.infer<typeof careLocaleSchema>
 export const assistContextSchema = z.object({
-  form: z.enum(["instruction", "news", "follow", "summary"]),
+  // C3 (ADR-039): «expense» y «appointment» dictan un gasto o un turno; se guardan por la API de ítems del círculo.
+  form: z.enum(["instruction", "news", "follow", "summary", "expense", "appointment"]),
   draftId: z.string().uuid(),
   revision: z.number().int().min(0).max(2147483646),
   field: z.string().regex(/^[a-zA-Z0-9_.-]{1,80}$/),
@@ -38,6 +39,35 @@ export const extractedSchema = z.object({
   warnings: z.array(z.string().min(1).max(300)).max(12),
   complete: z.boolean(),
 }).strict()
+// C3 (ADR-039): propuesta de un gasto o un turno dictado. Desconocido = null. El proveedor no convierte fechas
+// relativas: las devuelve como palabra y el navegador las resuelve (lib/care/voz.ts).
+const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+// Revisión final: día y mes sin año («el 12 de noviembre»), como MM-DD; el año lo pone el navegador.
+const diaMes = z.string().regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+export const DIAS_SEMANA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"] as const
+export const quickSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("gasto"),
+    monto: z.number().nonnegative().max(1e10).nullable(),
+    categoria: z.enum(["medicacion", "estudios", "traslados", "cuidado", "consulta", "tramites", "otro"]).nullable(),
+    descripcion: z.string().max(300).nullable(),
+    frecuencia: z.enum(["unico", "mensual", "trimestral"]).nullable(),
+    fecha: dia.nullable(),
+    diaRelativo: z.enum(["hoy", "ayer", "anteayer"]).nullable(),
+    diaMes: diaMes.nullable(),
+  }).strict(),
+  z.object({
+    kind: z.literal("turno"),
+    medico: z.string().max(200).nullable(),
+    especialidad: z.string().max(120).nullable(),
+    fecha: dia.nullable(),
+    diaRelativo: z.enum(["hoy", "mañana", "pasado mañana"]).nullable(),
+    diaSemana: z.enum(DIAS_SEMANA).nullable(),
+    diaMes: diaMes.nullable(),
+    hora: z.string().max(5).nullable(),
+  }).strict(),
+])
+export type Quick = z.infer<typeof quickSchema>
 export const assistResultSchema = z.object({
   contract: z.literal(ASSIST_CONTRACT),
   operationId: z.string().uuid(),
@@ -50,8 +80,14 @@ export const assistResultSchema = z.object({
   warnings: extractedSchema.shape.warnings,
   targets: z.array(z.string().uuid()).max(12),
   original: z.literal("discarded"),
+  quick: quickSchema.nullable().default(null),
 }).strict()
 export type AssistResult = z.infer<typeof assistResultSchema>
+/** C3: lo que se guarda en la base, sin `quick` cuando es nulo: así lo acepta también el contrato anterior a C3 si el
+ *  código se publica antes que la migración, y se puede revertir sin romper la asistencia de indicaciones. */
+export function resultadoParaGuardar(r: AssistResult) {
+  return r.quick ? r : Object.fromEntries(Object.entries(r).filter(([k]) => k !== "quick"))
+}
 export const assistReferenceSchema = z.object({
   operationId: z.string().uuid(),
   item: z.number().int().min(0).max(11).nullable(),
