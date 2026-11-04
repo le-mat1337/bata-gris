@@ -76,7 +76,7 @@ export const assistResultSchema = z.object({
   warnings: extractedSchema.shape.warnings,
   targets: z.array(z.string().uuid()).max(12),
   original: z.literal("discarded"),
-  quick: quickSchema.nullable(),
+  quick: quickSchema.nullable().default(null),
 }).strict()
 export type AssistResult = z.infer<typeof assistResultSchema>
 export const assistReferenceSchema = z.object({
