@@ -2,10 +2,13 @@
 // Conteo con las reglas de «Tu día de hoy», rutas de vuelta después del ingreso y contratos. Sin red ni base.
 // Uso: npm run test:care:avisos
 import assert from "node:assert/strict"
+import fs from "node:fs"
+import vm from "node:vm"
 import { load } from "./lib/load-ts.mjs"
 const h = load("lib/care/hoy.ts")
 const c = load("lib/care/contracts.ts")
 const a = load("lib/care/avisos.ts")
+const disp = load("lib/care/reminder-dispatch.ts")
 let n = 0
 const check = async (fn) => { await fn(); n++ }
 const hoy = "2026-11-08"
@@ -50,6 +53,98 @@ await check(() => {
   assert.equal(a.noticeCommandSchema.safeParse({ action: "selection", operationId: pref.operationId }).success, false)
   assert.equal(a.noticeReasons.nothing_today, "No había nada pendiente")
   assert.equal(a.noticeReasons.already_done, "Ya hiciste el check-in")
+})
+
+const ID = "3f1c2b9a-1d2e-4f3a-8b4c-5d6e7f8a9b0c", D = "4a1c2b9a-1d2e-4f3a-8b4c-5d6e7f8a9b0c", E = "6c1c2b9a-1d2e-4f3a-8b4c-5d6e7f8a9b0c"
+const work = (kind) => ({ id: ID, deviceId: D, expiresAt: "2026-11-08T11:15:00Z", ttl: 600, locale: "es-AR", subscription: { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh: "x", auth: "y" } }, kind })
+
+await check(() => {
+  // El payload cifrado lleva solo lo que el teléfono necesita: ni nombres ni contenido del día.
+  assert.deepEqual(Object.keys(JSON.parse(disp.noticePayload(work("dia"), 4))).sort(), ["device", "expires", "id", "kind", "locale", "n", "v"])
+  assert.deepEqual(JSON.parse(disp.noticePayload(work("dia"), 4)), { v: 2, id: ID, device: D, expires: "2026-11-08T11:15:00Z", locale: "es-AR", kind: "dia", n: 4 })
+  assert.deepEqual(Object.keys(JSON.parse(disp.noticePayload(work("semana"), null))).sort(), ["device", "expires", "id", "kind", "locale", "v"])
+})
+
+// El service worker de verdad, en un vm con un `self` falso y el dispositivo activo D guardado.
+function serviceWorker(device = D) {
+  const handlers = {}, shown = [], opened = []
+  const store = { get: () => { const op = {}; return op }, put: () => ({}) }
+  const indexedDB = {
+    open() {
+      const req = {}
+      setTimeout(() => {
+        req.result = {
+          transaction() {
+            const tx = {}, op = {}
+            setTimeout(() => { op.result = device; tx.oncomplete() })
+            return Object.assign(tx, { objectStore: () => ({ ...store, get: () => op, put: () => op }) })
+          },
+          close() {},
+        }
+        req.onsuccess()
+      })
+      return req
+    },
+  }
+  const self = {
+    addEventListener: (t, fn) => { handlers[t] = fn },
+    registration: { showNotification: async (title, opts) => { shown.push({ title, ...opts }) }, getNotifications: async () => [] },
+    clients: { openWindow: async (u) => { opened.push(u) }, claim: async () => {} },
+    skipWaiting() {},
+    location: { origin: "https://labatagris.com" },
+  }
+  vm.runInNewContext(fs.readFileSync("public/care-sw.js", "utf8"), { self, indexedDB, setTimeout, Date, JSON, Number, URL, Promise, Error })
+  const event = (extra) => { let done; return { ...extra, waitUntil: (p) => { done = p }, get done() { return done } } }
+  return {
+    shown, opened,
+    async push(payload) { const e = event({ data: { json: () => payload } }); handlers.push(e); await e.done },
+    async click(data) { const e = event({ notification: { close() {}, data } }); handlers.notificationclick(e); await e.done },
+  }
+}
+const futuro = new Date(Date.now() + 600000).toISOString(), pasado = new Date(Date.now() - 1000).toISOString()
+const v2 = (extra) => ({ v: 2, id: ID, device: D, expires: futuro, locale: "es-AR", kind: "dia", n: 4, ...extra })
+
+await check(async () => {
+  const casos = [
+    [v2(), "Tenés 4 cosas para hoy."],
+    [v2({ n: 1 }), "Tenés 1 cosa para hoy."],
+    [v2({ locale: "es-MX" }), "Tienes 4 cosas para hoy."],
+    [v2({ locale: "es-ES", n: 1 }), "Tienes 1 cosa para hoy."],
+    [v2({ kind: "semana", n: undefined }), "¿Cómo fue tu semana? Hacé el check-in en BataGris."],
+    [v2({ kind: "semana", n: undefined, locale: "es-MX" }), "¿Cómo fue tu semana? Haz el check-in en BataGris."],
+  ]
+  for (const [payload, texto] of casos) {
+    const sw = serviceWorker()
+    await sw.push(payload)
+    assert.equal(sw.shown.length, 1, JSON.stringify(payload))
+    assert.equal(sw.shown[0].title, "BataGris")
+    assert.equal(sw.shown[0].body, texto)
+    assert.equal(sw.shown[0].tag, `care-${ID}`)
+    assert.deepEqual({ ...sw.shown[0].data }, { id: ID, kind: payload.kind })
+  }
+})
+
+await check(async () => {
+  // Lo que no corresponde no se muestra: un número fuera de 1–99 o no entero, vencido, otro dispositivo, otro tipo.
+  for (const payload of [v2({ n: 0 }), v2({ n: undefined }), v2({ n: 2.5 }), v2({ n: 100 }), v2({ n: "4" }), v2({ expires: pasado }), v2({ device: E }), v2({ kind: "otro" }), v2({ v: 3 }), v2({ kind: "semana", n: 4 })]) {
+    const sw = serviceWorker()
+    await sw.push(payload)
+    assert.equal(sw.shown.length, 0, JSON.stringify(payload))
+  }
+})
+
+await check(async () => {
+  // Al tocarlo: «Tu día de hoy» o el check-in; el recordatorio de CU-06 (v1) sigue igual.
+  const sw = serviceWorker()
+  await sw.click({ id: ID, kind: "dia" })
+  await sw.click({ id: ID, kind: "semana" })
+  await sw.click({ id: ID })
+  await sw.click({ id: "no-es-un-id", kind: "dia" })
+  assert.deepEqual(sw.opened, ["/cuidado/hoy", "/cuidado/bienestar/semana", `/cuidado/avisos/${ID}`])
+  const v1 = serviceWorker()
+  await v1.push({ v: 1, id: ID, device: D, expires: futuro, locale: "es-AR" })
+  assert.equal(v1.shown[0].body, "Tenés un recordatorio en BataGris. Abrí la app para verlo.")
+  assert.deepEqual({ ...v1.shown[0].data }, { id: ID })
 })
 
 console.log(`check-care-avisos: ${n} comprobaciones aprobadas`)

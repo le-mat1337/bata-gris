@@ -3,12 +3,18 @@ import { allowedPushEndpoint } from "./reminders"
 export type DispatchResult = "accepted" | "temporary" | "rejected" | "gone" | "network_unknown" | "invalid_response"
 export type PushWork = { id: string; deviceId: string; expiresAt: string; ttl: number; locale: string; subscription: webpush.PushSubscription }
 export type PushKeys = { publicKey: string; privateKey: string; subject: string }
+// C2b (ADR-041): avisos de la cuenta. El teléfono arma el texto con el tipo y, para el de la mañana, el número; sin nombres
+// ni contenido del día.
+export type NoticeWork = PushWork & { kind: "dia" | "semana" }
+export function noticePayload(work: NoticeWork, n: number | null): string {
+  return JSON.stringify({ v: 2, id: work.id, device: work.deviceId, expires: work.expiresAt, locale: work.locale, kind: work.kind, ...(work.kind === "dia" ? { n } : {}) })
+}
 // A transport is injected only by the local harness, never via a route/env destination.
-export async function dispatchReminder(work: PushWork, keys: PushKeys, transport: typeof fetch = fetch): Promise<DispatchResult> {
+export async function dispatchReminder(work: PushWork, keys: PushKeys, transport: typeof fetch = fetch, payload?: string): Promise<DispatchResult> {
   if (!allowedPushEndpoint(work.subscription.endpoint) || work.ttl <= 0 || work.ttl > 900) return "rejected"
   let details: ReturnType<typeof webpush.generateRequestDetails>
   try {
-    details = webpush.generateRequestDetails(work.subscription, JSON.stringify({ v: 1, id: work.id, device: work.deviceId, expires: work.expiresAt, locale: work.locale }), {
+    details = webpush.generateRequestDetails(work.subscription, payload ?? JSON.stringify({ v: 1, id: work.id, device: work.deviceId, expires: work.expiresAt, locale: work.locale }), {
       TTL: work.ttl, urgency: "normal", topic: work.id.replaceAll("-", ""), contentEncoding: "aes128gcm", vapidDetails: keys,
     })
   } catch { return "rejected" }

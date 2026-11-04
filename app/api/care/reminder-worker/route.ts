@@ -2,7 +2,8 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { privateJson, CareError } from "@/lib/care/server"
 import { limitedBody } from "@/lib/care/instruction-server"
 import { pushConfiguration, workerAuthorized } from "@/lib/care/reminder-server"
-import { dispatchReminder } from "@/lib/care/reminder-dispatch"
+import { dispatchReminder, noticePayload, type NoticeWork } from "@/lib/care/reminder-dispatch"
+import { pendientesDelDia } from "@/lib/care/hoy"
 export const runtime="nodejs"
 export const maxDuration=60
 export async function POST(request:Request) {
@@ -22,6 +23,22 @@ export async function POST(request:Request) {
       const result=await dispatchReminder(authorized.data,config.keys)
       const finish=await client.rpc("care_reminder_finish",{p_id:job.id,p_lease:job.lease,p_result:result})
       if(finish.error || !finish.data)throw Error() // durable authorization recovers as uncertain
+      processed++
+    }
+    // C2b (ADR-041): avisos de la cuenta con la capacidad que queda en este ciclo (ocho en total, dentro de los 60 s).
+    const restante=8-claim.data.length
+    const notices=restante>0?await client.rpc("care_notice_claim",{p_public_key:config.keys.publicKey,p_limit:restante}):{data:[],error:null}
+    if(notices.error || !Array.isArray(notices.data))throw Error()
+    for(const job of notices.data) {
+      const authorized=await client.rpc("care_notice_authorize",{p_id:job.id,p_lease:job.lease})
+      if(authorized.error)throw Error()
+      if(!authorized.data)continue
+      const work=authorized.data as NoticeWork & {dia:Parameters<typeof pendientesDelDia>[0]|null}
+      // «Tenés N cosas para hoy» con las reglas de «Tu día de hoy»; sin nada pendiente no se envía.
+      const n=work.kind==="dia"&&work.dia?pendientesDelDia(work.dia):null
+      const result=work.kind==="dia"&&!n?"nothing":await dispatchReminder(work,config.keys,fetch,noticePayload(work,n))
+      const finish=await client.rpc("care_notice_finish",{p_id:job.id,p_lease:job.lease,p_result:result})
+      if(finish.error || !finish.data)throw Error()
       processed++
     }
     return privateJson({processed})
