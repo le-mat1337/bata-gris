@@ -47,7 +47,9 @@ export async function runAssistance(request: Request, circle: string) {
   const input = parsed.data
   if ((input.kind === "structure") === Boolean(bytes) || (input.kind !== "structure" && input.text !== null) || (input.kind !== "structure" && input.parentId !== null))
     throw new CareError(400, "Revisá la entrada de asistencia.")
-  if (input.kind !== "transcribe" && input.context.form !== "instruction") throw new CareError(400, "Esta extracción solo incorpora indicaciones.")
+  // C3 (ADR-039): la foto es solo de indicaciones; estructurar acepta además gastos y turnos dictados.
+  if ((input.kind === "image" && input.context.form !== "instruction") || (input.kind === "structure" && !["instruction", "expense", "appointment"].includes(input.context.form)))
+    throw new CareError(400, "Esta extracción no está disponible para este formulario.")
   try {
     if (input.kind === "image") await normalizedImage(bytes!, mime)
     if (input.kind === "transcribe") {

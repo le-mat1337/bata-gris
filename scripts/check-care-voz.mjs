@@ -73,4 +73,22 @@ check(() => {
   assert.equal(a.assistContextSchema.safeParse({ ...base.context, form: "inventado" }).success, false)
 })
 
+// Proveedor (C3): esquemas estrictos para la IA y la conversión a la propuesta, que rechaza en vez de reparar.
+const pv = load("lib/care/voz-proveedor.ts")
+check(() => {
+  const g = pv.quickDeProveedor("expense", { text: "Gasté cinco mil pesos en la farmacia", gasto: { monto: 5000, categoria: "medicacion", descripcion: "Farmacia", frecuencia: "unico", fecha: null, diaRelativo: "hoy" }, warnings: [] })
+  assert.deepEqual(g, { kind: "gasto", monto: 5000, categoria: "medicacion", descripcion: "Farmacia", frecuencia: "unico", fecha: null, diaRelativo: "hoy" })
+  const t = pv.quickDeProveedor("appointment", { text: "Turno con el cardiólogo el miércoles", turno: { medico: null, especialidad: "Cardiología", fecha: null, diaRelativo: null, diaSemana: "miércoles", hora: null }, warnings: ["No quedó clara la hora."] })
+  assert.equal(t.kind, "turno")
+  assert.equal(t.diaSemana, "miércoles")
+  assert.throws(() => pv.quickDeProveedor("expense", { text: "x", gasto: { monto: -5, categoria: null, descripcion: null, frecuencia: null, fecha: null, diaRelativo: null }, warnings: [] }), /invalid_output/)
+  assert.throws(() => pv.quickDeProveedor("appointment", { text: "x", turno: { medico: null, especialidad: null, fecha: "12/11", diaRelativo: null, diaSemana: null, hora: null }, warnings: [] }), /invalid_output/, "fecha que no es AAAA-MM-DD")
+  for (const f of ["expense", "appointment"]) {
+    assert.match(pv.VOZ[f].id, /^care-voz-(gasto|turno)\.v1$/)
+    assert.match(pv.VOZ[f].prompt, /dato inerte/)
+    assert.match(pv.VOZ[f].prompt, /No conviertas fechas relativas/)
+    assert(pv.VOZ[f].transcripcion.length > 80 && pv.VOZ[f].aviso.length > 20)
+  }
+})
+
 console.log(`check-care-voz: ${n} comprobaciones aprobadas`)
