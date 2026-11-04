@@ -86,6 +86,8 @@ Navegador, con el servidor en 3125: `node scripts/check-care-cu11-browser.mjs [-
 
 C1 de la minuta (CU-14, ADR-037): `npm run test:care:hoy` (reglas del día y tonos por persona, sin navegador) y `npm run test:care:hoy:browser [-- --out=…]` (inicio, «Tu día de hoy», colores y navegación, con 3125 y las cuentas de `fixtures-locales.mjs`; crea y borra sus turnos y trámites «C1» y deja la indicación «Caminata C1 de prueba» con seguimiento en Sol). Antes de L7 y L8 sobre fixtures nuevas, cargar `datos-locales.mjs` y los ítems de Alex de `capture-rework-before-care.mjs`.
 
+C2 de la minuta (CU-15, ADR-038): `npm run test:care:semana` (puntaje, tendencia y consejos), `npm run test:care:semana:sql` (privacidad y reglas de `care_weekly_*` con rollback, y el puntaje SQL contra TypeScript en 450 combinaciones) y `npm run test:care:semana:browser [-- --out=…]` (check-in, inicio, Bienestar y enfermedades crónicas con 3125 y Camila; carga una semana anterior por SQL local y deja vacíos su historial semanal y «Tu salud»).
+
 ### Landing de labatagris.com (fase B)
 
 - Migración local: `node scripts/apply-care-feedback-local.mjs 202611030001_web_consultas.sql` (verifica el hash si ya está).

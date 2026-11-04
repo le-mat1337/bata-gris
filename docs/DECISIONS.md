@@ -889,3 +889,24 @@ Descartados: una RPC que devuelva el día armado (duplicaba permisos de cuatro f
 **Qué no cambia.** El inicio de cada persona y el de una cuenta que es paciente de su propio círculo (CU-04): esa cuenta aparece como «Vos» en «Tu día de hoy». Los colores de sección, la paleta «Bandada al amanecer» y los contratos de datos. La notificación matinal (C2), el check-in semanal con puntaje (C2), la voz (C3) y la moneda por país (C4).
 
 Ronda: [CU-14](cuidador/CU-14_INICIO_Y_HOY.md). Evidencia: [cu-14](cuidador/evidence/cu-14/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-03-cuidado-c1-inicio-hoy-design.md), [plan](superpowers/plans/2026-11-03-cuidado-c1-inicio-hoy.md).
+
+## ADR-038 — Minuta UX del 29/10, C2: check-in semanal con puntaje de bienestar y enfermedades crónicas con consentimiento (2026-11-04)
+
+La minuta del 29/10 pide un check-in semanal «¿Cómo fue tu semana?» en la sección de la cuidadora, con respuestas que alimentan un score de bienestar visible en «Cómo estás vos» del inicio, y la pregunta opcional «¿Tenés alguna enfermedad crónica?» con consentimiento explícito. La regla C-08 del rework prohíbe puntajes en el cuidado y CU-09 dejó el bienestar sin puntaje. En la planificación del 3/11 el usuario aprobó registrar la excepción en un ADR y el 3-4/11 delegó las decisiones de la fase C.
+
+- **Excepción C-08b.** El puntaje semanal (0 a 100) se muestra solo en `/cuidado/bienestar/semana`, en su tarjeta de Bienestar «Hoy» y en «Cómo estás vos» del inicio de la cuidadora. Lleva consentimiento explícito para guardarse y el aviso «Es orientativo: no mide tu salud ni reemplaza una consulta. Solo vos lo ves.». No hay semáforo ni color por nivel: el anillo es siempre violeta. Fuera de esas superficies rige C-08.
+- **Puntaje.** Cinco respuestas de la maqueta, 20 puntos cada una (sueño, cansancio, ánimo, tiempo para vos, ayuda). Lo calcula el servidor (`public.care_weekly_score`) con la misma fórmula que `lib/care/semana.ts`. Tendencia: 5 puntos o más contra la semana anterior con check-in.
+- **Consejo corto** según la semana, sin IA. Una semana muy pesada (ánimo 1, cansancio 5 o puntaje de 30 o menos) recomienda hablar con alguien de confianza o con el médico de cabecera, ofrece la escala de sobrecarga y muestra los recursos de apoyo del país (los mismos de ADR-030, sin inventar teléfonos).
+- **Privacidad como la escala de sobrecarga.** Tabla `care_weekly_checkins` de la cuenta, con RLS y sin grants para ningún rol. Solo hay RPC con la guarda de CU-09. Hay uno por semana (lunes a domingo en la zona confirmada en Bienestar o, si no hay, en la del dispositivo), y rehacerlo lo reemplaza. «Borrar mi historial» borra de verdad. No va a la familia, a los médicos, a resúmenes, a PDF ni a la IA.
+- **Enfermedades crónicas.** La pregunta de «Tu salud» (CU-11) pasa a ser «¿Tenés alguna enfermedad crónica?» y antes pide consentimiento: «Es un dato de salud: solo lo ves vos; no lo ven tu familia, los médicos ni ninguna empresa.».
+  - El perfil guarda `saludConsentimiento: { fecha }`.
+  - Retirarlo borra las enfermedades.
+  - Lo guardado antes del consentimiento pide «Conservar» o «Borrar».
+  - Con alguna enfermedad, «Tus controles» invita a cargar el próximo turno propio, que aparece en «Tu día de hoy».
+- **Los avisos push** (matinal «Tenés N cosas para hoy» y recordatorio semanal) pasan a una tajada propia, **C2b**: necesitan un tipo de aviso nuevo en el programador de recordatorios de CU-06. Hasta entonces la invitación al check-in es dentro de la plataforma.
+
+Descartados: extender el check-in diario de CU-09 (sus reglas de corrección y recibos son para lo diario y prohíben puntajes) y guardar el semanal en el perfil personal (el puntaje lo calcularía el navegador y no habría borrado propio).
+
+**Qué no cambia.** El check-in diario y las notas de CU-09, la escala de sobrecarga y su excepción C-08a, el resto de C-08.
+
+Ronda: [CU-15](cuidador/CU-15_SEMANA_Y_SALUD.md). Evidencia: [cu-15](cuidador/evidence/cu-15/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-04-cuidado-c2-semana-design.md), [plan](superpowers/plans/2026-11-04-cuidado-c2-semana.md).

@@ -16,6 +16,21 @@
 
 **Cuenta de cuidado sin ficha.** Administración invita desde `/admin/cuidado` con nombre y mail (`care_account_invitations`, una pendiente por mail, 14 días). No se puede invitar un mail que ya tiene cuenta de cuidado. El enlace es el mismo `/invite/care/<token>` de las invitaciones de círculo: `lib/care/invitations.ts` prueba primero la invitación de círculo y después la de cuenta, y solo pasa a la segunda si la primera no existe. Aceptar exige que el mail de Auth coincida y crea solo `care_profiles`, sin vínculos ni datos de pacientes; la persona carga después a quien cuida como círculo personal (ADR-031). Las cuatro RPC (`care_account_invite`, `_invitation_info`, `_accept`, `_revoke`) son solo para `service_role` y las de administración vuelven a comprobar `admin_users`. Invitar, aceptar y revocar quedan en `care_access_audit`.
 
+## CU-15 · check-in semanal y enfermedades crónicas (ADR-038) — implementación local
+
+**Check-in semanal.** `care_weekly_checkins` es privada de la cuenta, como la escala de sobrecarga:
+- RLS activo, sin grants para ningún rol (tampoco `service_role`), y acceso solo por `care_weekly_list`, `care_weekly_write` y `care_weekly_delete_all` con la guarda de CU-09;
+- guardar exige consentimiento;
+- el servidor calcula el puntaje y la semana;
+- la respuesta es privada y sin caché, y nada va a los registros;
+- «Borrar mi historial» borra las filas.
+
+La zona sale de la confirmada en Bienestar o, si no hay, de la del dispositivo validada contra `pg_timezone_names`.
+
+**Enfermedades crónicas.** Siguen en el perfil privado de la cuenta, pero solo con `saludConsentimiento`. Retirarlo borra la lista y el texto de «otra». No hay informes a empresas; si se agregan, no pueden incluir este dato.
+
+**Lo del día (CU-14).** El inicio y «Tu día de hoy» leen las mismas APIs de cada pantalla, sin guardar nada en el navegador. Las lecturas tienen un tiempo límite de 15 s.
+
 ## CU-11 · personas cargadas por la familia — publicado el 26/10/2026
 
 **Círculos personales ([ADR-031](DECISIONS.md)).** `care_personal_create` exige sesión, cuenta habilitada y perfil de cuidado. Deriva el creador de `auth.uid()` y no acepta rol, paciente, hospital ni campos extra. Es idempotente por operación y admite hasta 10 personas creadas por cuenta. El círculo nace con una invitación ya aceptada para quien la carga (rol cuidador/a, referencia sin datos personales y token aleatorio inutilizable) y queda auditado en `care_access_audit`. `care_circle_people` tiene RLS y no tiene grants para ningún rol. La corrigen solo integrantes activos, con versión esperada (`care_personal_update`); un círculo de hospital no se edita por esta vía. Las demás comprobaciones de acceso aceptan «hospital activo o círculo personal» y no cambian para los círculos de hospital. Un círculo personal no recibe entregas ni publica resúmenes al hospital. Administración no lo ve en su panel. Los diagnósticos los declara la familia: son texto de la persona, no datos clínicos de una ficha, y no van a la IA.
