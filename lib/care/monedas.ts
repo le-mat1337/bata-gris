@@ -65,3 +65,16 @@ export function textoTotales(totales: Map<string, number>, porDefecto = "ARS") {
 }
 /** El balboa y el dólar valen lo mismo; el resto es otra moneda. */
 export const mismaMoneda = (a: string, b: string) => (a === "PAB" ? "USD" : a) === (b === "PAB" ? "USD" : b)
+
+/** Separador de los centavos en el país de la moneda: «,» en pesos argentinos, «.» en dólares o soles. */
+export function separadorDecimal(codigo: string) {
+  const locale = MONEDAS[codigo]?.locale ?? "es-AR"
+  return new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ","
+}
+/** El monto como se escribe en el país de la moneda: se quitan los separadores de miles y espacios. NaN si no es un número. */
+export function leerMonto(texto: string, codigo: string) {
+  const dec = separadorDecimal(codigo)
+  const limpio = texto.trim().replace(/[\s  ]/g, "").split(dec === "," ? "." : ",").join("")
+  const normal = dec === "," ? limpio.replace(",", ".") : limpio
+  return /^\d+(\.\d+)?$/.test(normal) ? Number(normal) : NaN
+}

@@ -56,4 +56,18 @@ check(() => {
   assert.equal(m.mismaMoneda("ARS", "ARS"), true)
 })
 
+check(() => {
+  // El monto se escribe como en el país de la moneda: en pesos argentinos el punto separa miles; en dólares o soles,
+  // el punto separa los centavos.
+  assert.equal(m.leerMonto("25.800", "ARS"), 25800)
+  assert.equal(m.leerMonto("1.250,50", "ARS"), 1250.5)
+  assert.equal(m.leerMonto("1250.50", "USD"), 1250.5)
+  assert.equal(m.leerMonto("1,250.50", "PEN"), 1250.5)
+  assert.equal(m.leerMonto("15 000,5", "CRC"), 15000.5)
+  assert.equal(m.leerMonto("15000", "GTQ"), 15000)
+  assert(Number.isNaN(m.leerMonto("doce", "ARS")))
+  assert.equal(m.separadorDecimal("ARS"), ",")
+  assert.equal(m.separadorDecimal("USD"), ".")
+})
+
 console.log(`check-care-monedas: ${n} comprobaciones aprobadas`)

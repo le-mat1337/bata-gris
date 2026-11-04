@@ -14,6 +14,7 @@ import { lugarDe } from "@/lib/care/personal"
 import { NuevaPersona } from "../sections/person-form"
 import { InstallProfileCard } from "../install-card"
 
+import { MONEDAS, monedaDe } from "@/lib/care/monedas"
 const PAISES = ["Argentina", "Bolivia", "Brasil", "Chile", "Colombia", "Costa Rica", "Cuba", "Ecuador", "El Salvador", "Guatemala", "Honduras", "México", "Nicaragua", "Panamá", "Paraguay", "Perú", "Puerto Rico", "República Dominicana", "Uruguay", "Venezuela", "España", "Estados Unidos", "Otro"]
 const GUSTOS = ["📚 leer", "🌿 naturaleza", "🎶 música", "🍳 cocinar", "🧵 tejer", "🚶 caminar", "🎨 manualidades", "🧘 meditación", "📺 series", "🌸 jardín", "✍️ escribir", "🐕 mascotas"]
 const GENEROS = ["Femenino", "Masculino", "No binario", "Prefiero no decir"]
@@ -60,7 +61,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
   const toast = useToast()
   const router = useRouter()
   const [step, setStep] = useState<1 | 2>(1)
-  const [v, setV] = useState({ d: "", m: "", a: "", genero: "", pais: "", ciudad: "", profesion: "" })
+  const [v, setV] = useState({ d: "", m: "", a: "", genero: "", pais: "", moneda: "", ciudad: "", profesion: "" })
   const [gustos, setGustos] = useState<string[]>([])
   const [otro, setOtro] = useState("")
   const [busy, setBusy] = useState(false)
@@ -78,7 +79,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
     if (!p || edited.current) return
     const [a, m, d] = (p.nacimiento ?? "").split("-")
     // Precarga del formulario cuando llega el perfil guardado (una vez por lectura).
-    setV({ d: d ? String(Number(d)) : "", m: m ? String(Number(m)) : "", a: a ?? "", genero: p.genero ?? "", pais: p.pais ?? "", ciudad: p.ciudad ?? "", profesion: p.profesion ?? "" })
+    setV({ d: d ? String(Number(d)) : "", m: m ? String(Number(m)) : "", a: a ?? "", genero: p.genero ?? "", pais: p.pais ?? "", moneda: p.moneda ?? "", ciudad: p.ciudad ?? "", profesion: p.profesion ?? "" })
     setGustos(p.gustos ?? [])
     setOtro(p.otroGusto ?? "")
   }, [profile.data])
@@ -97,6 +98,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
         nacimiento: fecha.state === "ok" ? fecha.iso : (profile.data?.nacimiento ?? null),
         genero: v.genero || null,
         pais: v.pais || null,
+        moneda: v.moneda || null,
         ciudad: v.ciudad.trim(),
         profesion: v.profesion.trim(),
         gustos,
@@ -179,6 +181,18 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
               <option value="">Elegí un país</option>
               {PAISES.map((p) => (
                 <option key={p}>{p}</option>
+              ))}
+            </select>
+          </div>
+          {/* C4 (ADR-040): los gastos se anotan en la moneda del país; acá se puede elegir otra. */}
+          <div>
+            <label className="cuidado-label" htmlFor="r-moneda">
+              Moneda de tus gastos
+            </label>
+            <select id="r-moneda" className="cuidado-field" value={v.moneda} onChange={(e) => (touch(), setV((x) => ({ ...x, moneda: e.target.value })))}>
+              <option value="">Según tu país ({MONEDAS[monedaDe({ pais: v.pais })].nombre})</option>
+              {Object.entries(MONEDAS).map(([codigo, m]) => (
+                <option key={codigo} value={codigo}>{`${m.nombre} (${m.simbolo.trim()})`}</option>
               ))}
             </select>
           </div>

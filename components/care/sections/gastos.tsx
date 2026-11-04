@@ -4,7 +4,8 @@ import Link from "next/link"
 import { BarChart3, BedDouble, Building2, CalendarDays, Car, ClipboardList, Copy, FlaskConical, Mail, MessageCircle, Mic, Pencil, Pill, Plus, Receipt, Send, Stethoscope, Trash2, UserPlus, Users, Wallet, type LucideIcon } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import type { CircleItem } from "@/lib/care/quick-items"
-import { contactosGastos, enPeriodo, periodoTexto, pesos, resumenGastos, whatsappGastos, type ContactoGastos, type Periodo } from "@/lib/care/expenses"
+import { contactosGastos, enPeriodo, periodoTexto, resumenGastos, whatsappGastos, type ContactoGastos, type Periodo } from "@/lib/care/expenses"
+import { MONEDAS, formatoMonto, leerMonto, monedaDe, monedaDeGasto, separadorDecimal, textoTotales, totalesPorMoneda } from "@/lib/care/monedas"
 import { useToast } from "../proto/shell"
 import { useCircleItems, type CircleItemsState } from "../proto/items"
 import { usePersonalProfile, type PersonalProfileState } from "../proto/profile"
@@ -37,7 +38,6 @@ const SUGERENCIAS: Record<Cat, string[]> = {
   otro: ["Ortopedia", "Óptica", "Otro"],
 }
 const FREC = [["unico", "Único"], ["mensual", "Mensual"], ["trimestral", "Trimestral"]] as const
-const fmt = pesos
 const today = () => new Date().toLocaleDateString("en-CA")
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 const num = (v: unknown) => (typeof v === "number" ? v : 0)
@@ -75,12 +75,15 @@ function useOwnGastos(profile: PersonalProfileState): CircleItemsState {
   return { items, error: profile.error, reload: profile.reload, write }
 }
 
-// C3: `inicial` trae lo entendido por voz para corregirlo antes de guardar.
-function GastoForm({ state, item, inicial, onDone }: { state: CircleItemsState; item?: CircleItem; inicial?: Record<string, unknown>; onDone: () => void }) {
+// C3: `inicial` trae lo entendido por voz para corregirlo antes de guardar. C4: un gasto nuevo va en la moneda de la
+// cuenta (`moneda`); uno ya cargado conserva la suya.
+function GastoForm({ state, item, inicial, moneda, onDone }: { state: CircleItemsState; item?: CircleItem; inicial?: Record<string, unknown>; moneda: string; onDone: () => void }) {
   const toast = useToast()
   const d = item?.data ?? inicial ?? {}
+  const monedaForm = item ? monedaDeGasto(item) : str(inicial?.moneda) || moneda
+  const dec = separadorDecimal(monedaForm)
   const [c, setC] = useState<Cat | null>((d.categoria as Cat) ?? null)
-  const [monto, setMonto] = useState(item || num(d.monto) ? String(num(d.monto)) : "")
+  const [monto, setMonto] = useState(item || num(d.monto) ? String(num(d.monto)).replace(".", dec) : "")
   const [frec, setFrec] = useState<string>(str(d.frecuencia) || "unico")
   const [desc, setDesc] = useState(str(d.descripcion))
   const [tel, setTel] = useState(str(d.telefono))
@@ -89,13 +92,13 @@ function GastoForm({ state, item, inicial, onDone }: { state: CircleItemsState; 
   const [error, setError] = useState("")
   const [remove, setRemove] = useState(false)
   async function save() {
-    const m = Number(monto.replace(/\./g, "").replace(",", "."))
+    const m = leerMonto(monto, monedaForm)
     if (!c) return setError("Elegí la categoría.")
     if (!monto || !Number.isFinite(m) || m < 0) return setError("Escribí el monto.")
     setBusy(true)
     try {
       // La fecha del movimiento es la de su carga; corregir no la cambia.
-      await state.write(item ?? null, { categoria: c, monto: m, frecuencia: frec, descripcion: desc.trim(), telefono: tel.trim(), nota: nota.trim(), fecha: item ? str(d.fecha) || today() : str(inicial?.fecha) || today() })
+      await state.write(item ?? null, { categoria: c, monto: m, moneda: monedaForm, frecuencia: frec, descripcion: desc.trim(), telefono: tel.trim(), nota: nota.trim(), fecha: item ? str(d.fecha) || today() : str(inicial?.fecha) || today() })
       toast(item ? "Gasto corregido" : "Gasto guardado")
       onDone()
     } catch (e) {
@@ -136,16 +139,16 @@ function GastoForm({ state, item, inicial, onDone }: { state: CircleItemsState; 
         <Choices legend="Categoría" name="g-cat" options={CATS.map((x) => [x.key, x.label] as const)} icons={Object.fromEntries(CATS.map((x) => [x.key, x.icon]))} value={c} allowNone={false} onChange={(v) => setC(v as Cat)} />
         <div>
           <label className="cuidado-label" htmlFor="g-monto">
-            Monto
+            Monto en {MONEDAS[monedaForm]?.nombre ?? monedaForm}
           </label>
           <div className="flex items-center gap-2">
             <span className="text-[1.125rem] text-care-muted" aria-hidden="true">
-              $
+              {(MONEDAS[monedaForm]?.simbolo ?? monedaForm).trim()}
             </span>
             <input id="g-monto" className="cuidado-field num" inputMode="decimal" style={{ maxWidth: "12rem" }} aria-describedby="g-monto-ayuda" placeholder="0" value={monto} onChange={(e) => setMonto(e.target.value)} />
           </div>
           <p id="g-monto-ayuda" className="cuidado-hint mt-1.5">
-            En pesos, sin puntos.
+            En {MONEDAS[monedaForm]?.nombre ?? monedaForm}: los centavos van después de la {dec === "," ? "coma" : "punto"}.
           </p>
         </div>
         <Choices legend="¿Se repite?" name="g-frec" options={FREC} value={frec} allowNone={false} onChange={(v) => setFrec(v ?? "unico")} />
@@ -355,9 +358,12 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
   const yo = !patient || patient.role === "patient"
   const items = state.items ?? []
   const total = items.reduce((a, i) => a + num(i.data.monto), 0)
+  // C4 (ADR-040): sin conversión; los totales se suman por moneda.
+  const moneda = monedaDe(profile.data)
+  const enMonedas = (lista: typeof items) => textoTotales(totalesPorMoneda(lista), moneda)
   const quien = yo ? "vos" : (patient?.name ?? "")
   const shown = [...enPeriodo(items, periodo as Periodo, today())].sort((a, b) => str(b.data.fecha).localeCompare(str(a.data.fecha)))
-  const porCat = CATS.map((c) => [c, shown.filter((i) => i.data.categoria === c.key).reduce((a, i) => a + num(i.data.monto), 0)] as const)
+  const porCat = CATS.map((c) => [c, shown.filter((i) => i.data.categoria === c.key)] as const)
   // CU-10: lo que se comparte es lo del período elegido, y el texto lo dice.
   const resumen = () => resumenGastos(items, { quien, periodo: periodo as Periodo, hoy: today() })
   const guard = (fn: () => void) => () => (shown.length ? fn() : toast(items.length ? "No hay gastos en este período para informar" : "Todavía no cargaste gastos para informar", "info"))
@@ -377,7 +383,7 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
   const sub = (
     <>
       <span id="gastos-total-disp" className="num font-medium text-care-ink">
-        {fmt(total)}
+        {enMonedas(items)}
       </span>
       {total > 0 ? ` en total · ${quien} · ${items.length} movimiento${items.length > 1 ? "s" : ""}` : ` · ${patient ? patient.name : "vos"} · sin gastos cargados todavía`}
     </>
@@ -386,7 +392,7 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
     return (
       <ScreenBody>
         <PageHead title={form === "nuevo" ? "Nuevo gasto" : "Editar gasto"} sub={patient ? `Gastos de ${patient.name}` : "Tus gastos"} />
-        <GastoForm state={state} item={form === "nuevo" ? undefined : form} inicial={form === "nuevo" ? inicial : undefined} onDone={() => { setForm(null); setInicial(undefined) }} />
+        <GastoForm state={state} item={form === "nuevo" ? undefined : form} inicial={form === "nuevo" ? inicial : undefined} moneda={moneda} onDone={() => { setForm(null); setInicial(undefined) }} />
       </ScreenBody>
     )
   const informar = (
@@ -477,7 +483,7 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
             <>
               <Choices legend="Mostrar" name="g-periodo" options={PERIODOS} value={periodo} allowNone={false} onChange={(v) => setPeriodo(v ?? "tres")} />
               <Card label="g-movs">
-                <CardTitle id="g-movs" icon={Receipt} extra={<span className="cuidado-tag bg-care-bg2 text-care-ink">{fmt(shown.reduce((a, i) => a + num(i.data.monto), 0))}</span>}>
+                <CardTitle id="g-movs" icon={Receipt} extra={<span className="cuidado-tag bg-care-bg2 text-care-ink">{enMonedas(shown)}</span>}>
                   Movimientos
                 </CardTitle>
                 {shown.length === 0 ? (
@@ -508,7 +514,7 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
                             )}
                           </span>
                           <span className="flex flex-col items-end gap-1">
-                            <span className="num font-medium">{fmt(num(i.data.monto))}</span>
+                            <span className="num font-medium">{formatoMonto(num(i.data.monto), monedaDeGasto(i))}</span>
                             <button type="button" className="cuidado-btn-ghost text-[0.9375rem]" aria-label={`Editar ${str(i.data.descripcion) || "gasto"}`} onClick={() => setForm(i)}>
                               <Pencil className="h-4 w-4" aria-hidden="true" />
                               Editar
@@ -526,7 +532,7 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
                 </CardTitle>
                 <ul className="mt-2 divide-y divide-care-line">
                   {porCat
-                    .filter(([, v]) => v > 0)
+                    .filter(([, v]) => v.some((i) => num(i.data.monto) > 0))
                     .map(([c, v]) => (
                       <li key={c.key} className="flex items-center gap-3 py-2">
                         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-care-bg2" aria-hidden="true">
@@ -534,16 +540,16 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
                         </span>
                         <span className="min-w-0 flex-1">{c.label}</span>
                         <span className="num font-medium" id={`gtile-${c.key}`}>
-                          {fmt(v)}
+                          {enMonedas(v)}
                         </span>
                       </li>
                     ))}
                 </ul>
-                {porCat.some(([, v]) => v === 0) && (
+                {porCat.some(([, v]) => !v.some((i) => num(i.data.monto) > 0)) && (
                   <p className="mt-2 text-[0.9375rem] text-care-muted">
                     Sin gastos en{" "}
                     {porCat
-                      .filter(([, v]) => v === 0)
+                      .filter(([, v]) => !v.some((i) => num(i.data.monto) > 0))
                       .map(([c]) => c.label.toLowerCase())
                       .join(", ")
                       .replace(/, ([^,]*)$/, " ni $1")}
