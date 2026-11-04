@@ -1,6 +1,6 @@
 # CU-15 — «¿Cómo fue tu semana?», puntaje de bienestar y enfermedades crónicas con consentimiento
 
-Minuta UX del 29/10/2026 de la CEO, punto 2 y la tarjeta «Cómo estás vos» del punto 3 ([transcripción](origen/2026-10-29-minuta-ux.md), pantallas `03-checkin-semanal.png` y `01-inicio.png`). Segunda tajada (C2) de la fase C. Rama `cuidado/C2-semanal`, sobre `cuidado/C1-inicio-hoy` (sin publicar). Probado en local y **publicado** el 4/11/2026 (merge `af0e016`; [publicación](evidence/cu-15/publicacion/README.md)). Decisión: [ADR-038](../DECISIONS.md). Diseño: [spec](../superpowers/specs/2026-11-04-cuidado-c2-semana-design.md); plan: [plan](../superpowers/plans/2026-11-04-cuidado-c2-semana.md).
+Minuta UX del 29/10/2026 de la CEO, punto 2 y la tarjeta «Cómo estás vos» del punto 3 ([transcripción](origen/2026-10-29-minuta-ux.md), pantallas `03-checkin-semanal.png` y `01-inicio.png`). Segunda tajada (C2) de la fase C. Rama `cuidado/C2-semanal`, sobre `cuidado/C1-inicio-hoy`. Probado en local y **publicado** el 4/11/2026 (merge `af0e016`; [publicación](evidence/cu-15/publicacion/README.md)). Decisión: [ADR-038](../DECISIONS.md). Diseño: [spec](../superpowers/specs/2026-11-04-cuidado-c2-semana-design.md); plan: [plan](../superpowers/plans/2026-11-04-cuidado-c2-semana.md).
 
 ## De dónde sale
 
