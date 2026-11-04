@@ -945,3 +945,51 @@ Descartados: convertir con una cotización (cambia todos los días y no hay fuen
 **Qué no cambia.** El formato de los gastos en pesos argentinos, los gastos ya cargados y la asistencia de indicaciones de CU-05.
 
 Ronda: [CU-17](cuidador/CU-17_MONEDA.md). Evidencia: [cu-17](cuidador/evidence/cu-17/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-06-cuidado-c4-moneda-design.md), [plan](superpowers/plans/2026-11-06-cuidado-c4-moneda.md).
+
+## ADR-041 — Minuta UX del 29/10, C2b: aviso de la mañana y recordatorio del check-in (2026-11-07)
+
+La minuta pide una notificación matinal «Tenés 4 cosas para hoy», que lo no tildado pase al día siguiente con aviso, y pregunta qué día se envía el recordatorio del check-in semanal. El plan propuso domingo a las 20:00. El usuario delegó las decisiones de la fase C y aprobó armar C2b en local y apagado, para después prender en producción los avisos de CU-06 y C2b juntos, con una prueba en su teléfono. El despacho push de CU-06 está publicado pero nunca se habilitó: hoy ningún aviso llega a nadie.
+
+- **Dos avisos de la cuenta:**
+  - **Aviso de la mañana:** «Tenés N cosas para hoy.», a la hora que elige la persona (8:00 por defecto).
+  - **Recordatorio del check-in:** «¿Cómo fue tu semana? Hacé el check-in en BataGris.», el día y la hora que elige (domingo 20:00 por defecto).
+  - Son de la cuidadora, no de una persona cuidada: una preferencia por cuenta, en «Avisos para vos» de «Mi perfil».
+  - «Tu día de hoy» y el check-in enlazan a esa tarjeta.
+- **N es lo que queda sin tildar en «Tu día de hoy»:**
+  - lo calcula el worker al enviar, con las mismas funciones de la pantalla (`pendientesDelDia` en `lib/care/hoy.ts`), así que incluye los turnos que quedaron sin confirmar;
+  - la base solo le pasa los turnos y trámites de los círculos y las ocasiones del día;
+  - se cuenta el día del aviso, aunque salga demorado;
+  - con N = 0 no hay aviso, y no se recuerda un check-in ya hecho esa semana.
+- **Sin nombres ni datos de salud en la pantalla bloqueada:**
+  - el payload cifrado (`v: 2`) lleva el tipo y el número; el teléfono arma el texto;
+  - el número es una excepción acotada al texto siempre genérico de CU-06: no dice de quién ni qué.
+- **Sobre el canal de CU-06, con tablas propias.**
+  - **Reutiliza:**
+    - dispositivos;
+    - «Pausar todos mis avisos»;
+    - configuración del canal;
+    - cron;
+    - worker;
+    - service worker;
+    - registro de suscripciones.
+  - **Tablas `care_notice_*` aparte:** porque los trabajos de CU-06 están atados a una organización de CU-03. Así el motor de medicación no cambia.
+  - **El worker:** reparte su ciclo de 8 envíos, primero CU-06.
+- **Consentimiento:**
+  - **Por defecto:** todo empieza apagado.
+  - **Al encender un aviso:**
+    - una cuenta que nunca decidió queda habilitada;
+    - si la persona pausó todo, sigue en pausa hasta que elija «Reanudar todos mis avisos», que también reanuda los de medicación.
+  - **Encender un aviso de cuenta nunca reanuda medicación.**
+- **Vigencia y reloj, como CU-06:**
+  - cada aviso vale 15 minutos;
+  - la zona es la del dispositivo al guardar;
+  - un cambio programa desde ese momento y no recupera horarios pasados.
+
+Descartados:
+- sumar un tipo de aviso a `care_reminder_jobs`, porque obliga a reescribir funciones publicadas y endurecidas de CU-06;
+- avisos programados en el navegador, porque la web no puede avisar con la app cerrada;
+- un aviso genérico sin número, porque la minuta lo pide y el número no identifica a nadie.
+
+**Qué no cambia.** Los avisos de medicación de CU-06, su pantalla y su texto. El canal sigue apagado en producción.
+
+Ronda: [CU-18](cuidador/CU-18_AVISOS.md). Evidencia: [cu-18](cuidador/evidence/cu-18/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-07-cuidado-c2b-avisos-design.md), [plan](superpowers/plans/2026-11-07-cuidado-c2b-avisos.md).

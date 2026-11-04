@@ -94,6 +94,14 @@ Ingreso: `npm run test:ingreso:destino` (sin red ni base) comprueba que, si desp
 
 C4 de la minuta (CU-17, ADR-040): `npm run test:care:monedas` (países, formato, totales por moneda y montos escritos, sin navegador) y `npm run test:care:monedas:browser [-- --out=…]` contra 3126 con el proveedor simulado (Gastos con la cuenta en Uruguay, «Moneda de tus gastos» y la elección de moneda por voz; restaura el perfil de Camila y borra los gastos «C4»). Los contratos de la asistencia se generan ahora en `202611060001_care_assist_moneda_contracts.sql`; las migraciones de contratos anteriores son históricas. `check-care-voz-live.mjs` (pago, con autorización) escribe en `docs/cuidador/evidence/cu-17/`.
 
+C2b de la minuta (CU-18, ADR-041):
+- `npm run test:care:avisos`, sin red ni base: el número del aviso con las reglas de «Tu día de hoy», el payload `v: 2` y el service worker en un `vm`.
+- `npm run test:care:avisos:sql`, Postgres local con rollback: preferencias, generación con reloj controlado, autorización, motivos y permisos.
+- `npm run test:care:avisos:browser [-- --out=…]`, contra 3125 servido con `--push-fixture`:
+  - levanta el sumidero de CU-06 y habilita el canal local con el cron apagado;
+  - activa el dispositivo, guarda los avisos y corre un ciclo del worker;
+  - al terminar deja todo como estaba.
+
 ### Landing de labatagris.com (fase B)
 
 - Migración local: `node scripts/apply-care-feedback-local.mjs 202611030001_web_consultas.sql` (verifica el hash si ya está).
