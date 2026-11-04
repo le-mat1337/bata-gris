@@ -105,3 +105,42 @@ export function careResetMail({ name, link, expiresAt }: LinkMail): Mail {
     personal(expiresAt),
   )
 }
+
+/**
+ * Fase B (ADR-036): aviso de una consulta del formulario de la landing a info@labatagris.com. Lleva lo que escribió
+ * quien consulta, escapado; el asunto no admite saltos de línea y se acota.
+ */
+export function webConsultaMail({
+  perfil,
+  nombre,
+  campos,
+  mensaje,
+}: {
+  perfil: "Profesional" | "Familiar" | "Empresa"
+  nombre: string
+  campos: [string, string][]
+  mensaje: string | null
+}): Mail {
+  const limpio = nombre.replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80)
+  const subject = `Nueva consulta – ${perfil} – ${limpio}`
+  const filas: [string, string][] = [["Perfil", perfil], ["Nombre", nombre], ...campos]
+  const text = [
+    "Llegó una consulta desde el formulario de labatagris.com.",
+    "",
+    ...filas.map(([k, v]) => `${k}: ${v}`),
+    ...(mensaje ? ["", `Mensaje:\n${mensaje}`] : []),
+    "",
+    "— La Bata Gris",
+  ].join("\n")
+  const fila = ([k, v]: [string, string]) =>
+    `<tr><th style="text-align:left;vertical-align:top;padding:6px 12px 6px 0;color:#625a7a;font-weight:600">${escape(k)}</th><td style="padding:6px 0;white-space:pre-wrap">${escape(v)}</td></tr>`
+  const html = `<!doctype html><html lang="es"><body style="margin:0;padding:24px 12px;background:#f3f0fa;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;color:#2a2148">
+<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:14px;border-top:4px solid #b794d3;padding:28px 24px">
+<p style="margin:0 0 20px;font-weight:700;font-size:18px">La Bata Gris · Nueva consulta</p>
+<table style="border-collapse:collapse;width:100%">${filas.map(fila).join("")}</table>
+${mensaje ? `<p style="margin:20px 0 6px;font-weight:600">Mensaje</p><p style="margin:0;white-space:pre-wrap">${escape(mensaje)}</p>` : ""}
+<p style="margin:24px 0 0;font-size:14px;color:#625a7a">Llegó desde el formulario de labatagris.com.</p>
+</div></body></html>`
+  return { subject, text, html }
+}
+

@@ -21,7 +21,7 @@ export async function accountDestinations(client: SupabaseClient, user: User) {
       .eq("id", staff.data.hospital_id)
       .maybeSingle()
     if (hospital.error) throw Error("No se pudo comprobar el hospital")
-    if (hospital.data?.active) work = "/"
+    if (hospital.data?.active) work = "/inicio"
   }
   const bootstrap = (process.env.BATAGRIS_ADMIN_EMAILS ?? "")
     .split(",")
@@ -32,7 +32,8 @@ export async function accountDestinations(client: SupabaseClient, user: User) {
   return {
     work,
     care: Boolean(care.data),
-    destination: work ?? (care.data ? "/cuidado" : "/"),
+    // Sin panel cae en el tablero, que muestra «Cuenta no disponible»; nunca en la landing de / (bucle).
+    destination: work ?? (care.data ? "/cuidado" : "/inicio"),
   }
 }
 export async function loginDestination(client: SupabaseClient, user: User, next?: unknown) {

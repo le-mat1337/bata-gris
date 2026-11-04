@@ -86,7 +86,7 @@ ok("Imagen para compartir en JPEG, por debajo de 300 KB")
 const care = JSON.parse(fs.readFileSync("public/care.webmanifest", "utf8"))
 const medico = JSON.parse(fs.readFileSync("public/medico.webmanifest", "utf8"))
 assert.deepEqual([care.id, care.start_url, care.scope], ["/cuidado", "/cuidado", "/cuidado"], "cambió la identidad de la PWA de cuidado")
-assert.deepEqual([medico.id, medico.start_url, medico.scope, medico.name, medico.display], ["/medico", "/", "/", "BataGris", "standalone"])
+assert.deepEqual([medico.id, medico.start_url, medico.scope, medico.name, medico.display], ["/medico", "/inicio", "/", "BataGris", "standalone"])
 for (const m of [care, medico]) {
   assert(m.icons.some((i) => i.purpose === "maskable" && i.sizes === "512x512"), `${m.name}: falta el ícono adaptable de 512`)
   assert(m.icons.some((i) => (i.purpose ?? "any") === "any" && i.sizes === "192x192"), `${m.name}: falta el ícono de 192`)

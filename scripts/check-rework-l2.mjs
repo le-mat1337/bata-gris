@@ -96,7 +96,7 @@ try {
 
   // 1. Inicio: título sin franja, un solo «Nueva consulta», filas con acción de texto y DNI con puntos.
   {
-    await page.goto(base + "/")
+    await page.goto(base + "/inicio")
     await page.getByRole("heading", { name: "Tu día", level: 1 }).waitFor()
     await page.getByText("Lucía Ejemplo").first().waitFor()
     await settle(page)
@@ -105,7 +105,7 @@ try {
     await pending.getByRole("link", { name: /^Continuar la consulta de/ }).first().waitFor()
     assert.equal(await pending.locator(".tag", { hasText: "Por terminar" }).count(), 0, "Las filas no repiten la etiqueta del bloque")
     await pending.getByText("DNI 30.123.456", { exact: false }).first().waitFor()
-    assert.match(await pending.getByRole("link", { name: /^Continuar/ }).first().getAttribute("href"), /returnTo=%2F$/)
+    assert.match(await pending.getByRole("link", { name: /^Continuar/ }).first().getAttribute("href"), /returnTo=%2Finicio$/)
     await page.getByRole("region", { name: "Confirmadas recientemente" }).getByRole("link", { name: /^Ver la consulta de/ }).first().waitFor()
     assert.equal(await page.getByText("Son fechas sugeridas en consultas anteriores, no turnos confirmados.", { exact: true }).count(), 1)
     await shot(page, "inicio", true)
@@ -137,7 +137,7 @@ try {
     const results = page.getByRole("region", { name: "Resultados de la búsqueda" })
     await results.getByText("1 paciente encontrado", { exact: true }).waitFor()
     await results.getByText(/Nació el 1 de enero de 1986/).waitFor()
-    assert.match(await results.getByRole("link", { name: /^Ver ficha/ }).getAttribute("href"), new RegExp(`/patients/${lucia.patientId}\\?returnTo=%2F$`))
+    assert.match(await results.getByRole("link", { name: /^Ver ficha/ }).getAttribute("href"), new RegExp(`/patients/${lucia.patientId}\\?returnTo=%2Finicio$`))
     await page.route("**/api/patients/search", (r) => r.fulfill({ status: 500, contentType: "application/json", body: "{}" }))
     await page.getByLabel("Buscar paciente por nombre o DNI").fill("Error ficticio")
     await page.getByRole("alert").filter({ hasText: "No pudimos buscar pacientes." }).waitFor()
@@ -280,7 +280,7 @@ try {
 
   // 6. Ficha: encabezado con edad y documento, sin identificador a la vista, historial con filtros y volver a la ficha.
   {
-    await page.goto(`${base}/patients/${lucia.patientId}?returnTo=%2F`)
+    await page.goto(`${base}/patients/${lucia.patientId}?returnTo=%2Finicio`)
     await page.getByRole("heading", { name: "Lucía Ejemplo", level: 1 }).waitFor()
     await page.getByRole("link", { name: "Inicio" }).first().waitFor()
     await page.getByText(/40 años · DNI 30\.123\.456/).waitFor()

@@ -10,14 +10,14 @@ import { careNoticeReturn } from "@/lib/care/contracts"
  * - sin sesión y ruta privada → /login
  * - sin sesión y ruta /api/* → 401 JSON (las API no redirigen a HTML;
  *   además cada handler vuelve a chequear sesión por su cuenta)
- * - con sesión visitando /login → /
+ * - con sesión visitando /login o la landing de / → su panel (loginDestination)
  *
  * La identidad SIEMPRE sale de las cookies de sesión; acá nunca se usa
  * el service role ni se confía en parámetros del cliente.
  */
 export async function updateSession(request: NextRequest) {
   // Exact static resources; the worker route authenticates its own dedicated credential.
-  if (["/care-sw.js", "/care.webmanifest", "/medico.webmanifest", "/api/care/reminder-worker"].includes(request.nextUrl.pathname)) return NextResponse.next({ request })
+  if (["/care-sw.js", "/care.webmanifest", "/medico.webmanifest", "/robots.txt", "/sitemap.xml", "/api/care/reminder-worker"].includes(request.nextUrl.pathname)) return NextResponse.next({ request })
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -54,7 +54,9 @@ export async function updateSession(request: NextRequest) {
     path.startsWith("/auth") ||
     path.startsWith("/invite") ||
     path.startsWith("/reset-password") ||
-    path === "/privacidad"
+    path === "/privacidad" ||
+    // Landing pública (fase B, ADR-036). Igualdad exacta: el resto sigue privado.
+    path === "/"
 
   if (!user && !isPublic) {
     if (authError && (!authError.status || authError.status >= 500)) {
@@ -78,7 +80,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (user && path.startsWith("/login")) {
+  if (user && (path.startsWith("/login") || path === "/")) {
     const url = request.nextUrl.clone()
     try {
       url.pathname = await loginDestination(
@@ -95,6 +97,7 @@ export async function updateSession(request: NextRequest) {
     url.search = ""
     const response = NextResponse.redirect(url)
     supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie))
+    response.headers.set("Cache-Control", "private, no-store")
     return response
   }
 

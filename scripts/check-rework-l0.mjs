@@ -57,7 +57,7 @@ try {
   ok("Inter en el lado médico; Nunito Sans y Montserrat en el portal de cuidado (L9)")
 
   await page.getByLabel("Email", { exact: true }).fill(email); await page.getByLabel("Contraseña", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Ingresar", exact: true }).click(); await page.waitForURL(base + "/")
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click(); await page.waitForURL(base + "/inicio")
 
   // 2. Vocabulario de estado.
   await page.goto(base + "/consultations"); await page.locator('text="Lucía Ejemplo" >> visible=true').first().waitFor()

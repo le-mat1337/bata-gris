@@ -58,7 +58,7 @@ try {
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Contraseña", { exact: true }).fill(password)
   await page.getByRole("button", { name: "Ingresar", exact: true }).click()
-  await page.waitForURL(base + "/")
+  await page.waitForURL(base + "/inicio")
   await page.getByRole("button", { name: "Nueva consulta", exact: true }).click()
   await page.waitForResponse((r) => r.url().endsWith("/api/record-start"))
   await page.getByRole("button", { name: "Nuevo paciente", exact: true }).click()

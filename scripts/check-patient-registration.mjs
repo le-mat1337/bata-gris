@@ -67,7 +67,7 @@ try {
   await page.getByLabel("Email", { exact: true }).fill(a.email)
   await page.getByLabel("Contraseña", { exact: true }).fill(a.password)
   await page.getByRole("button", { name: "Ingresar", exact: true }).click()
-  await page.waitForURL(base + "/")
+  await page.waitForURL(base + "/inicio")
   const api = async (data, attemptId = randomUUID(), confirmedMatchIds = []) => {
     const r = await page.request.post(base + "/api/patients", {
       data: { data, attemptId, confirmedMatchIds },

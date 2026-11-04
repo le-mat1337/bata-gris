@@ -71,7 +71,7 @@ try {
     checks.push("Paleta, superficies, bordes, hover y foco de teclado verificados")
   }
   await page.getByLabel("Email", { exact: true }).fill(email); await page.getByLabel("Contraseña", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Ingresar", exact: true }).click(); await page.waitForURL(base + "/")
+  await page.getByRole("button", { name: "Ingresar", exact: true }).click(); await page.waitForURL(base + "/inicio")
   await page.getByText("Lucía Ejemplo", { exact: true }).first().waitFor(); await capture("inicio", [1440, 1024, 390, 320])
   if (stage === "after") {
     await page.route("**/api/patients/search", route => route.fulfill({ status: 503, contentType: "application/json", body: "{}" }))

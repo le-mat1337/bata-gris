@@ -81,7 +81,7 @@ try {
     await page.getByLabel("Email", { exact: true }).fill(d.email)
     await page.getByLabel("Contraseña", { exact: true }).fill(d.password)
     await page.getByRole("button", { name: "Ingresar", exact: true }).click()
-    await page.waitForURL(base + "/")
+    await page.waitForURL(base + "/inicio")
     return { ctx, page }
   }
   const { ctx, page } = await login(a),

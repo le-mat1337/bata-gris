@@ -34,6 +34,18 @@ const hostile = t.careInviteMail({ name: "<b>Ana</b>", link, expiresAt, inviter:
 assert(!hostile.html.includes("<script>") && !hostile.html.includes("<b>Ana</b>"), "HTML escapado")
 assert.equal(t.firstName("Dr. Juan Carlos Gil"), "Juan")
 
+// Fase B (ADR-036): aviso de una consulta de la landing a info@labatagris.com.
+for (const [perfil, nombre] of [["Profesional", "Ana Pérez"], ["Familiar", "Bea Gómez"], ["Empresa", "Carla Ruiz"]]) {
+  const m = t.webConsultaMail({ perfil, nombre, campos: [["País", "Argentina"]], mensaje: null })
+  assert.equal(m.subject, `Nueva consulta – ${perfil} – ${nombre}`)
+}
+const web = t.webConsultaMail({ perfil: "Familiar", nombre: "<b>Ana</b>\nBcc: x@y.z", campos: [["¿A quién cuidás?", "<img src=x onerror=alert(1)>"], ["Mail o WhatsApp", "ana@example.test"]], mensaje: "Hola\n<script>x</script>" })
+assert(!/[\r\n]/.test(web.subject), "el asunto no lleva saltos de línea")
+assert(web.subject.startsWith("Nueva consulta – Familiar – <b>Ana</b> Bcc"), web.subject)
+assert(!web.html.includes("<b>Ana</b>") && !web.html.includes("<img src=x") && !web.html.includes("<script>"), "HTML escapado")
+assert(web.text.includes("¿A quién cuidás?: <img src=x onerror=alert(1)>") && web.text.includes("Mensaje:\nHola"), "texto con campos y mensaje")
+assert(t.webConsultaMail({ perfil: "Empresa", nombre: "N".repeat(300), campos: [], mensaje: null }).subject.length <= 120, "asunto acotado")
+
 const saved = { key: process.env.RESEND_API_KEY, outbox: process.env.MAIL_OUTBOX_DIR }
 delete process.env.RESEND_API_KEY
 delete process.env.MAIL_OUTBOX_DIR
@@ -49,6 +61,11 @@ try {
   assert.equal(written.to, "a@example.invalid")
   assert(written.text.includes(link))
   assert.equal(fs.statSync(path.join(outbox, file)).mode & 0o777, 0o600, "Solo legible por el dueño")
+  assert.equal(written.replyTo, undefined, "sin respuesta por mensaje, no se escribe")
+  fs.rmSync(path.join(outbox, file))
+  assert.deepEqual(await sendMail("info@example.invalid", web, { replyTo: "ana@example.test" }), { ok: true })
+  const [file2] = fs.readdirSync(outbox)
+  assert.equal(JSON.parse(fs.readFileSync(path.join(outbox, file2), "utf8")).replyTo, "ana@example.test", "responder a quien consultó")
 } finally {
   fs.rmSync(outbox, { recursive: true, force: true })
   if (saved.key) process.env.RESEND_API_KEY = saved.key

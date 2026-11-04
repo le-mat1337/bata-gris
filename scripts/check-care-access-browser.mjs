@@ -469,7 +469,7 @@ try {
     await dp.waitForURL(cuidado)
     await dp.goto(`${base}/cuidado`)
     await dp.getByRole("complementary", { name: "Menú del portal" }).getByRole("link", { name: "Ir al trabajo", exact: true }).click()
-    await dp.waitForURL(base + (person === admin ? "/admin" : "/"))
+    await dp.waitForURL(base + (person === admin ? "/admin" : "/inicio"))
     await dp.getByRole("button", { name: /Mi cuenta$/ }).click()
     await dp.getByRole("menuitem", { name: "Mi cuidado", exact: true }).waitFor()
     await dc.close()

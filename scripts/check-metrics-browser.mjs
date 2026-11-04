@@ -142,7 +142,7 @@ try {
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Contraseña", { exact: true }).fill(password)
   await page.getByRole("button", { name: "Ingresar", exact: true }).click()
-  await page.waitForURL(base + "/")
+  await page.waitForURL(base + "/inicio")
   await page.goto(base + "/metrics?period=custom&start=2026-09-01&through=2026-09-30")
   await page.getByRole("link", { name: "Ver seguimientos", exact: true }).waitFor()
   await page.waitForFunction(() => !document.querySelector('section[aria-busy="true"]'))

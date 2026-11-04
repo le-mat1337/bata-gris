@@ -11,7 +11,7 @@ import { GoogleSignIn } from "@/components/auth/google-button"
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ care?: string; next?: string }> }) {
   const { care, next } = await searchParams
-  return { title: care === "1" || careLoginReturn(next) ? "Ingresar · Bata Gris" : `Ingresar · ${APP_NAME}` }
+  return { title: { absolute: care === "1" || careLoginReturn(next) ? "Ingresar · Bata Gris" : `Ingresar · ${APP_NAME}` } }
 }
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F5F4FB" }

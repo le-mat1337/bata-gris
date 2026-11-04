@@ -58,7 +58,10 @@
     "test:care:zarit:browser": "node scripts/check-care-zarit-browser.mjs",
     "brand:icons": "node scripts/brand/make-icons.mjs",
     "test:brand": "node scripts/check-brand-assets.mjs",
-    "test:marca:browser": "node scripts/check-marca-browser.mjs"
+    "test:marca:browser": "node scripts/check-marca-browser.mjs",
+    "test:web": "node scripts/check-web-content.mjs",
+    "test:web:sql": "node scripts/check-web-consulta-sql.mjs",
+    "test:web:browser": "node scripts/check-web-landing.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "1.3.23",

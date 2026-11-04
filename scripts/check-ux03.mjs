@@ -61,7 +61,7 @@ const check = (label) => {
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Contraseña", { exact: true }).fill(password)
   await page.getByRole("button", { name: "Ingresar", exact: true }).click()
-  await page.waitForURL(base + "/")
+  await page.waitForURL(base + "/inicio")
   await page.getByRole("link", { name: "Nueva consulta", exact: true }).click()
   await page.getByLabel("Nombre", { exact: true }).fill("Paciente ficticio")
   await page.getByLabel("Apellido", { exact: true }).fill("UX Tres")
