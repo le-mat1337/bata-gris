@@ -151,6 +151,24 @@ try {
     ok("Voz: «cincuenta dólares» con la cuenta en pesos pregunta «¿En qué moneda lo guardo?»; sin elegir no guarda; elegido, queda en dólares")
   }
 
+  // 4. Revisión final: si el perfil no se puede leer, no se sabe la moneda de la cuenta. No se carga un gasto nuevo (ni
+  //    por voz) hasta reintentar, en vez de suponer pesos argentinos: la moneda de un gasto no se cambia después.
+  {
+    await perfil(page, { pais: "Uruguay", moneda: null })
+    await page.route("**/api/care/profile", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Simulado" }) }))
+    await page.goto(`${base}/cuidado/${A}/gastos`)
+    const aviso = page.getByRole("alert").filter({ hasText: "No pudimos consultar en qué moneda" })
+    await aviso.waitFor()
+    assert.equal(await page.getByRole("button", { name: "Agregar gasto" }).isDisabled(), true, "no carga un gasto sin saber la moneda")
+    assert.equal(await page.getByRole("button", { name: "Cargar por voz" }).isDisabled(), true, "ni por voz")
+    await page.unroute("**/api/care/profile")
+    await aviso.getByRole("button", { name: "Reintentar" }).click()
+    await aviso.waitFor({ state: "detached" })
+    await page.getByRole("button", { name: "Agregar gasto" }).click()
+    await page.getByLabel("Monto en pesos uruguayos").waitFor()
+    ok("Si el perfil no responde, «Agregar gasto» y «Cargar por voz» esperan con «No pudimos consultar en qué moneda…» y «Reintentar»; al reintentar, el gasto va en pesos uruguayos")
+  }
+
   await borrarC4(page)
   await perfil(page, { pais: original.pais ?? null, moneda: original.moneda ?? null })
   await ctx.close()

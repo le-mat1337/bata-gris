@@ -19,6 +19,8 @@ Minuta UX del 29/10/2026 de la CEO, «Gastos en la moneda de cada país» ([tran
 - **«Dólares» en una cuenta que no es en dólares pregunta.** La minuta dice que con «dólares» se usa la moneda del país: aplica a Panamá y los demás países en dólares. En Argentina, guardar 50 dólares como 50 pesos sería un error, así que se pregunta.
 - **Sin conversión ni cotizaciones;** si hay dos monedas, dos totales.
 - **Corregir un gasto conserva su moneda,** aunque después cambie la de la cuenta.
+- **Montos con «,» o «.»:** el teclado del teléfono pone el separador de su región. Una o dos cifras detrás del separador son centavos y tres, miles.
+- **Sin perfil no hay gasto nuevo:** si no se puede leer el perfil, «Agregar gasto» y «Cargar por voz» esperan con «No pudimos consultar en qué moneda van tus gastos» y «Reintentar». La moneda de un gasto no se cambia después, así que no se supone ninguna.
 - **«Corregir» desde la voz sin elegir** lleva la moneda nombrada al formulario, que la muestra («Monto en dólares») antes de guardar.
 - **Por voz solo las monedas de la lista.** Otra («libras») queda en la moneda de la cuenta, con la advertencia del proveedor.
 

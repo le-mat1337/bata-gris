@@ -74,10 +74,15 @@ export function separadorDecimal(codigo: string) {
   const locale = MONEDAS[codigo]?.locale ?? "es-AR"
   return new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ","
 }
-/** El monto como se escribe en el país de la moneda: se quitan los separadores de miles y espacios. NaN si no es un número. */
-export function leerMonto(texto: string, codigo: string) {
-  const dec = separadorDecimal(codigo)
-  const limpio = texto.trim().replace(/[\s  ]/g, "").split(dec === "," ? "." : ",").join("")
-  const normal = dec === "," ? limpio.replace(",", ".") : limpio
-  return /^\d+(\.\d+)?$/.test(normal) ? Number(normal) : NaN
+/** El monto escrito, con «,» o «.»: el teclado del teléfono pone el de su región, no el del país de la moneda. El dinero
+ *  tiene a lo sumo dos decimales: con dos separadores distintos, el último es el de los centavos; uno repetido separa
+ *  miles; uno solo con tres cifras detrás separa miles y con una o dos, centavos. NaN si no es un número. */
+export function leerMonto(texto: string) {
+  const s = texto.trim().replace(/[\s  ]/g, "")
+  if (!/^\d+([.,]\d+)*$/.test(s)) return NaN
+  const seps = [...s.matchAll(/[.,]/g)].map((x) => ({ c: x[0], i: x.index ?? 0 }))
+  const ultimo = seps[seps.length - 1]
+  if (!ultimo) return Number(s)
+  const centavos = new Set(seps.map((x) => x.c)).size === 2 || (seps.length === 1 && s.length - ultimo.i - 1 !== 3)
+  return Number([...s].map((ch, k) => (ch === "." || ch === "," ? (centavos && k === ultimo.i ? "." : "") : ch)).join(""))
 }

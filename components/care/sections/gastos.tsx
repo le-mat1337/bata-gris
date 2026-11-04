@@ -92,7 +92,7 @@ function GastoForm({ state, item, inicial, moneda, onDone }: { state: CircleItem
   const [error, setError] = useState("")
   const [remove, setRemove] = useState(false)
   async function save() {
-    const m = leerMonto(monto, monedaForm)
+    const m = leerMonto(monto)
     if (!c) return setError("Elegí la categoría.")
     if (!monto || !Number.isFinite(m) || m < 0) return setError("Escribí el monto.")
     setBusy(true)
@@ -358,9 +358,10 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
   const yo = !patient || patient.role === "patient"
   const items = state.items ?? []
   const total = items.reduce((a, i) => a + num(i.data.monto), 0)
-  // C4 (ADR-040): sin conversión; los totales se suman por moneda.
-  const moneda = monedaDe(profile.data)
-  const enMonedas = (lista: typeof items) => textoTotales(totalesPorMoneda(lista), moneda)
+  // C4 (ADR-040): sin conversión; los totales se suman por moneda. Revisión final: sin el perfil (cargando o con error)
+  // no se sabe la moneda de la cuenta y no se carga un gasto nuevo, porque la moneda de un gasto no se cambia después.
+  const moneda = profile.data ? monedaDe(profile.data) : null
+  const enMonedas = (lista: typeof items) => textoTotales(totalesPorMoneda(lista), moneda ?? "ARS")
   const quien = yo ? "vos" : (patient?.name ?? "")
   const shown = [...enPeriodo(items, periodo as Periodo, today())].sort((a, b) => str(b.data.fecha).localeCompare(str(a.data.fecha)))
   const porCat = CATS.map((c) => [c, shown.filter((i) => i.data.categoria === c.key)] as const)
@@ -392,7 +393,7 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
     return (
       <ScreenBody>
         <PageHead title={form === "nuevo" ? "Nuevo gasto" : "Editar gasto"} sub={patient ? `Gastos de ${patient.name}` : "Tus gastos"} />
-        <GastoForm state={state} item={form === "nuevo" ? undefined : form} inicial={form === "nuevo" ? inicial : undefined} moneda={moneda} onDone={() => { setForm(null); setInicial(undefined) }} />
+        <GastoForm state={state} item={form === "nuevo" ? undefined : form} inicial={form === "nuevo" ? inicial : undefined} moneda={moneda ?? "ARS"} onDone={() => { setForm(null); setInicial(undefined) }} />
       </ScreenBody>
     )
   const informar = (
@@ -430,12 +431,12 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
         sub={sub}
         actions={
           <>
-            <button type="button" className="cuidado-btn" onClick={() => setForm("nuevo")}>
+            <button type="button" className="cuidado-btn" disabled={!moneda} onClick={() => setForm("nuevo")}>
               <Plus className="h-5 w-5" aria-hidden="true" />
               Agregar gasto
             </button>
             {patient && !voz && (
-              <button type="button" className="cuidado-btn-outline" onClick={() => setVoz(true)}>
+              <button type="button" className="cuidado-btn-outline" disabled={!moneda} onClick={() => setVoz(true)}>
                 <Mic className="h-5 w-5" aria-hidden="true" />
                 Cargar por voz
               </button>
@@ -443,7 +444,10 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
           </>
         }
       />
-      {patient && voz && (
+      {patient && profile.error && !moneda && (
+        <ErrorBox onRetry={() => void profile.reload()}>No pudimos consultar en qué moneda van tus gastos. Reintentá para cargar uno nuevo.</ErrorBox>
+      )}
+      {patient && voz && moneda && (
         <CargarPorVoz
           kind="gasto"
           persona={firstName(patient.name)}

@@ -57,15 +57,22 @@ check(() => {
 })
 
 check(() => {
-  // El monto se escribe como en el país de la moneda: en pesos argentinos el punto separa miles; en dólares o soles,
-  // el punto separa los centavos.
-  assert.equal(m.leerMonto("25.800", "ARS"), 25800)
-  assert.equal(m.leerMonto("1.250,50", "ARS"), 1250.5)
-  assert.equal(m.leerMonto("1250.50", "USD"), 1250.5)
-  assert.equal(m.leerMonto("1,250.50", "PEN"), 1250.5)
-  assert.equal(m.leerMonto("15 000,5", "CRC"), 15000.5)
-  assert.equal(m.leerMonto("15000", "GTQ"), 15000)
-  assert(Number.isNaN(m.leerMonto("doce", "ARS")))
+  // El monto escrito: en pesos argentinos el punto suele separar miles y en dólares o soles, los centavos.
+  assert.equal(m.leerMonto("25.800"), 25800)
+  assert.equal(m.leerMonto("1.250,50"), 1250.5)
+  assert.equal(m.leerMonto("1250.50"), 1250.5)
+  assert.equal(m.leerMonto("1,250.50"), 1250.5)
+  assert.equal(m.leerMonto("15 000,5"), 15000.5)
+  assert.equal(m.leerMonto("15000"), 15000)
+  assert(Number.isNaN(m.leerMonto("doce")))
+  // Revisión final: el teclado del teléfono pone «,» o «.» según su región, no según el país del perfil. El dinero
+  // tiene a lo sumo dos decimales: un separador solo con una o dos cifras detrás son centavos; con tres, miles.
+  assert.equal(m.leerMonto("12,50"), 12.5)
+  assert.equal(m.leerMonto("0,5"), 0.5)
+  assert.equal(m.leerMonto("12,5"), 12.5)
+  assert.equal(m.leerMonto("1.500"), 1500)
+  assert.equal(m.leerMonto("12.50"), 12.5)
+  assert.equal(m.leerMonto("1.000.000"), 1000000)
   assert.equal(m.separadorDecimal("ARS"), ",")
   assert.equal(m.separadorDecimal("USD"), ".")
 })
