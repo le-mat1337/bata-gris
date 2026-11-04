@@ -1,6 +1,6 @@
 # CU-17 — Gastos en la moneda de cada país
 
-Minuta UX del 29/10/2026 de la CEO, «Gastos en la moneda de cada país» ([transcripción](origen/2026-10-29-minuta-ux.md)). Cuarta tajada (C4) de la fase C. Rama `cuidado/C4-moneda`, desde `main` / `27dfcd2` (C3 publicado). Probado en local con el proveedor simulado; **sin publicar**. Decisión: [ADR-040](../DECISIONS.md). Diseño: [spec](../superpowers/specs/2026-11-06-cuidado-c4-moneda-design.md); plan: [plan](../superpowers/plans/2026-11-06-cuidado-c4-moneda.md).
+Minuta UX del 29/10/2026 de la CEO, «Gastos en la moneda de cada país» ([transcripción](origen/2026-10-29-minuta-ux.md)). Cuarta tajada (C4) de la fase C. Rama `cuidado/C4-moneda`, desde `main` / `27dfcd2` (C3 publicado). Probado en local con el proveedor simulado; **publicado** (merge `72c1ead`; [publicación](evidence/cu-17/publicacion/README.md)). Decisión: [ADR-040](../DECISIONS.md). Diseño: [spec](../superpowers/specs/2026-11-06-cuidado-c4-moneda-design.md); plan: [plan](../superpowers/plans/2026-11-06-cuidado-c4-moneda.md).
 
 ## De dónde sale
 
