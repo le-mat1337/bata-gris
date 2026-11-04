@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Check, Mic, PencilLine, RotateCcw, X } from "lucide-react"
 import { assistReadSchema, type AssistResult } from "@/lib/care/assistance"
 import { CAT_LABEL } from "@/lib/care/expenses"
@@ -14,6 +14,9 @@ import { Card, CardTitle, Note, btnSm } from "../sections/ui"
 // siempre un toque en «Sí, guardar». Una frase dentro del dictado nunca guarda nada.
 
 type Kind = "gasto" | "turno"
+// Revisión final: un corte de red o una respuesta rara no se muestra en crudo; el pedido pudo procesarse igual (CU-05).
+const SIN_RESPUESTA = "No pudimos entender el dictado. Puede que el pedido se haya procesado igual. Tocá «Volver a intentar»: primero comprobamos ese mismo pedido."
+class Fallo extends Error {}
 type Propuesta = { kind: "gasto"; data: GastoData; faltan: string[]; avisos: string[] } | { kind: "turno"; data: TurnoData; faltan: string[]; avisos: string[] }
 const hoyLocal = () => new Date().toLocaleDateString("en-CA")
 
@@ -24,26 +27,43 @@ export function CargarPorVoz({ kind, persona, onGuardar, onCorregir, onCerrar }:
   const [propuesta, setPropuesta] = useState<(Propuesta & { warnings: string[] }) | null>(null)
   const [estado, setEstado] = useState<"" | "entendiendo" | "guardando">("")
   const [error, setError] = useState("")
+  // El último pedido para entender: «Volver a intentar» lo comprueba antes de mandar otro (no consume cupo de más).
+  const intento = useRef<{ id: string; result: AssistResult } | null>(null)
   const context = { form: kind === "gasto" ? ("expense" as const) : ("appointment" as const), draftId, revision: 0, field: "voz" }
 
-  async function entender(result: AssistResult) {
+  async function entender(result: AssistResult, comprobar = false) {
     if (!assistance) return
     setTranscripcion(result)
     setEstado("entendiendo")
     setError("")
+    const enviar = (id: string) => {
+      intento.current = { id, result }
+      const pedido = { operationId: id, context, kind: "structure", locale: assistance.locale, text: result.text, parentId: result.operationId, consent: true }
+      return assistance.request("", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pedido) })
+    }
     try {
-      const pedido = { operationId: crypto.randomUUID(), context, kind: "structure", locale: assistance.locale, text: result.text, parentId: result.operationId, consent: true }
-      const r = await assistance.request("", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pedido) })
-      const d = await r.json()
-      if (!r.ok) throw Error(d.error || "No pudimos entender el dictado.")
-      const read = assistReadSchema.parse(d)
-      const q = read.result?.quick
-      if (read.state !== "ready" || !q) throw Error("No pudimos entender el dictado. Probá de nuevo o cargalo a mano.")
+      let r: Response
+      try {
+        const previo = comprobar && intento.current?.result === result ? intento.current.id : null
+        r = previo ? await assistance.request(`?operation=${previo}`) : await enviar(crypto.randomUUID())
+        // El pedido anterior nunca llegó: recién ahí se manda uno nuevo.
+        if (previo && r.status === 404) r = await enviar(crypto.randomUUID())
+      } catch {
+        throw new Fallo(SIN_RESPUESTA)
+      }
+      const d = await r.json().catch(() => null)
+      if (!d) throw new Fallo(SIN_RESPUESTA)
+      if (!r.ok) throw new Fallo(typeof d.error === "string" ? d.error : SIN_RESPUESTA)
+      const read = assistReadSchema.safeParse(d)
+      if (!read.success) throw new Fallo(SIN_RESPUESTA)
+      if (read.data.state === "processing") throw new Fallo("Todavía lo estamos entendiendo. Tocá «Volver a intentar» en un momento.")
+      const q = read.data.result?.quick
+      if (read.data.state !== "ready" || !q) throw new Fallo("No pudimos entender el dictado. Probá de nuevo o cargalo a mano.")
       const hoy = hoyLocal()
       const p: Propuesta = q.kind === "gasto" ? { kind: "gasto", ...resolverGasto(q, hoy) } : { kind: "turno", ...resolverTurno(q, hoy) }
-      setPropuesta({ ...p, warnings: read.result?.warnings ?? [] })
+      setPropuesta({ ...p, warnings: read.data.result?.warnings ?? [] })
     } catch (e) {
-      setError((e as Error).message)
+      setError(e instanceof Fallo ? e.message : SIN_RESPUESTA)
     } finally {
       setEstado("")
     }
@@ -63,6 +83,7 @@ export function CargarPorVoz({ kind, persona, onGuardar, onCorregir, onCerrar }:
     setTranscripcion(null)
     setPropuesta(null)
     setError("")
+    intento.current = null
     setDraftId(crypto.randomUUID())
   }
 
@@ -147,10 +168,15 @@ export function CargarPorVoz({ kind, persona, onGuardar, onCorregir, onCerrar }:
             {error}
           </p>
           {transcripcion && !propuesta && (
-            <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={otraVez}>
-              <RotateCcw className="h-5 w-5" aria-hidden="true" />
-              Volver a dictar
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={`cuidado-btn ${btnSm}`} disabled={estado === "entendiendo"} onClick={() => void entender(transcripcion, true)}>
+                Volver a intentar
+              </button>
+              <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={otraVez}>
+                <RotateCcw className="h-5 w-5" aria-hidden="true" />
+                Volver a dictar
+              </button>
+            </div>
           )}
         </div>
       )}

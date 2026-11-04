@@ -107,7 +107,7 @@ try {
 
   // 1. Gasto dictado: lo entendido a la vista y en voz alta, «Sí, guardar» y queda en la lista.
   {
-    scenario({ transcript: "Gasté cinco mil pesos en la farmacia en los remedios de mamá", output: { text: "Gasté cinco mil pesos en la farmacia en los remedios de mamá", gasto: { monto: 5000, categoria: "medicacion", descripcion: "Farmacia C3", frecuencia: "unico", fecha: null, diaRelativo: "hoy" }, warnings: [] } })
+    scenario({ transcript: "Gasté cinco mil pesos en la farmacia en los remedios de mamá", output: { text: "Gasté cinco mil pesos en la farmacia en los remedios de mamá", gasto: { monto: 5000, categoria: "medicacion", descripcion: "Farmacia C3", frecuencia: "unico", fecha: null, diaRelativo: "hoy", diaMes: null }, warnings: [] } })
     await page.goto(`${base}/cuidado/${A}/gastos`)
     await page.getByRole("button", { name: "Cargar por voz" }).click()
     const panel = page.getByRole("region", { name: "Cargar por voz" })
@@ -128,9 +128,39 @@ try {
     ok("Gasto por voz: «Entendí esto. ¿Lo guardo?» con monto, categoría, detalle y fecha; «Escuchar» lee la propuesta; «Sí, guardar» lo guarda con la fecha de hoy")
   }
 
+  // 1b. Revisión final: si se corta la red al pedir que entienda, el aviso es claro, advierte que el pedido pudo
+  // procesarse y «Volver a intentar» comprueba el mismo pedido antes de enviar otro (sin volver a dictar).
+  {
+    scenario({ transcript: "Gasté cinco mil pesos en la farmacia", output: { text: "Gasté cinco mil pesos en la farmacia", gasto: { monto: 5000, categoria: "medicacion", descripcion: "Farmacia C3", frecuencia: "unico", fecha: null, diaRelativo: "hoy", diaMes: null }, warnings: [] } })
+    await page.goto(`${base}/cuidado/${A}/gastos`)
+    await page.getByRole("button", { name: "Cargar por voz" }).click()
+    const panel = page.getByRole("region", { name: "Cargar por voz" })
+    await panel.getByRole("button", { name: /Empezar a dictar/ }).click()
+    await panel.getByRole("button", { name: /^Detener dictado/ }).waitFor()
+    await page.waitForTimeout(1500)
+    await panel.getByRole("button", { name: /^Detener dictado/ }).click()
+    await panel.getByRole("button", { name: "Enviar audio a transcribir" }).click()
+    await panel.getByRole("heading", { name: "Transcripción para revisar" }).waitFor()
+    let cortada = false
+    const ruta = `**/api/care/circles/${A}/assistance`
+    await page.route(ruta, (r) => {
+      if (!cortada && r.request().method() === "POST" && (r.request().postData() || "").includes('"structure"')) { cortada = true; return r.abort() }
+      return r.continue()
+    })
+    await panel.getByRole("button", { name: "Usar esta transcripción" }).click()
+    const aviso = panel.getByRole("alert").filter({ hasText: "Puede que el pedido se haya procesado igual." })
+    await aviso.waitFor()
+    assert.doesNotMatch(await aviso.innerText(), /fetch|Unexpected|token/i)
+    await page.unroute(ruta)
+    await panel.getByRole("button", { name: "Volver a intentar" }).click()
+    await panel.getByText("Entendí esto. ¿Lo guardo?").waitFor()
+    await panel.getByRole("button", { name: "Cerrar" }).click()
+    ok("Si se corta la red al entender: aviso en castellano que advierte que el pedido pudo procesarse, y «Volver a intentar» llega a la propuesta sin volver a dictar")
+  }
+
   // 2. Sin monto: «Sí, guardar» no guarda y explica; «Corregir» abre el formulario con lo entendido.
   {
-    scenario({ transcript: "Pagué el remís para ir al hospital", output: { text: "Pagué el remís para ir al hospital", gasto: { monto: null, categoria: "traslados", descripcion: "Remís", frecuencia: null, fecha: null, diaRelativo: null }, warnings: ["No dijiste cuánto pagaste."] } })
+    scenario({ transcript: "Pagué el remís para ir al hospital", output: { text: "Pagué el remís para ir al hospital", gasto: { monto: null, categoria: "traslados", descripcion: "Remís", frecuencia: null, fecha: null, diaRelativo: null, diaMes: null }, warnings: ["No dijiste cuánto pagaste."] } })
     await page.goto(`${base}/cuidado/${A}/gastos`)
     await page.getByRole("button", { name: "Cargar por voz" }).click()
     const panel = page.getByRole("region", { name: "Cargar por voz" })
@@ -147,7 +177,7 @@ try {
 
   // 3. Turno dictado con día de la semana y hora.
   {
-    scenario({ transcript: `Turno con el cardiólogo el ${enDos} a las tres y media de la tarde`, output: { text: `Turno con el cardiólogo el ${enDos} a las tres y media de la tarde`, turno: { medico: null, especialidad: "Cardiología C3", fecha: null, diaRelativo: null, diaSemana: enDos, hora: "15:30" }, warnings: [] } })
+    scenario({ transcript: `Turno con el cardiólogo el ${enDos} a las tres y media de la tarde`, output: { text: `Turno con el cardiólogo el ${enDos} a las tres y media de la tarde`, turno: { medico: null, especialidad: "Cardiología C3", fecha: null, diaRelativo: null, diaSemana: enDos, diaMes: null, hora: "15:30" }, warnings: [] } })
     await page.goto(`${base}/cuidado/${A}/turnos`)
     await page.getByRole("button", { name: "Cargar por voz" }).click()
     const panel = page.getByRole("region", { name: "Cargar por voz" })
@@ -171,6 +201,23 @@ try {
     // Una sola lectura: el conteo y, a continuación, los grupos con sus filas.
     await page.waitForFunction(() => /Turnos de hoy|Vence pronto|Medicación y hábitos|Quedaron sin confirmar/.test(window.dichos.join(" ")), null, { timeout: 10000 })
     ok("«Escuchar mi día» lee el conteo y los grupos de «Tu día de hoy» con la voz local")
+  }
+
+  // 4b. Revisión final: si no se pudo consultar a una persona, «Escuchar mi día» lo dice y nunca «nada para tildar».
+  {
+    await ctx.route(/\/api\/care\/circles\/[^/]+\/items\?/, (r) => (r.request().method() === "GET" ? r.fulfill({ json: { status: 200, items: [] } }) : r.continue()))
+    await ctx.route(/\/api\/care\/circles\/[^/]+\/follow-up(\?.*)?$/, (r) => (r.request().method() === "GET" ? r.fulfill({ json: { schedules: [], next: null } }) : r.continue()))
+    await ctx.route(new RegExp(`/api/care/circles/${f.circleSol}/items\\?`), (r) => r.fulfill({ status: 503, json: { error: "No disponible" } }))
+    await page.goto(`${base}/cuidado/hoy`)
+    await page.evaluate(() => (window.dichos = []))
+    await page.getByRole("button", { name: "Escuchar mi día" }).click()
+    await page.waitForFunction(() => window.dichos.length > 0)
+    const dicho = (await page.evaluate(() => window.dichos.join(" "))).replace(/\s+/g, " ")
+    assert.match(dicho, /No pudimos consultar todo lo de hoy/)
+    assert.doesNotMatch(dicho, /nada para tildar/)
+    await ctx.unrouteAll()
+    await ctx.route("**/*", (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()))
+    ok("Si falla la consulta de una persona, «Escuchar mi día» lo dice primero y no dice que no hay nada para tildar")
   }
 
   await borrar(page, "gasto", (d) => d.descripcion === "Farmacia C3")

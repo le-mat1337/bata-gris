@@ -14,6 +14,17 @@ export type TurnoData = { medico: string | null; especialidad: string; fecha: Di
 const ORDEN: DiaSemana[] = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
 const diaDeSemana = (d: Dia) => new Date(Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)))).getUTCDay()
 
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+const valida = (d: Dia) => { const x = new Date(`${d}T12:00:00Z`); return !Number.isNaN(x.getTime()) && x.toISOString().slice(0, 10) === d }
+/** Día y mes sin año: un turno va a la próxima vez que cae (hoy incluido); un gasto, a la última que ya pasó. */
+export function conAnio(hoy: Dia, diaMes: string, sentido: "proximo" | "pasado") {
+  const anio = Number(hoy.slice(0, 4))
+  const candidatos = [anio - 1, anio, anio + 1].map((y) => `${y}-${diaMes}`).filter(valida)
+  return (sentido === "proximo" ? candidatos.find((d) => d >= hoy) : [...candidatos].reverse().find((d) => d <= hoy)) ?? null
+}
+const avisoAnio = (diaMes: string, fecha: Dia) =>
+  `Entendí el ${Number(diaMes.slice(3, 5))} de ${MESES[Number(diaMes.slice(0, 2)) - 1]}: queda el ${Number(fecha.slice(8, 10))}/${Number(fecha.slice(5, 7))}/${fecha.slice(0, 4)}. Revisá el año.`
+
 /** El próximo día con ese nombre; si es hoy, el de la semana que viene (y se avisa). */
 export function proximoDia(hoy: Dia, dia: DiaSemana) {
   const delta = (ORDEN.indexOf(dia) - diaDeSemana(hoy) + 7) % 7
@@ -23,8 +34,12 @@ export function proximoDia(hoy: Dia, dia: DiaSemana) {
 export function resolverGasto(q: GastoQuick, hoy: Dia) {
   const faltan: string[] = [], avisos: string[] = []
   const rel = q.diaRelativo ? { hoy: 0, ayer: -1, anteayer: -2 }[q.diaRelativo] : null
-  const fecha = q.fecha ?? (rel !== null ? sumarDias(hoy, rel) : null)
-  if (!fecha) avisos.push("No dijiste la fecha: queda la de hoy. Revisala.")
+  let fecha = q.fecha ?? (rel !== null ? sumarDias(hoy, rel) : null)
+  if (!fecha && q.diaMes) {
+    fecha = conAnio(hoy, q.diaMes, "pasado")
+    if (fecha) avisos.push(avisoAnio(q.diaMes, fecha))
+  }
+  if (!fecha) avisos.push("No quedó clara la fecha: queda la de hoy. Revisala.")
   if (!q.categoria) avisos.push("No quedó clara la categoría: queda «Otro». Revisá la categoría.")
   if (!q.monto) faltan.push("el monto")
   const data: GastoData = { categoria: q.categoria ?? "otro", monto: q.monto ?? 0, frecuencia: q.frecuencia ?? "unico", descripcion: (q.descripcion ?? "").slice(0, 300), telefono: "", nota: "", fecha: fecha ?? hoy }
@@ -35,12 +50,16 @@ export function resolverTurno(q: TurnoQuick, hoy: Dia) {
   const faltan: string[] = [], avisos: string[] = []
   let fecha: Dia | null = q.fecha
   if (!fecha && q.diaRelativo) fecha = sumarDias(hoy, { hoy: 0, mañana: 1, "pasado mañana": 2 }[q.diaRelativo])
+  if (!fecha && q.diaMes) {
+    fecha = conAnio(hoy, q.diaMes, "proximo")
+    if (fecha) avisos.push(avisoAnio(q.diaMes, fecha))
+  }
   if (!fecha && q.diaSemana) {
     const p = proximoDia(hoy, q.diaSemana)
     fecha = p.fecha
     if (p.esHoy) avisos.push(`Dijiste «el ${q.diaSemana}» y hoy es ${q.diaSemana}: queda el ${q.diaSemana} que viene. Revisá la fecha.`)
   }
-  if (!fecha) avisos.push("No dijiste el día: el turno queda sin fecha.")
+  if (!fecha) avisos.push("No quedó claro el día: el turno queda sin fecha. Revisalo.")
   const hora = q.hora && /^([01]\d|2[0-3]):[0-5]\d$/.test(q.hora) ? q.hora : null
   if (q.hora && !hora) avisos.push("No quedó clara la hora: revisala.")
   // El turno pide quién atiende; si solo se dijo la especialidad, se usa como nombre.

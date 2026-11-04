@@ -28,7 +28,9 @@ export function HoyScreen({ people, enabled, onDenied }: { people: People; enabl
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 /** Lo que se lee con «Escuchar mi día»: el conteo y cada grupo con sus filas, en el orden de la pantalla. */
 function lecturaDelDia(d: ReturnType<typeof useDia>) {
-  if (!d.conteo.total) return [{ title: "Tu día de hoy", lines: ["Hoy no tenés nada para tildar."] }]
+  // Revisión final: con una persona sin consultar, nunca «nada para tildar»; primero se avisa que puede faltar algo.
+  const aviso = d.fallo ? ["No pudimos consultar todo lo de hoy. Lo que sigue puede estar incompleto."] : []
+  if (!d.conteo.total && !d.fallo) return [{ title: "Tu día de hoy", lines: ["Hoy no tenés nada para tildar."] }]
   const grupos = [
     { title: "Quedaron sin confirmar", lines: d.sinConfirmar.map((f) => `${str(f.data.especialidad) || str(f.data.medico)} de ${f.persona.nombre}, ${cuandoTurno(str(f.data.fecha), str(f.data.hora) || null, d.hoy)}.`) },
     { title: "Medicación y hábitos", lines: d.ocasiones.flatMap((o) => o.lista.map(({ habit, occasion }) => `${o.seguimiento ? habitName(habit, o.seguimiento.records) : ""} de ${o.persona.nombre}, ${occasion.label}.`)) },
@@ -37,7 +39,7 @@ function lecturaDelDia(d: ReturnType<typeof useDia>) {
     { title: "Trámites pendientes", lines: d.pendientes.map((f) => `${str(f.data.nombre)} de ${f.persona.nombre}.`) },
   ].filter((g) => g.lines.length)
   // Una sola sección: el lector lee una por vez, y «Escuchar mi día» tiene que leer todo seguido.
-  return [{ title: "Tu día de hoy", lines: [`${textoConteo(d.conteo)}.`, ...grupos.flatMap((g) => [`${g.title}.`, ...g.lines])] }]
+  return [{ title: "Tu día de hoy", lines: [...aviso, `${textoConteo(d.conteo)}.`, ...grupos.flatMap((g) => [`${g.title}.`, ...g.lines])] }]
 }
 
 function Hoy({ enabled }: { enabled: boolean }) {

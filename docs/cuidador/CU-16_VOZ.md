@@ -41,3 +41,5 @@ Minuta UX del 29/10/2026 de la CEO, punto 4 «Todo por voz» ([transcripción](o
 
 - Probado con el proveedor simulado y el micrófono falso de Chromium. Falta una prueba con el proveedor real (unas pocas llamadas pagas) y con un teléfono.
 - Interpretar «a las tres» sin «de la tarde» queda sin hora, con aviso: hay que corregirla.
+- «El 12 de noviembre» sin año toma el próximo 12 de noviembre (turno) o el último (gasto), con aviso. «El lunes pagué…» en un gasto no se resuelve: queda hoy, con aviso.
+- Los gastos y turnos propios de la cuidadora (sin círculo) no se dictan: la minuta pide «todo por voz» y esto queda pendiente.

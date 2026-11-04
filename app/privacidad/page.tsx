@@ -92,7 +92,8 @@ export default function PrivacyPage() {
             </li>
             <li>
               En el portal de cuidado, si lo pedís, entender lo que dictás (indicaciones, gastos y turnos) para proponerte los
-              datos. Ves lo que entendió y nada se guarda hasta que lo confirmás. El audio se descarta después de transcribirlo.
+              datos. Ves lo que entendió y no se carga nada en la ficha hasta que lo confirmás. El audio se descarta después de
+              transcribirlo, y lo transcripto se borra a los 30 minutos.
             </li>
             <li>Enviar los mails de invitación y de recuperación de contraseña y, si los activás, los avisos de recordatorios.</li>
             <li>Proteger la plataforma, auditar accesos y mejorar el servicio con métricas que no incluyen contenido clínico.</li>

@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { CareError, privateJson } from "./server"
 import { instructionClient, limitedBody, sameOrigin, uuid } from "./instruction-server"
-import { assistRequestSchema, assistResultSchema, type AssistResult } from "./assistance"
+import { resultadoParaGuardar, assistRequestSchema, assistResultSchema, type AssistResult } from "./assistance"
 import { AssistProcessingError, normalizedImage, processAssistance, validateDictation } from "./assistance-processor"
 
 export function assistanceConfiguration() {
@@ -83,7 +83,7 @@ export async function runAssistance(request: Request, circle: string) {
       const access = await client.rpc("care_circle_read", { p_circle: circle })
       if (access.error || !access.data || controller.signal.aborted) throw Error()
       const result = await processAssistance(input, bytes, mime, process.env.CARE_OPENAI_API_KEY!, controller.signal, parent)
-      const completed = await processor.rpc("care_assist_complete", { p_id: input.operationId, p_lease: lease, p_result: result })
+      const completed = await processor.rpc("care_assist_complete", { p_id: input.operationId, p_lease: lease, p_result: resultadoParaGuardar(result) })
       if (completed.error || !completed.data) throw Error()
     } catch {
       await processor.rpc("care_assist_complete", { p_id: input.operationId, p_lease: lease, p_result: null })

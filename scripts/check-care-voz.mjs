@@ -1,6 +1,7 @@
 // C3 (minuta UX del 29/10, ADR-039): reglas de «Cargar por voz» para gastos y turnos. El proveedor propone campos sin
 // convertir fechas relativas; el navegador las resuelve con la fecha del dispositivo. Sin navegador ni proveedor.
 // Uso: npm run test:care:voz
+import fs from "node:fs"
 import assert from "node:assert/strict"
 import { load } from "./lib/load-ts.mjs"
 const v = load("lib/care/voz.ts")
@@ -8,8 +9,8 @@ const a = load("lib/care/assistance.ts")
 const hoy = "2026-11-02" // lunes
 let n = 0
 const check = (fn) => { fn(); n++ }
-const gasto = (x) => ({ kind: "gasto", monto: null, categoria: null, descripcion: null, frecuencia: null, fecha: null, diaRelativo: null, ...x })
-const turno = (x) => ({ kind: "turno", medico: null, especialidad: null, fecha: null, diaRelativo: null, diaSemana: null, hora: null, ...x })
+const gasto = (x) => ({ kind: "gasto", monto: null, categoria: null, descripcion: null, frecuencia: null, fecha: null, diaRelativo: null, diaMes: null, ...x })
+const turno = (x) => ({ kind: "turno", medico: null, especialidad: null, fecha: null, diaRelativo: null, diaSemana: null, diaMes: null, hora: null, ...x })
 
 check(() => {
   assert.deepEqual(v.proximoDia(hoy, "miércoles"), { fecha: "2026-11-04", esHoy: false })
@@ -76,19 +77,52 @@ check(() => {
 // Proveedor (C3): esquemas estrictos para la IA y la conversión a la propuesta, que rechaza en vez de reparar.
 const pv = load("lib/care/voz-proveedor.ts")
 check(() => {
-  const g = pv.quickDeProveedor("expense", { text: "Gasté cinco mil pesos en la farmacia", gasto: { monto: 5000, categoria: "medicacion", descripcion: "Farmacia", frecuencia: "unico", fecha: null, diaRelativo: "hoy" }, warnings: [] })
-  assert.deepEqual(g, { kind: "gasto", monto: 5000, categoria: "medicacion", descripcion: "Farmacia", frecuencia: "unico", fecha: null, diaRelativo: "hoy" })
-  const t = pv.quickDeProveedor("appointment", { text: "Turno con el cardiólogo el miércoles", turno: { medico: null, especialidad: "Cardiología", fecha: null, diaRelativo: null, diaSemana: "miércoles", hora: null }, warnings: ["No quedó clara la hora."] })
+  const g = pv.quickDeProveedor("expense", { text: "Gasté cinco mil pesos en la farmacia", gasto: { monto: 5000, categoria: "medicacion", descripcion: "Farmacia", frecuencia: "unico", fecha: null, diaRelativo: "hoy", diaMes: null }, warnings: [] })
+  assert.deepEqual(g, { kind: "gasto", monto: 5000, categoria: "medicacion", descripcion: "Farmacia", frecuencia: "unico", fecha: null, diaRelativo: "hoy", diaMes: null })
+  const t = pv.quickDeProveedor("appointment", { text: "Turno con el cardiólogo el miércoles", turno: { medico: null, especialidad: "Cardiología", fecha: null, diaRelativo: null, diaSemana: "miércoles", diaMes: null, hora: null }, warnings: ["No quedó clara la hora."] })
   assert.equal(t.kind, "turno")
   assert.equal(t.diaSemana, "miércoles")
-  assert.throws(() => pv.quickDeProveedor("expense", { text: "x", gasto: { monto: -5, categoria: null, descripcion: null, frecuencia: null, fecha: null, diaRelativo: null }, warnings: [] }), /invalid_output/)
-  assert.throws(() => pv.quickDeProveedor("appointment", { text: "x", turno: { medico: null, especialidad: null, fecha: "12/11", diaRelativo: null, diaSemana: null, hora: null }, warnings: [] }), /invalid_output/, "fecha que no es AAAA-MM-DD")
+  assert.throws(() => pv.quickDeProveedor("expense", { text: "x", gasto: { monto: -5, categoria: null, descripcion: null, frecuencia: null, fecha: null, diaRelativo: null, diaMes: null }, warnings: [] }), /invalid_output/)
+  assert.throws(() => pv.quickDeProveedor("appointment", { text: "x", turno: { medico: null, especialidad: null, fecha: "12/11", diaRelativo: null, diaSemana: null, diaMes: null, hora: null }, warnings: [] }), /invalid_output/, "fecha que no es AAAA-MM-DD")
   for (const f of ["expense", "appointment"]) {
     assert.match(pv.VOZ[f].id, /^care-voz-(gasto|turno)\.v1$/)
     assert.match(pv.VOZ[f].prompt, /dato inerte/)
     assert.match(pv.VOZ[f].prompt, /No conviertas fechas relativas/)
     assert(pv.VOZ[f].transcripcion.length > 80 && pv.VOZ[f].aviso.length > 20)
   }
+})
+
+// Revisión final: día y mes sin año («el 12 de noviembre», la forma más común), resuelto acá y no por la IA. Un turno
+// va a la próxima vez que caiga esa fecha; un gasto, a la última que ya pasó. Siempre con aviso para revisar el año.
+check(() => {
+  const t = v.resolverTurno(turno({ medico: "X", diaMes: "11-12" }), hoy)
+  assert.equal(t.data.fecha, "2026-11-12")
+  assert(t.avisos.some((x) => /12 de noviembre/.test(x) && /año/.test(x)), JSON.stringify(t.avisos))
+  assert.equal(v.resolverTurno(turno({ medico: "X", diaMes: "01-10" }), hoy).data.fecha, "2027-01-10", "un turno en enero es del año que viene")
+  assert.equal(v.resolverGasto(gasto({ monto: 1, diaMes: "10-03" }), hoy).data.fecha, "2026-10-03")
+  assert.equal(v.resolverGasto(gasto({ monto: 1, diaMes: "12-25" }), hoy).data.fecha, "2025-12-25", "un gasto del 25 de diciembre ya pasó: el año pasado")
+  const mal = v.resolverTurno(turno({ medico: "X", diaMes: "02-30" }), hoy)
+  assert.equal(mal.data.fecha, null)
+  assert(mal.avisos.some((x) => /No quedó claro el día/.test(x)), "nunca dice que no lo dijiste")
+  assert(!v.resolverGasto(gasto({ monto: 1 }), hoy).avisos.some((x) => /No dijiste/.test(x)))
+  assert.equal(a.quickSchema.safeParse(turno({ diaMes: "13-01" })).success, false)
+  assert.equal(pv.quickDeProveedor("appointment", { text: "x", turno: { medico: "X", especialidad: null, fecha: null, diaRelativo: null, diaSemana: null, diaMes: "11-12", hora: null }, warnings: [] }).diaMes, "11-12")
+})
+
+// Revisión final: lo que se guarda en la base no lleva `quick` cuando es nulo, para que el contrato anterior lo acepte
+// si el código llega antes que la migración (y para poder revertir).
+check(() => {
+  const r = a.assistResultSchema.parse({ contract: "care-assist.v1", operationId: "11111111-1111-4111-8111-111111111111", context: { form: "instruction", draftId: "11111111-1111-4111-8111-111111111112", revision: 0, field: "x" }, channel: "voice", model: "m", prompt: "p", text: "t", items: [], warnings: [], targets: [], original: "discarded" })
+  assert.equal("quick" in a.resultadoParaGuardar(r), false)
+  const g = a.assistResultSchema.parse({ ...r, context: { ...r.context, form: "expense" }, quick: gasto({ monto: 5 }) })
+  assert.deepEqual(a.resultadoParaGuardar(g).quick, g.quick)
+})
+
+// Revisión final: la política no promete que nada se guarde; la transcripción queda hasta 30 minutos.
+check(() => {
+  const politica = fs.readFileSync("app/privacidad/page.tsx", "utf8")
+  assert.match(politica, /30 minutos/)
+  assert.doesNotMatch(politica, /nada se guarda hasta que lo confirmás\./)
 })
 
 console.log(`check-care-voz: ${n} comprobaciones aprobadas`)
