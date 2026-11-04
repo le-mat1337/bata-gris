@@ -1,6 +1,7 @@
 // Gastos (rework mockup 21, CU-10): resumen para compartir y contactos con quienes se comparte.
 // Bata Gris no envía nada: arma el texto y abre WhatsApp o el mail del teléfono.
 import type { PersonalProfile } from "./quick-items"
+import { formatoMonto, monedaDeGasto, textoTotales, totalesPorMoneda } from "./monedas"
 
 export const CAT_LABEL: Record<string, string> = {
   medicacion: "Medicación",
@@ -35,14 +36,14 @@ export function periodoTexto(periodo: Periodo, hoy: string) {
 /** Texto del resumen: solo los gastos del período elegido, con su total. */
 export function resumenGastos(items: Gasto[], { quien, periodo, hoy }: { quien: string; periodo: Periodo; hoy: string }) {
   const shown = [...enPeriodo(items, periodo, hoy)].sort((a, b) => str(a.data.fecha).localeCompare(str(b.data.fecha)))
-  const total = shown.reduce((a, i) => a + num(i.data.monto), 0)
+  // C4: cada gasto en su moneda y el total por moneda (sin conversión).
   return [
     `*Resumen de gastos · ${quien}*`,
     periodoTexto(periodo, hoy),
     "",
-    ...shown.map((i) => `• ${str(i.data.descripcion) || "Gasto"} — ${(CAT_LABEL[str(i.data.categoria)] ?? "Otro").toLowerCase()} — ${pesos(num(i.data.monto))}${i.data.nota ? ` (${str(i.data.nota)})` : ""}`),
+    ...shown.map((i) => `• ${str(i.data.descripcion) || "Gasto"} — ${(CAT_LABEL[str(i.data.categoria)] ?? "Otro").toLowerCase()} — ${formatoMonto(num(i.data.monto), monedaDeGasto(i))}${i.data.nota ? ` (${str(i.data.nota)})` : ""}`),
     "",
-    `*Total: ${pesos(total)}*`,
+    `*Total: ${textoTotales(totalesPorMoneda(shown))}*`,
     "Preparado con Bata Gris",
   ].join("\n")
 }

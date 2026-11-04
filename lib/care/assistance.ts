@@ -2,6 +2,7 @@ import { z } from "zod"
 import { instructionContentSchema, instructionCommandSchema, validDate } from "./instructions"
 import { newsCommandSchema } from "./news"
 import { followCommandSchema, dayInZone, shiftDay } from "./follow-up"
+import { CODIGOS_VOZ } from "./monedas"
 
 export const ASSIST_CONTRACT = "care-assist.v1"
 export const ASSIST_PROMPT = "care-assist.v1.2"
@@ -44,6 +45,9 @@ export const extractedSchema = z.object({
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 // Revisión final: día y mes sin año («el 12 de noviembre»), como MM-DD; el año lo pone el navegador.
 const diaMes = z.string().regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+// C4 (ADR-040): la moneda que se nombró, o null («pesos» solo o ninguna). Por defecto null: los resultados de C3 no la
+// traen y se siguen leyendo.
+const monedaDicha = z.enum(CODIGOS_VOZ).nullable().default(null)
 export const DIAS_SEMANA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"] as const
 export const quickSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -55,6 +59,7 @@ export const quickSchema = z.discriminatedUnion("kind", [
     fecha: dia.nullable(),
     diaRelativo: z.enum(["hoy", "ayer", "anteayer"]).nullable(),
     diaMes: diaMes.nullable(),
+    moneda: monedaDicha,
   }).strict(),
   z.object({
     kind: z.literal("turno"),

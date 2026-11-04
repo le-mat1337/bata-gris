@@ -44,6 +44,8 @@ export const gastoSchema = z
     telefono: t(60),
     nota: t(500),
     fecha: day,
+    // C4 (ADR-040): moneda de quien lo cargó (ISO); sin ella, el gasto es anterior a C4 y en pesos argentinos.
+    moneda: z.string().regex(/^[A-Z]{3}$/).optional(),
   })
   .strict()
 export const coberturaSchema = z.object({ cobertura: t(200).min(1), afiliado: t(120) }).strict()
@@ -114,6 +116,8 @@ export const personalProfileSchema = z
       .partial()
       .strict()
       .optional(),
+    // C4 (ADR-040): moneda de los gastos elegida a mano; nula = la del país.
+    moneda: z.string().regex(/^[A-Z]{3}$/).nullable().optional(),
     // C2 (ADR-038): consentimiento explícito para guardar enfermedades crónicas (dato de salud). Sin él no se guardan.
     saludConsentimiento: z.object({ fecha: day }).strict().nullable().optional(),
     medicoCabecera: z.object({ nombre: t(200), especialidad: t(120), telefono: t(60), mail: t(320) }).strict().nullable().optional(),
