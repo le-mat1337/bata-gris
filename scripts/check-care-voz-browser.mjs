@@ -107,18 +107,18 @@ try {
 
   // 1. Gasto dictado: lo entendido a la vista y en voz alta, «Sí, guardar» y queda en la lista.
   {
-    scenario({ transcript: "Gasté cinco mil pesos en la farmacia en los remedios de mamá", output: { text: "Gasté cinco mil pesos en la farmacia en los remedios de mamá", gasto: { monto: 5000, categoria: "medicacion", descripcion: "Farmacia C3", frecuencia: "unico", fecha: null, diaRelativo: "hoy", diaMes: null }, warnings: [] } })
+    scenario({ transcript: "Gasté cinco mil pesos en la farmacia en los remedios de mamá", output: { text: "Gasté cinco mil pesos en la farmacia en los remedios de mamá", gasto: { monto: 5000, categoria: "medicacion", descripcion: "Farmacia C3", frecuencia: "unico", fecha: null, diaRelativo: "hoy", diaMes: null, moneda: null }, warnings: [] } })
     await page.goto(`${base}/cuidado/${A}/gastos`)
     await page.getByRole("button", { name: "Cargar por voz" }).click()
     const panel = page.getByRole("region", { name: "Cargar por voz" })
     await panel.getByText("Hablá, yo lo anoto.").waitFor()
     await dictar(page, panel)
     const tarjeta = panel.getByRole("group", { name: "Nuevo gasto · Alex" })
-    for (const t of ["$ 5.000", "Medicación", "Farmacia C3", v.fechaCorta(hoy, hoy)]) await tarjeta.getByText(t, { exact: true }).waitFor()
+    for (const t of ["$5.000", "Medicación", "Farmacia C3", v.fechaCorta(hoy, hoy)]) await tarjeta.getByText(t, { exact: true }).waitFor()
     await panel.getByRole("button", { name: "Escuchar lo que entendí" }).click()
     await page.waitForFunction(() => window.dichos.some((t) => t.includes("¿Lo guardo?")))
     const dicho = (await page.evaluate(() => window.dichos.join(" "))).replace(/\s+/g, " ")
-    assert.match(dicho, /Nuevo gasto de Alex\. Monto: \$ 5\.000\./)
+    assert.match(dicho, /Nuevo gasto de Alex\. Monto: 5\.000 pesos argentinos\./)
     await shots(page, "voz-gasto")
     await panel.getByRole("button", { name: "Sí, guardar" }).click()
     await page.getByRole("status").filter({ hasText: "Gasto guardado" }).waitFor()
@@ -131,7 +131,7 @@ try {
   // 1b. Revisión final: si se corta la red al pedir que entienda, el aviso es claro, advierte que el pedido pudo
   // procesarse y «Volver a intentar» comprueba el mismo pedido antes de enviar otro (sin volver a dictar).
   {
-    scenario({ transcript: "Gasté cinco mil pesos en la farmacia", output: { text: "Gasté cinco mil pesos en la farmacia", gasto: { monto: 5000, categoria: "medicacion", descripcion: "Farmacia C3", frecuencia: "unico", fecha: null, diaRelativo: "hoy", diaMes: null }, warnings: [] } })
+    scenario({ transcript: "Gasté cinco mil pesos en la farmacia", output: { text: "Gasté cinco mil pesos en la farmacia", gasto: { monto: 5000, categoria: "medicacion", descripcion: "Farmacia C3", frecuencia: "unico", fecha: null, diaRelativo: "hoy", diaMes: null, moneda: null }, warnings: [] } })
     await page.goto(`${base}/cuidado/${A}/gastos`)
     await page.getByRole("button", { name: "Cargar por voz" }).click()
     const panel = page.getByRole("region", { name: "Cargar por voz" })
@@ -160,7 +160,7 @@ try {
 
   // 2. Sin monto: «Sí, guardar» no guarda y explica; «Corregir» abre el formulario con lo entendido.
   {
-    scenario({ transcript: "Pagué el remís para ir al hospital", output: { text: "Pagué el remís para ir al hospital", gasto: { monto: null, categoria: "traslados", descripcion: "Remís", frecuencia: null, fecha: null, diaRelativo: null, diaMes: null }, warnings: ["No dijiste cuánto pagaste."] } })
+    scenario({ transcript: "Pagué el remís para ir al hospital", output: { text: "Pagué el remís para ir al hospital", gasto: { monto: null, categoria: "traslados", descripcion: "Remís", frecuencia: null, fecha: null, diaRelativo: null, diaMes: null, moneda: null }, warnings: ["No dijiste cuánto pagaste."] } })
     await page.goto(`${base}/cuidado/${A}/gastos`)
     await page.getByRole("button", { name: "Cargar por voz" }).click()
     const panel = page.getByRole("region", { name: "Cargar por voz" })

@@ -24,4 +24,17 @@ do $$ declare r jsonb; begin
  r:=pg_temp.begin(pg_temp.req('inventado','structure','x')); assert r->>'code'='invalid','formulario inventado: '||r::text;
  r:=pg_temp.begin(pg_temp.req('expense','structure','  ')); assert r->>'code'='invalid','sin texto: '||r::text;
 end $$;
+-- C4 (ADR-040): el contrato acepta la moneda dicha en la propuesta de un gasto, y también un resultado de C3 sin ella;
+-- un código inventado no.
+create function pg_temp.resultado(p_quick jsonb) returns jsonb language sql as $$
+ select jsonb_build_object('contract','care-assist.v1','operationId',gen_random_uuid(),'context',jsonb_build_object('form','expense','draftId',gen_random_uuid(),'revision',0,'field','voz'),
+  'channel','voice','model','m','prompt','care-voz-gasto.v2','text','Pagué cincuenta dólares','items','[]'::jsonb,'warnings','[]'::jsonb,'targets','[]'::jsonb,'original','discarded','quick',p_quick)
+$$;
+do $$ declare g jsonb := jsonb_build_object('kind','gasto','monto',50,'categoria',null,'descripcion',null,'frecuencia',null,'fecha',null,'diaRelativo',null,'diaMes',null);
+begin
+ assert public.care_instruction_valid('assist_result',pg_temp.resultado(g || '{"moneda":"USD"}')),'gasto en dólares';
+ assert public.care_instruction_valid('assist_result',pg_temp.resultado(g || '{"moneda":null}')),'gasto sin moneda dicha';
+ assert public.care_instruction_valid('assist_result',pg_temp.resultado(g)),'resultado de C3, sin moneda';
+ assert not public.care_instruction_valid('assist_result',pg_temp.resultado(g || '{"moneda":"XYZ"}')),'moneda inventada';
+end $$;
 rollback;

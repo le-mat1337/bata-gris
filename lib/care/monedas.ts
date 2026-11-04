@@ -63,6 +63,9 @@ export function totalesPorMoneda(items: { data: Record<string, unknown> }[]) {
 export function textoTotales(totales: Map<string, number>, porDefecto = "ARS") {
   return totales.size ? [...totales].map(([c, n]) => formatoMonto(n, c)).join(" + ") : formatoMonto(0, porDefecto)
 }
+/** Las monedas que la voz puede nombrar (C3): las de la lista y el balboa, que se anota en dólares. */
+const [primera, ...resto] = [...Object.keys(MONEDAS), "PAB"]
+export const CODIGOS_VOZ: [string, ...string[]] = [primera, ...resto]
 /** El balboa y el dólar valen lo mismo; el resto es otra moneda. */
 export const mismaMoneda = (a: string, b: string) => (a === "PAB" ? "USD" : a) === (b === "PAB" ? "USD" : b)
 

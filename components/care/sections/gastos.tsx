@@ -447,6 +447,7 @@ export function GastosScreen({ patient }: { patient: CarePatientSummary | null }
         <CargarPorVoz
           kind="gasto"
           persona={firstName(patient.name)}
+          moneda={moneda}
           onGuardar={async (data) => {
             await circle.write(null, data)
             toast("Gasto guardado")

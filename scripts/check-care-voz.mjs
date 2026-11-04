@@ -9,7 +9,7 @@ const a = load("lib/care/assistance.ts")
 const hoy = "2026-11-02" // lunes
 let n = 0
 const check = (fn) => { fn(); n++ }
-const gasto = (x) => ({ kind: "gasto", monto: null, categoria: null, descripcion: null, frecuencia: null, fecha: null, diaRelativo: null, diaMes: null, ...x })
+const gasto = (x) => ({ kind: "gasto", monto: null, categoria: null, descripcion: null, frecuencia: null, fecha: null, diaRelativo: null, diaMes: null, moneda: null, ...x })
 const turno = (x) => ({ kind: "turno", medico: null, especialidad: null, fecha: null, diaRelativo: null, diaSemana: null, diaMes: null, hora: null, ...x })
 
 check(() => {
@@ -20,17 +20,17 @@ check(() => {
 
 check(() => {
   // La frase de la maqueta: «Gasté cinco mil pesos en la farmacia en los remedios de mamá».
-  const r = v.resolverGasto(gasto({ monto: 5000, categoria: "medicacion", descripcion: "Farmacia", diaRelativo: "hoy" }), hoy)
-  assert.deepEqual(r.data, { categoria: "medicacion", monto: 5000, frecuencia: "unico", descripcion: "Farmacia", telefono: "", nota: "", fecha: hoy })
+  const r = v.resolverGasto(gasto({ monto: 5000, categoria: "medicacion", descripcion: "Farmacia", diaRelativo: "hoy" }), hoy, "ARS")
+  assert.deepEqual(r.data, { categoria: "medicacion", monto: 5000, moneda: "ARS", frecuencia: "unico", descripcion: "Farmacia", telefono: "", nota: "", fecha: hoy })
   assert.deepEqual(r.faltan, [])
-  assert.equal(v.resolverGasto(gasto({ monto: 10, diaRelativo: "anteayer" }), hoy).data.fecha, "2026-10-31")
-  assert.equal(v.resolverGasto(gasto({ monto: 10, fecha: "2026-10-15", diaRelativo: "hoy" }), hoy).data.fecha, "2026-10-15", "la fecha explícita gana")
-  const sin = v.resolverGasto(gasto({ descripcion: "Remís" }), hoy)
+  assert.equal(v.resolverGasto(gasto({ monto: 10, diaRelativo: "anteayer" }), hoy, "ARS").data.fecha, "2026-10-31")
+  assert.equal(v.resolverGasto(gasto({ monto: 10, fecha: "2026-10-15", diaRelativo: "hoy" }), hoy, "ARS").data.fecha, "2026-10-15", "la fecha explícita gana")
+  const sin = v.resolverGasto(gasto({ descripcion: "Remís" }), hoy, "ARS")
   assert.deepEqual(sin.faltan, ["el monto"])
   assert.equal(sin.data.categoria, "otro")
   assert.equal(sin.data.fecha, hoy)
   assert(sin.avisos.some((x) => /fecha/.test(x)) && sin.avisos.some((x) => /categoría/.test(x)), JSON.stringify(sin.avisos))
-  assert.deepEqual(v.resolverGasto(gasto({ monto: 0 }), hoy).faltan, ["el monto"])
+  assert.deepEqual(v.resolverGasto(gasto({ monto: 0 }), hoy, "ARS").faltan, ["el monto"])
 })
 
 check(() => {
@@ -49,16 +49,17 @@ check(() => {
 })
 
 check(() => {
-  assert.equal(v.montoTexto(5000), "$ 5.000")
-  assert.equal(v.montoTexto(1250.5), "$ 1.250,5")
+  // C4: en voz alta, el número como se lee en castellano y el nombre de la moneda («$» se puede leer «dólares»).
+  assert.equal(v.montoHablado(5000, "ARS"), "5.000 pesos argentinos")
+  assert.equal(v.montoHablado(1250.5, "USD"), "1.250,5 dólares")
   assert.equal(v.fechaCorta(hoy, hoy), "Hoy, 2/11")
   assert.equal(v.fechaCorta("2026-11-03", hoy), "Mañana, 3/11")
   assert.equal(v.fechaCorta("2026-11-06", hoy), "Vie 6/11")
 })
 
 check(() => {
-  const leer = v.lecturaGasto(v.resolverGasto(gasto({ monto: 5000, categoria: "medicacion", descripcion: "Farmacia", diaRelativo: "hoy" }), hoy).data, "Alex", hoy)
-  assert.deepEqual(leer, ["Nuevo gasto de Alex.", "Monto: $ 5.000.", "Categoría: Medicación.", "Detalle: Farmacia.", "Fecha: Hoy, 2/11.", "¿Lo guardo?"])
+  const leer = v.lecturaGasto(v.resolverGasto(gasto({ monto: 5000, categoria: "medicacion", descripcion: "Farmacia", diaRelativo: "hoy" }), hoy, "ARS").data, "Alex", hoy)
+  assert.deepEqual(leer, ["Nuevo gasto de Alex.", "Monto: 5.000 pesos argentinos.", "Categoría: Medicación.", "Detalle: Farmacia.", "Fecha: Hoy, 2/11.", "¿Lo guardo?"])
   const t = v.lecturaTurno({ medico: "Cardiología", especialidad: "Cardiología", fecha: "2026-11-04", hora: "15:30" }, "Sol", hoy)
   assert.deepEqual(t, ["Nuevo turno de Sol.", "Con: Cardiología.", "Día: Mié 4/11.", "Hora: 15:30.", "¿Lo guardo?"])
 })
@@ -77,16 +78,16 @@ check(() => {
 // Proveedor (C3): esquemas estrictos para la IA y la conversión a la propuesta, que rechaza en vez de reparar.
 const pv = load("lib/care/voz-proveedor.ts")
 check(() => {
-  const g = pv.quickDeProveedor("expense", { text: "Gasté cinco mil pesos en la farmacia", gasto: { monto: 5000, categoria: "medicacion", descripcion: "Farmacia", frecuencia: "unico", fecha: null, diaRelativo: "hoy", diaMes: null }, warnings: [] })
-  assert.deepEqual(g, { kind: "gasto", monto: 5000, categoria: "medicacion", descripcion: "Farmacia", frecuencia: "unico", fecha: null, diaRelativo: "hoy", diaMes: null })
+  const g = pv.quickDeProveedor("expense", { text: "Gasté cinco mil pesos en la farmacia", gasto: { monto: 5000, categoria: "medicacion", descripcion: "Farmacia", frecuencia: "unico", fecha: null, diaRelativo: "hoy", diaMes: null, moneda: null }, warnings: [] })
+  assert.deepEqual(g, { kind: "gasto", monto: 5000, categoria: "medicacion", descripcion: "Farmacia", frecuencia: "unico", fecha: null, diaRelativo: "hoy", diaMes: null, moneda: null })
   const t = pv.quickDeProveedor("appointment", { text: "Turno con el cardiólogo el miércoles", turno: { medico: null, especialidad: "Cardiología", fecha: null, diaRelativo: null, diaSemana: "miércoles", diaMes: null, hora: null }, warnings: ["No quedó clara la hora."] })
   assert.equal(t.kind, "turno")
   assert.equal(t.diaSemana, "miércoles")
-  assert.throws(() => pv.quickDeProveedor("expense", { text: "x", gasto: { monto: -5, categoria: null, descripcion: null, frecuencia: null, fecha: null, diaRelativo: null, diaMes: null }, warnings: [] }), /invalid_output/)
+  assert.throws(() => pv.quickDeProveedor("expense", { text: "x", gasto: { monto: -5, categoria: null, descripcion: null, frecuencia: null, fecha: null, diaRelativo: null, diaMes: null, moneda: null }, warnings: [] }), /invalid_output/)
   // Una fecha que no es AAAA-MM-DD se descarta y se avisa (ver la prueba con la salida real), no se adivina.
   assert.equal(pv.quickDeProveedor("appointment", { text: "x", turno: { medico: null, especialidad: null, fecha: "12/11", diaRelativo: null, diaSemana: null, diaMes: null, hora: null }, warnings: [] }).fecha, null)
   for (const f of ["expense", "appointment"]) {
-    assert.match(pv.VOZ[f].id, /^care-voz-(gasto|turno)\.v1$/)
+    assert.match(pv.VOZ[f].id, /^care-voz-(gasto\.v2|turno\.v1)$/)
     assert.match(pv.VOZ[f].prompt, /dato inerte/)
     assert.match(pv.VOZ[f].prompt, /No conviertas fechas relativas/)
     assert(pv.VOZ[f].transcripcion.length > 80 && pv.VOZ[f].aviso.length > 20)
@@ -100,12 +101,12 @@ check(() => {
   assert.equal(t.data.fecha, "2026-11-12")
   assert(t.avisos.some((x) => /12 de noviembre/.test(x) && /año/.test(x)), JSON.stringify(t.avisos))
   assert.equal(v.resolverTurno(turno({ medico: "X", diaMes: "01-10" }), hoy).data.fecha, "2027-01-10", "un turno en enero es del año que viene")
-  assert.equal(v.resolverGasto(gasto({ monto: 1, diaMes: "10-03" }), hoy).data.fecha, "2026-10-03")
-  assert.equal(v.resolverGasto(gasto({ monto: 1, diaMes: "12-25" }), hoy).data.fecha, "2025-12-25", "un gasto del 25 de diciembre ya pasó: el año pasado")
+  assert.equal(v.resolverGasto(gasto({ monto: 1, diaMes: "10-03" }), hoy, "ARS").data.fecha, "2026-10-03")
+  assert.equal(v.resolverGasto(gasto({ monto: 1, diaMes: "12-25" }), hoy, "ARS").data.fecha, "2025-12-25", "un gasto del 25 de diciembre ya pasó: el año pasado")
   const mal = v.resolverTurno(turno({ medico: "X", diaMes: "02-30" }), hoy)
   assert.equal(mal.data.fecha, null)
   assert(mal.avisos.some((x) => /No quedó claro el día/.test(x)), "nunca dice que no lo dijiste")
-  assert(!v.resolverGasto(gasto({ monto: 1 }), hoy).avisos.some((x) => /No dijiste/.test(x)))
+  assert(!v.resolverGasto(gasto({ monto: 1 }), hoy, "ARS").avisos.some((x) => /No dijiste/.test(x)))
   assert.equal(a.quickSchema.safeParse(turno({ diaMes: "13-01" })).success, false)
   assert.equal(pv.quickDeProveedor("appointment", { text: "x", turno: { medico: "X", especialidad: null, fecha: null, diaRelativo: null, diaSemana: null, diaMes: "11-12", hora: null }, warnings: [] }).diaMes, "11-12")
 })
@@ -113,7 +114,7 @@ check(() => {
 // Proveedor real (5/11): devolvió "fecha":"/" y "diaMes":"" en vez de null. Una cadena vacía es «desconocido»; una
 // fecha u hora con formato inválido se descarta (sin inventar) y se avisa; los textos largos se recortan.
 check(() => {
-  const real = { text: "Gasté cinco mil pesos ayer en la farmacia", gasto: { monto: 5000, categoria: "medicacion", descripcion: "farmacia", frecuencia: "unico", fecha: "/", diaRelativo: "ayer", diaMes: "" }, warnings: [] }
+  const real = { text: "Gasté cinco mil pesos ayer en la farmacia", gasto: { monto: 5000, categoria: "medicacion", descripcion: "farmacia", frecuencia: "unico", fecha: "/", diaRelativo: "ayer", diaMes: "", moneda: null }, warnings: [] }
   const r = pv.normalizarProveedor("expense", real)
   assert.deepEqual([r.quick.fecha, r.quick.diaMes, r.quick.diaRelativo, r.quick.monto], [null, null, "ayer", 5000])
   assert.deepEqual(r.descartados, ["fecha"])
@@ -138,6 +139,37 @@ check(() => {
   const politica = fs.readFileSync("app/privacidad/page.tsx", "utf8")
   assert.match(politica, /30 minutos/)
   assert.doesNotMatch(politica, /nada se guarda hasta que lo confirmás\./)
+})
+
+// C4 (ADR-040): la moneda dicha. «Pesos» o ninguna = null = la de la cuenta. Otra moneda pide elegir con un toque; la
+// voz no elige por la familia. Balboas y dólares son lo mismo y se anotan en dólares.
+check(() => {
+  const base = { monto: 50, categoria: "medicacion", diaRelativo: "hoy" }
+  const ars = v.resolverGasto(gasto(base), hoy, "ARS")
+  assert.deepEqual([ars.data.moneda, ars.monedas], ["ARS", null])
+  assert.equal(v.resolverGasto(gasto(base), hoy, "UYU").data.moneda, "UYU")
+  const usd = v.resolverGasto(gasto({ ...base, moneda: "USD" }), hoy, "ARS")
+  assert.equal(usd.data.moneda, null, "no elige por la familia")
+  assert.deepEqual(usd.monedas, ["USD", "ARS"])
+  assert.deepEqual(usd.faltan, [])
+  assert.deepEqual([v.resolverGasto(gasto({ ...base, moneda: "USD" }), hoy, "USD").data.moneda, v.resolverGasto(gasto({ ...base, moneda: "USD" }), hoy, "USD").monedas], ["USD", null], "dólares en una cuenta en dólares no pregunta")
+  assert.deepEqual([v.resolverGasto(gasto({ ...base, moneda: "PAB" }), hoy, "USD").data.moneda, v.resolverGasto(gasto({ ...base, moneda: "PAB" }), hoy, "USD").monedas], ["USD", null], "balboas en Panamá")
+  assert.deepEqual(v.resolverGasto(gasto({ ...base, moneda: "PAB" }), hoy, "ARS").monedas, ["USD", "ARS"])
+  // En voz alta: el número, las dos monedas y que hay que elegir.
+  const leer = v.lecturaGasto(usd.data, "Alex", hoy, usd.monedas)
+  assert(leer.includes("Monto: 50."), JSON.stringify(leer))
+  assert(leer.some((x) => /dólares/.test(x) && /pesos argentinos/.test(x) && /Elegí/.test(x)), JSON.stringify(leer))
+  // El contrato: un resultado de C3 (sin moneda) se sigue leyendo; un código desconocido se rechaza.
+  const { moneda: _sin, ...deC3 } = gasto({ monto: 1 })
+  assert.equal(a.quickSchema.parse(deC3).moneda, null)
+  assert.equal(a.quickSchema.safeParse(gasto({ monto: 1, moneda: "USD" })).success, true)
+  assert.equal(a.quickSchema.safeParse(gasto({ monto: 1, moneda: "XYZ" })).success, false)
+  // El proveedor: el código si la nombra; el prompt dice que «pesos» solo es null.
+  const dicho = { monto: 50, categoria: null, descripcion: null, frecuencia: null, fecha: null, diaRelativo: null, diaMes: null, moneda: "USD" }
+  assert.equal(pv.quickDeProveedor("expense", { text: "Pagué cincuenta dólares", gasto: dicho, warnings: [] }).moneda, "USD")
+  assert.equal(pv.providerGastoSchema.safeParse({ text: "x", gasto: { ...dicho, moneda: "GBP" }, warnings: [] }).success, false, "solo las monedas que se anotan")
+  assert.match(pv.VOZ.expense.prompt, /gasto\.moneda/)
+  assert.match(pv.VOZ.expense.prompt, /«pesos».*null/)
 })
 
 console.log(`check-care-voz: ${n} comprobaciones aprobadas`)

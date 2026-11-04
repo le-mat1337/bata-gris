@@ -4,11 +4,13 @@
 import type { Quick } from "./assistance"
 import { CAT_LABEL } from "./expenses"
 import { cuandoTurno, sumarDias, type Dia } from "./hoy"
+import { MONEDAS, mismaMoneda } from "./monedas"
 
 type GastoQuick = Extract<Quick, { kind: "gasto" }>
 type TurnoQuick = Extract<Quick, { kind: "turno" }>
 type DiaSemana = NonNullable<TurnoQuick["diaSemana"]>
-export type GastoData = { categoria: string; monto: number; frecuencia: string; descripcion: string; telefono: string; nota: string; fecha: Dia }
+// C4: `moneda` es null mientras la familia no eligió entre la que nombró y la de su cuenta.
+export type GastoData = { categoria: string; monto: number; moneda: string | null; frecuencia: string; descripcion: string; telefono: string; nota: string; fecha: Dia }
 export type TurnoData = { medico: string | null; especialidad: string; fecha: Dia | null; hora: string | null }
 
 const ORDEN: DiaSemana[] = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
@@ -31,7 +33,9 @@ export function proximoDia(hoy: Dia, dia: DiaSemana) {
   return { fecha: sumarDias(hoy, delta || 7), esHoy: delta === 0 }
 }
 
-export function resolverGasto(q: GastoQuick, hoy: Dia) {
+/** C4 (ADR-040): sin moneda dicha, la de la cuenta; si se nombró otra, `monedas` = [dicha, cuenta] y se elige con un
+ *  toque. El balboa se anota en dólares. */
+export function resolverGasto(q: GastoQuick, hoy: Dia, monedaCuenta: string) {
   const faltan: string[] = [], avisos: string[] = []
   const rel = q.diaRelativo ? { hoy: 0, ayer: -1, anteayer: -2 }[q.diaRelativo] : null
   let fecha = q.fecha ?? (rel !== null ? sumarDias(hoy, rel) : null)
@@ -42,8 +46,10 @@ export function resolverGasto(q: GastoQuick, hoy: Dia) {
   if (!fecha) avisos.push("No quedó clara la fecha: queda la de hoy. Revisala.")
   if (!q.categoria) avisos.push("No quedó clara la categoría: queda «Otro». Revisá la categoría.")
   if (!q.monto) faltan.push("el monto")
-  const data: GastoData = { categoria: q.categoria ?? "otro", monto: q.monto ?? 0, frecuencia: q.frecuencia ?? "unico", descripcion: (q.descripcion ?? "").slice(0, 300), telefono: "", nota: "", fecha: fecha ?? hoy }
-  return { data, faltan, avisos }
+  const dicha = q.moneda ? (mismaMoneda(q.moneda, "USD") ? "USD" : q.moneda) : null
+  const monedas = dicha && !mismaMoneda(dicha, monedaCuenta) ? [dicha, monedaCuenta] : null
+  const data: GastoData = { categoria: q.categoria ?? "otro", monto: q.monto ?? 0, moneda: monedas ? null : monedaCuenta, frecuencia: q.frecuencia ?? "unico", descripcion: (q.descripcion ?? "").slice(0, 300), telefono: "", nota: "", fecha: fecha ?? hoy }
+  return { data, faltan, avisos, monedas }
 }
 
 export function resolverTurno(q: TurnoQuick, hoy: Dia) {
@@ -69,7 +75,9 @@ export function resolverTurno(q: TurnoQuick, hoy: Dia) {
   return { data, faltan, avisos }
 }
 
-export const montoTexto = (n: number) => `$ ${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 }).format(n)}`
+// C4: en voz alta, el número como se lee en castellano y el nombre de la moneda: un lector puede decir «dólares» por «$».
+const numeroHablado = (n: number) => new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 }).format(n)
+export const montoHablado = (n: number, codigo: string) => `${numeroHablado(n)} ${MONEDAS[codigo]?.nombre ?? codigo}`
 
 /** «Hoy, 2/11», «Mañana, 3/11», «Ayer, 1/11»; si no, «Vie 6/11». */
 export function fechaCorta(d: Dia, hoy: Dia) {
@@ -79,8 +87,11 @@ export function fechaCorta(d: Dia, hoy: Dia) {
 }
 
 /** Lo que se lee en voz alta antes de guardar: solo lo propuesto, con la pregunta al final. */
-export function lecturaGasto(d: GastoData, persona: string, hoy: Dia) {
-  return [`Nuevo gasto de ${persona}.`, ...(d.monto ? [`Monto: ${montoTexto(d.monto)}.`] : []), `Categoría: ${CAT_LABEL[d.categoria] ?? d.categoria}.`, ...(d.descripcion ? [`Detalle: ${d.descripcion}.`] : []), `Fecha: ${fechaCorta(d.fecha, hoy)}.`, "¿Lo guardo?"]
+export function lecturaGasto(d: GastoData, persona: string, hoy: Dia, monedas: string[] | null = null) {
+  const nombre = (c: string) => MONEDAS[c]?.nombre ?? c
+  const monto = !d.monto ? [] : d.moneda ? [`Monto: ${montoHablado(d.monto, d.moneda)}.`] : [`Monto: ${numeroHablado(d.monto)}.`]
+  const elegir = !d.moneda && monedas ? [`Nombraste ${nombre(monedas[0])} y tus gastos van en ${nombre(monedas[1])}. Elegí en qué moneda lo guardo.`] : []
+  return [`Nuevo gasto de ${persona}.`, ...monto, ...elegir, `Categoría: ${CAT_LABEL[d.categoria] ?? d.categoria}.`, ...(d.descripcion ? [`Detalle: ${d.descripcion}.`] : []), `Fecha: ${fechaCorta(d.fecha, hoy)}.`, "¿Lo guardo?"]
 }
 export function lecturaTurno(d: TurnoData, persona: string, hoy: Dia) {
   return [`Nuevo turno de ${persona}.`, ...(d.medico ? [`Con: ${d.medico}.`] : []), ...(d.fecha ? [`Día: ${fechaCorta(d.fecha, hoy)}.`] : []), ...(d.hora ? [`Hora: ${d.hora}.`] : []), "¿Lo guardo?"]
