@@ -121,6 +121,7 @@ try {
     await page.getByRole("heading", { level: 1, name: "¿Cómo fue tu semana?" }).waitFor()
     await page.getByText("Check-in semanal · 1 minuto").waitFor()
     const form = page.getByRole("region", { name: "Tus respuestas" })
+    await form.getByRole("button", { name: "Guardar y ver mi puntaje" }).waitFor()
     assert.equal(await form.getByRole("group").count(), 5)
     await form.getByText("1 es nada · 5 es muchísimo").waitFor()
     await shots(page, "semana-formulario")
