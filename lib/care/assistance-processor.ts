@@ -64,7 +64,7 @@ const CARE_ASSIST_REVIEW_RULES = `En TODOS los elementos general, medication y n
 
 export async function processAssistance(input: AssistRequest, bytes: Uint8Array | null, mime: string, key: string, signal: AbortSignal, parent: AssistResult | null = null): Promise<AssistResult> {
   const client = new OpenAI({ apiKey: key, maxRetries: 0, timeout: 45000, logLevel: "off" })
-  const base = { contract: ASSIST_CONTRACT, operationId: input.operationId, context: input.context, prompt: ASSIST_PROMPT, original: "discarded" as const }
+  const base = { contract: ASSIST_CONTRACT, operationId: input.operationId, context: input.context, prompt: ASSIST_PROMPT, original: "discarded" as const, quick: null }
   try {
     if (input.kind === "transcribe") {
       if (!bytes) throw new AssistProcessingError("invalid_file")

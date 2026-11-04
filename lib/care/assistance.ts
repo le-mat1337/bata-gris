@@ -13,7 +13,8 @@ export const ASSIST_TTL_SECONDS = 1800
 export const careLocaleSchema = z.enum(["es-AR", "es-MX", "es-ES"])
 export type CareLocale = z.infer<typeof careLocaleSchema>
 export const assistContextSchema = z.object({
-  form: z.enum(["instruction", "news", "follow", "summary"]),
+  // C3 (ADR-039): «expense» y «appointment» dictan un gasto o un turno; se guardan por la API de ítems del círculo.
+  form: z.enum(["instruction", "news", "follow", "summary", "expense", "appointment"]),
   draftId: z.string().uuid(),
   revision: z.number().int().min(0).max(2147483646),
   field: z.string().regex(/^[a-zA-Z0-9_.-]{1,80}$/),
@@ -38,6 +39,31 @@ export const extractedSchema = z.object({
   warnings: z.array(z.string().min(1).max(300)).max(12),
   complete: z.boolean(),
 }).strict()
+// C3 (ADR-039): propuesta de un gasto o un turno dictado. Desconocido = null. El proveedor no convierte fechas
+// relativas: las devuelve como palabra y el navegador las resuelve (lib/care/voz.ts).
+const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+export const DIAS_SEMANA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"] as const
+export const quickSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("gasto"),
+    monto: z.number().nonnegative().max(1e10).nullable(),
+    categoria: z.enum(["medicacion", "estudios", "traslados", "cuidado", "consulta", "tramites", "otro"]).nullable(),
+    descripcion: z.string().max(300).nullable(),
+    frecuencia: z.enum(["unico", "mensual", "trimestral"]).nullable(),
+    fecha: dia.nullable(),
+    diaRelativo: z.enum(["hoy", "ayer", "anteayer"]).nullable(),
+  }).strict(),
+  z.object({
+    kind: z.literal("turno"),
+    medico: z.string().max(200).nullable(),
+    especialidad: z.string().max(120).nullable(),
+    fecha: dia.nullable(),
+    diaRelativo: z.enum(["hoy", "mañana", "pasado mañana"]).nullable(),
+    diaSemana: z.enum(DIAS_SEMANA).nullable(),
+    hora: z.string().max(5).nullable(),
+  }).strict(),
+])
+export type Quick = z.infer<typeof quickSchema>
 export const assistResultSchema = z.object({
   contract: z.literal(ASSIST_CONTRACT),
   operationId: z.string().uuid(),
@@ -50,6 +76,7 @@ export const assistResultSchema = z.object({
   warnings: extractedSchema.shape.warnings,
   targets: z.array(z.string().uuid()).max(12),
   original: z.literal("discarded"),
+  quick: quickSchema.nullable(),
 }).strict()
 export type AssistResult = z.infer<typeof assistResultSchema>
 export const assistReferenceSchema = z.object({
