@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import * as Dialog from "@radix-ui/react-dialog"
@@ -12,6 +12,7 @@ import { CloseButton, LogoutDialog } from "./pieces"
 import { LogoTile } from "@/components/brand/logo"
 import { lugarDe } from "@/lib/care/personal"
 import { SECCIONES, tonoDe, type Seccion } from "@/lib/care/secciones"
+import { tonoPersona } from "@/lib/care/personas"
 import { SECCIONES_PERSONA } from "./secciones-persona"
 
 // Marco del portal de cuidado (mockup 14): personas arriba, cinco destinos abajo (columna en
@@ -49,16 +50,12 @@ const hrefFor = (person: string, screen: Screen) => {
   return base
 }
 
-// Un color por persona, de la paleta de la marca (L9); el texto usa la variante oscura (AA).
-const TONES = [
-  { bg: "#ecebfa", ink: "#5a40ae", ring: "#6a4fc0" },
-  { bg: "#fbeaf4", ink: "#86386f", ring: "#964882" },
-  { bg: "#e6edfb", ink: "#2f57b5", ring: "#3a67cf" },
-  { bg: "#e9ebfa", ink: "#4652b5", ring: "#626ed3" },
-  { bg: "#f7e8f1", ink: "#8c3d88", ring: "#b160ba" },
-  { bg: "#eae7f4", ink: "#504188", ring: "#504188" },
-]
-export const personTone = (p: CarePerson | null) => (p?.colorIndex == null ? { bg: "var(--care-bg2)", ink: "var(--care-ink)", ring: "var(--care-ink)" } : TONES[p.colorIndex % TONES.length])
+// Un color por persona (C1, ADR-037): violeta para vos, azules para la familia (lib/care/personas.ts). El texto usa
+// la variante oscura (AA).
+export const personTone = (p: CarePerson | null) => {
+  const t = tonoPersona(p?.colorIndex ?? null)
+  return { bg: t.soft, ink: t.ink, ring: t.strong }
+}
 
 /** Nombre corto: el de pila, salvo que se repita; con el hospital si el nombre completo se repite. */
 function shortName(p: CarePerson, all: CarePerson[]) {
@@ -202,6 +199,10 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
   const ctxName = own ? "Yo" : ctxPerson && personLabel(ctxPerson, people.familiares, aliases)
   const home = own ? "/cuidado" : `/cuidado/${ctx}`
   const mine = person === ctx
+  // C1: la banda del encabezado lleva el color de la persona de la que habla la página; si no es un familiar, el de vos.
+  const pagePerson = person && person !== "yo" ? (people.familiares.find((p) => p.circleId === person) ?? null) : null
+  const tono = tonoPersona(pagePerson?.colorIndex ?? null)
+  const perVars = { "--per": tono.strong, "--per-ink": tono.ink, "--per-soft": tono.soft, "--per-line": tono.line } as CSSProperties
   const on = (s: Screen) => mine && (route.screen === s || (s === "habitos" && route.screen === "avisos"))
   const sectionLinks = (short: boolean): NavLink[] =>
     SECCIONES_PERSONA.map(({ slug, seccion, label, corto, Icon }) => ({ key: slug, seccion, label: short ? corto : label, Icon, href: `/cuidado/${ctxCircle}/${slug}`, on: on(slug) }))
@@ -274,7 +275,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
       <div className="care-root care-frame">
         {skip}
         {logoutForm}
-        <main id="care-content" tabIndex={-1} data-tono={tonoDe(pathname)} className="focus:outline-none">
+        <main id="care-content" tabIndex={-1} data-tono={tonoDe(pathname)} style={perVars} className="focus:outline-none">
           {status}
           {content}
         </main>
@@ -358,7 +359,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
             )}
           </div>
         </header>
-        <main id="care-content" tabIndex={-1} data-tono={tonoDe(pathname)} className="pb-[calc(6rem+env(safe-area-inset-bottom))] focus:outline-none lg:pb-12">
+        <main id="care-content" tabIndex={-1} data-tono={tonoDe(pathname)} style={perVars} className="pb-[calc(6rem+env(safe-area-inset-bottom))] focus:outline-none lg:pb-12">
           {status}
           {content}
         </main>

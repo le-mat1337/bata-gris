@@ -20,14 +20,16 @@ for (const [nombre, t] of Object.entries(s.TONOS)) {
 }
 assert(Object.keys(s.TONOS).length >= 6, "Al menos seis colores")
 // L9 (29/10/2026, ADR-033): los colores salen de la paleta «Bandada al amanecer» (docs/ux/rework/mockups/25).
-assert.deepEqual(Object.keys(s.TONOS).sort(), ["ciruela", "cobalto", "indigo", "lila", "orquidea", "pervinca", "violeta"])
-assert.deepEqual({ ...s.SECCIONES }, { inicio: "violeta", diario: "lila", gastos: "indigo", bienestar: "orquidea", paravos: "ciruela", red: "pervinca", perfil: "cobalto", agregar: "violeta", medicacion: "cobalto", turnos: "pervinca", tramites: "lila", habitos: "indigo", integrantes: "violeta" })
+assert.deepEqual(Object.keys(s.TONOS).sort(), ["azul", "ciruela", "cobalto", "indigo", "lila", "orquidea", "pervinca", "violeta"])
+// C1 (ADR-037): «azul» es el primer azul de la familia (minuta del 29/10), para «Tu día de hoy».
+assert.deepEqual({ ...s.TONOS.azul }, { ...load("lib/care/personas.ts").TONOS_FAMILIA[0] })
+assert.deepEqual({ ...s.SECCIONES }, { inicio: "violeta", hoy: "azul", diario: "lila", gastos: "indigo", bienestar: "orquidea", paravos: "ciruela", red: "pervinca", perfil: "cobalto", agregar: "violeta", medicacion: "cobalto", turnos: "pervinca", tramites: "lila", habitos: "indigo", integrantes: "violeta" })
 
 // Cada página tiene su sección.
 const casos = {
   "/cuidado": "inicio", "/cuidado/diario": "diario", "/cuidado/gastos": "gastos", "/cuidado/turnos": "turnos", "/cuidado/bienestar": "bienestar",
   "/cuidado/bienestar/perfil": "bienestar", "/cuidado/bienestar/sobrecarga/historial": "bienestar", "/cuidado/para-vos": "paravos", "/cuidado/red": "red",
-  "/cuidado/perfil": "perfil", "/cuidado/bienvenida": "perfil", "/cuidado/agregar": "agregar", "/cuidado/avisos": "habitos",
+  "/cuidado/perfil": "perfil", "/cuidado/bienvenida": "perfil", "/cuidado/agregar": "agregar", "/cuidado/avisos": "habitos", "/cuidado/hoy": "hoy",
 }
 const id = "11111111-1111-4111-8111-111111111111"
 Object.assign(casos, {
@@ -39,7 +41,7 @@ for (const [path, seccion] of Object.entries(casos)) assert.equal(s.seccionDe(pa
 for (const seccion of new Set(Object.values(casos))) assert(s.TONOS[s.SECCIONES[seccion]], `${seccion} tiene un color`)
 
 // El menú principal y «Más» no repiten color entre destinos vecinos; las páginas principales son todas distintas.
-const menu = ["inicio", "diario", "gastos", "bienestar", "paravos", "red", "perfil"]
+const menu = ["inicio", "hoy", "diario", "gastos", "bienestar", "paravos", "red", "perfil"]
 assert.equal(new Set(menu.map((m) => s.SECCIONES[m])).size, menu.length, "Cada destino del menú con su color")
 assert.equal(s.tonoDe("/cuidado/gastos"), s.SECCIONES.gastos)
 console.log("check-care-secciones: colores por sección aprobados")
