@@ -43,7 +43,8 @@ export type CircleItemsState = ReturnType<typeof useCircleItems>
 
 export { ESPECIALIDADES } from "@/lib/care/catalogos"
 export const FREC = { unico: "Una vez", semanal: "Semanal", mensual: "Mensual", "2meses": "Cada 2 meses", "6meses": "Cada 6 meses", anual: "Anual" } as const
-const FREC_DIAS: Record<string, number | null> = { unico: null, semanal: 7, mensual: 30, "2meses": 60, "6meses": 180, anual: 365 }
+// C1: la próxima fecha de un trámite vive en lib/care/hoy.ts, que también usan el inicio y «Tu día de hoy».
+export { proxFecha } from "@/lib/care/hoy"
 export const ESTUDIOS = ["Análisis de sangre", "Análisis de orina", "Ecocardiograma", "Electrocardiograma", "Radiografía", "Tomografía", "Resonancia magnética", "Ecografía abdominal", "Ecografía pelviana", "Ecografía tiroidea", "Densitometría ósea", "Colonoscopía", "Endoscopía", "Mamografía", "PAP", "Otro"]
 export const INDICACIONES = [
   ["ayuno 6hs", "Ayuno de 6 horas"],
@@ -53,14 +54,3 @@ export const INDICACIONES = [
   ["vejiga llena", "Vejiga llena"],
   ["otra", "Otra"],
 ] as const
-const str = (v: unknown) => (typeof v === "string" ? v : "")
-/** Próxima fecha de un trámite: la cargada o, si se repite, la última marca más su frecuencia. */
-export function proxFecha(d: Record<string, unknown>) {
-  const marcas = (Array.isArray(d.marcas) ? d.marcas : []) as string[]
-  const dias = FREC_DIAS[str(d.frecuencia)]
-  const last = [...marcas].sort().at(-1)
-  if (!dias || !last) return str(d.fecha) || null
-  const x = new Date(last + "T12:00:00")
-  x.setDate(x.getDate() + dias)
-  return x.toLocaleDateString("en-CA")
-}
