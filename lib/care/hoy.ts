@@ -108,3 +108,13 @@ export function conteoDia(p: { ocasiones: { total: number; hechas: number }; tur
     hechas: p.ocasiones.hechas + turnos.filter((t) => t.data.realizado === true).length + tildes.filter((t) => t.hechoHoy).length,
   }
 }
+
+/** C2b (ADR-041): lo que queda sin tildar en «Tu día de hoy», para el aviso de la mañana «Tenés N cosas para hoy». El
+ *  worker lo calcula al enviar con los turnos y trámites de los círculos y las ocasiones de hoy que da la base: las
+ *  mismas reglas que la pantalla, sin los turnos propios del perfil (que tampoco cuentan ahí). */
+export function pendientesDelDia(p: { hoy: Dia; items: { kind: "turno" | "tramite"; data: Datos }[]; ocasiones: { total: number; hechas: number } }): number {
+  const de = (kind: "turno" | "tramite") => p.items.filter((x) => x.kind === kind).map((x) => ({ item: {}, data: x.data }))
+  const turnos = de("turno"), tramites = de("tramite")
+  const c = conteoDia({ ocasiones: p.ocasiones, turnosHoy: turnosDeHoy(turnos, p.hoy), sinConfirmar: turnosSinConfirmar(turnos, p.hoy), vence: porVencer(tramites, p.hoy), pendientes: tramitesSinFecha(tramites, p.hoy) })
+  return c.total - c.hechas
+}

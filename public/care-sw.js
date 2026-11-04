@@ -27,21 +27,31 @@ self.addEventListener("message", event => {
   })())
 })
 self.addEventListener("pushsubscriptionchange", event => event.waitUntil(state(null)))
+// C2b (ADR-041): avisos de la cuenta (v2). «Tenés N cosas para hoy» y el recordatorio del check-in semanal; el texto
+// solo lleva el número, sin nombres ni contenido del día.
+function noticeBody(p) {
+  const vos = p.locale === "es-AR"
+  if (p.kind === "semana") return p.n === undefined ? `¿Cómo fue tu semana? ${vos ? "Hacé" : "Haz"} el check-in en BataGris.` : null
+  if (p.kind !== "dia" || !Number.isInteger(p.n) || p.n < 1 || p.n > 99) return null
+  return `${vos ? "Tenés" : "Tienes"} ${p.n} ${p.n === 1 ? "cosa" : "cosas"} para hoy.`
+}
+const NOTICE_PATHS = { dia: "/cuidado/hoy", semana: "/cuidado/bienestar/semana" }
 self.addEventListener("push", event => event.waitUntil((async () => {
   let p
   try { p = event.data.json() } catch { return }
-  if (p?.v !== 1 || !UUID.test(p.id) || !UUID.test(p.device) || !Number.isFinite(Date.parse(p.expires)) || Date.parse(p.expires) <= Date.now()) return
+  if ((p?.v !== 1 && p?.v !== 2) || !UUID.test(p.id) || !UUID.test(p.device) || !Number.isFinite(Date.parse(p.expires)) || Date.parse(p.expires) <= Date.now()) return
+  const body = p.v === 2 ? noticeBody(p) : p.locale === "es-AR" ? "Tenés un recordatorio en BataGris. Abrí la app para verlo." : "Tienes un recordatorio en BataGris. Abre la app para verlo."
+  if (!body) return
   if (await state() !== p.device) return
   await self.registration.showNotification("BataGris", {
-    body: p.locale === "es-AR" ? "Tenés un recordatorio en BataGris. Abrí la app para verlo." : "Tienes un recordatorio en BataGris. Abre la app para verlo.",
-    icon: "/brand/icon-192.png", badge: "/care/brand/badge-96.png", tag: `care-${p.id}`, renotify: false,
-    data: { id: p.id },
+    body, icon: "/brand/icon-192.png", badge: "/care/brand/badge-96.png", tag: `care-${p.id}`, renotify: false,
+    data: p.v === 2 ? { id: p.id, kind: p.kind } : { id: p.id },
   })
 })()))
 self.addEventListener("notificationclick", event => {
   event.notification.close()
-  const id = event.notification.data?.id
+  const id = event.notification.data?.id, kind = event.notification.data?.kind
   if (!UUID.test(id)) return
-  event.waitUntil(self.clients.openWindow(`/cuidado/avisos/${id}`))
+  event.waitUntil(self.clients.openWindow(kind === "dia" || kind === "semana" ? NOTICE_PATHS[kind] : `/cuidado/avisos/${id}`))
 })
 // Closing a notification has no server-side effect and never records a result.

@@ -15,6 +15,7 @@ import { NuevaPersona } from "../sections/person-form"
 import { InstallProfileCard } from "../install-card"
 
 import { MONEDAS, monedaDe } from "@/lib/care/monedas"
+import { AvisosParaVos } from "../avisos/avisos-para-vos"
 const PAISES = ["Argentina", "Bolivia", "Brasil", "Chile", "Colombia", "Costa Rica", "Cuba", "Ecuador", "El Salvador", "Guatemala", "Honduras", "México", "Nicaragua", "Panamá", "Paraguay", "Perú", "Puerto Rico", "República Dominicana", "Uruguay", "Venezuela", "España", "Estados Unidos", "Otro"]
 const GUSTOS = ["📚 leer", "🌿 naturaleza", "🎶 música", "🍳 cocinar", "🧵 tejer", "🚶 caminar", "🎨 manualidades", "🧘 meditación", "📺 series", "🌸 jardín", "✍️ escribir", "🐕 mascotas"]
 const GENEROS = ["Femenino", "Masculino", "No binario", "Prefiero no decir"]
@@ -278,6 +279,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
       <section aria-label="Tus datos" className="cuidado-card cuidado-card-sec space-y-6 p-5 lg:p-7">
         {body}
       </section>
+      <AvisosParaVos />
       <InstallProfileCard />
     </ScreenBody>
   )

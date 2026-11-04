@@ -77,6 +77,31 @@ SW `/care-sw.js` sin fetch/cache/offline: IndexedDB solo ID opaco de dispositivo
 
 Claves de suscripciones eliminadas al invalidar/desvincular, nombre sustituido a 30 días, metadatos terminales/intentado/eventos/recibos/revisiones 90 días con limpieza acotada; sin promesa de purga instantánea de backups o mensajes externos. [Contratos](cuidador/evidence/cu-06/CONTRATOS.md), [retención y operación](cuidador/evidence/cu-06/OPERACION.md), [evidencia local y prueba externa pendiente](cuidador/evidence/cu-06/README.md). No se habilitó un proveedor remoto ni se usó información real en esta entrega.
 
+
+## Avisos de la cuenta (C2b, ADR-041)
+
+**Qué viaja.** El aviso de la mañana y el recordatorio del check-in usan el mismo canal, dispositivos, cookie técnica y service worker de CU-06. El payload cifrado `v: 2` lleva:
+- versión, IDs opacos de aviso y dispositivo, vencimiento e idioma;
+- el tipo (`dia` o `semana`);
+- solo en el aviso de la mañana, un número del 1 al 99.
+
+En la pantalla bloqueada se ve «Tenés N cosas para hoy.» o la invitación al check-in: sin nombres, personas, remedios, trámites ni turnos. El número es la única excepción al texto genérico de CU-06.
+
+**Cómo se calcula.** Lo hace el worker al enviar, con datos que la autorización (`service_role`) le devuelve y que no se guardan ni se registran:
+- los turnos y trámites de los círculos con membresía vigente;
+- las ocasiones del día.
+
+**Base y permisos:**
+- Las preferencias y trabajos (`care_notice_*`) son por cuenta, con RLS y sin permisos directos. La app solo lee y escribe lo propio con `care_notice_read` y `care_notice_command`.
+- Antes de cada envío, la autorización vuelve a comprobar:
+  - cuenta vigente con perfil de cuidado y pausa;
+  - versión de la preferencia y dispositivo vinculado y elegido;
+  - vencimiento y cuota de 6 por dispositivo cada 24 h;
+  - para el check-in, que no esté hecho.
+- La retención es de 90 días para los trabajos terminados, como CU-06.
+
+**Volver después del ingreso.** Además de `/cuidado/avisos/<uuid>`, se aceptan exactamente `/cuidado/hoy` y `/cuidado/bienestar/semana`.
+
 ## Asistencia de cuidado CU-05 — código publicado, proveedor remoto deshabilitado
 
 Contrato separado `care-assist.v1`. No habilita acceso a consultas `voice.v1`. Cada petición lleva sesión, círculo autorizado, operación y contexto de formulario/borrador/campo. Actor real del servidor; mismo origen, límites de cuerpo y respuesta privada no-store. Dos RPC privilegiadas acotadas reservan/finalizan trabajos, revalidando cuenta/hospital/membresía y lease. Lectura/incorporación usan sesión ordinaria. No endpoint privilegiado general, no cola médica, no acceso administrativo o médico implícito a borradores/originales.

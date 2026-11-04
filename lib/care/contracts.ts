@@ -136,8 +136,12 @@ export function careInviteReturn(value: unknown): string | null {
     : null
 }
 // A notice reference is only navigation. The destination checks account and membership again.
+// Un aviso abierto sin sesión vuelve a su pantalla después de ingresar: el de un recordatorio (CU-06), «Tu día de hoy» y
+// el check-in semanal (C2b). Rutas exactas, sin consulta.
+const NOTICE_PATHS = ["/cuidado/hoy", "/cuidado/bienestar/semana"]
 export function careNoticeReturn(value: unknown): string | null {
-  return typeof value === "string" && /^\/cuidado\/avisos\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : null
+  if (typeof value !== "string") return null
+  return NOTICE_PATHS.includes(value) || /^\/cuidado\/avisos\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : null
 }
 export function careLoginReturn(value: unknown) { return careInviteReturn(value) ?? careNoticeReturn(value) }
 

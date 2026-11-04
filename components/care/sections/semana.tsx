@@ -7,6 +7,7 @@ import { useToast } from "../proto/shell"
 import { deviceZone } from "../proto/use-follow"
 import { RecursosApoyo } from "./recursos"
 import { Card, CardTitle, Choices, ErrorBox, Note, btnSm } from "./ui"
+import { EnlaceAvisos } from "../avisos/avisos-para-vos"
 
 // C2 (minuta UX del 29/10, ADR-038): «¿Cómo fue tu semana?». Puntaje de bienestar de 0 a 100, orientativo y privado
 // (C-08b: solo acá, en su tarjeta de Bienestar y en «Cómo estás vos» del inicio). Todo en violeta: es sobre la
@@ -110,6 +111,7 @@ export function SemanaPantalla({ s, pais }: { s: SemanaState; pais: string | nul
       ) : (
         s.actual && <Resultado item={s.actual} anterior={s.anterior} pais={pais} onRehacer={() => setRehacer(true)} />
       )}
+      <EnlaceAvisos>Recordármelo cada semana</EnlaceAvisos>
       {s.data.items.length > 0 && <Historial s={s} />}
     </div>
   )
