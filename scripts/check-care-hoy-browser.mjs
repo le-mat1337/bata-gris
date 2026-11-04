@@ -2,7 +2,8 @@
 // persona, contra el build de producción local del cuidado (127.0.0.1:3125, scripts/serve-care-local.mjs). Usa las
 // cuentas ficticias de fixtures-locales.mjs (Camila cuida a Alex y a Sol). Escribe solo en la base local, por la API y
 // como Camila: turnos y trámites «C1» que borra al terminar, y una indicación «Caminata C1 de prueba» con seguimiento
-// diario en Alex que reusa entre corridas (registra y retira su ocasión de hoy). El estado vacío se prueba con
+// diario en Sol que reusa entre corridas (registra y retira su ocasión de hoy). Va en Sol y no en Alex porque L7 abre
+// un aviso sobre la primera organización de Alex. El estado vacío se prueba con
 // respuestas vacías interceptadas en el navegador. Uso: npm run test:care:hoy:browser [-- --out=<dir>]
 import fs from "node:fs"
 import assert from "node:assert/strict"
@@ -102,15 +103,15 @@ async function limpiar(page) {
           await api(page, "POST", `/api/care/circles/${circle}/items`, { id: it.id, kind, expectedVersion: it.version, delete: true, data: null })
 }
 async function asegurarHabito(page) {
-  const lista = await api(page, "GET", `/api/care/circles/${A}/instructions`)
+  const lista = await api(page, "GET", `/api/care/circles/${S}/instructions`)
   let ins = lista.instructions.find((i) => i.current?.content?.receivedText === HABITO)
-  const post = (url, body) => api(page, "POST", `/api/care/circles/${A}${url}`, body)
+  const post = (url, body) => api(page, "POST", `/api/care/circles/${S}${url}`, body)
   if (!ins) {
     const id = randomUUID()
     await post("/instructions", { operationId: randomUUID(), instructionId: id, expectedVersion: 0, action: "create", reviewed: true, attachmentId: null, reason: null, content: { kind: "general", receivedText: HABITO, source: null, indicationDate: dia(-1), professional: "Dra. Ficticia", note: null, medication: null } })
     ins = { id }
   }
-  const seg = await api(page, "GET", `/api/care/circles/${A}/follow-up`)
+  const seg = await api(page, "GET", `/api/care/circles/${S}/follow-up`)
   if (!seg.schedules.some((s) => s.instructionId === ins.id && !s.closedAt))
     await post("/follow-up", { action: "activate", operationId: randomUUID(), scheduleId: randomUUID(), instructionId: ins.id, sourceVersion: 1, expectedVersion: 0, reviewed: true, config: { zone: zona, start: dia(-1), end: null, mode: "daily", slots: [{ label: "Diaria", time: null }], weekdays: [], hours: null, anchor: null }, key: null, outcome: null, precision: null, date: null, at: null, note: null })
 }
@@ -234,14 +235,15 @@ try {
     assert.deepEqual(c, { total: antes.total + 4, hechas: antes.hechas })
 
     const med = page.getByRole("region", { name: "Medicación y hábitos" })
-    await med.getByText("Alex", { exact: true }).waitFor()
-    await med.getByRole("button", { name: `Registrar ${HABITO} · Todo el día` }).click()
-    await med.getByRole("button", { name: "Confirmar registro" }).click()
-    await med.getByText(/^Registrado por Camila a las/).waitFor()
+    await med.getByRole("heading", { name: "Sol", exact: true }).waitFor()
+    const fila = med.getByRole("listitem").filter({ hasText: HABITO })
+    await fila.getByRole("button", { name: `Registrar ${HABITO} · Todo el día` }).click()
+    await fila.getByRole("button", { name: "Confirmar registro" }).click()
+    await fila.getByText(/^Registrado por Camila a las/).waitFor()
     await page.waitForFunction((t) => document.querySelector("main")?.innerText.match(/· (\d+) hechas?/)?.[1] === String(t), antes.hechas + 1)
-    await med.getByRole("button", { name: "Retirar" }).click()
-    await med.getByRole("button", { name: "Retirar registro" }).click()
-    await med.getByText("Sin registro").first().waitFor()
+    await fila.getByRole("button", { name: "Retirar" }).click()
+    await fila.getByRole("button", { name: "Retirar registro" }).click()
+    await fila.getByText("Sin registro").waitFor()
 
     const hoyT = page.getByRole("region", { name: "Turnos de hoy" })
     await hoyT.getByRole("button", { name: "Se realizó: Clínica C1 · Alex", exact: true }).click()

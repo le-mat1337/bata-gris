@@ -184,18 +184,20 @@ try {
 
   // 7. Un color por sección: encabezado, menú y accesos. Desde L9, tonos de la paleta «Bandada al amanecer».
   const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`
-  const TONOS = { violeta: "#ecebfa", cobalto: "#e6edfb", pervinca: "#e9ebfa", lila: "#f1ecfa", indigo: "#eae7f4", orquidea: "#fbeaf4", ciruela: "#f7e8f1" }
   const paginas = [[`/cuidado/${C}`, "violeta"], [`/cuidado/${C}/medicacion`, "cobalto"], [`/cuidado/${C}/turnos`, "pervinca"], [`/cuidado/${C}/gastos`, "indigo"], ["/cuidado/diario", "lila"], ["/cuidado/bienestar", "orquidea"], ["/cuidado/para-vos", "ciruela"], ["/cuidado/red", "pervinca"]]
   await page.setViewportSize({ width: 1440, height: 900 })
+  // C1 (ADR-037): la sección conserva su color (data-tono: íconos, bordes, menú) y la banda lleva el de la persona:
+  // el del chip de la persona en sus páginas y el violeta de la cuidadora en las propias.
   for (const [path, tono] of paginas) {
     await page.goto(base + path)
     await page.locator("main .cuidado-pagehead").first().waitFor()
     assert.equal(await page.locator("main#care-content").getAttribute("data-tono"), tono, path)
-    assert.equal(await page.locator("main .cuidado-pagehead").first().evaluate((e) => getComputedStyle(e).backgroundColor), rgb(TONOS[tono]), `${path}: banda de su color`)
+    const persona = path.includes(C) ? await page.getByRole("navigation", { name: "Personas" }).locator('a[aria-current="page"]').evaluate((e) => getComputedStyle(e).backgroundColor) : rgb("#ecebfa")
+    assert.equal(await page.locator("main .cuidado-pagehead").first().evaluate((e) => getComputedStyle(e).backgroundColor), persona, `${path}: banda del color de su persona`)
   }
   const menu = page.getByRole("complementary", { name: "Menú del portal" })
   // Cada destino del menú con el color de su sección (el bloque de la persona cambia según a quién se esté viendo).
-  const MENU = { Inicio: "violeta", Diario: "lila", Gastos: "indigo", "Tus turnos": "pervinca", Medicación: "cobalto", Indicaciones: "cobalto", "Turnos y médicos": "pervinca", "Trámites y estudios": "lila", "Hábitos y avisos": "indigo", Integrantes: "violeta", Bienestar: "orquidea", "Para vos": "ciruela", Red: "pervinca", "Sumar a otra persona": "violeta", "Mi perfil": "cobalto" }
+  const MENU = { Inicio: "violeta", "Tu día de hoy": "azul", Diario: "lila", Gastos: "indigo", "Tus turnos": "pervinca", Medicación: "cobalto", Indicaciones: "cobalto", "Turnos y médicos": "pervinca", "Trámites y estudios": "lila", "Hábitos y avisos": "indigo", Integrantes: "violeta", Bienestar: "orquidea", "Para vos": "ciruela", Red: "pervinca", "Sumar a otra persona": "violeta", "Mi perfil": "cobalto" }
   const tonosMenu = await menu.locator("a.cuidado-nav-sec").evaluateAll((as) => as.map((a) => { const c = a.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove()); return [c.textContent.trim(), a.getAttribute("data-tono")] }))
   for (const [texto, tono] of tonosMenu) assert.equal(tono, MENU[Object.keys(MENU).find((k) => texto.startsWith(k))], texto)
   for (const k of ["Inicio", "Diario", "Gastos", "Bienestar", "Para vos", "Red", "Sumar a otra persona", "Mi perfil"]) assert(tonosMenu.some(([t]) => t.startsWith(k)), `falta ${k} en el menú`)
@@ -219,7 +221,7 @@ try {
     await page.waitForTimeout(400)
     await shots(page, name)
   }
-  ok("Cada sección tiene su color en el encabezado, el menú y los accesos; contraste AA en 390 y 1440 y sin desborde con zoom al 200 %")
+  ok("Cada sección tiene su color en el menú y los accesos, y el encabezado el de su persona (C1); contraste AA en 390 y 1440 y sin desborde con zoom al 200 %")
 
   assert.deepEqual(errors, [], errors.join(" | "))
   await context.close()
