@@ -8,9 +8,9 @@
 **Tajada.** Quinta (C2b) de la fase C. Los avisos quedaron fuera de C1 y C2.
 
 **Estado.**
-- Rama `cuidado/C2b-avisos`, desde `main` / `de12c9d`.
-- Probado en local con el doble de push de CU-06. Migración aplicada en Cloud el 04/11/2026; el código, **sin publicar**.
-- El canal push de CU-06 está activo en producción desde el recorrido QA del 19/10: C2b se publica sin claves ni configuración nuevas ([despliegue](../DEPLOYMENT.md)).
+- Probado en local con el doble de push de CU-06. **Publicado** el 04/11/2026: migración en Cloud antes del merge `80dc571` ([publicación](evidence/cu-18/publicacion/README.md)).
+- Usa el canal push de CU-06, activo en producción desde el recorrido QA del 19/10, sin claves ni configuración nuevas ([despliegue](../DEPLOYMENT.md)).
+- Falta la prueba de los avisos nuevos en un teléfono real.
 
 **Documentos.** Decisión: [ADR-041](../DECISIONS.md). Diseño: [spec](../superpowers/specs/2026-11-07-cuidado-c2b-avisos-design.md). Plan: [plan](../superpowers/plans/2026-11-07-cuidado-c2b-avisos.md).
 
