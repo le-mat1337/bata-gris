@@ -161,6 +161,33 @@ try {
     ok("«Cómo estás vos» del inicio y la tarjeta de Bienestar muestran el puntaje, la tendencia y «Ver tu semana»")
   }
 
+  // 2b. C-08b (revisión final): con un puntaje guardado, no aparece fuera de sus tres lugares.
+  {
+    const anillo = '[role="img"][aria-label^="Puntaje de bienestar"]'
+    await goto(page, "/cuidado")
+    await page.locator(`section[aria-labelledby="espacio"] ${anillo}`).waitFor()
+    assert.equal(await page.locator(anillo).count(), 1, "en el inicio, solo dentro de «Cómo estás vos»")
+    for (const path of ["/cuidado/hoy", `/cuidado/${f.circleAlex}`, `/cuidado/${f.circleAlex}/diario/resumen`, "/cuidado/bienestar/perfil", "/cuidado/bienestar/sobrecarga"]) {
+      await goto(page, path)
+      await page.locator("main h1").first().waitFor()
+      await page.waitForLoadState("networkidle")
+      assert.equal(await page.locator(anillo).count(), 0, `${path}: el puntaje semanal no va acá (C-08b)`)
+    }
+    ok("C-08b: con un puntaje guardado, no aparece en «Hoy», en las páginas de una persona, en su resumen ni en Mi perfil de bienestar o la escala")
+  }
+
+  // 2c. Revisión final: si no se puede consultar la semana, «Cómo estás vos» lo dice con «Reintentar» y sigue
+  // ofreciendo el check-in.
+  {
+    await page.route("**/api/care/weekly?**", (r) => (r.request().method() === "GET" ? r.fulfill({ status: 503, json: { error: "No disponible" } }) : r.continue()))
+    await goto(page, "/cuidado")
+    const vos = page.getByRole("region", { name: "Cómo estás vos" })
+    await vos.getByRole("alert").getByRole("button", { name: "Reintentar" }).waitFor()
+    assert.equal(await vos.getByRole("link", { name: "Hacer el check-in semanal" }).getAttribute("href"), "/cuidado/bienestar/semana")
+    await page.unroute("**/api/care/weekly?**")
+    ok("Si falla la consulta de la semana, «Cómo estás vos» muestra «Reintentar» y mantiene «Hacer el check-in semanal»")
+  }
+
   // 3. Rehacer la semana la reemplaza; borrar el historial borra todo.
   {
     await goto(page, "/cuidado/bienestar/semana")

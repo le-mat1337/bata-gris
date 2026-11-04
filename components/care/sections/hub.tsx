@@ -243,9 +243,10 @@ export function TuEspacio({ enabled }: { enabled: boolean }) {
       <CardTitle id="espacio" icon={HeartPulse}>
         Cómo estás vos
       </CardTitle>
-      {s.error ? <p className="text-care-muted">{s.error}</p> : s.data ? <ResumenSemana s={s} /> : <div className="cuidado-skel h-20" aria-hidden="true" />}
+      {s.error ? <ErrorBox onRetry={() => void s.reload()}>{s.error}</ErrorBox> : s.data ? <ResumenSemana s={s} /> : <div className="cuidado-skel h-20" aria-hidden="true" />}
       <div className="flex flex-wrap items-center gap-2">
-        {s.data && <EnlaceSemana s={s} />}
+        {/* Siempre hay una entrada al check-in, aunque no se haya podido consultar la semana. */}
+        <EnlaceSemana s={s} />
         <Link href="/cuidado/diario" className={`cuidado-btn-outline ${btnSm}`}>
           <BookOpen className="h-5 w-5" aria-hidden="true" />
           Tus notas privadas

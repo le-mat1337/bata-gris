@@ -92,7 +92,7 @@ export function SemanaTarjeta({ s }: { s: SemanaState }) {
         ¿Cómo fue tu semana?
       </CardTitle>
       {s.error ? <ErrorBox onRetry={() => void s.reload()}>{s.error}</ErrorBox> : s.data ? <ResumenSemana s={s} /> : <div className="cuidado-skel h-20" aria-hidden="true" />}
-      {s.data && <EnlaceSemana s={s} />}
+      <EnlaceSemana s={s} />
     </Card>
   )
 }
