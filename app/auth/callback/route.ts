@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { loginDestination } from "@/lib/care/destination"
+import { destinoTrasIngreso } from "@/lib/care/destination"
 import { unbindBrowser } from "@/lib/care/reminder-server"
 
 /**
@@ -34,11 +34,7 @@ export async function GET(request: NextRequest) {
     await supabase.auth.signOut({ scope: "local" })
     return back(request, care, DEVICE)
   }
-  let destination: string
-  try {
-    destination = await loginDestination(supabase, data.user, params.get("next"))
-  } catch {
-    return back(request, care, FAILED)
-  }
+  // Con la sesión ya abierta, si no se puede elegir el panel se vuelve a /login, donde el proxy lo elige de nuevo.
+  const destination = await destinoTrasIngreso(supabase, data.user, params.get("next"), care ? "/login?care=1" : "/login")
   return new NextResponse(null, { status: 303, headers: { Location: destination, "Cache-Control": "private, no-store" } })
 }

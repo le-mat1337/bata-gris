@@ -56,6 +56,7 @@
     "test:care:semana": "node scripts/check-care-semana.mjs",
     "test:care:voz": "node scripts/check-care-voz.mjs",
     "test:care:monedas": "node scripts/check-care-monedas.mjs",
+    "test:ingreso:destino": "node scripts/check-ingreso-destino.mjs",
     "test:care:monedas:browser": "node scripts/check-care-monedas-browser.mjs",
     "test:care:voz:sql": "node scripts/check-care-voz-sql.mjs",
     "test:care:voz:browser": "node scripts/check-care-voz-browser.mjs",

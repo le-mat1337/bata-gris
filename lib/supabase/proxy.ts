@@ -88,7 +88,9 @@ export async function updateSession(request: NextRequest) {
         user,
         request.nextUrl.searchParams.get("next"),
       )
-    } catch {
+    } catch (e) {
+      // Sin datos de la persona: qué consulta falló y por qué (lib/care/destination.ts).
+      console.error("[proxy] no se pudo elegir el panel", JSON.stringify((e as Error).cause ?? (e as Error).message))
       return new NextResponse("No pudimos comprobar tu cuenta. Reintentá.", {
         status: 503,
         headers: { "Cache-Control": "private, no-store" },

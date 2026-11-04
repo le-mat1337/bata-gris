@@ -16,6 +16,10 @@
 
 **Cuenta de cuidado sin ficha.** Administración invita desde `/admin/cuidado` con nombre y mail (`care_account_invitations`, una pendiente por mail, 14 días). No se puede invitar un mail que ya tiene cuenta de cuidado. El enlace es el mismo `/invite/care/<token>` de las invitaciones de círculo: `lib/care/invitations.ts` prueba primero la invitación de círculo y después la de cuenta, y solo pasa a la segunda si la primera no existe. Aceptar exige que el mail de Auth coincida y crea solo `care_profiles`, sin vínculos ni datos de pacientes; la persona carga después a quien cuida como círculo personal (ADR-031). Las cuatro RPC (`care_account_invite`, `_invitation_info`, `_accept`, `_revoke`) son solo para `service_role` y las de administración vuelven a comprobar `admin_users`. Invitar, aceptar y revocar quedan en `care_access_audit`.
 
+## Registro de fallas al elegir el panel después de ingresar
+
+`[ingreso]` y `[proxy] no se pudo elegir el panel` registran solo el estado HTTP, el código y hasta 160 caracteres del mensaje de PostgREST de cada consulta que falló. No registran mail, identificador, nombre ni contenido de la cuenta (`scripts/check-ingreso-destino.mjs`).
+
 ## CU-16 · gastos y turnos por voz (ADR-039) — implementación local
 
 - **Base:** la misma ruta y las mismas tablas de la asistencia de CU-05, con `context.form` `expense` o `appointment`.

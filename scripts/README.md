@@ -90,6 +90,8 @@ C2 de la minuta (CU-15, ADR-038): `npm run test:care:semana` (puntaje, tendencia
 
 C3 de la minuta (CU-16, ADR-039): `npm run test:care:voz` (fechas habladas, propuestas y esquemas del proveedor), `npm run test:care:voz:sql` (qué reserva la asistencia, con rollback, sobre Camila y Alex) y `npm run test:care:voz:browser` contra 3126 con `serve-care-local.mjs start --assist-fixture --port=3126` (dictado con micrófono falso y proveedor simulado; borra sus gastos y turnos y las operaciones de voz de Camila). Los contratos de la asistencia se generaron para C3 en `202611050002_care_assist_voz_contracts.sql`.
 
+Ingreso: `npm run test:ingreso:destino` (sin red ni base) comprueba que, si después de un ingreso correcto no se puede elegir el panel, se vuelve a `/login` con la sesión abierta y queda registrado qué consulta falló, sin datos de la persona.
+
 C4 de la minuta (CU-17, ADR-040): `npm run test:care:monedas` (países, formato, totales por moneda y montos escritos, sin navegador) y `npm run test:care:monedas:browser [-- --out=…]` contra 3126 con el proveedor simulado (Gastos con la cuenta en Uruguay, «Moneda de tus gastos» y la elección de moneda por voz; restaura el perfil de Camila y borra los gastos «C4»). Los contratos de la asistencia se generan ahora en `202611060001_care_assist_moneda_contracts.sql`; las migraciones de contratos anteriores son históricas. `check-care-voz-live.mjs` (pago, con autorización) escribe en `docs/cuidador/evidence/cu-17/`.
 
 ### Landing de labatagris.com (fase B)
