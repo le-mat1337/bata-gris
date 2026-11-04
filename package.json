@@ -62,6 +62,7 @@
     "test:care:voz:sql": "node scripts/check-care-voz-sql.mjs",
     "test:care:voz:browser": "node scripts/check-care-voz-browser.mjs",
     "test:care:semana:sql": "node scripts/check-care-semana-sql.mjs",
+    "test:care:avisos:sql": "node scripts/check-care-avisos-sql.mjs",
     "test:care:semana:browser": "node scripts/check-care-semana-browser.mjs",
     "test:care:hoy:browser": "node scripts/check-care-hoy-browser.mjs",
     "test:care:cu11:browser": "node scripts/check-care-cu11-browser.mjs",
