@@ -8,7 +8,15 @@ import { CONTENIDO } from "@/lib/web/contenido"
 import { PERFILES, esBot, leerConsulta } from "@/lib/web/consulta"
 import { ipHash } from "@/lib/web/ip"
 
-export type EstadoConsulta = { ok: boolean; errores?: Record<string, string>; aviso?: string }
+export type EstadoConsulta = { ok: boolean; errores?: Record<string, string>; aviso?: string; valores?: Record<string, string> }
+
+// React 19 vacía el formulario al terminar la acción: lo escrito vuelve con la respuesta para que nadie lo pierda.
+// No se registra en logs.
+const valoresDe = (form: FormData) => {
+  const v: Record<string, string> = {}
+  for (const [k, x] of form.entries()) if (typeof x === "string" && !["sitio", "t", "perfil"].includes(k) && !k.startsWith("$")) v[k] = x.slice(0, 1000)
+  return v
+}
 
 const { FORMULARIO } = CONTENIDO
 
@@ -20,7 +28,7 @@ const { FORMULARIO } = CONTENIDO
 export async function enviarConsulta(_previo: EstadoConsulta, form: FormData): Promise<EstadoConsulta> {
   if (esBot(form, Date.now())) return { ok: true }
   const lectura = leerConsulta(form)
-  if (!lectura.ok) return { ok: false, errores: lectura.errores, aviso: FORMULARIO.revisar }
+  if (!lectura.ok) return { ok: false, errores: lectura.errores, aviso: FORMULARIO.revisar, valores: valoresDe(form) }
   const c = lectura.consulta
   try {
     const client = await createClient()
@@ -33,14 +41,14 @@ export async function enviarConsulta(_previo: EstadoConsulta, form: FormData): P
       p_ip_hash: ipHash(await headers()),
     })
     const status = error ? "rpc" : (data as { status?: number } | null)?.status
-    if (status === 429) return { ok: false, aviso: FORMULARIO.tope }
+    if (status === 429) return { ok: false, aviso: FORMULARIO.tope, valores: valoresDe(form) }
     if (status !== 200) {
       console.error("[web] consulta no guardada", { perfil: c.perfil, status })
-      return { ok: false, aviso: FORMULARIO.error }
+      return { ok: false, aviso: FORMULARIO.error, valores: valoresDe(form) }
     }
   } catch {
     console.error("[web] consulta no guardada", { perfil: c.perfil, status: "excepción" })
-    return { ok: false, aviso: FORMULARIO.error }
+    return { ok: false, aviso: FORMULARIO.error, valores: valoresDe(form) }
   }
   // Si el mail falla, la consulta igual queda en administración.
   const mail = await sendMail(

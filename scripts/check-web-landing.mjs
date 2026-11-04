@@ -168,6 +168,10 @@ try {
     await page.locator("footer").getByText("info@labatagris.com").waitFor()
     await page.locator("#historia").getByText("Foto de Carolina").waitFor()
     assert.equal(await page.locator("#inicio").getByRole("link", { name: "Ingresar" }).count(), 0)
+    // Anillo de foco: lila oscuro sobre fondo claro (3:1), lila claro sobre violeta noche.
+    const anillo = async (loc) => { await page.keyboard.press("Shift"); await loc.focus(); return loc.evaluate((el) => getComputedStyle(el).outlineColor) }
+    assert.equal(await anillo(page.locator("#profesionales").getByRole("link", { name: "Solicitá tu demo" })), "rgb(122, 79, 176)", "foco sobre fondo claro")
+    assert.equal(await anillo(page.locator("#inicio").getByRole("link", { name: "Solicitá tu demo" })), "rgb(204, 170, 232)", "foco sobre fondo oscuro")
     await axe(page, "landing 1440")
     await shot(page, "landing")
     await context.close()
@@ -297,6 +301,21 @@ try {
     assert.equal(consultas().length, 3, "un envío con errores no manda mail")
     await context.close()
     ok("Con errores: resumen, error por campo vinculado, foco en el primero y axe sin infracciones")
+  }
+  {
+    const { context, form } = await formulario("203.0.113.17")
+    await form.getByLabel("Nombre", { exact: true }).fill("Dora Díaz")
+    await form.getByLabel("Mail", { exact: true }).fill("no-es-mail")
+    await form.getByLabel("¿Querés contarnos algo más? (opcional)", { exact: true }).fill("Quiero una demo")
+    await form.getByLabel("No soy un robot", { exact: true }).check()
+    await enviar(form)
+    await form.getByText("Revisá el mail.").waitFor()
+    assert.equal(await form.getByLabel("Nombre", { exact: true }).inputValue(), "Dora Díaz", "el error no debe vaciar el nombre")
+    assert.equal(await form.getByLabel("Mail", { exact: true }).inputValue(), "no-es-mail")
+    assert.equal(await form.getByLabel("¿Querés contarnos algo más? (opcional)", { exact: true }).inputValue(), "Quiero una demo")
+    assert(await form.getByLabel("No soy un robot", { exact: true }).isChecked(), "la casilla sigue marcada")
+    await context.close()
+    ok("Un error no borra lo escrito: nombre, mail, mensaje y casilla siguen cargados")
   }
   const completar = async (form, nombre) => {
     await form.getByLabel("Nombre", { exact: true }).fill(nombre)

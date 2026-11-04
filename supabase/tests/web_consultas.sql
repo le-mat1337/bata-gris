@@ -18,6 +18,11 @@ do $$ declare r jsonb; begin
  assert public.web_consulta_crear('familiar','Ana','ana@example.test',jsonb_build_object('x',repeat('a',5000)),null,pg_temp.h(1))->>'status'='400','datos de más de 4 KB';
  assert public.web_consulta_crear('familiar','Ana','ana@example.test','{}',repeat('m',1001),pg_temp.h(1))->>'status'='400','mensaje de más de 1000';
  assert public.web_consulta_crear('familiar','Ana','ana@example.test','[]',null,pg_temp.h(1))->>'status'='400','datos que no son objeto';
+ assert public.web_consulta_crear('familiar','Ana','ana@example.test','{"x":{"y":1}}',null,pg_temp.h(1))->>'status'='400','valores que no son texto';
+ assert public.web_consulta_crear('familiar','Ana','ana@example.test','{"x":1}',null,pg_temp.h(1))->>'status'='400','número en vez de texto';
+ assert public.web_consulta_crear('familiar','Ana','ana@example.test',(select jsonb_object_agg('k'||g,'v') from generate_series(1,13) g),null,pg_temp.h(1))->>'status'='400','más de 12 campos';
+ assert public.web_consulta_crear('familiar','Ana','ana@example.test',jsonb_build_object(repeat('k',81),'v'),null,pg_temp.h(1))->>'status'='400','etiqueta de más de 80';
+ assert public.web_consulta_crear('familiar','Ana','ana@example.test',jsonb_build_object('k',repeat('v',201)),null,pg_temp.h(1))->>'status'='400','valor de más de 200';
  assert public.web_consulta_crear('familiar','Ana','ana@example.test','{}',null,'no-es-hash')->>'status'='400','hash inválido';
  r:=public.web_consulta_crear('profesional','Ana Pérez','ana@example.test',jsonb_build_object('Especialidad','Clínica'),'Hola',pg_temp.h(1));
  assert r->>'status'='200' and (r->>'id')::uuid is not null, r::text;

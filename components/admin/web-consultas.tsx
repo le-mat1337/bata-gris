@@ -65,7 +65,7 @@ export function WebConsultas({ consultas }: { consultas: WebConsulta[] | null })
                     {Object.entries(c.datos).map(([k, v]) => (
                       <div key={k} className="contents">
                         <dt className="text-ink-muted">{k}</dt>
-                        <dd className="break-words">{v}</dd>
+                        <dd className="break-words">{typeof v === "string" ? v : JSON.stringify(v)}</dd>
                       </div>
                     ))}
                   </dl>

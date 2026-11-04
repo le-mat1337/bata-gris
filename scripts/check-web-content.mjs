@@ -1,6 +1,7 @@
 // Reglas de contenido del brief web (sección 6) sobre los textos de la landing, sin servidor. Uso: npm run test:web
 import fs from "node:fs"
 import assert from "node:assert/strict"
+import Module from "node:module"
 import { load } from "./lib/load-ts.mjs"
 
 const archivo = "lib/web/contenido.ts"
@@ -69,3 +70,28 @@ assert.equal(c.esBot(fd({ t: String(Date.now() - 1000) }), Date.now()), true, "m
 assert.equal(c.esBot(fd({ t: String(Date.now() - 5000) }), Date.now()), false)
 assert.equal(c.esBot(fd({}), Date.now()), false, "sin JavaScript no hay marca de tiempo: se deja pasar")
 console.log("check-web-content: ok (formulario: campos por perfil, obligatorios y trampa)")
+
+// Sin WEB_FORM_SALT en producción no hay tope por IP: el servidor lo avisa una vez (no queda en silencio).
+const cargar = Module._load
+Module._load = function (request, ...rest) { return request === "server-only" ? {} : cargar.call(this, request, ...rest) }
+const avisos = [], warn = console.warn, entorno = process.env.NODE_ENV, sal = process.env.WEB_FORM_SALT
+console.warn = (...a) => avisos.push(a.join(" "))
+try {
+  process.env.NODE_ENV = "production"
+  delete process.env.WEB_FORM_SALT
+  const { ipHash } = load("lib/web/ip.ts")
+  const h = new Headers({ "x-forwarded-for": "198.51.100.7" })
+  assert.equal(ipHash(h), null)
+  assert.equal(ipHash(h), null)
+  assert.equal(avisos.length, 1, `avisos: ${avisos.length}`)
+  assert.match(avisos[0], /WEB_FORM_SALT/)
+  assert(!avisos[0].includes("198.51.100.7"), "el aviso no lleva la IP")
+  process.env.WEB_FORM_SALT = "sal"
+  assert.match(ipHash(h), /^[a-f0-9]{64}$/)
+} finally {
+  console.warn = warn
+  process.env.NODE_ENV = entorno
+  if (sal === undefined) delete process.env.WEB_FORM_SALT
+  else process.env.WEB_FORM_SALT = sal
+}
+console.log("check-web-content: ok (sin sal en producción, aviso único sin la IP)")

@@ -16,17 +16,22 @@ export function ConsultaForm() {
   const [estado, accion, pendiente] = useActionState(enviarConsulta, INICIAL)
   const [perfil, setPerfil] = useState<Perfil>("profesional")
   const marca = useRef<HTMLInputElement>(null)
+  const inicio = useRef(0)
   const enviando = useRef(false)
   const gracias = useRef<HTMLHeadingElement>(null)
   const errores = estado.errores ?? {}
+  const valores = estado.valores ?? {}
 
   // Marca de tiempo al mostrarse: un envío en menos de 3 s es de un bot.
   useEffect(() => {
-    if (marca.current) marca.current.value = String(Date.now())
+    inicio.current = Date.now()
+    if (marca.current) marca.current.value = String(inicio.current)
   }, [])
   // Cada respuesta libera el envío; con errores, el foco va al primer campo marcado; con éxito, al «¡Gracias!».
   useEffect(() => {
     enviando.current = false
+    // El reset de React también vacía la marca de tiempo: vuelve la del primer render.
+    if (marca.current && inicio.current) marca.current.value = String(inicio.current)
     if (estado.ok) return gracias.current?.focus()
     const primero = [...PERFILES[perfil].campos.map((c) => c.name), "mensaje", "robot"].find((n) => estado.errores?.[n])
     if (primero) document.getElementById(`web-${primero}`)?.focus()
@@ -85,6 +90,7 @@ export function ConsultaForm() {
               aria-invalid={errores[c.name] ? true : undefined}
               aria-describedby={describir(c.name, c.ayuda)}
               maxLength={c.name === "nombre" || c.name === "empresa" ? 120 : 200}
+              defaultValue={valores[c.name] ?? ""}
             />
             {c.ayuda && (
               <p id={`web-${c.name}-ayuda`} className="web-ayuda">
@@ -101,7 +107,7 @@ export function ConsultaForm() {
       </div>
       <div className="web-campo">
         <label htmlFor="web-mensaje">{FORMULARIO.mensaje}</label>
-        <textarea id="web-mensaje" name="mensaje" rows={3} maxLength={1000} aria-invalid={errores.mensaje ? true : undefined} aria-describedby={describir("mensaje")} />
+        <textarea id="web-mensaje" name="mensaje" rows={3} maxLength={1000} defaultValue={valores.mensaje ?? ""} aria-invalid={errores.mensaje ? true : undefined} aria-describedby={describir("mensaje")} />
         {errores.mensaje && (
           <p id="web-mensaje-error" className="web-error">
             {errores.mensaje}
@@ -115,7 +121,7 @@ export function ConsultaForm() {
       </div>
       <input ref={marca} type="hidden" name="t" defaultValue="" />
       <div className="web-robot">
-        <input id="web-robot" name="robot" type="checkbox" aria-invalid={errores.robot ? true : undefined} aria-describedby={describir("robot")} />
+        <input id="web-robot" name="robot" type="checkbox" defaultChecked={valores.robot === "on"} aria-invalid={errores.robot ? true : undefined} aria-describedby={describir("robot")} />
         <label htmlFor="web-robot">{FORMULARIO.robot}</label>
       </div>
       {errores.robot && (

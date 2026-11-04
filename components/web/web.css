@@ -27,7 +27,9 @@
 .web-root :where(h1, h2, h3, .web-cap) { font-family: var(--web-titulo); }
 .web-root img { max-width: 100%; display: block; }
 .web-root :where(a) { color: inherit; }
-.web-root :focus-visible { outline: 3px solid var(--web-lila-claro); outline-offset: 3px; border-radius: 6px; }
+.web-root :focus-visible { outline: 3px solid var(--web-lila-texto); outline-offset: 3px; border-radius: 6px; }
+/* Sobre violeta noche, el anillo claro es el que contrasta. */
+.web-root :is(.web-oscuro, .web-nav, .web-hero, .web-form, .web-pie, .web-fab) :focus-visible { outline-color: var(--web-lila-claro); }
 .web-root section,
 .web-root header.web-hero { scroll-margin-top: 72px; }
 @media (prefers-reduced-motion: no-preference) {
