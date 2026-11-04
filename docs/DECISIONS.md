@@ -849,3 +849,24 @@ Descartados: un único `app/manifest.ts` (Next admite uno solo y obliga a cambia
 **Qué no cambia.** La paleta del producto («Bandada al amanecer», ADR-033). Los nombres visibles: «BataGris» en el médico y «Bata Gris» en el cuidado. Los textos que hoy dicen «app»: decirlo «plataforma» en todo el producto queda para la CEO. El service worker y sus pruebas. La administración y la futura landing no son instalables.
 
 Ronda: [CU-13](cuidador/CU-13_MARCA_E_INSTALACION.md). Evidencia: [cu-13](cuidador/evidence/cu-13/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-03-marca-pwa-design.md), [plan](superpowers/plans/2026-11-03-marca-pwa.md).
+
+## ADR-036 — Landing pública de labatagris.com en `/` (2026-11-03)
+
+La CEO mandó el brief y la maqueta de una web comercial de una sola página para labatagris.com («que cada visitante envíe una consulta o solicite una demo»). Hasta ahora `labatagris.com` mostraba el ingreso a quien no tenía sesión. El usuario decidió el 3/11:
+
+- **La landing vive en la app Next, en `/`**, en el mismo proyecto de Vercel. Sin tocar DNS ni Supabase Auth. El tablero médico pasa a **`/inicio`**.
+- **Con sesión, `/` lleva al panel** de cada cuenta (médico, secretaría, administración, cuidado) y la landing tiene **«Ingresar»**.
+- **«Hagamos lo que pide la CEO»:** la landing sigue el brief, sin precios, planes ni pruebas gratis. La portada vieja del cuidado (`/login/cuidado`, `/planes`), que muestra planes de su prototipo anterior, **queda intacta**.
+- **Foto de Carolina y redes con lugar reservado** hasta que lleguen.
+- **Las consultas se guardan y se ven en Administración · Web**, además del aviso por mail a info@labatagris.com.
+
+Propuestas aceptadas con el plan:
+- El destino por defecto de `loginDestination` pasa a `/inicio`: una cuenta sin panel cae en «Tu cuenta no tiene un perfil profesional» y nunca rebota contra la landing.
+- Antispam sin servicios externos: campo trampa, 3 s mínimos con JavaScript, casilla «No soy un robot» y topes en la base (300 por día, 5 por hora por hash de IP con `WEB_FORM_SALT`). Retención de 12 meses.
+- Íconos de lucide en lila en lugar de emojis; texto chico con variantes oscuras sobre fondo claro para AA; mail del pie que se arma al hidratar.
+
+Descartados: landing estática en Hostinger con la app en un subdominio (obligaba a mover `APP_URL`, Supabase Auth, Google y los recordatorios), y `/` que decide en el servidor entre landing y tablero (dos layouts en una ruta).
+
+**Qué no cambia.** La portada y los precios del cuidado. Las demás rutas privadas. La paleta del producto: la landing tiene su propia paleta (`--web-*`) bajo `.web-root`. El aviso por WhatsApp con n8n del brief queda para después.
+
+Ronda: [LANDING](web/LANDING.md). Evidencia: [landing](web/evidence/landing/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-03-landing-web-design.md), [plan](superpowers/plans/2026-11-03-landing-web.md).

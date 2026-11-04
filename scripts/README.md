@@ -84,6 +84,14 @@ Sin servidor: `npm run test:care:catalogos` (especialidades, enfermedades y diag
 
 Navegador, con el servidor en 3125: `node scripts/check-care-cu11-browser.mjs [--out=…]` (fixtures nuevas, evidencia en `docs/cuidador/evidence/cu-11/navegador`). Para la regresión, cada suite anterior acepta `--out=` o `CARE_EVIDENCE_OUT`. Conviene esperar más de un minuto entre suites por el límite de ingresos de Auth local.
 
+### Landing de labatagris.com (fase B)
+
+- Migración local: `node scripts/apply-care-feedback-local.mjs 202611030001_web_consultas.sql` (verifica el hash si ya está).
+- `npm run test:web` (`check-web-content.mjs`): reglas del brief sobre `lib/web/contenido.ts` y el esquema del formulario (`lib/web/consulta.ts`). Sin servidor.
+- `npm run test:web:sql` (`check-web-consulta-sql.mjs` + `supabase/tests/web_consultas.sql`): validación, topes, retención y acceso de administración, con rollback.
+- `npm run test:web:browser` (`check-web-landing.mjs`): requiere 3121 con `MAIL_OUTBOX_DIR=/tmp/web-outbox` y `WEB_FORM_SALT` de prueba, y 3125. Rutas y redirecciones de `/` y `/inicio`, la landing (secciones, anclas, «Ingresar», desborde, botón fijo, axe), el formulario por perfil con el mail del outbox, trampa, envío rápido, tope por IP, administración «Web» y privacidad. Correrlo con la misma `MAIL_OUTBOX_DIR`. `--out=<dir>` guarda capturas. Crea y borra sus cuentas y sus consultas.
+- `check-piloto-acceso.mjs` con el servidor de la landing: pasarle la misma `MAIL_OUTBOX_DIR`.
+
 ### Marca e instalación (CU-13)
 
 - `npm run brand:icons` (`scripts/brand/make-icons.mjs`): regenera íconos, favicon, imagen para compartir, logo de la portada y mascota en WebP desde `docs/marca/origen/`. Idempotente.

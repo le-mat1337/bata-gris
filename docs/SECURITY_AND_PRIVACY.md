@@ -321,3 +321,14 @@ La incorporación conserva procedencia protegida; notas y acciones familiares ti
 Responsabilidades y relevos usan membresías exactas del círculo; asignar no concede acceso y nadie acepta por otra cuenta. El directorio expone solo vínculo, nombre, rol de cuidado y disponibilidad, sin correos, autorizaciones administrativas, motivos de bloqueo, dispositivos ni otros pacientes. Administración/secretaría y el rol médico no reciben permisos nuevos. Una nueva membresía no hereda compromisos revocados; rehabilitar cuenta/hospital tampoco los revive.
 
 Eventos, recibos y pérdidas de acceso tienen RLS, historia inmutable y ausencia de grants directos de aplicación. RPC acotadas derivan actor/fechas de sesión y servidor, revalidan después de bloqueos y serializan con las operaciones CU-03/CU-07 mediante el círculo. API privada no-store, origen/cuerpo limitados, recuperación por UUID y sin almacenamiento de salud en el navegador. La coordinación permanece en el círculo, fuera de los documentos médicos y prompts, salvo observaciones registradas y seleccionadas explícitamente por el recorrido CU-04. [Contratos](cuidador/evidence/cu-08/CONTRATOS.md), [pruebas locales y límites](cuidador/evidence/cu-08/README.md).
+
+## Landing y formulario de la web — fase B (ADR-036)
+
+- `/` es pública. Con sesión redirige al panel; el resto de la plataforma sigue privado (igualdad exacta en `isPublic`).
+- El formulario guarda perfil, nombre, contacto, los campos que la persona completa y su mensaje en `public.web_consultas`. RLS sin políticas y `revoke all`: se escribe solo con la RPC anónima `web_consulta_crear` y se lee solo con `web_consultas_list`/`web_consulta_vista`, que exigen `admin_users`.
+- No se guarda la IP: un SHA-256 de la IP con `WEB_FORM_SALT`, solo para el tope de 5 por hora; el listado de administración no lo expone. Tope global de 300 por día. Retención de 12 meses, borrada por la misma RPC.
+- El formulario pide no cargar datos de salud. No pasa por IA ni por analítica.
+- El aviso por mail va a `WEB_CONSULTA_TO` (info@labatagris.com) con `reply_to` de quien consultó. Los logs llevan solo el perfil y el estado.
+- Antispam: campo trampa, tiempo mínimo de 3 s cuando hay JavaScript y casilla «No soy un robot»; un bot recibe el mismo «¡Gracias!» sin guardar nada.
+- `/privacidad` declara este tratamiento y usa info@labatagris.com como contacto.
+

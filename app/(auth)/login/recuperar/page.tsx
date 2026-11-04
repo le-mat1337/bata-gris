@@ -9,7 +9,7 @@ import { RecoverForm } from "./recover-form"
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ care?: string }> }) {
   const { care } = await searchParams
-  return { title: `Recuperar contraseña · ${care === "1" ? "Bata Gris" : APP_NAME}` }
+  return { title: { absolute: `Recuperar contraseña · ${care === "1" ? "Bata Gris" : APP_NAME}` } }
 }
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F5F4FB" }

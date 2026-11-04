@@ -10,7 +10,7 @@ import { CarePasswordForm } from "@/components/care/password-form"
 import { resetCarePassword } from "./actions"
 export const dynamic = "force-dynamic"
 export const metadata = {
-  title: "Recuperar acceso · Bata Gris",
+  title: { absolute: "Recuperar acceso · Bata Gris" },
   referrer: "no-referrer",
 }
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F5F4FB" }

@@ -10,7 +10,7 @@ import { createCareAccount, acceptCareAccount } from "./actions"
 import { PILOT_NOTICE } from "@/lib/brand"
 export const dynamic = "force-dynamic"
 export const metadata = {
-  title: "Invitación · Bata Gris",
+  title: { absolute: "Invitación · Bata Gris" },
   referrer: "no-referrer",
 }
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F5F4FB" }
