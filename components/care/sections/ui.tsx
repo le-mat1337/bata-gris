@@ -4,7 +4,7 @@ import Link from "next/link"
 import { ArrowLeft, Check, ChevronRight, Info, Mic, PenLine, Stethoscope, Users, type LucideIcon } from "lucide-react"
 import type { CareInstruction } from "@/lib/care/instructions"
 import { ESPECIALIDADES } from "@/lib/care/catalogos"
-import { SECCIONES, type Seccion } from "@/lib/care/secciones"
+import { SECCIONES, type Seccion, type Tono } from "@/lib/care/secciones"
 
 // Piezas de las pantallas del cuidado rediseñadas en L7 (docs/ux/rework/mockups/16 a 18).
 
@@ -37,9 +37,10 @@ export function ScreenBody({ children, wide = false, id }: { children: ReactNode
   )
 }
 
-export function Card({ children, className = "", label, as: Tag = "section" }: { children: ReactNode; className?: string; label?: string; as?: "section" | "div" | "li" | "article" }) {
+// C1: `tono` cambia el color de la tarjeta (borde e ícono), p. ej. azul para lo de la familia en el inicio.
+export function Card({ children, className = "", label, as: Tag = "section", tono }: { children: ReactNode; className?: string; label?: string; as?: "section" | "div" | "li" | "article"; tono?: Tono }) {
   return (
-    <Tag className={`cuidado-card cuidado-card-sec p-5 ${className}`} aria-labelledby={label}>
+    <Tag className={`cuidado-card cuidado-card-sec p-5 ${className}`} aria-labelledby={label} data-tono={tono}>
       {children}
     </Tag>
   )

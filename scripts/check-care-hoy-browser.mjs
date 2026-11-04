@@ -124,8 +124,13 @@ try {
     await page.goto(`${base}/login?care=1&modo=ingresar`, { waitUntil: "networkidle" })
     await page.getByLabel("Tu email", { exact: true }).fill(f.accounts.camila.email)
     await page.getByLabel("Contraseña", { exact: true }).fill(f.accounts.camila.password)
-    await page.getByRole("button", { name: "Ingresar", exact: true }).click()
-    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60000 })
+    // El primer ingreso tras arrancar el servidor local a veces responde «No se pudo comprobar la cuenta»: un reintento.
+    for (let intento = 0; ; intento++) {
+      await page.getByRole("button", { name: "Ingresar", exact: true }).click()
+      const salio = await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 }).then(() => true, () => false)
+      if (salio) break
+      assert(intento < 1, "El ingreso de Camila no salió de /login")
+    }
     state = await context.storageState()
     await ready(page)
     await limpiar(page)
@@ -222,7 +227,7 @@ try {
     await shots(page, "hoy")
 
     const sinConf = page.getByRole("region", { name: "Quedaron sin confirmar" })
-    await sinConf.getByRole("button", { name: "Se realizó: Dermatología C1 · Alex" }).click()
+    await sinConf.getByRole("button", { name: "Se realizó: Dermatología C1 · Alex", exact: true }).click()
     await sinConf.getByRole("listitem").filter({ hasText: "Dermatología C1" }).waitFor({ state: "detached" }).catch(async () => assert.equal(await page.getByRole("region", { name: "Quedaron sin confirmar" }).count(), 0))
     await page.waitForFunction((t) => document.querySelector("main")?.innerText.includes(`${t} cosas para hoy`), antes.total + 4)
     c = await conteo(page, main)
@@ -239,7 +244,7 @@ try {
     await med.getByText("Sin registro").first().waitFor()
 
     const hoyT = page.getByRole("region", { name: "Turnos de hoy" })
-    await hoyT.getByRole("button", { name: "Se realizó: Clínica C1 · Alex" }).click()
+    await hoyT.getByRole("button", { name: "Se realizó: Clínica C1 · Alex", exact: true }).click()
     await hoyT.getByRole("listitem").filter({ hasText: "Clínica C1" }).getByText("Se realizó", { exact: true }).waitFor()
 
     const vence = page.getByRole("region", { name: "Vence pronto" })

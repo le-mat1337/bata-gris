@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import * as Dialog from "@radix-ui/react-dialog"
-import { BookOpen, Briefcase, CalendarDays, Check, ChevronRight, CircleAlert, Ellipsis, Handshake, House, Leaf, LogOut, Plus, RefreshCw, Sparkles, User, UserPlus, Wallet, type LucideIcon } from "lucide-react"
+import { BookOpen, Briefcase, CalendarCheck, CalendarDays, Check, ChevronRight, CircleAlert, Ellipsis, Handshake, House, Leaf, LogOut, Plus, RefreshCw, Sparkles, User, UserPlus, Wallet, type LucideIcon } from "lucide-react"
 import { firstName, type CarePerson } from "../proto/people"
 import { usePersonalProfile } from "../proto/profile"
 import { useToast } from "../proto/shell"
@@ -26,7 +26,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SECTIONS = ["medicacion", "indicaciones", "turnos", "tramites", "habitos", "avisos", "integrantes"] as const
 type Section = (typeof SECTIONS)[number]
 const isSection = (v: string | undefined): v is Section => SECTIONS.includes(v as Section)
-type Screen = "inicio" | "diario" | "gastos" | "bienestar" | "para-vos" | "red" | "perfil" | "agregar" | "otra" | Section
+type Screen = "inicio" | "hoy" | "diario" | "gastos" | "bienestar" | "para-vos" | "red" | "perfil" | "agregar" | "otra" | Section
 type Route = { screen: Screen; person: "yo" | "pedida" | string | null; bare: boolean }
 
 /** `nuevo`: perfil del primer ingreso, que como la bienvenida queda fuera del marco. */
@@ -34,6 +34,7 @@ export function careRoute(pathname: string, nuevo = false): Route {
   const [, a, b] = pathname.split("/").filter(Boolean)
   if (!a) return { screen: "inicio", person: "yo", bare: false }
   if (a === "diario" || a === "gastos" || a === "turnos") return { screen: a, person: "yo", bare: false }
+  if (a === "hoy") return { screen: "hoy", person: null, bare: false }
   if (a === "bienestar" || a === "para-vos" || a === "red") return { screen: a, person: null, bare: false }
   if (a === "agregar") return { screen: "agregar", person: null, bare: false }
   if (a === "perfil" || a === "bienvenida") return { screen: "perfil", person: null, bare: a === "bienvenida" || nuevo }
@@ -65,7 +66,7 @@ function shortName(p: CarePerson, all: CarePerson[]) {
 }
 
 /** Nombre visible de una persona en el marco: su alias propio o el nombre corto. */
-function personLabel(p: CarePerson, all: CarePerson[], aliases: Record<string, { alias: string }>) {
+export function personLabel(p: CarePerson, all: CarePerson[], aliases: Record<string, { alias: string }>) {
   return aliases[p.circleId]?.alias.trim() || shortName(p, all)
 }
 
@@ -139,13 +140,15 @@ function PersonTabs({ label, items }: { label: string; items: NavLink[] }) {
 }
 
 // CU-11: cada destino lleva el color de su sección (lib/care/secciones.ts).
+// C1 (ADR-037): «Hoy» entra en la barra del celular; «Bienestar» pasa a «Más» y queda a un toque desde el inicio.
 const MAIN: { screen: Screen; seccion: Seccion; label: string; Icon: LucideIcon }[] = [
   { screen: "inicio", seccion: "inicio", label: "Inicio", Icon: House },
+  { screen: "hoy", seccion: "hoy", label: "Hoy", Icon: CalendarCheck },
   { screen: "diario", seccion: "diario", label: "Diario", Icon: BookOpen },
   { screen: "gastos", seccion: "gastos", label: "Gastos", Icon: Wallet },
-  { screen: "bienestar", seccion: "bienestar", label: "Bienestar", Icon: Leaf },
 ]
 const MORE: { href: string; screen?: Screen; seccion: Seccion; label: string; sub: string; Icon: LucideIcon }[] = [
+  { href: "/cuidado/bienestar", screen: "bienestar", seccion: "bienestar", label: "Bienestar", sub: "Cómo estás vos", Icon: Leaf },
   { href: "/cuidado/para-vos", screen: "para-vos", seccion: "paravos", label: "Para vos", sub: "Lecturas y recursos", Icon: Sparkles },
   { href: "/cuidado/red", screen: "red", seccion: "red", label: "Red", sub: "Profesionales y servicios", Icon: Handshake },
   { href: "/cuidado/perfil", screen: "perfil", seccion: "perfil", label: "Mi perfil", sub: "Tus datos y lo que te gusta", Icon: User },
@@ -190,7 +193,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
   const width = wide ? "max-w-[1100px]" : "max-w-[960px]"
   // L9: «Inicio» solo en el inicio; dentro de una sección la marcan el menú o la tira de pestañas.
   const activeMain = (s: Screen) => route.screen === s
-  const moreActive = route.screen === "para-vos" || route.screen === "red" || route.screen === "perfil" || route.screen === "agregar"
+  const moreActive = route.screen === "bienestar" || route.screen === "para-vos" || route.screen === "red" || route.screen === "perfil" || route.screen === "agregar"
   // L9: lo de la persona que se está viendo (o la última vista), en el menú bajo su nombre y en la tira del celular.
   const aliases = profile.data?.personas ?? {}
   const own = ctx === "yo"
@@ -288,7 +291,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
       {label}
     </Link>
   )
-  const mainHref = (s: Screen) => (s === "bienestar" ? "/cuidado/bienestar" : hrefFor(ctx, s))
+  const mainHref = (s: Screen) => (s === "hoy" ? "/cuidado/hoy" : hrefFor(ctx, s))
 
   return (
     <div className="care-root care-frame min-h-[100dvh] lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
@@ -299,6 +302,8 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
           <LogoTile size={44} />
           <span className="cuidado-title text-[1.1875rem]">Bata Gris</span>
         </Link>
+        {/* C1: «Tu día de hoy» junta a todas las personas, por eso va fuera del bloque de la persona. */}
+        {view && verified && <div className="border-t border-care-line pt-3">{navLink({ key: "hoy", seccion: "hoy", label: "Tu día de hoy", Icon: CalendarCheck, href: "/cuidado/hoy", on: route.screen === "hoy" })}</div>}
         {view && verified && ctxName && (
           <nav aria-label={own ? "Lo tuyo" : `Lo de ${ctxName}`} className="space-y-0.5 border-t border-care-line pt-3">
             <p className="cuidado-menu-label" aria-hidden="true">
