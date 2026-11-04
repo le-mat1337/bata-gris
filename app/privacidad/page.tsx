@@ -28,7 +28,7 @@ export default function PrivacyPage() {
       <article className="space-y-8 text-body text-ink [&_li]:leading-relaxed [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
         <header className="space-y-2">
           <h1 className="text-title-sm sm:text-title">Política de privacidad</h1>
-          <p className="text-body-sm text-ink-muted">Última actualización: 7 de noviembre de 2026</p>
+          <p className="text-body-sm text-ink-muted">Última actualización: 4 de noviembre de 2026</p>
         </header>
 
         <p>

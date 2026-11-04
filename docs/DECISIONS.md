@@ -948,7 +948,7 @@ Ronda: [CU-17](cuidador/CU-17_MONEDA.md). Evidencia: [cu-17](cuidador/evidence/c
 
 ## ADR-041 — Minuta UX del 29/10, C2b: aviso de la mañana y recordatorio del check-in (2026-11-07)
 
-La minuta pide una notificación matinal «Tenés 4 cosas para hoy», que lo no tildado pase al día siguiente con aviso, y pregunta qué día se envía el recordatorio del check-in semanal. El plan propuso domingo a las 20:00. El usuario delegó las decisiones de la fase C y aprobó armar C2b en local y apagado, para después prender en producción los avisos de CU-06 y C2b juntos, con una prueba en su teléfono. El despacho push de CU-06 está publicado pero nunca se habilitó: hoy ningún aviso llega a nadie.
+La minuta pide una notificación matinal «Tenés 4 cosas para hoy», que lo no tildado pase al día siguiente con aviso, y pregunta qué día se envía el recordatorio del check-in semanal. El plan propuso domingo a las 20:00. El usuario delegó las decisiones de la fase C y aprobó armar C2b en local y publicarlo con una prueba en su teléfono. El canal push de CU-06 está activo en producción desde el recorrido QA del 19/10, con la recepción comprobada en un Android: C2b no necesita claves ni configuración nuevas.
 
 - **Dos avisos de la cuenta:**
   - **Aviso de la mañana:** «Tenés N cosas para hoy.», a la hora que elige la persona (8:00 por defecto).
@@ -993,6 +993,6 @@ Descartados:
 - avisos programados en el navegador, porque la web no puede avisar con la app cerrada;
 - un aviso genérico sin número, porque la minuta lo pide y el número no identifica a nadie.
 
-**Qué no cambia.** Los avisos de medicación de CU-06, su pantalla y su texto. El canal sigue apagado en producción.
+**Qué no cambia.** Los avisos de medicación de CU-06, su pantalla y su texto, y la configuración del canal.
 
 Ronda: [CU-18](cuidador/CU-18_AVISOS.md). Evidencia: [cu-18](cuidador/evidence/cu-18/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-07-cuidado-c2b-avisos-design.md), [plan](superpowers/plans/2026-11-07-cuidado-c2b-avisos.md).

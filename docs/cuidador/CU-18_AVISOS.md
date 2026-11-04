@@ -9,8 +9,8 @@
 
 **Estado.**
 - Rama `cuidado/C2b-avisos`, desde `main` / `de12c9d`.
-- Probado en local con el doble de push de CU-06. **Sin publicar.**
-- El canal push sigue apagado en producción; se prende junto con CU-06 ([despliegue](../DEPLOYMENT.md)).
+- Probado en local con el doble de push de CU-06. Migración aplicada en Cloud el 04/11/2026; el código, **sin publicar**.
+- El canal push de CU-06 está activo en producción desde el recorrido QA del 19/10: C2b se publica sin claves ni configuración nuevas ([despliegue](../DEPLOYMENT.md)).
 
 **Documentos.** Decisión: [ADR-041](../DECISIONS.md). Diseño: [spec](../superpowers/specs/2026-11-07-cuidado-c2b-avisos-design.md). Plan: [plan](../superpowers/plans/2026-11-07-cuidado-c2b-avisos.md).
 
@@ -76,10 +76,7 @@
 
 ## Límites
 
-- **El canal push sigue apagado en producción** y nunca se probó en un teléfono real. Prenderlo va junto con CU-06:
-  - claves VAPID y secreto del worker en Vercel;
-  - la fila de configuración en Cloud;
-  - la prueba externa en el teléfono de quien autorice ([caso preparado](evidence/cu-06/PRUEBA_EXTERNA.md)).
+- **Los avisos nuevos no llegaron todavía a un teléfono real.** El canal de CU-06 sí: pasó los 6 casos de push real en un Moto G23 el 19/10 ([QA](evidence/qa-produccion/README.md)). Falta la prueba externa de C2b en el teléfono de quien autorice ([caso preparado](evidence/cu-06/PRUEBA_EXTERNA.md)), antes de contarle a las familias.
 - **Lo probado es local:** la base, el cron, el worker y el cifrado son reales. El permiso, la suscripción y la presentación en el teléfono están simulados.
 - **El número usa los datos que la base tiene a la hora del aviso.** Si alguien tilda algo justo después, el aviso no se corrige.
 - **iPhone y iPad** necesitan la plataforma instalada en la pantalla de inicio (iOS 16.4 o posterior), como CU-06.

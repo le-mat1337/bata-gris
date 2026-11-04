@@ -65,7 +65,7 @@ El HTML de la CEO, disponible en `el HTML de referencia de la CEO`, es la refere
 | [CU-15: implementación publicada](CU-15_SEMANA_Y_SALUD.md) | Minuta UX de la CEO del 29/10, punto 2 (C2). | CU-14. | Check-in semanal con puntaje privado y enfermedades crónicas con consentimiento. |
 | [CU-16: implementación publicada](CU-16_VOZ.md) | Minuta UX de la CEO del 29/10, punto 4 (C3). | CU-05 y CU-15. | Gastos y turnos por voz con confirmación táctil; escuchar el día. |
 | [CU-17: implementación publicada](CU-17_MONEDA.md) | Minuta UX de la CEO del 29/10, «Gastos en la moneda de cada país» (C4). | CU-16. | Moneda por gasto, formato del país, totales por moneda y elección por voz. |
-| [CU-18: implementación local](CU-18_AVISOS.md) | Minuta UX de la CEO del 29/10, notificación matinal y recordatorio del check-in (C2b). | CU-06, CU-14 y CU-15. | Avisos de la cuenta sobre el canal de CU-06; apagados hasta prender el despacho. |
+| [CU-18: implementación local](CU-18_AVISOS.md) | Minuta UX de la CEO del 29/10, notificación matinal y recordatorio del check-in (C2b). | CU-06, CU-14 y CU-15. | Avisos de la cuenta sobre el canal de CU-06, que está activo; cada cuenta empieza con todo apagado. |
 
 La relación entre varias cuentas y un paciente se prepara en CU-01 para autorizar accesos. La distribución de tareas y la vista de otros integrantes corresponden a CU-08.
 
