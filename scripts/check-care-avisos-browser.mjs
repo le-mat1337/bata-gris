@@ -74,7 +74,10 @@ try {
   // así el sumidero descifra lo que manda el worker.
   const subscription = { ...push.subscription, endpoint: `${push.subscription.endpoint}_${randomUUID()}` }
   await context.addInitScript((subscription) => {
-    window.c2b = { permissions: 0, subscribed: 0 }
+    window.c2b = { permissions: 0, subscribed: 0, mensajes: [] }
+    // Lo que la página le dice al service worker: un dispositivo nulo apaga los avisos y cierra las notificaciones.
+    const enviar = ServiceWorker.prototype.postMessage
+    ServiceWorker.prototype.postMessage = function (data, ...rest) { window.c2b.mensajes.push(data); return enviar.call(this, data, ...rest) }
     Object.defineProperty(Notification, "permission", { get: () => localStorage.getItem("c2b-permission") || "default" })
     Notification.requestPermission = async () => { window.c2b.permissions++; localStorage.setItem("c2b-permission", "granted"); return "granted" }
     const sub = () => ({ ...subscription, options: { applicationServerKey: null }, toJSON: () => subscription, unsubscribe: async () => { localStorage.removeItem("c2b-subscription"); return true } })
@@ -117,11 +120,22 @@ try {
   await tarjeta.getByLabel("Nombre de este dispositivo").fill("Teléfono C2b")
   await tarjeta.getByRole("button", { name: "Activar avisos en este dispositivo" }).click()
   await esperar("Dispositivo vinculado y comprobado. Elegí tus avisos y guardalos.")
-  assert.deepEqual(await page.evaluate(() => window.c2b), { permissions: 1, subscribed: 1 })
+  assert.deepEqual(await page.evaluate(() => [window.c2b.permissions, window.c2b.subscribed]), [1, 1])
   const device = sql(`select id from public.care_reminder_devices where actor_id=${q(camila.id)} and enabled and name='Teléfono C2b'`)
   assert(device, "dispositivo registrado")
   assert(await tarjeta.getByRole("checkbox", { name: /Teléfono C2b/ }).isChecked(), "este dispositivo marcado")
   ok("Activar este dispositivo: un permiso, una suscripción y el vínculo comprobado")
+
+  // 2b. Volver a «Mi perfil» con el dispositivo vinculado no lo apaga mientras se prepara (la lectura llega antes): apagarlo
+  // cerraría las notificaciones que el teléfono está mostrando.
+  await page.route("**/api/care/devices", async (r) => { await new Promise((res) => setTimeout(res, 2500)); await r.continue() })
+  await perfil()
+  await page.waitForTimeout(4000)
+  await page.unroute("**/api/care/devices")
+  const alSW = await page.evaluate(() => window.c2b.mensajes)
+  assert(!alSW.some((m) => m?.type === "care-device" && m.id === null), JSON.stringify(alSW))
+  assert(alSW.some((m) => m?.type === "care-device" && m.id === device), JSON.stringify(alSW))
+  ok("Volver a «Mi perfil» no apaga este dispositivo mientras se prepara")
 
   // 3. Guardar los dos avisos con sus horas por defecto y ver los próximos.
   await tarjeta.getByRole("checkbox", { name: /Cada mañana, cuántas cosas tenés para hoy/ }).check()
@@ -174,10 +188,13 @@ try {
   sql(`update public.care_reminder_accounts set enabled=false,version=version+1,since=now() where actor_id=${q(camila.id)}`)
   await perfil()
   await esperar("Pausaste todos tus avisos.")
+  // Guardar con la cuenta en pausa no dice «Te avisamos».
+  await tarjeta.getByRole("button", { name: "Guardar avisos" }).click()
+  await esperar("Guardamos tus avisos, pero están en pausa. Reanudalos para recibirlos.")
   await tarjeta.getByRole("button", { name: "Reanudar todos mis avisos" }).click()
   await esperar("Listo. Tus avisos vuelven a partir de ahora.")
   assert.equal(sql(`select enabled from public.care_reminder_accounts where actor_id=${q(camila.id)}`), "t")
-  ok("Pausa explícita: «Pausaste todos tus avisos» y «Reanudar todos mis avisos» la levanta")
+  ok("Pausa explícita: «Pausaste todos tus avisos», guardar avisa que siguen en pausa y «Reanudar todos mis avisos» la levanta")
 
   // 6. Enlaces desde «Tu día de hoy» y el check-in semanal.
   for (const [ruta, texto] of [["/cuidado/hoy", "Avisarme cada mañana"], ["/cuidado/bienestar/semana", "Recordármelo cada semana"]]) {

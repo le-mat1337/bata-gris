@@ -25,6 +25,8 @@ export function useDispositivo(overview: NoticeOverview | null, reload: () => Pr
   const [permission, setPermission] = useState<NotificationPermission>("default")
   const [prepared, setPrepared] = useState(false), [native, setNative] = useState(false)
   const [busy, setBusy] = useState(false), [message, setMessage] = useState("")
+  // Hasta saber si este navegador tiene suscripción no se toca el estado del service worker.
+  const [preparado, setPreparado] = useState(false)
   const [registration, setRegistration] = useState<ReminderRegister | null>(null)
   const busyRef = useRef(false), live = useRef(true)
   useEffect(() => { live.current = true; return () => { live.current = false } }, [])
@@ -33,7 +35,7 @@ export function useDispositivo(overview: NoticeOverview | null, reload: () => Pr
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Las capacidades del navegador solo existen en el cliente.
     setSupport(problem)
     if ("Notification" in window) setPermission(Notification.permission)
-    if (problem) return
+    if (problem) { setPreparado(true); return }
     let current = true
     void (async () => {
       try {
@@ -41,14 +43,16 @@ export function useDispositivo(overview: NoticeOverview | null, reload: () => Pr
         const worker = await deviceWorker(true), sub = await worker?.pushManager.getSubscription()
         if (current) { setPrepared(Boolean(worker?.active)); setNative(Boolean(sub)) }
       } catch { if (current) setMessage("No pudimos preparar este dispositivo. Reintentá con conexión.") }
+      finally { if (current) setPreparado(true) }
     })()
     return () => { current = false }
   }, [])
-  // El service worker solo muestra avisos del dispositivo vinculado y comprobado en este navegador.
+  // El service worker solo muestra avisos del dispositivo vinculado y comprobado en este navegador. Antes de terminar la
+  // preparación todavía no se sabe si hay suscripción: apagarlo ahí cerraría las notificaciones que se están mostrando.
   useEffect(() => {
-    if (!overview) return
+    if (!overview || !preparado) return
     void setLocalDevice(overview.currentDevice && native && permission === "granted" ? overview.currentDevice : null).catch(() => {})
-  }, [overview, native, permission])
+  }, [overview, native, permission, preparado])
 
   const register = useCallback(async (input: ReminderRegister) => {
     setRegistration(input)

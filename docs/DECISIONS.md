@@ -974,10 +974,13 @@ La minuta pide una notificación matinal «Tenés 4 cosas para hoy», que lo no 
     - registro de suscripciones.
   - **Tablas `care_notice_*` aparte:** porque los trabajos de CU-06 están atados a una organización de CU-03. Así el motor de medicación no cambia.
   - **El worker:** reparte su ciclo de 8 envíos, primero CU-06.
+  - **El cron no se frena por C2b:**
+    - la generación nunca espera un dispositivo tomado, como CU-06;
+    - cada paso de C2b corre en su propia subtransacción, así que un error ahí no corta los recordatorios de medicación.
 - **Consentimiento:**
   - **Por defecto:** todo empieza apagado.
   - **Al encender un aviso:**
-    - una cuenta que nunca decidió queda habilitada;
+    - una cuenta que nunca decidió queda habilitada, salvo que ya tenga avisos de medicación elegidos: habilitarla los mandaría sin que los pida;
     - si la persona pausó todo, sigue en pausa hasta que elija «Reanudar todos mis avisos», que también reanuda los de medicación.
   - **Encender un aviso de cuenta nunca reanuda medicación.**
 - **Vigencia y reloj, como CU-06:**

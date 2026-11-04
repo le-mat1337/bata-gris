@@ -266,4 +266,39 @@ do $$ declare j uuid; begin
  assert not exists(select 1 from public.care_notice_jobs where day='2026-01-02'),'lo viejo no queda programado';
  assert (select count(*) from public.care_reminder_jobs)=current_setting('test.cu06')::bigint,'CU-06 sin cambios';
 end $$;
+-- 8. Una cuenta sin decidir que ya eligió avisos de medicación (CU-06) no se habilita al encender un aviso de cuenta:
+-- habilitarla los mandaría sin que la persona lo pida.
+do $$ declare uid uuid:='95000000-0000-4000-8000-000000000020'; c1 uuid:=current_setting('test.c1')::uuid; mid uuid; sid uuid; r jsonb; begin
+ perform pg_temp.as_user(uid::text);
+ update public.care_reminder_devices set enabled=true where id='95000000-0000-4000-8000-0000000000d2';
+ update public.care_reminder_accounts set enabled=false,version=0 where actor_id=uid;
+ select id into mid from public.care_memberships where user_id=uid and circle_id=c1 and revoked_at is null;
+ select id into sid from public.care_schedules where circle_id=c1 limit 1;
+ insert into public.care_reminder_preferences(actor_id,circle_id,membership_id,schedule_id,version,enabled,times,devices)
+  values(uid,c1,mid,sid,1,true,'[]'::jsonb,array['95000000-0000-4000-8000-0000000000d2']::uuid[]);
+ r:=pg_temp.cmd(jsonb_build_object('action','preferences','expectedVersion',(select version from public.care_notice_preferences where actor_id=uid),'dia',true,'diaHora','08:00',
+  'semana',false,'semanaDia',0,'semanaHora','20:00','zona','America/Argentina/Buenos_Aires','devices',jsonb_build_array('95000000-0000-4000-8000-0000000000d2')));
+ assert r->>'status'='200',r::text;
+ assert (select not enabled and version=0 from public.care_reminder_accounts where actor_id=uid),'no levanta la pausa de medicación';
+end $$;
+
+-- 9. Un error de los avisos de cuenta no corta el ciclo del cron: los recordatorios de CU-06 siguen y las demás cuentas
+-- se generan igual. Una zona que la base ya no reconoce hace fallar la generación de esa cuenta.
+do $$ declare t timestamptz; begin
+ update public.care_reminder_config set enabled=true,url=null,public_key='fixture-c2b';
+ insert into auth.users(id,email) values('95000000-0000-4000-8000-000000000023','c2b-rota@example.invalid');
+ insert into public.care_profiles(user_id,name) values('95000000-0000-4000-8000-000000000023','Zona rota C2b');
+ insert into public.care_reminder_accounts values('95000000-0000-4000-8000-000000000023',true,1,now()-interval '1 hour');
+ insert into public.care_reminder_devices(id,actor_id,binding_hash,endpoint_hash,endpoint,p256dh,auth_key,public_key,name,enabled,since) values
+  ('95000000-0000-4000-8000-0000000000d3','95000000-0000-4000-8000-000000000023',repeat('7',64),repeat('8',64),'https://fcm.googleapis.com/fcm/send/c2b3',repeat('a',87),repeat('b',22),'fixture-c2b','Rota',true,now()-interval '1 hour');
+ insert into public.care_notice_preferences(actor_id,version,dia,dia_hora,semana,semana_dia,semana_hora,zona,devices)
+  values('95000000-0000-4000-8000-000000000023',1,true,'08:00',false,0,'20:00','Zona/Rota',array['95000000-0000-4000-8000-0000000000d3']::uuid[]);
+ update public.care_reminder_accounts set enabled=true,version=1 where actor_id='95000000-0000-4000-8000-000000000020';
+ update public.care_notice_preferences set generated_at=null;
+ perform public.care_reminder_tick();
+ select last_tick into t from public.care_reminder_config;
+ assert t>=now(),'el ciclo terminó';
+ assert (select generated_at is not null from public.care_notice_preferences where actor_id='95000000-0000-4000-8000-000000000020'),'la otra cuenta se generó';
+ assert (select count(*) from public.care_notice_jobs where kind='dia' and device_id='95000000-0000-4000-8000-0000000000d2' and state='scheduled')>0,'con sus avisos';
+end $$;
 rollback;

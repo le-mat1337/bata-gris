@@ -34,7 +34,7 @@
   - La pantalla bloqueada solo muestra el número o la invitación al check-in.
   - El aviso de medicación de CU-06 sigue genérico.
 - **Todo empieza apagado.**
-  - Encender un aviso habilita la cuenta solo si nunca se había decidido.
+  - Encender un aviso habilita la cuenta solo si nunca se había decidido y no tiene avisos de medicación elegidos. Si los tiene, habilitarla los mandaría sin que lo pida: queda en pausa, y la tarjeta muestra «Tus avisos están en pausa» con «Reanudar todos mis avisos».
   - Una pausa explícita («Pausar todos mis avisos») se respeta. «Reanudar todos mis avisos» avisa que también vuelven los de medicación.
 - **Vigencia de 15 minutos, como CU-06:** si el teléfono está sin conexión a esa hora, ese aviso no llega.
 - **Zona del dispositivo al guardar.** Quien viaja vuelve a guardar.
@@ -53,7 +53,7 @@
   - **¿Dónde te avisamos?:** los dispositivos vinculados; este va marcado por defecto.
   - **«Guardar avisos»:** confirma con «Listo. Te avisamos a la hora de Buenos Aires.».
   - **«Próximos avisos»:** fecha, «Tu día» o «Check-in», dispositivo y estado.
-  - **Pausa explícita:** «Pausaste todos tus avisos» con «Reanudar todos mis avisos».
+  - **Pausa:** «Pausaste todos tus avisos» (o «Tus avisos están en pausa») con «Reanudar todos mis avisos». Guardar en pausa dice «Guardamos tus avisos, pero están en pausa. Reanudalos para recibirlos.».
 - **«Tu día de hoy» (`/cuidado/hoy`).** «Avisarme cada mañana» al pie.
 - **Check-in semanal (`/cuidado/bienestar/semana`).** «Recordármelo cada semana».
 - **El aviso:**

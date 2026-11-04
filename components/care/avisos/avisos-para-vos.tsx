@@ -61,8 +61,9 @@ export function AvisosParaVos() {
     const zona = deviceZone()
     try {
       await pedir("/api/care/notices", { action: "preferences", operationId: crypto.randomUUID(), expectedVersion: version ?? 0, ...form, zona })
-      setAviso(form.dia || form.semana ? `Listo. Te avisamos a la hora de ${zoneLabel(zona)}.` : "Listo. No te vamos a mandar estos avisos.")
-      await load()
+      const d = await load()
+      // Con la cuenta en pausa no sale nada: no decir «Te avisamos».
+      setAviso(!(form.dia || form.semana) ? "Listo. No te vamos a mandar estos avisos." : d && !d.account.enabled ? "Guardamos tus avisos, pero están en pausa. Reanudalos para recibirlos." : `Listo. Te avisamos a la hora de ${zoneLabel(zona)}.`)
     } catch (e) { setAviso((e as Error).message) } finally { setSaving(false) }
   }
   async function reanudar() {
@@ -77,7 +78,9 @@ export function AvisosParaVos() {
 
   const listo = Boolean(data?.ready)
   const activos = data?.devices.filter((d) => d.enabled) ?? []
-  const pausa = Boolean(data && data.account.version > 0 && !data.account.enabled)
+  // Pausa explícita, o una cuenta que nunca decidió y ya tenía avisos de medicación elegidos (C2b no la habilita sola).
+  const encendidos = Boolean(data?.preferences && (data.preferences.dia || data.preferences.semana))
+  const pausa = Boolean(data && !data.account.enabled && (data.account.version > 0 || encendidos))
   const sinDispositivo = Boolean(form && (form.dia || form.semana) && form.devices.length === 0)
   const zona = data?.preferences?.zona ?? null
   const cuando = (at: string) => new Intl.DateTimeFormat("es-AR", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: zona ?? undefined }).format(new Date(at))
@@ -97,7 +100,7 @@ export function AvisosParaVos() {
       {data?.simulation && <p className={alerta}>Prueba local: transporte y suscripción simulados. No acredita entrega externa.</p>}
       {pausa && (
         <div role="status" className="space-y-3 rounded-2xl bg-care-purple-soft p-4 text-[0.9375rem]">
-          <p className="font-medium">Pausaste todos tus avisos.</p>
+          <p className="font-medium">{data!.account.version > 0 ? "Pausaste todos tus avisos." : "Tus avisos están en pausa."}</p>
           <p>Reanudar también vuelve a encender los avisos de medicación que tengas elegidos.</p>
           <button type="button" className={`cuidado-btn-outline ${btnSm}`} disabled={saving || !listo} onClick={() => void reanudar()}>Reanudar todos mis avisos</button>
         </div>

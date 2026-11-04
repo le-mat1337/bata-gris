@@ -131,8 +131,11 @@ begin
   -- Lo no intentado de versiones anteriores se cancela; la generación lo reprograma con la versión nueva si corresponde.
   update public.care_notice_jobs set state='cancelled',reason='preference_changed',updated_at=now()
    where actor_id=uid and preference_version<p.version and state in ('scheduled','temporary_failure') and authorized_at is null;
-  -- Una cuenta que nunca decidió queda habilitada al encender un aviso; una pausa explícita se respeta.
-  if on_any and acc.version=0 and not acc.enabled then update public.care_reminder_accounts set enabled=true,version=1,since=now() where actor_id=uid; end if;
+  -- Una cuenta que nunca decidió queda habilitada al encender un aviso; una pausa explícita se respeta. Si ya eligió avisos
+  -- de medicación (CU-06), habilitarla los mandaría sin que lo pida: queda en pausa y la tarjeta ofrece reanudar.
+  if on_any and acc.version=0 and not acc.enabled and not exists(select 1 from public.care_reminder_preferences where actor_id=uid and enabled) then
+   update public.care_reminder_accounts set enabled=true,version=1,since=now() where actor_id=uid;
+  end if;
   ver:=p.version-1;
  end if;
  r:=jsonb_build_object('status',200,'version',coalesce(ver,0)+1,'replayed',false);
@@ -163,12 +166,15 @@ end $$;
 
 -- Hoy y mañana para el aviso de la mañana; el próximo día elegido dentro de 8 días para el check-in. Un trabajo nunca
 -- intentado conserva su identidad y se reprograma si cambió la versión o se había cancelado (pausa, cambio).
+-- Como la generación de CU-06 (202610160005): nunca espera un dispositivo que otro proceso tiene tomado (un cierre de envío
+-- lo bloquea antes del trabajo); se salta y se reintenta en el ciclo siguiente. Un error en una cuenta no frena a las demás.
 create function public.care_notice_materialize(n timestamptz) returns int language plpgsql security definer set search_path='' as $$
 declare p public.care_notice_preferences; a public.care_reminder_accounts; d public.care_reminder_devices; hoy date; dd date; i int; k text; due timestamptz; count_rows int:=0; c int;
 begin
  for p in select * from public.care_notice_preferences where (dia or semana) and (generated_at is null or generated_at<n-interval '30 seconds')
   order by generated_at nulls first limit 200 for update skip locked loop
   select * into a from public.care_reminder_accounts where actor_id=p.actor_id;
+  begin
   if coalesce(a.enabled,false) and public.care_notice_account(p.actor_id) then
    hoy:=(n at time zone p.zona)::date;
    for i in 0..8 loop
@@ -177,7 +183,7 @@ begin
      continue when k='dia' and (not p.dia or i>1);
      continue when k='semana' and (not p.semana or extract(dow from dd)<>p.semana_dia);
      due:=(dd+(case k when 'dia' then p.dia_hora else p.semana_hora end)::time) at time zone p.zona;
-     for d in select * from public.care_reminder_devices where id=any(p.devices) and actor_id=p.actor_id and enabled and (expires_at is null or expires_at>due) loop
+     for d in select * from public.care_reminder_devices where id=any(p.devices) and actor_id=p.actor_id and enabled and (expires_at is null or expires_at>due) for share skip locked loop
       continue when due<greatest(p.since,a.since,d.since,n);
       insert into public.care_notice_jobs(actor_id,kind,day,preference_version,device_id,due_at,expires_at,state,next_attempt)
        values(p.actor_id,k,dd,p.version,d.id,due,due+interval '15 minutes','scheduled',due)
@@ -190,6 +196,10 @@ begin
     end loop;
    end loop;
   end if;
+  exception when others then
+   -- Solo el código: sin datos de la cuenta. Se reintenta en el ciclo siguiente.
+   raise warning 'care_notice_materialize: %',sqlstate;
+  end;
   update public.care_notice_preferences set generated_at=n where actor_id=p.actor_id;
  end loop;
  return count_rows;
@@ -304,7 +314,8 @@ begin
  return true;
 end $$;
 
--- El cron de CU-06 (202610160006) también mantiene y genera los avisos de cuenta, con el mismo candado y orden.
+-- El cron de CU-06 (202610160006) también mantiene y genera los avisos de cuenta, con el mismo candado y orden. Cada
+-- paso de C2b va en su propia subtransacción: un error ahí no corta los recordatorios de medicación ni el llamado al worker.
 create or replace function public.care_reminder_tick() returns void language plpgsql security definer set search_path='' as $$
 declare c public.care_reminder_config; n timestamptz:=clock_timestamp(); request_id bigint;
 begin
@@ -312,10 +323,10 @@ begin
  -- Claim also locks configuration before jobs. Keep this order through the whole tick.
  update public.care_reminder_config set last_tick=n where singleton returning * into c;
  perform public.care_reminder_maintenance(n);
- perform public.care_notice_maintenance(n);
+ begin perform public.care_notice_maintenance(n); exception when others then raise warning 'care_notice_maintenance: %',sqlstate; end;
  if c.enabled then
   perform public.care_reminder_materialize(n);
-  perform public.care_notice_materialize(n);
+  begin perform public.care_notice_materialize(n); exception when others then raise warning 'care_notice_materialize: %',sqlstate; end;
   if c.url is not null and length(c.secret)>=32 and c.public_key is not null then
    select net.http_post(url:=c.url,headers:=jsonb_build_object('Content-Type','application/json','x-care-worker-secret',c.secret),body:='{}'::jsonb,timeout_milliseconds:=55000) into request_id;
    update public.care_reminder_config set last_request_id=request_id where singleton;
