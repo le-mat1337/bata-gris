@@ -1,6 +1,6 @@
 # CU-14 — Color por persona, inicio «lo urgente primero» y «Tu día de hoy»
 
-Minuta UX del 29/10/2026 de la CEO, puntos 1 y 3 ([transcripción](origen/2026-10-29-minuta-ux.md), pantallas `01-inicio.png` y `02-hoy.png`). Primera tajada (C1) de la fase C del plan del 3/11 (marca → landing → minuta). Rama `cuidado/C1-inicio-hoy`, desde `main` / `065890b` (landing publicada). Probado en local, **sin publicar**. Decisión: [ADR-037](../DECISIONS.md). Diseño: [spec](../superpowers/specs/2026-11-03-cuidado-c1-inicio-hoy-design.md); plan: [plan](../superpowers/plans/2026-11-03-cuidado-c1-inicio-hoy.md).
+Minuta UX del 29/10/2026 de la CEO, puntos 1 y 3 ([transcripción](origen/2026-10-29-minuta-ux.md), pantallas `01-inicio.png` y `02-hoy.png`). Primera tajada (C1) de la fase C del plan del 3/11 (marca → landing → minuta). Rama `cuidado/C1-inicio-hoy`, desde `main` / `065890b` (landing publicada). Probado en local y **publicado** el 4/11/2026 (merge `83854a0`; [publicación](evidence/cu-14/publicacion/README.md)). Decisión: [ADR-037](../DECISIONS.md). Diseño: [spec](../superpowers/specs/2026-11-03-cuidado-c1-inicio-hoy-design.md); plan: [plan](../superpowers/plans/2026-11-03-cuidado-c1-inicio-hoy.md).
 
 ## De dónde sale
 
