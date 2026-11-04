@@ -125,14 +125,14 @@ try {
   browser = await chromium.launch({ executablePath: "/usr/bin/chromium", headless: true, args: ["--no-sandbox"] })
   {
     const { context, page } = await open(390)
-    await page.goto(`${base}/login?care=1&modo=ingresar`, { waitUntil: "networkidle" })
-    await page.getByLabel("Tu email", { exact: true }).fill(f.accounts.camila.email)
-    await page.getByLabel("Contraseña", { exact: true }).fill(f.accounts.camila.password)
-    // El primer ingreso tras arrancar el servidor local a veces responde «No se pudo comprobar la cuenta»: un reintento.
+    // El primer ingreso tras arrancar el servidor local a veces termina en la página de error «No se pudo comprobar la
+    // cuenta» (previo a C1): se vuelve a cargar el ingreso y se reintenta una vez.
     for (let intento = 0; ; intento++) {
+      await page.goto(`${base}/login?care=1&modo=ingresar`, { waitUntil: "networkidle" })
+      await page.getByLabel("Tu email", { exact: true }).fill(f.accounts.camila.email)
+      await page.getByLabel("Contraseña", { exact: true }).fill(f.accounts.camila.password)
       await page.getByRole("button", { name: "Ingresar", exact: true }).click()
-      const salio = await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 }).then(() => true, () => false)
-      if (salio) break
+      if (await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 }).then(() => true, () => false)) break
       assert(intento < 1, "El ingreso de Camila no salió de /login")
     }
     state = await context.storageState()

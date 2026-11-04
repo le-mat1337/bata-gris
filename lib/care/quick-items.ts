@@ -114,6 +114,8 @@ export const personalProfileSchema = z
       .partial()
       .strict()
       .optional(),
+    // C2 (ADR-038): consentimiento explícito para guardar enfermedades crónicas (dato de salud). Sin él no se guardan.
+    saludConsentimiento: z.object({ fecha: day }).strict().nullable().optional(),
     medicoCabecera: z.object({ nombre: t(200), especialidad: t(120), telefono: t(60), mail: t(320) }).strict().nullable().optional(),
     ingresos: z.enum(["si", "parcial", "no"]).nullable().optional(),
     test: z.record(z.enum(["si", "a veces", "no"])).optional(),
