@@ -1,6 +1,6 @@
 # CU-16 — Gastos y turnos por voz, y «Escuchar mi día»
 
-Minuta UX del 29/10/2026 de la CEO, punto 4 «Todo por voz» ([transcripción](origen/2026-10-29-minuta-ux.md), pantalla `04-voz-gasto.png`). Tercera tajada (C3) de la fase C. Rama `cuidado/C3-voz`, desde `main` / `0cc7048` (C1 y C2 publicados). Probado en local con el proveedor simulado, **sin publicar**. Decisión: [ADR-039](../DECISIONS.md). Diseño: [spec](../superpowers/specs/2026-11-05-cuidado-c3-voz-design.md); plan: [plan](../superpowers/plans/2026-11-05-cuidado-c3-voz.md).
+Minuta UX del 29/10/2026 de la CEO, punto 4 «Todo por voz» ([transcripción](origen/2026-10-29-minuta-ux.md), pantalla `04-voz-gasto.png`). Tercera tajada (C3) de la fase C. Rama `cuidado/C3-voz`, desde `main` / `0cc7048` (C1 y C2 publicados). Probado en local con el proveedor simulado y la estructuración con el proveedor real; **publicado** el 5/11/2026 (merge `2ffb1c7`; [publicación](evidence/cu-16/publicacion/README.md)). Decisión: [ADR-039](../DECISIONS.md). Diseño: [spec](../superpowers/specs/2026-11-05-cuidado-c3-voz-design.md); plan: [plan](../superpowers/plans/2026-11-05-cuidado-c3-voz.md).
 
 ## De dónde sale
 
