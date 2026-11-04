@@ -95,7 +95,8 @@ try {
     assert.deepEqual(await people.getByRole("link").allInnerTexts(), ["Yo", "Alex", "Sol", "Sumar"])
     assert.equal(await people.getByRole("link", { name: "Alex Prueba (estás viendo)" }).getAttribute("aria-current"), "page")
     const bar = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true })
-    assert.deepEqual((await bar.locator("a, button").allInnerTexts()).map((t) => t.trim()), ["Inicio", "Diario", "Gastos", "Bienestar", "Más"])
+    // C1 (ADR-037): «Hoy» entra en la barra y «Bienestar» pasa a «Más».
+    assert.deepEqual((await bar.locator("a, button").allInnerTexts()).map((t) => t.trim()), ["Inicio", "Hoy", "Diario", "Gastos", "Más"])
     for (const box of await bar.locator("a, button").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) assert(box >= 44, `destino de ${box}px`)
     for (const box of await people.getByRole("link").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) assert(box >= 44, `persona de ${box}px`)
     assert.equal(await page.getByText(/pantalla anterior|🚪 salir|ir al trabajo/).count(), 0)
@@ -137,7 +138,7 @@ try {
     const bar = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true })
     await bar.getByRole("link", { name: "Diario" }).click(); await page.waitForURL(new RegExp(`/cuidado/${f.circleSol}/diario$`))
     await page.getByRole("heading", { level: 1, name: "Diario" }).waitFor()
-    await bar.getByRole("link", { name: "Bienestar" }).click(); await page.waitForURL(/\/cuidado\/bienestar$/)
+    await bar.getByRole("link", { name: "Hoy" }).click(); await page.waitForURL(/\/cuidado\/hoy$/)
     await bar.getByRole("link", { name: "Inicio" }).click(); await page.waitForURL(new RegExp(`/cuidado/${f.circleSol}$`))
     await page.getByRole("heading", { level: 1, name: "Sol Prueba" }).waitFor()
     assert.equal(await page.evaluate(() => window.__marca), 1, "hubo recarga completa")
@@ -145,7 +146,7 @@ try {
     const storage = await page.evaluate(() => [...Object.keys(sessionStorage), ...Object.keys(localStorage)])
     assert(!storage.some((k) => /viendo|news|instruc|diario|gasto|salud/i.test(k)), `almacenamiento: ${storage}`)
     await context.close()
-    ok("Navegación sin recarga: cambiar de persona y de destino no muestra «Comprobando…», avisa «Viendo a Sol Prueba» y vuelve a la última persona desde Bienestar; nada clínico en el almacenamiento")
+    ok("Navegación sin recarga: cambiar de persona y de destino no muestra «Comprobando…», avisa «Viendo a Sol Prueba» y vuelve a la última persona desde «Hoy»; nada clínico en el almacenamiento")
   }
 
   // 4. «Más» y salir: hoja con el resto, confirmación de cierre de sesión.

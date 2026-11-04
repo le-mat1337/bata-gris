@@ -4,6 +4,8 @@
 // L9 (29/10/2026, ADR-033): los colores salen de la paleta «Bandada al amanecer» de la guía de marca. Violeta,
 // lila, pervinca e índigo se parecen: cada sección lleva siempre su ícono y su nombre. El orquídea fuerte es un
 // tono más oscuro que el de la paleta (#c685ce) para que la banda y los íconos se vean sobre blanco (3:1).
+// C1 (3/11/2026, ADR-037): «azul» es el primer azul de la familia (lib/care/personas.ts), para «Tu día de hoy». La
+// banda del encabezado pasa a llevar el color de la persona de la página; el de la sección queda en íconos y menú.
 
 export const TONOS = {
   violeta: { ink: "#5a40ae", soft: "#ecebfa", strong: "#6a4fc0", line: "#cfc7f0" },
@@ -13,11 +15,13 @@ export const TONOS = {
   indigo: { ink: "#504188", soft: "#eae7f4", strong: "#504188", line: "#c9c2e2" },
   orquidea: { ink: "#8c3d88", soft: "#fbeaf4", strong: "#b160ba", line: "#edc6e6" },
   ciruela: { ink: "#86386f", soft: "#f7e8f1", strong: "#964882", line: "#e5c2d7" },
+  azul: { ink: "#3f5f8f", soft: "#e8eef6", strong: "#4a6c9e", line: "#c3d1e6" },
 } as const
 export type Tono = keyof typeof TONOS
 
 export const SECCIONES = {
   inicio: "violeta",
+  hoy: "azul",
   diario: "lila",
   gastos: "indigo",
   bienestar: "orquidea",
@@ -36,7 +40,7 @@ export type Seccion = keyof typeof SECCIONES
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const PROPIAS: Record<string, Seccion> = {
   diario: "diario", gastos: "gastos", turnos: "turnos", bienestar: "bienestar", "para-vos": "paravos", red: "red",
-  perfil: "perfil", bienvenida: "perfil", agregar: "agregar", avisos: "habitos",
+  perfil: "perfil", bienvenida: "perfil", agregar: "agregar", avisos: "habitos", hoy: "hoy",
 }
 const DE_PERSONA: Record<string, Seccion> = {
   diario: "diario", gastos: "gastos", medicacion: "medicacion", indicaciones: "medicacion", turnos: "turnos",

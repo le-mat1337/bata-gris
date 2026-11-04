@@ -1,7 +1,7 @@
 "use client"
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { BookOpen, CalendarDays, CheckCircle2, ChevronRight, HeartPulse, List, Pill, Plus, Stethoscope, UserPlus, Wallet } from "lucide-react"
+import { BookOpen, CalendarDays, CheckCircle2, ChevronRight, HeartPulse, List, Pill, Stethoscope, Wallet } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { personaLabel, type CircleItem } from "@/lib/care/quick-items"
 import type { CareInstruction } from "@/lib/care/instructions"
@@ -12,15 +12,13 @@ import { useInstructions } from "../proto/use-instructions"
 import { useFollow, type FollowState } from "../proto/use-follow"
 import { useCircleItems, type CircleItemsState } from "../proto/items"
 import { useOwnWellbeing } from "../proto/own-wellbeing"
-import { useOwnTurnos, usePersonalProfile } from "../proto/profile"
+import { usePersonalProfile } from "../proto/profile"
 import { personTone } from "../frame/care-frame"
-import { Mascota } from "../frame/pieces"
-import { Card, CardTitle, Empty, ErrorBox, Note, PageHead, ScreenBody, SectionLink, Tag, btnSm } from "./ui"
+import { Card, CardTitle, ErrorBox, Note, PageHead, ScreenBody, SectionLink, Tag, btnSm } from "./ui"
 import { habitName, OccasionRow, todayItems } from "./today"
 import { PersonActions } from "./person-actions"
 import { diagnosticosTexto, esPersonal, lugarDe } from "@/lib/care/personal"
 import { SECCIONES_PERSONA, type SeccionPersona } from "../frame/secciones-persona"
-import { InstallHomeHint } from "../install-card"
 
 type People = { yo: CarePerson | null; familiares: CarePerson[] }
 const str = (v: unknown) => (typeof v === "string" ? v : "")
@@ -235,12 +233,13 @@ export function CircleHub({ patient, people, profileName, enabled, onDenied }: {
   )
 }
 
-/* ── Mi espacio: las personas que cuidás y tu espacio, sin puntaje (CU-09) ── */
+/* ── Piezas del inicio de la cuidadora (components/care/hoy/inicio.tsx, C1) ── */
 function daysAgo(day: string | null, today: string | null) {
   if (!day || !today) return null
   return Math.floor((Date.parse(today + "T12:00:00Z") - Date.parse(day + "T12:00:00Z")) / 86400000)
 }
-function TuEspacio({ enabled }: { enabled: boolean }) {
+// C1: «Cómo estás vos» en el inicio de la cuidadora, en violeta; el puntaje llega con C2 (hoy, sin puntaje: CU-09).
+export function TuEspacio({ enabled }: { enabled: boolean }) {
   const own = useOwnWellbeing(enabled)
   const last = own?.checkins.map((e) => e.day).sort().at(-1) ?? null
   const ago = daysAgo(last, own?.today ?? null)
@@ -248,7 +247,7 @@ function TuEspacio({ enabled }: { enabled: boolean }) {
   return (
     <Card label="espacio">
       <CardTitle id="espacio" icon={HeartPulse}>
-        Tu espacio
+        Cómo estás vos
       </CardTitle>
       {text ? <p className="mt-2 text-care-muted">{text}</p> : <div className="cuidado-skel mt-3 h-5 w-2/3" aria-hidden="true" />}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -266,7 +265,7 @@ function TuEspacio({ enabled }: { enabled: boolean }) {
   )
 }
 
-function PersonaCard({ p, enabled }: { p: CarePerson; enabled: boolean }) {
+export function PersonaCard({ p, enabled }: { p: CarePerson; enabled: boolean }) {
   const turnos = useCircleItems(p, "turno", enabled)
   const t = nextTurno(turnos.items)
   const tone = personTone(p)
@@ -283,72 +282,5 @@ function PersonaCard({ p, enabled }: { p: CarePerson; enabled: boolean }) {
         <ChevronRight className="h-5 w-5 text-care-subtle" aria-hidden="true" />
       </Link>
     </li>
-  )
-}
-
-function TusTurnos({ enabled }: { enabled: boolean }) {
-  const profile = usePersonalProfile(enabled)
-  const turnos = useOwnTurnos(profile)
-  const t = nextTurno(turnos.items)
-  return (
-    <Card label="mis-turnos">
-      <CardTitle id="mis-turnos" icon={CalendarDays}>
-        Tus turnos
-      </CardTitle>
-      {!turnos.items ? (
-        <div className="cuidado-skel mt-3 h-5 w-1/2" aria-hidden="true" />
-      ) : t ? (
-        <p className="mt-2">
-          <span className="font-medium">{str(t.data.medico)}</span> · <span className="num text-care-muted">{capital(longDay(str(t.data.fecha)))}{t.data.hora ? ` · ${str(t.data.hora)}` : ""}</span>
-        </p>
-      ) : (
-        <p className="mt-2 text-care-muted">No cargaste turnos propios.</p>
-      )}
-      <Link href="/cuidado/turnos" className="cuidado-btn-ghost -ml-3 mt-1 text-[0.9375rem]">
-        <Plus className="h-5 w-5" aria-hidden="true" />
-        {turnos.items?.length ? "Ver y agregar tus turnos" : "Agregar un turno"}
-      </Link>
-    </Card>
-  )
-}
-
-export function YoHub({ people, profileName, enabled }: { people: People; profileName: string | null; enabled: boolean }) {
-  const name = profileName ? firstName(profileName) : ""
-  const cared = people.familiares
-  const others = cared.map((p) => (p.homonym ? `${p.name} (${lugarDe(p)})` : p.name))
-  return (
-    <ScreenBody wide>
-      <PageHead title={name ? `Hola, ${name}` : "Hola"} sub={others.length ? `Tu espacio · cuidando a ${others.join(" y a ")}` : "Tu espacio"} />
-      {cared.length ? (
-        <section aria-labelledby="cuidas" className="space-y-3">
-          <h2 id="cuidas" className="text-[1.0625rem] font-medium">
-            Personas que cuidás
-          </h2>
-          <ul className="grid gap-3 lg:grid-cols-2">
-            {cared.map((p) => (
-              <PersonaCard key={p.circleId} p={p} enabled={enabled} />
-            ))}
-          </ul>
-        </section>
-      ) : (
-        <Card>
-          <div className="space-y-3 text-center">
-            <Mascota className="mx-auto h-28 w-auto" />
-            <h2 className="text-[1.125rem] font-medium">Todavía no cuidás a nadie en Bata Gris</h2>
-            <p className="text-care-muted">Cargá vos a la persona que cuidás, o esperá a que te invite un familiar que ya la cuida o su hospital. Cuando pase, aparece arriba.</p>
-            <Link href="/cuidado/agregar" className="cuidado-btn mx-auto">
-              <UserPlus className="h-5 w-5" aria-hidden="true" />
-              Cargar a la persona que cuidás
-            </Link>
-          </div>
-        </Card>
-      )}
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-        <TuEspacio enabled={enabled} />
-        <TusTurnos enabled={enabled} />
-      </div>
-      <InstallHomeHint />
-      {!cared.length && <Empty>Tus gastos y tu diario personal están abajo, en la barra.</Empty>}
-    </ScreenBody>
   )
 }

@@ -7,13 +7,15 @@ import { ReminderOpening } from "./reminder-opening"
 import { CareAssistanceProvider, CareAssistanceSettings } from "./assistance-provider"
 import { firstName } from "./proto/people"
 import { useCareView } from "./frame/access"
-import { CircleHub, YoHub, circleBase } from "./sections/hub"
+import { CircleHub, circleBase } from "./sections/hub"
+import { InicioCuidadora } from "./hoy/inicio"
 import { InstructionsScreen } from "./sections/instructions"
 import { OwnTurnosScreen, TramitesScreen, TurnosScreen } from "./sections/turnos"
 import { HabitsScreen } from "./sections/habits"
 import { MembersScreen } from "./sections/members"
 import { PageHead, ScreenBody } from "./sections/ui"
-export type CareScreen = "inicio" | "diario" | "resumen" | "gastos" | "medicacion" | "indicaciones" | "turnos" | "tramites" | "habitos" | "avisos" | "integrantes"
+import { HoyScreen } from "./hoy/pantalla"
+export type CareScreen = "inicio" | "hoy" | "diario" | "resumen" | "gastos" | "medicacion" | "indicaciones" | "turnos" | "tramites" | "habitos" | "avisos" | "integrantes"
 // El marco comprueba el acceso (CU-02) y oculta el contenido mientras no puede hacerlo; acá solo se
 // elige la pantalla cuando la vista comprobada coincide con la persona pedida.
 export function CarePortal({ circleId, noticeId, screen = "inicio", startNew = false }: { circleId?: string; noticeId?: string; screen?: CareScreen; startNew?: boolean }) {
@@ -26,7 +28,8 @@ export function CarePortal({ circleId, noticeId, screen = "inicio", startNew = f
   if (screen === "diario") return <DiarioScreen key={`${view.account}:${patient?.circleId ?? "yo"}`} patient={patient ?? null} enabled={verified} onDenied={denied} profileName={profileName} startNew={startNew} />
   if (screen === "gastos") return <GastosScreen key={`${view.account}:${patient?.circleId ?? "yo"}`} patient={patient ?? null} />
   if (screen === "turnos" && !patient) return <OwnTurnosScreen enabled={verified} />
-  if (!patient) return <YoHub people={people} profileName={profileName} enabled={verified} />
+  if (screen === "hoy") return <HoyScreen key={view.account} people={people} enabled={verified} onDenied={denied} />
+  if (!patient) return <InicioCuidadora key={view.account} people={people} profileName={profileName} enabled={verified} onDenied={denied} />
   const key = `${view.account}:${patient.circleId}`
   if (noticeId)
     return (

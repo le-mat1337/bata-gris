@@ -870,3 +870,22 @@ Descartados: landing estática en Hostinger con la app en un subdominio (obligab
 **Qué no cambia.** La portada y los precios del cuidado. Las demás rutas privadas. La paleta del producto: la landing tiene su propia paleta (`--web-*`) bajo `.web-root`. El aviso por WhatsApp con n8n del brief queda para después.
 
 Ronda: [LANDING](web/LANDING.md). Evidencia: [landing](web/evidence/landing/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-03-landing-web-design.md), [plan](superpowers/plans/2026-11-03-landing-web.md).
+
+## ADR-037 — Minuta UX del 29/10, C1: color por persona, inicio «lo urgente primero» y «Tu día de hoy» (2026-11-03)
+
+La minuta UX del 29/10 de la CEO pide distinguir por color al familiar y al cuidador, un inicio con lo urgente primero y un check-in diario «Tu día de hoy» para tildar. El 3/11 el usuario delegó todas las decisiones de la fase C («decidí vos todo y arrancá»). Esta primera tajada (C1) no tiene puntajes ni voz: el score de bienestar y la voz con IA, que chocan con C-08 y con CU-11, van con su propio ADR en C2 y C3.
+
+- **Un color por persona, siempre el mismo.** Violeta para la cuidadora («vos»), azul para la familia: los dos primeros familiares toman los azules de la minuta (`#4A6C9E`, `#5980B8`) y desde el tercero se repiten cuatro azules en orden (`lib/care/personas.ts`). El nombre va siempre escrito al lado del color.
+- **El color de la sección no desaparece:** queda en íconos, bordes de tarjeta y menú (CU-11, ADR-032). La banda del encabezado de cada página pasa a llevar el color de la persona de la que habla la página: el azul del familiar en todas sus páginas y el violeta en las de la cuidadora.
+- **Inicio de la cuidadora** con, en orden: «Tu día de hoy» (conteo y «Ver tu día»), «Por vencer» y «Turnos próximos» (7 días, de todas las personas y los turnos propios), «Cómo estás vos» (el check-in de bienestar, sin puntaje), «Resúmenes para la consulta» y «Personas que cuidás». Sin nada urgente, una sola tarjeta «Todo tranquilo por ahora».
+- **«Tu día de hoy» (`/cuidado/hoy`)** junta a todas las personas: turnos que quedaron sin confirmar, medicación y hábitos (las ocasiones de CU-03 con su confirmación), turnos de hoy, lo que vence pronto y trámites pendientes, con «N cosas para hoy · M hechas».
+- **Lo que no se tildó pasa al día siguiente con aviso** solo para turnos (quedan en «Quedaron sin confirmar» hasta 7 días) y trámites (siguen vencidos con «venció hace N días»). **La medicación no pasa:** una dosis de ayer no se toma hoy, y «sin registro» no es «no se hizo» (CU-03).
+- **«Por vencer» se arma con trámites, estudios y controles** con fecha: una receta o una orden se carga como trámite con su fecha de vencimiento. No hay un tipo nuevo.
+- **Navegación:** la barra del celular pasa a «Inicio · Hoy · Diario · Gastos · Más» y «Bienestar» es lo primero de «Más» (también queda a un toque desde «Cómo estás vos»). En escritorio, «Tu día de hoy» va bajo el logo, fuera del bloque de la persona. La sección `hoy` toma un tono nuevo, `azul`.
+- **Sin migraciones ni APIs nuevas:** el navegador junta los ítems y el seguimiento de cada círculo con las APIs de siempre.
+
+Descartados: una RPC que devuelva el día armado (duplicaba permisos de cuatro fuentes y sumaba migración a una tajada de interfaz) y dejar el inicio por persona cambiando solo los colores (no cumplía «ver todo lo de hoy junto»).
+
+**Qué no cambia.** El inicio de cada persona y el de una cuenta que es paciente de su propio círculo (CU-04): esa cuenta aparece como «Vos» en «Tu día de hoy». Los colores de sección, la paleta «Bandada al amanecer» y los contratos de datos. La notificación matinal (C2), el check-in semanal con puntaje (C2), la voz (C3) y la moneda por país (C4).
+
+Ronda: [CU-14](cuidador/CU-14_INICIO_Y_HOY.md). Evidencia: [cu-14](cuidador/evidence/cu-14/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-03-cuidado-c1-inicio-hoy-design.md), [plan](superpowers/plans/2026-11-03-cuidado-c1-inicio-hoy.md).

@@ -301,8 +301,10 @@ body {
   [data-tono="indigo"] { --sec-ink: #504188; --sec-soft: #eae7f4; --sec: #504188; --sec-line: #c9c2e2; }
   [data-tono="orquidea"] { --sec-ink: #8c3d88; --sec-soft: #fbeaf4; --sec: #b160ba; --sec-line: #edc6e6; }
   [data-tono="ciruela"] { --sec-ink: #86386f; --sec-soft: #f7e8f1; --sec: #964882; --sec-line: #e5c2d7; }
+  [data-tono="azul"] { --sec-ink: #3f5f8f; --sec-soft: #e8eef6; --sec: #4a6c9e; --sec-line: #c3d1e6; }
   /* Con zoom al 200 % en 390 px la banda no desborda: relleno menor en angosto y títulos y botones que pueden partirse. */
-  .cuidado-pagehead { background: var(--sec-soft); border: 1px solid var(--sec-line); border-left: 4px solid var(--sec); border-radius: 20px; padding: .75rem .875rem; }
+  /* C1 (ADR-037): la banda lleva el color de la persona de la página (`--per-*` en <main>, lib/care/personas.ts). */
+  .cuidado-pagehead { background: var(--per-soft, var(--sec-soft)); border: 1px solid var(--per-line, var(--sec-line)); border-left: 4px solid var(--per, var(--sec)); border-radius: 20px; padding: .75rem .875rem; }
   .cuidado-pagehead h1, .cuidado-pagehead :is(.cuidado-btn, .cuidado-btn-outline) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   @media (min-width: 680px) { .cuidado-pagehead { border-left-width: 6px; padding: 1rem 1.25rem; } }
   .cuidado-card-sec { border-top: 4px solid var(--sec); }

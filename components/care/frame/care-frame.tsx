@@ -1,9 +1,9 @@
 "use client"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import * as Dialog from "@radix-ui/react-dialog"
-import { BookOpen, Briefcase, CalendarDays, Check, ChevronRight, CircleAlert, Ellipsis, Handshake, House, Leaf, LogOut, Plus, RefreshCw, Sparkles, User, UserPlus, Wallet, type LucideIcon } from "lucide-react"
+import { BookOpen, Briefcase, CalendarCheck, CalendarDays, Check, ChevronRight, CircleAlert, Ellipsis, Handshake, House, Leaf, LogOut, Plus, RefreshCw, Sparkles, User, UserPlus, Wallet, type LucideIcon } from "lucide-react"
 import { firstName, type CarePerson } from "../proto/people"
 import { usePersonalProfile } from "../proto/profile"
 import { useToast } from "../proto/shell"
@@ -12,6 +12,7 @@ import { CloseButton, LogoutDialog } from "./pieces"
 import { LogoTile } from "@/components/brand/logo"
 import { lugarDe } from "@/lib/care/personal"
 import { SECCIONES, tonoDe, type Seccion } from "@/lib/care/secciones"
+import { tonoPersona } from "@/lib/care/personas"
 import { SECCIONES_PERSONA } from "./secciones-persona"
 
 // Marco del portal de cuidado (mockup 14): personas arriba, cinco destinos abajo (columna en
@@ -25,7 +26,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SECTIONS = ["medicacion", "indicaciones", "turnos", "tramites", "habitos", "avisos", "integrantes"] as const
 type Section = (typeof SECTIONS)[number]
 const isSection = (v: string | undefined): v is Section => SECTIONS.includes(v as Section)
-type Screen = "inicio" | "diario" | "gastos" | "bienestar" | "para-vos" | "red" | "perfil" | "agregar" | "otra" | Section
+type Screen = "inicio" | "hoy" | "diario" | "gastos" | "bienestar" | "para-vos" | "red" | "perfil" | "agregar" | "otra" | Section
 type Route = { screen: Screen; person: "yo" | "pedida" | string | null; bare: boolean }
 
 /** `nuevo`: perfil del primer ingreso, que como la bienvenida queda fuera del marco. */
@@ -33,6 +34,7 @@ export function careRoute(pathname: string, nuevo = false): Route {
   const [, a, b] = pathname.split("/").filter(Boolean)
   if (!a) return { screen: "inicio", person: "yo", bare: false }
   if (a === "diario" || a === "gastos" || a === "turnos") return { screen: a, person: "yo", bare: false }
+  if (a === "hoy") return { screen: "hoy", person: null, bare: false }
   if (a === "bienestar" || a === "para-vos" || a === "red") return { screen: a, person: null, bare: false }
   if (a === "agregar") return { screen: "agregar", person: null, bare: false }
   if (a === "perfil" || a === "bienvenida") return { screen: "perfil", person: null, bare: a === "bienvenida" || nuevo }
@@ -49,16 +51,12 @@ const hrefFor = (person: string, screen: Screen) => {
   return base
 }
 
-// Un color por persona, de la paleta de la marca (L9); el texto usa la variante oscura (AA).
-const TONES = [
-  { bg: "#ecebfa", ink: "#5a40ae", ring: "#6a4fc0" },
-  { bg: "#fbeaf4", ink: "#86386f", ring: "#964882" },
-  { bg: "#e6edfb", ink: "#2f57b5", ring: "#3a67cf" },
-  { bg: "#e9ebfa", ink: "#4652b5", ring: "#626ed3" },
-  { bg: "#f7e8f1", ink: "#8c3d88", ring: "#b160ba" },
-  { bg: "#eae7f4", ink: "#504188", ring: "#504188" },
-]
-export const personTone = (p: CarePerson | null) => (p?.colorIndex == null ? { bg: "var(--care-bg2)", ink: "var(--care-ink)", ring: "var(--care-ink)" } : TONES[p.colorIndex % TONES.length])
+// Un color por persona (C1, ADR-037): violeta para vos, azules para la familia (lib/care/personas.ts). El texto usa
+// la variante oscura (AA).
+export const personTone = (p: CarePerson | null) => {
+  const t = tonoPersona(p?.colorIndex ?? null)
+  return { bg: t.soft, ink: t.ink, ring: t.strong }
+}
 
 /** Nombre corto: el de pila, salvo que se repita; con el hospital si el nombre completo se repite. */
 function shortName(p: CarePerson, all: CarePerson[]) {
@@ -68,7 +66,7 @@ function shortName(p: CarePerson, all: CarePerson[]) {
 }
 
 /** Nombre visible de una persona en el marco: su alias propio o el nombre corto. */
-function personLabel(p: CarePerson, all: CarePerson[], aliases: Record<string, { alias: string }>) {
+export function personLabel(p: CarePerson, all: CarePerson[], aliases: Record<string, { alias: string }>) {
   return aliases[p.circleId]?.alias.trim() || shortName(p, all)
 }
 
@@ -142,13 +140,15 @@ function PersonTabs({ label, items }: { label: string; items: NavLink[] }) {
 }
 
 // CU-11: cada destino lleva el color de su sección (lib/care/secciones.ts).
+// C1 (ADR-037): «Hoy» entra en la barra del celular; «Bienestar» pasa a «Más» y queda a un toque desde el inicio.
 const MAIN: { screen: Screen; seccion: Seccion; label: string; Icon: LucideIcon }[] = [
   { screen: "inicio", seccion: "inicio", label: "Inicio", Icon: House },
+  { screen: "hoy", seccion: "hoy", label: "Hoy", Icon: CalendarCheck },
   { screen: "diario", seccion: "diario", label: "Diario", Icon: BookOpen },
   { screen: "gastos", seccion: "gastos", label: "Gastos", Icon: Wallet },
-  { screen: "bienestar", seccion: "bienestar", label: "Bienestar", Icon: Leaf },
 ]
 const MORE: { href: string; screen?: Screen; seccion: Seccion; label: string; sub: string; Icon: LucideIcon }[] = [
+  { href: "/cuidado/bienestar", screen: "bienestar", seccion: "bienestar", label: "Bienestar", sub: "Cómo estás vos", Icon: Leaf },
   { href: "/cuidado/para-vos", screen: "para-vos", seccion: "paravos", label: "Para vos", sub: "Lecturas y recursos", Icon: Sparkles },
   { href: "/cuidado/red", screen: "red", seccion: "red", label: "Red", sub: "Profesionales y servicios", Icon: Handshake },
   { href: "/cuidado/perfil", screen: "perfil", seccion: "perfil", label: "Mi perfil", sub: "Tus datos y lo que te gusta", Icon: User },
@@ -193,7 +193,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
   const width = wide ? "max-w-[1100px]" : "max-w-[960px]"
   // L9: «Inicio» solo en el inicio; dentro de una sección la marcan el menú o la tira de pestañas.
   const activeMain = (s: Screen) => route.screen === s
-  const moreActive = route.screen === "para-vos" || route.screen === "red" || route.screen === "perfil" || route.screen === "agregar"
+  const moreActive = route.screen === "bienestar" || route.screen === "para-vos" || route.screen === "red" || route.screen === "perfil" || route.screen === "agregar"
   // L9: lo de la persona que se está viendo (o la última vista), en el menú bajo su nombre y en la tira del celular.
   const aliases = profile.data?.personas ?? {}
   const own = ctx === "yo"
@@ -202,6 +202,10 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
   const ctxName = own ? "Yo" : ctxPerson && personLabel(ctxPerson, people.familiares, aliases)
   const home = own ? "/cuidado" : `/cuidado/${ctx}`
   const mine = person === ctx
+  // C1: la banda del encabezado lleva el color de la persona de la que habla la página; si no es un familiar, el de vos.
+  const pagePerson = person && person !== "yo" ? (people.familiares.find((p) => p.circleId === person) ?? null) : null
+  const tono = tonoPersona(pagePerson?.colorIndex ?? null)
+  const perVars = { "--per": tono.strong, "--per-ink": tono.ink, "--per-soft": tono.soft, "--per-line": tono.line } as CSSProperties
   const on = (s: Screen) => mine && (route.screen === s || (s === "habitos" && route.screen === "avisos"))
   const sectionLinks = (short: boolean): NavLink[] =>
     SECCIONES_PERSONA.map(({ slug, seccion, label, corto, Icon }) => ({ key: slug, seccion, label: short ? corto : label, Icon, href: `/cuidado/${ctxCircle}/${slug}`, on: on(slug) }))
@@ -274,7 +278,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
       <div className="care-root care-frame">
         {skip}
         {logoutForm}
-        <main id="care-content" tabIndex={-1} data-tono={tonoDe(pathname)} className="focus:outline-none">
+        <main id="care-content" tabIndex={-1} data-tono={tonoDe(pathname)} style={perVars} className="focus:outline-none">
           {status}
           {content}
         </main>
@@ -287,7 +291,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
       {label}
     </Link>
   )
-  const mainHref = (s: Screen) => (s === "bienestar" ? "/cuidado/bienestar" : hrefFor(ctx, s))
+  const mainHref = (s: Screen) => (s === "hoy" ? "/cuidado/hoy" : hrefFor(ctx, s))
 
   return (
     <div className="care-root care-frame min-h-[100dvh] lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
@@ -298,6 +302,8 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
           <LogoTile size={44} />
           <span className="cuidado-title text-[1.1875rem]">Bata Gris</span>
         </Link>
+        {/* C1: «Tu día de hoy» junta a todas las personas, por eso va fuera del bloque de la persona. */}
+        {view && verified && <div className="border-t border-care-line pt-3">{navLink({ key: "hoy", seccion: "hoy", label: "Tu día de hoy", Icon: CalendarCheck, href: "/cuidado/hoy", on: route.screen === "hoy" })}</div>}
         {view && verified && ctxName && (
           <nav aria-label={own ? "Lo tuyo" : `Lo de ${ctxName}`} className="space-y-0.5 border-t border-care-line pt-3">
             <p className="cuidado-menu-label" aria-hidden="true">
@@ -358,7 +364,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
             )}
           </div>
         </header>
-        <main id="care-content" tabIndex={-1} data-tono={tonoDe(pathname)} className="pb-[calc(6rem+env(safe-area-inset-bottom))] focus:outline-none lg:pb-12">
+        <main id="care-content" tabIndex={-1} data-tono={tonoDe(pathname)} style={perVars} className="pb-[calc(6rem+env(safe-area-inset-bottom))] focus:outline-none lg:pb-12">
           {status}
           {content}
         </main>
