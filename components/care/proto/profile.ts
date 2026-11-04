@@ -16,7 +16,7 @@ export function usePersonalProfile(enabled: boolean) {
   const [error, setError] = useState("")
   const reload = useCallback(async () => {
     try {
-      const r = await fetch("/api/care/profile", { cache: "no-store" })
+      const r = await fetch("/api/care/profile", { cache: "no-store", signal: AbortSignal.timeout(15000) })
       if (!r.ok) throw Error()
       const p = personalProfileReadSchema.parse(await r.json())
       version.current = p.version

@@ -37,7 +37,7 @@ function Inicio({ people, profileName, enabled }: { people: People; profileName:
   const d = useDia()
   const name = profileName ? firstName(profileName) : ""
   const cared = people.familiares
-  const tranquilo = d.personas.length > 0 && !d.cargando && d.conteo.total === 0 && !d.vence.length && !d.proximos.length
+  const tranquilo = d.personas.length > 0 && !d.cargando && !d.fallo && d.conteo.total === 0 && !d.vence.length && !d.proximos.length
   const propios = d.proximos.some((f) => !f.item)
   return (
     <ScreenBody wide>
@@ -47,6 +47,12 @@ function Inicio({ people, profileName, enabled }: { people: People; profileName:
           No pudimos consultar los turnos y trámites de {p.nombre}. Esto no significa que no haya nada urgente.
         </ErrorBox>
       ))}
+      {d.sinSeguimiento.map(({ persona, seguimiento }) => (
+        <ErrorBox key={`seg-${persona.id}`} onRetry={() => void seguimiento?.follow.reload()}>
+          No pudimos consultar la medicación y los hábitos de {persona.nombre}. Esto no significa que no haya nada para hoy.
+        </ErrorBox>
+      ))}
+      {d.perfilError && <ErrorBox onRetry={d.recargarPerfil}>No pudimos consultar tus turnos. Esto no significa que no tengas.</ErrorBox>}
       {!cared.length && !people.yo ? (
         <Card>
           <div className="space-y-3 text-center">
@@ -81,7 +87,7 @@ function Inicio({ people, profileName, enabled }: { people: People; profileName:
             {d.cargando ? (
               <div className="cuidado-skel mt-3 h-5 w-1/2" aria-hidden="true" />
             ) : (
-              <p className="mt-2 text-[1.125rem]">{d.conteo.total ? textoConteo(d.conteo) : "Nada para tildar hoy."}</p>
+              <p className="mt-2 text-[1.125rem]">{d.fallo ? "No pudimos contar todo lo de hoy." : d.conteo.total ? textoConteo(d.conteo) : "Nada para tildar hoy."}</p>
             )}
             <Link href="/cuidado/hoy" className={`cuidado-btn mt-3 ${btnSm}`}>
               Ver tu día

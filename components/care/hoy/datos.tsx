@@ -29,7 +29,7 @@ function useDiaState(people: People, enabled: boolean) {
   const profile = usePersonalProfile(enabled)
   const propios = useOwnTurnos(profile)
   const aliases = useMemo(() => profile.data?.personas ?? {}, [profile.data])
-  const [hoy] = useState(hoyLocal)
+  const [hoy, setHoy] = useState(hoyLocal)
   // La cuidadora es «Vos» (violeta); si además es paciente de su propio círculo, ese círculo también es «Vos».
   const personas = useMemo<PersonaDia[]>(
     () => [
@@ -44,7 +44,8 @@ function useDiaState(people: People, enabled: boolean) {
 
   const cargar = useCallback(async (circleId: string) => {
     const pedir = async (kind: "turno" | "tramite") => {
-      const r = await fetch(`/api/care/circles/${circleId}/items?kind=${kind}`, { cache: "no-store" })
+      // Con tiempo límite, como el seguimiento: una conexión colgada termina en el aviso de error, no en el esqueleto.
+      const r = await fetch(`/api/care/circles/${circleId}/items?kind=${kind}`, { cache: "no-store", signal: AbortSignal.timeout(15000) })
       if (!r.ok) throw Error()
       return circleItemsSchema.parse(await r.json()).items
     }
@@ -79,7 +80,24 @@ function useDiaState(people: People, enabled: boolean) {
     [cargar],
   )
   const publicar = useCallback((id: string, s: Seguimiento) => setSeguimientos((prev) => ({ ...prev, [id]: s })), [])
-  return { hoy, personas, vos, items, seguimientos, propios: propios.items, perfilError: profile.error, cargar, escribir, publicar }
+  // La plataforma instalada puede quedar abierta de un día para otro: al volver a mirarla, si cambió el día se
+  // recalcula «hoy» y se recarga todo (el seguimiento recalcula su día en cada lectura).
+  useEffect(() => {
+    if (!enabled) return
+    const volver = () => {
+      if (document.visibilityState !== "visible" || hoyLocal() === hoy) return
+      setHoy(hoyLocal())
+      for (const id of ids.split(",").filter(Boolean)) void cargar(id)
+      for (const seg of Object.values(seguimientos)) void seg.follow.reload()
+    }
+    document.addEventListener("visibilitychange", volver)
+    window.addEventListener("focus", volver)
+    return () => {
+      document.removeEventListener("visibilitychange", volver)
+      window.removeEventListener("focus", volver)
+    }
+  }, [enabled, hoy, ids, cargar, seguimientos])
+  return { hoy, personas, vos, items, seguimientos, propios: propios.items, perfilError: profile.error, recargarPerfil: profile.reload, cargar, escribir, publicar }
 }
 
 type DiaState = ReturnType<typeof useDiaState>
@@ -132,6 +150,12 @@ export function useDia() {
     const cargando =
       propios === null && !s.perfilError ? true : personas.some((p) => !items[p.id] || (!items[p.id].error && (!items[p.id].turno || !items[p.id].tramite)) || (p.person && !seguimientos[p.id]?.follow.habits && !seguimientos[p.id]?.follow.error))
     const errores = personas.filter((p) => items[p.id]?.error)
-    return { hoy, personas, ocasiones, sinConfirmar, turnosHoy, vence, pendientes, proximos: turnosProximos(turnos, hoy), conteo, cargando, errores, reintentar: (p: PersonaDia) => void s.cargar(p.id), escribir: s.escribir }
+    // Lo que no se pudo consultar: con alguna falla no se puede decir «Todo tranquilo» ni «nada para tildar».
+    const sinSeguimiento = ocasiones.filter((o) => o.seguimiento?.follow.error)
+    const fallo = errores.length > 0 || sinSeguimiento.length > 0 || Boolean(s.perfilError)
+    return {
+      hoy, personas, ocasiones, sinConfirmar, turnosHoy, vence, pendientes, proximos: turnosProximos(turnos, hoy), conteo, cargando, errores, sinSeguimiento, fallo,
+      perfilError: s.perfilError, recargarPerfil: () => void s.recargarPerfil(), reintentar: (p: PersonaDia) => void s.cargar(p.id), escribir: s.escribir,
+    }
   }, [s, hoy, personas, vos, items, seguimientos, propios])
 }

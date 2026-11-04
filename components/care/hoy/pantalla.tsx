@@ -26,7 +26,7 @@ export function HoyScreen({ people, enabled, onDenied }: { people: People; enabl
 function Hoy({ enabled }: { enabled: boolean }) {
   const d = useDia()
   const conOcasiones = d.ocasiones.filter((o) => o.lista.length > 0 || o.seguimiento?.follow.error)
-  const vacio = !d.cargando && d.conteo.total === 0 && !conOcasiones.length
+  const vacio = !d.cargando && !d.fallo && d.conteo.total === 0 && !conOcasiones.length
   return (
     <ScreenBody>
       <PageHead title="Tu día de hoy" sub={d.cargando ? "Cargando lo de hoy…" : textoConteo(d.conteo)} />
@@ -35,6 +35,7 @@ function Hoy({ enabled }: { enabled: boolean }) {
           No pudimos consultar los turnos y trámites de {p.nombre}. Esto no significa que no haya nada para hoy.
         </ErrorBox>
       ))}
+      {d.perfilError && <ErrorBox onRetry={d.recargarPerfil}>No pudimos consultar tus turnos. Esto no significa que no tengas.</ErrorBox>}
       {d.cargando && (
         <div className="cuidado-card space-y-3 p-5" aria-hidden="true">
           <div className="cuidado-skel h-4 w-1/3" />

@@ -34,6 +34,9 @@ let browser, state
 const FORBIDDEN = /adherencia|racha de|d[ií]as seguidos|puntaje|score|\/ ?100\b|\d+ ?%/i
 const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`
 const HABITO = "Caminata C1 de prueba"
+// C1_SOLO=errores,espera,dia,principal corre solo esas secciones (la 1 corre siempre).
+const solo = process.env.C1_SOLO?.split(",")
+const corre = (s) => !solo || solo.includes(s)
 
 async function open(width = 390) {
   const context = await browser.newContext({ viewport: { width, height: width >= 1024 ? 900 : 844 }, locale: "es-AR", timezoneId: zona, serviceWorkers: "block", ...(state ? { storageState: state } : {}) })
@@ -156,6 +159,51 @@ try {
     ok("Sin nada urgente, el inicio muestra una sola tarjeta «Todo tranquilo por ahora» y «Hoy» dice que no hay nada para tildar")
   }
 
+  // 1b. Revisión final: si no se pudo consultar a una persona, nunca «Todo tranquilo» ni «nada para tildar»; el
+  // inicio avisa también cuando falla el seguimiento (la medicación), no solo los turnos y trámites.
+  if (corre("errores")) {
+    const { context, page } = await open(390)
+    await context.route(/\/api\/care\/circles\/[^/]+\/items\?/, (r) => (r.request().method() === "GET" ? r.fulfill({ json: { status: 200, items: [] } }) : r.continue()))
+    await context.route(/\/api\/care\/circles\/[^/]+\/follow-up(\?.*)?$/, (r) => (r.request().method() === "GET" ? r.fulfill({ json: { schedules: [], next: null } }) : r.continue()))
+    await context.route(new RegExp(`/api/care/circles/${S}/items\\?`), (r) => r.fulfill({ status: 503, json: { error: "No disponible" } }))
+    await context.route(new RegExp(`/api/care/circles/${A}/follow-up(\\?.*)?$`), (r) => r.fulfill({ status: 500, json: { error: "No disponible" } }))
+    await goto(page, "/cuidado")
+    await page.getByRole("alert").filter({ hasText: "No pudimos consultar los turnos y trámites de Sol." }).waitFor()
+    await page.getByRole("alert").filter({ hasText: "No pudimos consultar la medicación y los hábitos de Alex." }).waitFor()
+    await page.getByRole("region", { name: "Tu día de hoy" }).getByText("No pudimos contar todo lo de hoy.").waitFor()
+    assert.equal(await page.getByText("Todo tranquilo por ahora").count(), 0, "«Todo tranquilo» con datos sin consultar")
+    await goto(page, "/cuidado/hoy")
+    await page.getByRole("alert").filter({ hasText: "No pudimos consultar los turnos y trámites de Sol." }).waitFor()
+    await page.getByRole("region", { name: "Medicación y hábitos" }).getByRole("alert").waitFor()
+    assert.equal(await page.getByText("Hoy no tenés nada para tildar.").count(), 0, "«nada para tildar» con datos sin consultar")
+    await context.close()
+    ok("Si falla la consulta de una persona (turnos y trámites, o medicación), el inicio y «Hoy» lo avisan y no dicen «Todo tranquilo» ni «nada para tildar»")
+  }
+
+  // 1c. Revisión final: una conexión colgada no deja el esqueleto para siempre (tiempo límite de las lecturas).
+  if (corre("espera")) {
+    const { context, page } = await open(390)
+    await context.route(new RegExp(`/api/care/circles/${S}/items\\?`), () => {})
+    await goto(page, "/cuidado")
+    await page.getByRole("alert").filter({ hasText: "No pudimos consultar los turnos y trámites de Sol." }).waitFor({ timeout: 30000 })
+    await page.getByRole("region", { name: "Tu día de hoy" }).getByText("No pudimos contar todo lo de hoy.").waitFor()
+    await context.close()
+    ok("Una lectura colgada termina en el aviso de error con «Reintentar», sin esqueleto para siempre")
+  }
+
+  // 1d. Revisión final: la plataforma instalada puede quedar abierta de un día para otro; al volver, el día cambia.
+  if (corre("dia")) {
+    const { context, page } = await open(390)
+    await goto(page, "/cuidado")
+    await page.getByText(h.fechaLarga(hoy), { exact: true }).waitFor()
+    await page.clock.setFixedTime(new Date(`${dia(1)}T08:00:00-03:00`))
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")))
+    await page.getByText(h.fechaLarga(dia(1)), { exact: true }).waitFor({ timeout: 10000 })
+    await context.close()
+    ok("Al volver a la plataforma otro día, el inicio pasa al día nuevo y recarga")
+  }
+
+  if (corre("principal")) {
   // Datos del día: lo que había antes (el hábito) y lo que suma la prueba.
   const { context, page } = await open(390)
   await goto(page, "/cuidado/hoy")
@@ -304,6 +352,7 @@ try {
 
   await limpiar(page)
   await context.close()
+  }
   assert.deepEqual(errors, [], errors.join(" | "))
   pngToWebp(out)
   fs.writeFileSync(`${out}/resultados.json`, JSON.stringify({ fecha: new Date().toISOString(), base, checks, audits }, null, 2) + "\n")

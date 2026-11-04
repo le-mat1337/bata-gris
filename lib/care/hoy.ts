@@ -37,11 +37,13 @@ export function proxFecha(d: Datos): Dia | null {
   return sumarDias(last, dias)
 }
 
-/** Un trámite único marcado antes de hoy está terminado; marcado hoy, se muestra tildado hasta mañana. */
+/** Un trámite único marcado antes de hoy está terminado; marcado hoy, se muestra tildado hasta mañana. `plazo` es la
+ *  fecha que tenía antes de la marca de hoy: así uno que se repite y se marca hoy no salta un mes y desaparece. */
 export function estadoTramite(d: Datos, hoy: Dia) {
   const marcas = marcasDe(d)
   const hechoHoy = marcas.includes(hoy)
-  return { prox: proxFecha(d), terminado: str(d.frecuencia) === "unico" && marcas.length > 0 && !hechoHoy, hechoHoy }
+  const prox = proxFecha(d)
+  return { prox, terminado: str(d.frecuencia) === "unico" && marcas.length > 0 && !hechoHoy, hechoHoy, plazo: hechoHoy ? proxFecha({ ...d, marcas: marcas.filter((m) => m !== hoy) }) : prox }
 }
 
 /** Lo que vence: trámites sin terminar con fecha hasta dentro de `dias`, o ya pasada. Por fecha. */
@@ -49,9 +51,9 @@ export function porVencer<T extends ConDatos>(xs: T[], hoy: Dia, dias = 7) {
   return xs
     .map((x) => {
       const e = estadoTramite(x.data, hoy)
-      return { x, e, faltan: e.prox ? diasEntre(hoy, e.prox) : null }
+      return { x, e, faltan: e.plazo ? diasEntre(hoy, e.plazo) : null }
     })
-    .filter(({ e, faltan }) => !e.terminado && faltan !== null && faltan <= dias)
+    .filter(({ e, faltan }) => !e.terminado && faltan !== null && (faltan <= dias || e.hechoHoy))
     .sort((a, b) => (a.faltan as number) - (b.faltan as number))
     .map(({ x, e, faltan }) => ({ ...x, faltan: faltan as number, hechoHoy: e.hechoHoy }))
 }
@@ -60,7 +62,7 @@ export function porVencer<T extends ConDatos>(xs: T[], hoy: Dia, dias = 7) {
 export function tramitesSinFecha<T extends ConDatos>(xs: T[], hoy: Dia) {
   return xs
     .map((x) => ({ x, e: estadoTramite(x.data, hoy) }))
-    .filter(({ e }) => !e.prox && !e.terminado)
+    .filter(({ e }) => !e.plazo && !e.terminado)
     .map(({ x, e }) => ({ ...x, hechoHoy: e.hechoHoy }))
 }
 
@@ -96,11 +98,13 @@ export function alternarMarca(d: Datos, hoy: Dia): string[] {
   return marcas.includes(hoy) ? marcas.filter((m) => m !== hoy) : [...marcas, hoy]
 }
 
-/** «N cosas para hoy · M hechas»: cuenta todo lo que muestra «Tu día de hoy». */
-export function conteoDia(p: { ocasiones: { total: number; hechas: number }; turnosHoy: ConDatos[]; sinConfirmar: ConDatos[]; vence: { hechoHoy: boolean }[]; pendientes: { hechoHoy: boolean }[] }) {
+/** «N cosas para hoy · M hechas»: cuenta lo que «Tu día de hoy» deja tildar. Un turno propio del perfil (`item: null`)
+ *  se muestra pero no se tilda, así que no cuenta. */
+export function conteoDia(p: { ocasiones: { total: number; hechas: number }; turnosHoy: (ConDatos & { item?: unknown })[]; sinConfirmar: ConDatos[]; vence: { hechoHoy: boolean }[]; pendientes: { hechoHoy: boolean }[] }) {
+  const turnos = p.turnosHoy.filter((t) => t.item !== null)
   const tildes = [...p.vence, ...p.pendientes]
   return {
-    total: p.ocasiones.total + p.turnosHoy.length + p.sinConfirmar.length + tildes.length,
-    hechas: p.ocasiones.hechas + p.turnosHoy.filter((t) => t.data.realizado === true).length + tildes.filter((t) => t.hechoHoy).length,
+    total: p.ocasiones.total + turnos.length + p.sinConfirmar.length + tildes.length,
+    hechas: p.ocasiones.hechas + turnos.filter((t) => t.data.realizado === true).length + tildes.filter((t) => t.hechoHoy).length,
   }
 }

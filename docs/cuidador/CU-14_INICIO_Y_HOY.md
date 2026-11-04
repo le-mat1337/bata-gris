@@ -55,6 +55,8 @@ Nada en la base: sin migraciones ni APIs nuevas.
 
 - Fechas del dispositivo, como el resto de los turnos y trámites: quien cuida en otra zona horaria ve «hoy» según su teléfono.
 - Con tres personas, el inicio hace unos diez pedidos al abrirse. Alcanza para el piloto; si crece, una lectura agregada en el servidor.
-- Los turnos propios del perfil no se tildan: su forma no tiene «realizado».
+- Los turnos propios del perfil se muestran pero no se tildan ni cuentan en «N cosas para hoy»: su forma no tiene «realizado».
+- Si no se pudo consultar a una persona (turnos, trámites o medicación), el inicio y «Hoy» lo avisan y no dicen «Todo tranquilo» ni «nada para tildar».
+- «Hoy» se recalcula al volver a la pantalla; mientras la pantalla está a la vista, el día no cambia solo a la medianoche.
 - Desde el tercer familiar los azules se repiten (cuatro tonos) y los dos primeros se parecen entre sí: el nombre escrito es lo que distingue.
 - Probado en Chromium con cuentas ficticias; falta un teléfono real.

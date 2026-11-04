@@ -34,8 +34,18 @@ check(() => {
     ["En 3 días", 3, false],
     ["Mensual", 6, false],
   ])
-  assert.deepEqual(h.estadoTramite(xs[4].data, hoy), { prox: "2026-11-02", terminado: true, hechoHoy: false })
+  assert.deepEqual(h.estadoTramite(xs[4].data, hoy), { prox: "2026-11-02", terminado: true, hechoHoy: false, plazo: "2026-11-02" })
   assert.deepEqual(h.tramitesSinFecha(xs, hoy).map((x) => x.nombre), ["Sin fecha"])
+  // Revisión final: un trámite que se repite y se marca hoy no desaparece (su próxima fecha salta un mes); se muestra
+  // tildado con el plazo que tenía antes de la marca, para poder quitarla.
+  const recurrentes = [
+    tramite("Mensual marcado hoy", { frecuencia: "mensual", fecha: "2026-09-10", marcas: ["2026-10-04", hoy] }),
+    tramite("Anual primera marca hoy", { frecuencia: "anual", fecha: "2026-11-01", marcas: [hoy] }),
+  ]
+  assert.deepEqual(h.porVencer(recurrentes, hoy).map((x) => [x.nombre, x.faltan, x.hechoHoy]), [
+    ["Anual primera marca hoy", -2, true],
+    ["Mensual marcado hoy", 0, true],
+  ])
   assert.deepEqual(h.tramitesSinFecha([tramite("Sin fecha hecho", { marcas: [hoy] })], hoy).map((x) => x.hechoHoy), [true])
   assert.deepEqual(h.tramitesSinFecha([tramite("Sin fecha terminado", { marcas: ["2026-10-01"] })], hoy), [])
 })
@@ -91,6 +101,9 @@ check(() => {
     pendientes: [{ hechoHoy: false }],
   })
   assert.deepEqual(c, { total: 8, hechas: 3 })
+  // Revisión final: un turno propio del perfil (`item: null`) no se puede tildar, así que no cuenta como cosa para hoy.
+  const propio = { item: null, data: { medico: "Dentista", fecha: hoy, hora: "09:00" } }
+  assert.deepEqual(h.conteoDia({ ocasiones: { total: 0, hechas: 0 }, turnosHoy: [propio, { item: {}, ...turno("x", hoy)}], sinConfirmar: [], vence: [], pendientes: [] }), { total: 1, hechas: 0 })
 })
 
 // Tonos por persona (minuta, punto 1): AA en texto, el color fuerte visible sobre blanco.
