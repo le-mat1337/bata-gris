@@ -68,7 +68,9 @@ try {
   await page.goto(`${base}/cuidado/bienestar/perfil`)
   await page.getByRole("heading", { name: "Tu salud también importa", exact: true }).waitFor()
   await page.getByRole("group", { name: "¿Cuántas horas dormís por noche?" }).getByText("6 a 7 h", { exact: true }).click()
-  const enf = page.getByRole("group", { name: "¿Tenés alguna enfermedad propia?" })
+  // C2 (ADR-038): la pregunta pasa a «crónica» y espera el consentimiento explícito para un dato de salud.
+  await page.getByRole("group", { name: "Consentimiento para tus datos de salud" }).getByRole("button", { name: "Quiero responder" }).click()
+  const enf = page.getByRole("group", { name: "¿Tenés alguna enfermedad crónica?" })
   await enf.waitFor()
   const opciones = await enf.getByRole("button").allInnerTexts()
   assert.deepEqual(opciones.map((o) => o.trim()), ["presión alta", "diabetes", "colesterol", "hipotiroidismo", "ansiedad / depresión", "migraña", "asma", "problemas cardíacos", "artritis / artrosis", "esclerosis múltiple", "epoc / problemas respiratorios", "otra", "ninguna"])

@@ -154,11 +154,38 @@ function OtraEnfermedad({ saved, voz, onSave }: { saved: string; voz: boolean; o
     </div>
   )
 }
+const PRIVACIDAD_SALUD = "Es un dato de salud: solo lo ves vos; no lo ven tu familia, los médicos ni ninguna empresa."
+const hoyLocal = () => new Date().toLocaleDateString("en-CA")
+
+/** C2: con alguna enfermedad crónica guardada con consentimiento, una invitación a cargar los propios controles. */
+export function TusControles({ profile }: { profile: PersonalProfileState }) {
+  const s: Salud = profile.data?.salud ?? {}
+  const lista = [...(s.enfermedades ?? []).filter((e) => e !== "ninguna" && e !== "otra"), ...(s.enfermedadOtra ? [s.enfermedadOtra] : [])]
+  if (!profile.data?.saludConsentimiento || !lista.length) return null
+  const texto = lista.length > 1 ? `${lista.slice(0, -1).join(", ")} y ${lista.at(-1)}` : lista[0]
+  return (
+    <Card label="controles" className="space-y-3">
+      <CardTitle id="controles" icon={Stethoscope}>
+        Tus controles
+      </CardTitle>
+      <p>Con {texto}, conviene hacer controles periódicos con tu médico. Cargá tu próximo turno: te aparece en «Tu día de hoy».</p>
+      <Link href="/cuidado/turnos?nuevo=1" className={`cuidado-btn-outline ${btnSm}`}>
+        Cargar un turno tuyo
+      </Link>
+    </Card>
+  )
+}
+
 export function SaludPropia({ profile }: { profile: PersonalProfileState }) {
   const toast = useToast()
   const s: Salud = profile.data?.salud ?? {}
   const [voz, setVoz] = useState(false)
   const set = (patch: Partial<Salud>) => profile.save({ salud: { ...s, ...patch } }).catch((e) => toast((e as Error).message, "error"))
+  const guardar = (patch: Partial<PersonalProfile>) => profile.save(patch).catch((e) => toast((e as Error).message, "error"))
+  const consentida = Boolean(profile.data?.saludConsentimiento)
+  // Enfermedades guardadas antes de pedir consentimiento (CU-11): se conservan solo si la persona acepta.
+  const previas = !consentida && Boolean(s.enfermedades?.some((e) => e !== "ninguna") || s.enfermedadOtra)
+  const [sinResponder, setSinResponder] = useState(false)
   const show2 = Boolean(s.sueno && (!["menos de 4h", "4-5h"].includes(s.sueno) || s.lectura))
   const show3 = show2 && Boolean(s.consulta)
   const show4 = show3 && Boolean(s.presion)
@@ -209,9 +236,44 @@ export function SaludPropia({ profile }: { profile: PersonalProfileState }) {
       )}
       {show2 && (
         <Step title="Tu salud">
-          <ModeToggle onChange={setVoz} />
-          {multi("¿Tenés alguna enfermedad propia?", [...ENFERMEDADES_PROPIAS, "ninguna"], s.enfermedades, (e) => void set({ enfermedades: elegirEnfermedad(s.enfermedades, e) }))}
-          {(voz || s.enfermedades?.includes("otra")) && <OtraEnfermedad key={s.enfermedadOtra ?? ""} saved={s.enfermedadOtra ?? ""} voz={voz} onSave={(t) => set({ enfermedadOtra: t, enfermedades: t && !s.enfermedades?.includes("otra") ? elegirEnfermedad(s.enfermedades, "otra") : s.enfermedades })} />}
+          {/* C2 (minuta del 29/10, ADR-038): las enfermedades crónicas son un dato de salud; se guardan solo con
+              consentimiento explícito, que se puede retirar borrando lo guardado. */}
+          {consentida ? (
+            <>
+              <ModeToggle onChange={setVoz} />
+              {multi("¿Tenés alguna enfermedad crónica?", [...ENFERMEDADES_PROPIAS, "ninguna"], s.enfermedades, (e) => void set({ enfermedades: elegirEnfermedad(s.enfermedades, e) }))}
+              {(voz || s.enfermedades?.includes("otra")) && <OtraEnfermedad key={s.enfermedadOtra ?? ""} saved={s.enfermedadOtra ?? ""} voz={voz} onSave={(t) => set({ enfermedadOtra: t, enfermedades: t && !s.enfermedades?.includes("otra") ? elegirEnfermedad(s.enfermedades, "otra") : s.enfermedades })} />}
+              <button type="button" className={`cuidado-btn-ghost -ml-3 ${btnSm}`} onClick={() => void guardar({ salud: { ...s, enfermedades: [], enfermedadOtra: "" }, saludConsentimiento: null })}>
+                Retirar mi consentimiento y borrar
+              </button>
+            </>
+          ) : previas ? (
+            <div role="group" aria-label="Consentimiento para tus datos de salud" className="space-y-3 rounded-2xl bg-care-purple-soft p-4">
+              <p className="font-medium">Ya habías guardado enfermedades crónicas.</p>
+              <p className="text-[0.9375rem]">{PRIVACIDAD_SALUD} ¿Las conservamos?</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={`cuidado-btn ${btnSm}`} onClick={() => void guardar({ saludConsentimiento: { fecha: hoyLocal() } })}>
+                  Conservar
+                </button>
+                <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={() => void guardar({ salud: { ...s, enfermedades: [], enfermedadOtra: "" } })}>
+                  Borrar
+                </button>
+              </div>
+            </div>
+          ) : !sinResponder ? (
+            <div role="group" aria-label="Consentimiento para tus datos de salud" className="space-y-3 rounded-2xl bg-care-purple-soft p-4">
+              <p className="font-medium">¿Tenés alguna enfermedad crónica?</p>
+              <p className="text-[0.9375rem]">Es opcional y sirve para recordarte tus propios controles. {PRIVACIDAD_SALUD}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={`cuidado-btn ${btnSm}`} onClick={() => void guardar({ saludConsentimiento: { fecha: hoyLocal() } })}>
+                  Quiero responder
+                </button>
+                <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={() => setSinResponder(true)}>
+                  Prefiero no responder
+                </button>
+              </div>
+            </div>
+          ) : null}
           {chips("¿Cuándo fue tu última consulta médica?", [["este mes", "Este mes"], ["3 meses", "3 meses"], ["6 meses", "6 meses"], ["+1 año", "Más de 1 año"]], s.consulta, (v) => void set({ consulta: v }))}
         </Step>
       )}

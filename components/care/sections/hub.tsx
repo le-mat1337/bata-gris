@@ -11,7 +11,7 @@ import { firstName, type CarePerson } from "../proto/people"
 import { useInstructions } from "../proto/use-instructions"
 import { useFollow, type FollowState } from "../proto/use-follow"
 import { useCircleItems, type CircleItemsState } from "../proto/items"
-import { useOwnWellbeing } from "../proto/own-wellbeing"
+import { EnlaceSemana, ResumenSemana, useSemana } from "./semana"
 import { usePersonalProfile } from "../proto/profile"
 import { personTone } from "../frame/care-frame"
 import { Card, CardTitle, ErrorBox, Note, PageHead, ScreenBody, SectionLink, Tag, btnSm } from "./ui"
@@ -234,33 +234,25 @@ export function CircleHub({ patient, people, profileName, enabled, onDenied }: {
 }
 
 /* ── Piezas del inicio de la cuidadora (components/care/hoy/inicio.tsx, C1) ── */
-function daysAgo(day: string | null, today: string | null) {
-  if (!day || !today) return null
-  return Math.floor((Date.parse(today + "T12:00:00Z") - Date.parse(day + "T12:00:00Z")) / 86400000)
-}
-// C1: «Cómo estás vos» en el inicio de la cuidadora, en violeta; el puntaje llega con C2 (hoy, sin puntaje: CU-09).
+// «Cómo estás vos» en el inicio de la cuidadora, en violeta (C1). C2 (ADR-038, C-08b): muestra el puntaje del check-in
+// semanal y si subió o bajó; sin el de esta semana, invita a hacerlo.
 export function TuEspacio({ enabled }: { enabled: boolean }) {
-  const own = useOwnWellbeing(enabled)
-  const last = own?.checkins.map((e) => e.day).sort().at(-1) ?? null
-  const ago = daysAgo(last, own?.today ?? null)
-  const text = !own ? null : ago === null ? "Todavía no hiciste un check-in. ¿Cómo estás hoy?" : ago === 0 ? "Hoy ya contaste cómo estás." : `Tu último check-in fue hace ${ago} día${ago === 1 ? "" : "s"}. ¿Cómo estás hoy?`
+  const s = useSemana(enabled)
   return (
-    <Card label="espacio">
+    <Card label="espacio" className="space-y-3">
       <CardTitle id="espacio" icon={HeartPulse}>
         Cómo estás vos
       </CardTitle>
-      {text ? <p className="mt-2 text-care-muted">{text}</p> : <div className="cuidado-skel mt-3 h-5 w-2/3" aria-hidden="true" />}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Link href="/cuidado/bienestar" className={`cuidado-btn ${btnSm}`}>
-          <HeartPulse className="h-5 w-5" aria-hidden="true" />
-          Hacer el check-in
-        </Link>
+      {s.error ? <ErrorBox onRetry={() => void s.reload()}>{s.error}</ErrorBox> : s.data ? <ResumenSemana s={s} /> : <div className="cuidado-skel h-20" aria-hidden="true" />}
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Siempre hay una entrada al check-in, aunque no se haya podido consultar la semana. */}
+        <EnlaceSemana s={s} />
         <Link href="/cuidado/diario" className={`cuidado-btn-outline ${btnSm}`}>
           <BookOpen className="h-5 w-5" aria-hidden="true" />
           Tus notas privadas
         </Link>
       </div>
-      <p className="mt-3 text-[0.9375rem] text-care-muted">Solo vos ves esto.</p>
+      <p className="text-[0.9375rem] text-care-muted">Solo vos ves esto.</p>
     </Card>
   )
 }

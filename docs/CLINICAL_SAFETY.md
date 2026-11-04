@@ -54,6 +54,12 @@ El bienestar personal ([plan](cuidador/CU-09_BIENESTAR_PRIVADO.md)) registra dec
 
 No genera antecedentes clínicos, resultados de cuidado, cambios de responsables, alertas, derivaciones ni atención humana. Las notas del paciente que se cuida a sí mismo también permanecen personales. No se comparten con médico/círculo ni entran a resúmenes/PDF/prompts. Escuchar no confirma/guarda; dictado privado indisponible. El cierre local CU-00–09 no resuelve aceptación externa de foto/voz CU-05 o notificaciones CU-06 ni valida clínicamente el producto.
 
+## Lo del día y check-in semanal — CU-14 y CU-15
+
+«Tu día de hoy» (CU-14, ADR-037) cuenta lo que se tilda en «N cosas para hoy · M hechas». «M hechas» cuenta registros, no cumplimiento. La medicación no pasa al día siguiente: una dosis de ayer no se toma hoy.
+
+El puntaje del check-in semanal (CU-15, ADR-038) es orientativo y sobre la cuidadora. No mide su salud, no evalúa cómo cuida, no se compara con otras personas, no la procesa la IA y no se informa a nadie. El aviso se muestra en el formulario, el resultado y el historial. El consejo es una regla fija, sin IA. Ante una semana muy pesada se recomienda hablar con alguien de confianza o con el médico de cabecera, y se ofrecen los recursos de apoyo del país con las mismas reglas que la escala de sobrecarga. Las enfermedades crónicas que declara la cuidadora no confirman nada ni pasan a una ficha clínica.
+
 ## Escala de sobrecarga del cuidador — CU-10
 
 Desde CU-11 los 22 ítems usan el texto oficial de la versión española (Martín y otros, 1996), con la licencia que confirmó la CEO el 26/10/2026. Los diagnósticos de una persona cargada por la familia (CU-11) son declarados por la familia: no confirman nada ni pasan a una ficha clínica.
