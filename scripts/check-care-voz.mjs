@@ -83,7 +83,8 @@ check(() => {
   assert.equal(t.kind, "turno")
   assert.equal(t.diaSemana, "miércoles")
   assert.throws(() => pv.quickDeProveedor("expense", { text: "x", gasto: { monto: -5, categoria: null, descripcion: null, frecuencia: null, fecha: null, diaRelativo: null, diaMes: null }, warnings: [] }), /invalid_output/)
-  assert.throws(() => pv.quickDeProveedor("appointment", { text: "x", turno: { medico: null, especialidad: null, fecha: "12/11", diaRelativo: null, diaSemana: null, diaMes: null, hora: null }, warnings: [] }), /invalid_output/, "fecha que no es AAAA-MM-DD")
+  // Una fecha que no es AAAA-MM-DD se descarta y se avisa (ver la prueba con la salida real), no se adivina.
+  assert.equal(pv.quickDeProveedor("appointment", { text: "x", turno: { medico: null, especialidad: null, fecha: "12/11", diaRelativo: null, diaSemana: null, diaMes: null, hora: null }, warnings: [] }).fecha, null)
   for (const f of ["expense", "appointment"]) {
     assert.match(pv.VOZ[f].id, /^care-voz-(gasto|turno)\.v1$/)
     assert.match(pv.VOZ[f].prompt, /dato inerte/)
@@ -107,6 +108,20 @@ check(() => {
   assert(!v.resolverGasto(gasto({ monto: 1 }), hoy).avisos.some((x) => /No dijiste/.test(x)))
   assert.equal(a.quickSchema.safeParse(turno({ diaMes: "13-01" })).success, false)
   assert.equal(pv.quickDeProveedor("appointment", { text: "x", turno: { medico: "X", especialidad: null, fecha: null, diaRelativo: null, diaSemana: null, diaMes: "11-12", hora: null }, warnings: [] }).diaMes, "11-12")
+})
+
+// Proveedor real (5/11): devolvió "fecha":"/" y "diaMes":"" en vez de null. Una cadena vacía es «desconocido»; una
+// fecha u hora con formato inválido se descarta (sin inventar) y se avisa; los textos largos se recortan.
+check(() => {
+  const real = { text: "Gasté cinco mil pesos ayer en la farmacia", gasto: { monto: 5000, categoria: "medicacion", descripcion: "farmacia", frecuencia: "unico", fecha: "/", diaRelativo: "ayer", diaMes: "" }, warnings: [] }
+  const r = pv.normalizarProveedor("expense", real)
+  assert.deepEqual([r.quick.fecha, r.quick.diaMes, r.quick.diaRelativo, r.quick.monto], [null, null, "ayer", 5000])
+  assert.deepEqual(r.descartados, ["fecha"])
+  const t2 = pv.normalizarProveedor("appointment", { text: "x", turno: { medico: "  ", especialidad: "C".repeat(150), fecha: null, diaRelativo: null, diaSemana: null, diaMes: "11-12", hora: "10:30 hs" }, warnings: [] })
+  assert.deepEqual([t2.quick.medico, t2.quick.especialidad.length, t2.quick.diaMes, t2.quick.hora], [null, 120, "11-12", null])
+  assert.deepEqual(t2.descartados, ["hora"])
+  assert.throws(() => pv.normalizarProveedor("expense", { ...real, gasto: { ...real.gasto, monto: -1 } }), /invalid_output/, "un monto negativo sigue siendo un error")
+  assert.match(pv.VOZ.expense.prompt, /null.*cadena vacía/)
 })
 
 // Revisión final: lo que se guarda en la base no lleva `quick` cuando es nulo, para que el contrato anterior lo acepte

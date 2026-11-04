@@ -7,7 +7,7 @@ import { validateAttachment } from "./attachment-validation"
 import { contentProblem, instructionContentSchema, medicationSchema } from "./instructions"
 import { validWav } from "../voice/audio"
 import { ASSIST_AUDIO_BYTES, ASSIST_AUDIO_MODEL, ASSIST_IMAGE_MODEL, ASSIST_PROMPT, ASSIST_CONTRACT, extractedSchema, assistResultSchema, type AssistRequest, type AssistResult } from "./assistance"
-import { VOZ, providerSchema, quickDeProveedor } from "./voz-proveedor"
+import { VOZ, avisosDescartados, normalizarProveedor, providerSchema } from "./voz-proveedor"
 
 export class AssistProcessingError extends Error {
   constructor(public code: "invalid_file" | "silence" | "invalid_output" | "provider_error" | "timeout") { super(code) }
@@ -94,14 +94,15 @@ export async function processAssistance(input: AssistRequest, bytes: Uint8Array 
         text: { format: zodTextFormat(providerSchema(form), voz.name) },
       }, { signal })
       if (result.status !== "completed" || !result.output_text) throw new AssistProcessingError("invalid_output")
-      let raw: { text: string; warnings: string[] }, quick
+      let raw: { text: string; warnings: string[] }, propuesta
       try {
         raw = JSON.parse(result.output_text)
         assertTextIntegrity(raw)
-        quick = quickDeProveedor(form, raw)
+        propuesta = normalizarProveedor(form, raw)
       } catch { throw new AssistProcessingError("invalid_output") }
+      const quick = propuesta.quick
       const voice = parent?.channel === "voice"
-      return assistResultSchema.parse({ ...base, prompt: voz.id, channel: voice ? "voice" : "text", model: voice ? `${parent.model} → ${ASSIST_IMAGE_MODEL}` : ASSIST_IMAGE_MODEL, text: raw.text.slice(0, 8000), items: [], warnings: raw.warnings.filter((w) => w.trim()).slice(0, 12).map((w) => w.slice(0, 300)), targets: [], quick })
+      return assistResultSchema.parse({ ...base, prompt: voz.id, channel: voice ? "voice" : "text", model: voice ? `${parent.model} → ${ASSIST_IMAGE_MODEL}` : ASSIST_IMAGE_MODEL, text: raw.text.slice(0, 8000), items: [], warnings: [...avisosDescartados(propuesta.descartados), ...raw.warnings.filter((w) => w.trim())].slice(0, 12).map((w) => w.slice(0, 300)), targets: [], quick })
     }
     let image: Buffer | null = null
     if (input.kind === "image") {
