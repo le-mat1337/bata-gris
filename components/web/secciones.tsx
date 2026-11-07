@@ -83,15 +83,11 @@ export function HistoriaWeb() {
   return (
     <section id="historia" className="web-sec web-historia" aria-labelledby="historia-titulo">
       <div className="web-wrap">
-        {/* Lugar reservado hasta que llegue la foto de Carolina. */}
-        <div className="web-foto">{HISTORIA.foto}</div>
-        <div>
-          <span className="web-cap">{HISTORIA.etiqueta}</span>
-          <h2 id="historia-titulo">{HISTORIA.titulo}</h2>
-          <blockquote>
-            <p>{HISTORIA.texto}</p>
-          </blockquote>
-        </div>
+        <span className="web-cap">{HISTORIA.etiqueta}</span>
+        <h2 id="historia-titulo">{HISTORIA.titulo}</h2>
+        <blockquote>
+          <p>{HISTORIA.texto}</p>
+        </blockquote>
       </div>
     </section>
   )
