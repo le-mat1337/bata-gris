@@ -166,7 +166,8 @@ try {
     assert(mascotas.length >= 1 && mascotas.every((m) => m === "ok"), `mascota fuera de lugar: ${mascotas.join(" | ")}`)
     // Mail del pie: se arma al hidratar.
     await page.locator("footer").getByText("info@labatagris.com").waitFor()
-    await page.locator("#historia").getByText("Foto de Carolina").waitFor()
+    await page.locator("#historia").getByText(/^Soy Caro,/).waitFor()
+    assert.equal(await page.locator("#historia").getByText("Foto de Carolina").count(), 0, "sin lugar reservado para la foto")
     assert.equal(await page.locator("#inicio").getByRole("link", { name: "Ingresar" }).count(), 0)
     // Anillo de foco: lila oscuro sobre fondo claro (3:1), lila claro sobre violeta noche.
     const anillo = async (loc) => { await page.keyboard.press("Shift"); await loc.focus(); return loc.evaluate((el) => getComputedStyle(el).outlineColor) }

@@ -51,8 +51,7 @@ export const CONTENIDO = {
     etiqueta: "Nuestra historia",
     titulo: "Estuve de los dos lados",
     texto:
-      "Carolina Ferretti, fundadora de La Bata Gris, es profesional de la salud y fue cuidadora de sus papás al mismo tiempo. Estuvo de los dos lados del sistema y sabe lo que es estar agotada y seguir cuidando. De esa experiencia nace La Bata Gris.",
-    foto: "Foto de Carolina",
+      "Soy Caro, fundadora de La Bata Gris. Soy profesional de la salud y fui cuidadora de mis papás al mismo tiempo. Estuve de los dos lados del sistema y sé lo que es estar agotada y seguir cuidando. De esa experiencia nace La Bata Gris.",
   },
   DISTINTOS: {
     etiqueta: "Por qué somos distintos",
