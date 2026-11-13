@@ -1,6 +1,8 @@
 "use client"
-import { careDate, careDateTime } from "@/lib/care/datetime"
+import { careDateTime } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
+import { formatDay } from "@/lib/i18n/format"
 import { createClient } from "@/lib/supabase/client"
 import {
   summaryListSchema,
@@ -15,13 +17,16 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { StatusTag } from "@/components/ui/status-tag"
 import { CareSummaryViewer } from "./summary-viewer"
 export function MedicalCareSummaries({ patientId }: { patientId: string }) {
+  const t = useTranslations("careSummaries.medical"),
+    locale = useLocale()
   const [publications, setPublications] = useState<SummaryList["publications"]>(
       [],
     ),
     [record, setRecord] = useState<SummaryRecord | null>(null),
     [selected, setSelected] = useState<string | null>(null)
+  // Sin comparar textos visibles (ADR-042): «failed» distingue el acceso que no se pudo comprobar de la espera.
   const [verified, setVerified] = useState(false),
-    [message, setMessage] = useState("Comprobando acceso…"),
+    [failed, setFailed] = useState(false),
     [retry, setRetry] = useState(0)
   const generation = useRef(0),
     base = `/api/patients/${patientId}/care-summaries`
@@ -50,10 +55,7 @@ export function MedicalCareSummaries({ patientId }: { patientId: string }) {
       try {
         const read = async (url: string) => {
           const r = await fetch(url, { cache: "no-store", signal: c.signal })
-          if (!r.ok)
-            throw Error(
-              "No hay acceso vigente a resúmenes compartidos para esta ficha, o no pudo comprobarse.",
-            )
+          if (!r.ok) throw Error()
           return r.json()
         }
         const items = summaryListSchema
@@ -68,16 +70,14 @@ export function MedicalCareSummaries({ patientId }: { patientId: string }) {
           setPublications(items.publications)
           setRecord(doc)
           setVerified(true)
-          setMessage("")
+          setFailed(false)
         }
       } catch {
         if (alive && token === generation.current) {
           setVerified(false)
           setRecord(null)
           setPublications([])
-          setMessage(
-            "No hay acceso vigente a este contenido o no pudo comprobarse. Volvé a verificar.",
-          )
+          setFailed(true)
         }
       } finally {
         clearTimeout(timeout)
@@ -122,26 +122,23 @@ export function MedicalCareSummaries({ patientId }: { patientId: string }) {
     <section className="medical-care-summary space-y-4">
       <p className="flex items-start gap-2 rounded-control border border-brand-border bg-brand-soft p-4 text-body-sm">
         <Info className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden="true" />
-        <span>
-          Los prepara el paciente o su familia, con las fuentes identificadas en cada versión. Leerlos no modifica
-          consultas ni los convierte en documento clínico confirmado.
-        </span>
+        <span>{t("notice")}</span>
       </p>
       {!verified && (
         <div className="space-y-3 rounded-card border border-line bg-surface p-6">
-          {message && message !== "Comprobando acceso…" ? (
+          {failed ? (
             <>
               <span className="grid size-12 place-items-center rounded-full bg-surface-muted text-ink-muted" aria-hidden="true">
                 <Link2Off className="size-5" />
               </span>
-              <h2 className="text-section">No hay resúmenes disponibles para tu cuenta</h2>
+              <h2 className="text-section">{t("unavailableTitle")}</h2>
               <p role="status" className="text-body text-ink-muted">
-                Puede que nadie te los haya compartido todavía o que no hayamos podido comprobar el acceso.
+                {t("unavailableBody")}
               </p>
             </>
           ) : (
             <div className="space-y-3">
-              <p role="status" className="text-body-sm text-ink-muted">Comprobando acceso…</p>
+              <p role="status" className="text-body-sm text-ink-muted">{t("checking")}</p>
               <Skeleton className="h-5 w-2/3" />
               <Skeleton className="h-4 w-1/2" />
             </div>
@@ -154,7 +151,7 @@ export function MedicalCareSummaries({ patientId }: { patientId: string }) {
             }}
           >
             <RefreshCw aria-hidden="true" />
-            Volver a comprobar
+            {t("checkAgain")}
           </Button>
         </div>
       )}
@@ -165,30 +162,24 @@ export function MedicalCareSummaries({ patientId }: { patientId: string }) {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-1">
                   <p className="text-body font-semibold">
-                    Del {careDate(p.from)} al {careDate(p.to)}, inclusive
+                    {t("period", { from: formatDay(locale, p.from), to: formatDay(locale, p.to) })}
                   </p>
                   <p className="text-body-sm tabular-nums text-ink-muted">
-                    Versión {p.version} · Compartió {p.name} el {careDateTime(p.at)}
+                    {t("sharedBy", { version: p.version, name: p.name, at: careDateTime(p.at, undefined, locale) })}
                   </p>
                 </div>
                 <StatusTag tone={p.state === "active" ? "success" : "neutral"}>
-                  {p.state === "active"
-                    ? "Disponible"
-                    : p.state === "replaced"
-                      ? "Sustituida por otra versión"
-                      : "Retirada"}
+                  {t("state", { state: p.state })}
                 </StatusTag>
               </div>
-              <p className="text-body-sm text-ink-muted">Destinatario: {p.recipient}</p>
+              <p className="text-body-sm text-ink-muted">{t("recipient", { recipient: p.recipient })}</p>
               {p.affected && (
-                <p className="text-body-sm">
-                  Hay cambios posteriores en las fuentes incorporadas. La versión publicada conserva su contenido.
-                </p>
+                <p className="text-body-sm">{t("affected")}</p>
               )}
               {p.state !== "withdrawn" && (
                 <Button variant="secondary" tone="brand" onClick={() => setSelected(p.id)}>
                   <FileText aria-hidden="true" />
-                  Abrir versión {p.version}
+                  {t("open", { version: p.version })}
                 </Button>
               )}
             </li>
@@ -196,8 +187,8 @@ export function MedicalCareSummaries({ patientId }: { patientId: string }) {
         </ul>
         {!publications.length && (
           <EmptyState
-            title="Todavía no hay resúmenes compartidos con tu cuenta"
-            description="Cuando el paciente o su familia te compartan uno para esta ficha, aparece acá."
+            title={t("emptyTitle")}
+            description={t("emptyBody")}
           />
         )}
         {record && selected && (

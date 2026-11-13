@@ -1,1 +1,148 @@
-{}
+{
+  "fields": {
+    "doctorTreatment": "Tratamiento indicado por el médico",
+    "recommendations": "Recomendaciones compartidas",
+    "alarms": "Pautas de alarma · conservar las condiciones",
+    "followUp": "Seguimiento · no es una reserva de turno"
+  },
+  "errors": {
+    "session": "No pudimos comprobar la sesión.",
+    "body": "Revisá la solicitud.",
+    "fields": "Revisá los campos de la solicitud.",
+    "resultUnverified": "No pudimos comprobar el resultado. Conservá la operación y comprobala antes de repetir.",
+    "result": {
+      "sourceChanged": "La consulta cambió. Volvé a cargar y revisar la revisión confirmada antes de publicar.",
+      "alreadyPublished": "Esta revisión ya tiene otra selección publicada. Consultala; para cambiarla confirmá una nueva revisión clínica.",
+      "replacementChanged": "Cambió la entrega anterior. Volvé a revisar qué reemplaza y qué conserva esta publicación.",
+      "noDestination": "Sin círculo habilitado. Administración debe habilitar al menos un acceso de paciente o cuidador a esta ficha.",
+      "sourceInvalidated": "La fuente fue retirada o reemplazada. Actualizá las entregas antes de incorporar.",
+      "operationConflict": "La operación corresponde a otro pedido. Comprobá el resultado guardado.",
+      "versionConflict": "Otra persona guardó cambios. Actualizá y revisá antes de continuar."
+    },
+    "checkSelection": "Revisá la selección.",
+    "query": "Revisá la consulta.",
+    "deliveryUnverified": "No pudimos comprobar la entrega.",
+    "deliveriesLoad": "No pudimos consultar las entregas."
+  },
+  "panel": {
+    "loadFailed": "No pudimos consultar las entregas. Reintentá.",
+    "alreadyIncorporated": "La selección ya estaba incorporada. Se conserva una sola incorporación compartida.",
+    "incorporated": "Incorporación confirmada. Podés organizarla en Seguimiento cotidiano, después de revisar la pauta.",
+    "incorporationUnverified": "No pudimos comprobar la incorporación.",
+    "publishedBy": "Publicó <strong>{name}</strong> · revisión {revision}",
+    "reviewDates": "Confirmación: {confirmed} · Publicación: {published}",
+    "reviewHint": "Revisá los textos completos. Incorporar conserva el original; la organización y los resultados requieren acciones separadas.",
+    "withdrawnBeforeIncorporation": "Contenido retirado antes de incorporar.",
+    "listen": "Escuchar {label}",
+    "alreadyBy": "Ya incorporado por {name} · {at}",
+    "itemState": "{state, select, available {Pendiente de incorporar} replaced {Fuente reemplazada} other {Publicación retirada}}",
+    "retry": "Comprobar / reintentar la misma incorporación",
+    "confirm": "Confirmar incorporación de la selección",
+    "discardAndReload": "Descartar selección y consultar entregas",
+    "closeReview": "Cerrar revisión",
+    "rowState": "{state, select, withdrawn {Retirada por el médico} replaced {Reemplazada · hay una versión nueva} incorporated {Incorporada al cuidado} other {Pendiente de incorporar al cuidado}}",
+    "noDate": "sin fecha",
+    "review": "Revisar e incorporar al cuidado",
+    "titleSimple": "Lo que te dejó tu médico",
+    "title": "Lo último del médico",
+    "tryAgain": "Reintentar",
+    "visitOn": "Consulta del {date}",
+    "fromDoctor": "Del médico",
+    "instructionCount": "{count, plural, one {# indicación} other {# indicaciones}}",
+    "notIncorporated": "sin incorporar",
+    "viewDelivery": "Ver la entrega",
+    "noInstructions": "Sin indicaciones en esta consulta.",
+    "provenance": "Publicó {name} · revisión {revision}. Encuentro: {encounter} · Confirmación: {confirmed} · Publicación: {published}. La publicación no acredita lectura ni cumplimiento.",
+    "prepareSummary": "Preparar resumen para la consulta",
+    "visit": "Consulta",
+    "familyVisitOn": "Consulta del {date} · cargada por la familia",
+    "notedFromAppointment": "Anotado como indicación del turno",
+    "noNotedInstructions": "Sin indicaciones anotadas en esta consulta.",
+    "empty": "Todavía no hay consultas compartidas. Cuando el médico comparta las indicaciones de una consulta, van a aparecer acá.",
+    "earlier": "Consultas anteriores ({count})",
+    "noRecordedInstructions": "Sin indicaciones registradas",
+    "checkPending": "Comprobar incorporación pendiente",
+    "discard": "Descartar selección",
+    "dialogTitle": "Revisar e incorporar indicaciones",
+    "dialogDescription": "Selección compartida para el cuidado de {name}."
+  },
+  "medical": {
+    "fields": {
+      "doctorTreatment": "Tratamiento indicado por el médico",
+      "recommendations": "Recomendaciones",
+      "alarms": "Pautas de alarma",
+      "followUp": "Seguimiento"
+    },
+    "hints": {
+      "alarms": "El círculo ve las condiciones tal como están escritas.",
+      "followUp": "No es una reserva de turno."
+    },
+    "permissionUnverified": "No pudimos comprobar el permiso del autor. Volvé a verificar.",
+    "done": "{action, select, publish {Entrega confirmada} other {Retirada confirmada}}.{already, select, yes { Ya estaba registrada.} other {}}",
+    "resultUnverified": "No pudimos comprobar el resultado.",
+    "thePatient": "el paciente",
+    "back": "Volver a la consulta",
+    "title": "Entregar al cuidado",
+    "subtitle": "{name} · consulta del {date}{hasRevision, select, yes { · versión {revision}} other {}}",
+    "receives": {
+      "title": "Qué recibe el círculo de cuidado",
+      "chosenOnly": "Solo los textos que elijas, completos y sin el resto del documento.",
+      "noAiOptions": "Las opciones farmacológicas sugeridas por IA nunca se entregan.",
+      "noSchedules": "No crea horarios ni recordatorios, y no confirma que alguien lo haya leído ni permite ver el diario.",
+      "optional": "Entregar es opcional; la consulta y el PDF siguen disponibles igual."
+    },
+    "checkingPermission": "Comprobando permiso del autor…",
+    "verifyAccess": "Verificar acceso",
+    "noCircle": {
+      "title": "{name} no tiene un círculo de cuidado habilitado",
+      "body": "Administración tiene que habilitar el acceso del paciente o de un cuidador a esta ficha. La consulta y el PDF siguen disponibles."
+    },
+    "notClosed": "La consulta está en borrador o en corrección. Confirmá la revisión antes de preparar otra entrega. Las entregas anteriores se conservan.",
+    "noFields": "Esta consulta no tiene textos para entregar: tratamiento, recomendaciones, alarmas y seguimiento están vacíos.",
+    "alreadyDelivered": "Esta versión ya se entregó. Para cambiar los textos, corregí la consulta y entregá la versión nueva.",
+    "circle": {
+      "title": "Círculo de cuidado de {name}",
+      "body": "Habilitado por administración. Elegí qué textos de esta consulta ven el paciente y su familia.",
+      "choose": "Elegir textos para entregar"
+    },
+    "checkPending": "Comprobar operación pendiente",
+    "pick": {
+      "title": "Elegí qué entregar",
+      "body": "Cada texto se entrega completo, tal como quedó en la versión confirmada{hasDate, select, yes { el {date}} other {}}.",
+      "legend": "Textos para entregar",
+      "review": "{count, plural, =0 {Revisar y entregar} one {Revisar y entregar # texto} other {Revisar y entregar # textos}}"
+    },
+    "cancel": "Cancelar",
+    "list": {
+      "title": "Entregas",
+      "titleEmpty": "Entregas anteriores",
+      "empty": "Todavía no entregaste textos de esta consulta.",
+      "version": "Versión {revision} · entregada el {at}",
+      "by": "Por {name}",
+      "state": "{state, select, available {Compartida} withdrawn {Retirada} other {Reemplazada}}",
+      "replaces": "Reemplaza el texto entregado antes."
+    },
+    "withdraw": {
+      "button": "Retirar entrega",
+      "title": "Retirar la entrega",
+      "region": "Detalle del retiro",
+      "effect": "Retirar evita que el círculo vuelva a incorporar estos textos y detiene lo que se organice a partir de ellos. Lo que ya incorporaron se conserva.",
+      "notClinical": "No indica suspender un tratamiento ni recupera mensajes ya enviados.",
+      "reason": "Motivo"
+    },
+    "confirm": {
+      "title": "{count, plural, one {Entregar # texto} other {Entregar # textos}}",
+      "description": "{name} · {hospital}. Confirmar registra esta acción.",
+      "region": "Textos que vas a entregar",
+      "replaces": "Reemplaza el texto entregado antes y detiene lo que se organizó con él.",
+      "added": "Se agrega como texto nuevo.",
+      "kept": "Siguen vigentes los textos que no elegiste: {list}.",
+      "none": "ninguno",
+      "exact": "El círculo de {name} recibe exactamente estos textos. No se crean horarios, recordatorios ni resultados. Cada versión admite una sola entrega.",
+      "button": "Entregar"
+    },
+    "retry": "Comprobar / reintentar la misma operación",
+    "discard": "Descartar preparación y consultar estado guardado",
+    "backButton": "Volver"
+  }
+}

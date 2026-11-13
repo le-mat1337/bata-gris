@@ -12,6 +12,8 @@ import path from "node:path"
 import type { SummaryRecord } from "@/lib/care/summaries"
 import { summarySections } from "@/lib/care/summary-presentation"
 import { emojiAsset, pdfSafeText } from "@/lib/reports/pdf-text"
+import type { AppLocale } from "@/lib/i18n/config"
+import { translator } from "@/lib/i18n/translator"
 Font.register({
   family: "CareSummary",
   src: path.join(process.cwd(), "public/care/fonts/dm-sans-400.ttf"),
@@ -43,9 +45,11 @@ const styles = StyleSheet.create({
     color: "#555555",
   },
 })
-export function careSummaryPdf(record: SummaryRecord) {
+// Se arma al pedirlo, con el idioma del pedido (ADR-042): mismos rótulos que la pantalla y la copia de texto.
+export function careSummaryPdf(record: SummaryRecord, locale: AppLocale) {
+  const t = translator(locale, "careSummaries")
   let replaced = false
-  const sections = summarySections(record).map((s) => ({
+  const sections = summarySections(record, t, locale).map((s) => ({
     title: s.title,
     lines: s.lines.map((line) => {
       const safe = pdfSafeText(line)
@@ -55,16 +59,11 @@ export function careSummaryPdf(record: SummaryRecord) {
   }))
   if (replaced)
     sections.push({
-      title: "Símbolos no representables",
-      lines: [
-        "Algunos símbolos del texto original no se pueden dibujar en este PDF y se marcaron como [emoji] o [?]. La copia de texto del resumen conserva el original.",
-      ],
+      title: t("pdf.unrepresentableTitle"),
+      lines: [t("pdf.unrepresentableBody")],
     })
   return renderToBuffer(
-    <Document
-      title="Resumen del cuidado · aportes del círculo"
-      author="BataGris"
-    >
+    <Document title={t("pdf.title")} author="BataGris">
       <Page size="A4" style={styles.page}>
         <View style={styles.content}>
         {sections.map((s) => (
@@ -84,7 +83,7 @@ export function careSummaryPdf(record: SummaryRecord) {
           fixed
           style={styles.footer}
           render={({ pageNumber, totalPages }) =>
-            `Información aportada por pacientes/cuidadores · ${pageNumber} / ${totalPages}`
+            t("pdf.footer", { page: pageNumber, total: totalPages })
           }
         />
       </Page>

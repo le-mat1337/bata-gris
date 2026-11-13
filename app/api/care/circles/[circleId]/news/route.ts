@@ -37,7 +37,7 @@ export async function GET(request: Request, { params }: Context) {
         !newsCategorySchema.safeParse(q.get("category")).success) ||
       (q.has("withdrawn") && q.get("withdrawn") !== "true")
     )
-      throw new CareError(400, "Revisá los filtros.")
+      throw new CareError(400, "careSummaries.errors.filters")
     const { data, error } = await client.rpc("care_news_read", {
       p_circle: circleId,
       p_id: q.has("id") ? uuid(q.get("id")!) : null,
@@ -48,8 +48,8 @@ export async function GET(request: Request, { params }: Context) {
       p_zone: q.get("zone") || "UTC",
       p_withdrawn: q.has("withdrawn"),
     })
-    if (error) throw new CareError(503, "No pudimos consultar las novedades.")
-    if (!data) throw new CareError(404, "Acceso no disponible")
+    if (error) throw new CareError(503, "careSummaries.errors.newsLoad")
+    if (!data) throw new CareError(404, "common.errors.accessUnavailable")
     return privateJson(
       q.has("id") ? newsDetailSchema.parse(data) : newsListSchema.parse(data),
     )

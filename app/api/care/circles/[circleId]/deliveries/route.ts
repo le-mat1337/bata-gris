@@ -6,11 +6,11 @@ type Context = {params: Promise<{circleId:string}>}
 export async function GET(request: Request, {params}:Context) {
   try {
     const {circleId}=await params, client=await deliveryClient(circleId), q=new URL(request.url).searchParams
-    if ([...q.keys()].some(k=>k!=="operation")) throw new CareError(400,"Revisá la consulta.")
+    if ([...q.keys()].some(k=>k!=="operation")) throw new CareError(400,"careDeliveries.errors.query")
     if(q.has("operation")){const {data,error}=await client.rpc("care_delivery_receipt",{p_scope:circleId,p_domain:"care",p_operation:uuid(q.get("operation")!)});return deliveryResult(data,error)}
     const {data,error}=await client.rpc("care_delivery_read",{p_circle:circleId})
-    if(error)throw new CareError(503,"No pudimos consultar las entregas.")
-    if(!data)throw new CareError(404,"Acceso no disponible")
+    if(error)throw new CareError(503,"careDeliveries.errors.deliveriesLoad")
+    if(!data)throw new CareError(404,"common.errors.accessUnavailable")
     return privateJson(careDeliveriesSchema.parse(data))
   }catch(e){return careFailure(e)}
 }
