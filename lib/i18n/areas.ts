@@ -40,6 +40,6 @@ export const AREA_NAMESPACES = {
     "careAppointments",
     "careNetwork",
   ],
-  admin: ["common", "admin", "staffShell", "careNetwork"],
+  admin: ["common", "admin", "staffShell", "careNetwork", "patients"],
 } satisfies Record<string, Namespace[]>
 export type Area = keyof typeof AREA_NAMESPACES
