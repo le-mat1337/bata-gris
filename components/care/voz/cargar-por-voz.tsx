@@ -1,10 +1,12 @@
 "use client"
 import { useRef, useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
 import { Check, Mic, PencilLine, RotateCcw, X } from "lucide-react"
 import { assistReadSchema, type AssistResult } from "@/lib/care/assistance"
-import { CAT_LABEL } from "@/lib/care/expenses"
-import { MONEDAS, formatoMonto } from "@/lib/care/monedas"
-import { fechaCorta, lecturaGasto, lecturaTurno, resolverGasto, resolverTurno, type GastoData, type TurnoData } from "@/lib/care/voz"
+import { categoriaTexto } from "@/lib/care/expenses"
+import { formatoMonto, nombreMoneda } from "@/lib/care/monedas"
+import { fechaCorta, horaTexto, lecturaGasto, lecturaTurno, resolverGasto, resolverTurno, type GastoData, type TurnoData } from "@/lib/care/voz"
+import { useFormat } from "@/lib/i18n/use-format"
 import { useCareAssistance } from "../assistance-provider"
 import { CareDictation } from "../care-dictation"
 import { CareReader } from "../care-reader"
@@ -16,14 +18,20 @@ import { Card, CardTitle, Note, btnSm } from "../sections/ui"
 // moneda distinta de la de la cuenta (`moneda`), se elige con un toque antes de guardar.
 
 type Kind = "gasto" | "turno"
-// Revisión final: un corte de red o una respuesta rara no se muestra en crudo; el pedido pudo procesarse igual (CU-05).
-const SIN_RESPUESTA = "No pudimos entender el dictado. Puede que el pedido se haya procesado igual. Tocá «Volver a intentar»: primero comprobamos ese mismo pedido."
+// Revisión final: un corte de red o una respuesta rara no se muestra en crudo; el pedido pudo procesarse igual (CU-05)
+// (careExpenses.voice.errors.noResponse).
 class Fallo extends Error {}
 type Propuesta = { kind: "gasto"; data: GastoData; faltan: string[]; avisos: string[]; monedas: string[] | null } | { kind: "turno"; data: TurnoData; faltan: string[]; avisos: string[] }
 const hoyLocal = () => new Date().toLocaleDateString("en-CA")
 
 export function CargarPorVoz({ kind, persona, moneda = "ARS", onGuardar, onCorregir, onCerrar }: { kind: Kind; persona: string; moneda?: string; onGuardar: (data: GastoData | TurnoData) => Promise<void>; onCorregir: (data: GastoData | TurnoData) => void; onCerrar: () => void }) {
   const assistance = useCareAssistance()
+  const t = useTranslations("careExpenses")
+  const tc = useTranslations("common")
+  const locale = useLocale()
+  const f = useFormat()
+  const i18n = { t, locale }
+  const SIN_RESPUESTA = t("voice.errors.noResponse")
   const [draftId, setDraftId] = useState(() => crypto.randomUUID())
   const [transcripcion, setTranscripcion] = useState<AssistResult | null>(null)
   const [propuesta, setPropuesta] = useState<(Propuesta & { warnings: string[] }) | null>(null)
@@ -59,11 +67,11 @@ export function CargarPorVoz({ kind, persona, moneda = "ARS", onGuardar, onCorre
       if (!r.ok) throw new Fallo(typeof d.error === "string" ? d.error : SIN_RESPUESTA)
       const read = assistReadSchema.safeParse(d)
       if (!read.success) throw new Fallo(SIN_RESPUESTA)
-      if (read.data.state === "processing") throw new Fallo("Todavía lo estamos entendiendo. Tocá «Volver a intentar» en un momento.")
+      if (read.data.state === "processing") throw new Fallo(t("voice.errors.processing"))
       const q = read.data.result?.quick
-      if (read.data.state !== "ready" || !q) throw new Fallo("No pudimos entender el dictado. Probá de nuevo o cargalo a mano.")
+      if (read.data.state !== "ready" || !q) throw new Fallo(t("voice.errors.notUnderstood"))
       const hoy = hoyLocal()
-      const p: Propuesta = q.kind === "gasto" ? { kind: "gasto", ...resolverGasto(q, hoy, moneda) } : { kind: "turno", ...resolverTurno(q, hoy) }
+      const p: Propuesta = q.kind === "gasto" ? { kind: "gasto", ...resolverGasto(i18n, q, hoy, moneda) } : { kind: "turno", ...resolverTurno(i18n, q, hoy) }
       setElegida(null)
       setPropuesta({ ...p, warnings: read.data.result?.warnings ?? [] })
     } catch (e) {
@@ -97,44 +105,55 @@ export function CargarPorVoz({ kind, persona, moneda = "ARS", onGuardar, onCorre
   }
 
   const hoy = hoyLocal()
-  const titulo = `${kind === "gasto" ? "Nuevo gasto" : "Nuevo turno"} · ${persona}`
+  const titulo = kind === "gasto" ? t("voice.newExpense", { name: persona }) : t("voice.newAppointment", { name: persona })
   const filas: [string, string][] = gasto
-    ? [["Monto", !gasto.monto ? "Falta" : gasto.moneda ? formatoMonto(gasto.monto, gasto.moneda) : "Elegí la moneda"], ["Categoría", CAT_LABEL[gasto.categoria] ?? gasto.categoria], ["Detalle", gasto.descripcion || "—"], ["Fecha", fechaCorta(gasto.fecha, hoy)]]
+    ? [
+        [t("voice.rows.amount"), !gasto.monto ? t("voice.rows.missing") : gasto.moneda ? formatoMonto(gasto.monto, gasto.moneda) : t("voice.rows.chooseCurrency")],
+        [t("voice.rows.category"), categoriaTexto(t, gasto.categoria)],
+        [t("voice.rows.detail"), gasto.descripcion || "—"],
+        [t("voice.rows.date"), fechaCorta(i18n, gasto.fecha, hoy)],
+      ]
     : propuesta?.kind === "turno"
-      ? [["Con", propuesta.data.medico ?? "Falta"], ["Día", propuesta.data.fecha ? fechaCorta(propuesta.data.fecha, hoy) : "Sin fecha"], ["Hora", propuesta.data.hora ?? "Sin hora"]]
+      ? [
+          [t("voice.rows.with"), propuesta.data.medico ?? t("voice.rows.missing")],
+          [t("voice.rows.day"), propuesta.data.fecha ? fechaCorta(i18n, propuesta.data.fecha, hoy) : t("voice.rows.noDate")],
+          [t("voice.rows.time"), propuesta.data.hora ? horaTexto(f.locale, propuesta.data.hora) : t("voice.rows.noTime")],
+        ]
       : []
-  const lectura = gasto && propuesta?.kind === "gasto" ? lecturaGasto(gasto, persona, hoy, propuesta.monedas) : propuesta?.kind === "turno" ? lecturaTurno(propuesta.data, persona, hoy) : []
+  const lectura = gasto && propuesta?.kind === "gasto" ? lecturaGasto(i18n, gasto, persona, hoy, propuesta.monedas) : propuesta?.kind === "turno" ? lecturaTurno(i18n, propuesta.data, persona, hoy) : []
 
   return (
-    <Card label="voz" className="space-y-4">
+    <Card label="voz" /* i18n-ignore: id del título */ className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <CardTitle id="voz" icon={Mic}>
-            Cargar por voz
+            {t("voice.title")}
           </CardTitle>
-          <p className="mt-1 text-care-muted">Hablá, yo lo anoto.</p>
+          <p className="mt-1 text-care-muted">{t("voice.intro")}</p>
         </div>
         <button type="button" className={`cuidado-btn-ghost ${btnSm}`} onClick={onCerrar}>
           <X className="h-5 w-5" aria-hidden="true" />
-          Cerrar
+          {tc("ui.close")}
         </button>
       </div>
       {!transcripcion && (
         <>
-          <p className="text-[0.9375rem]">{kind === "gasto" ? "Por ejemplo: «Gasté cinco mil pesos en la farmacia»." : "Por ejemplo: «Turno con la cardióloga el lunes a las diez»."}</p>
+          <p className="text-[0.9375rem]">{kind === "gasto" ? t("voice.exampleExpense") : t("voice.exampleAppointment")}</p>
           <CareDictation key={draftId} context={context} revisionKey={draftId} onUse={(r) => void entender(r)} />
         </>
       )}
       {transcripcion && (
         <p className="ml-auto w-fit max-w-[90%] rounded-2xl bg-care-purple-soft px-4 py-3 text-care-purple-ink">
-          <span className="sr-only">Dijiste: </span>
+          <span className="sr-only">
+            {t("voice.youSaid")}{" "}
+          </span>
           {transcripcion.text}
         </p>
       )}
-      {estado === "entendiendo" && <p role="status">Entendiendo lo que dijiste…</p>}
+      {estado === "entendiendo" && <p role="status">{t("voice.understanding")}</p>}
       {propuesta && (
         <div className="space-y-4">
-          <p className="text-[1.0625rem] font-medium">Entendí esto. ¿Lo guardo?</p>
+          <p className="text-[1.0625rem] font-medium">{t("voice.understood")}</p>
           <div role="group" aria-label={titulo} className="rounded-2xl border border-care-line bg-care-surface p-4">
             <p className="cuidado-menu-label">{titulo}</p>
             <dl className="mt-2 divide-y divide-care-line">
@@ -149,17 +168,17 @@ export function CargarPorVoz({ kind, persona, moneda = "ARS", onGuardar, onCorre
           {propuesta.kind === "gasto" && propuesta.monedas && (
             <div role="radiogroup" aria-labelledby="voz-moneda" aria-describedby="voz-moneda-ayuda" className="space-y-2">
               <p id="voz-moneda" className="text-[1.0625rem] font-medium">
-                ¿En qué moneda lo guardo?
+                {t("voice.whichCurrency")}
               </p>
               <p id="voz-moneda-ayuda" className="cuidado-hint">
-                Nombraste {MONEDAS[propuesta.monedas[0]]?.nombre ?? propuesta.monedas[0]} y tus gastos van en {MONEDAS[propuesta.monedas[1]]?.nombre ?? propuesta.monedas[1]}. No convertimos el monto.
+                {t("voice.currencyHint", { said: nombreMoneda(t, propuesta.monedas[0]), account: nombreMoneda(t, propuesta.monedas[1]) })}
               </p>
               {propuesta.monedas.map((c) => {
                 const on = elegida === c
                 return (
                   <label key={c} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-4 text-[1.0625rem] has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-care-purple ${on ? "border-care-purple bg-care-purple-soft font-medium text-care-purple-ink" : "border-care-line-strong bg-care-surface"}`}>
                     <input type="radio" name={`voz-moneda-${draftId}`} value={c} checked={on} onChange={() => setElegida(c)} className="h-5 w-5 shrink-0 accent-care-purple" />
-                    En {MONEDAS[c]?.nombre ?? c}
+                    {t("voice.inCurrency", { currency: nombreMoneda(t, c) })}
                     {propuesta.data.monto > 0 && <span className="num ml-auto">{formatoMonto(propuesta.data.monto, c)}</span>}
                   </label>
                 )
@@ -169,24 +188,24 @@ export function CargarPorVoz({ kind, persona, moneda = "ARS", onGuardar, onCorre
           {[...propuesta.avisos, ...propuesta.warnings].map((w) => (
             <Note key={w}>{w}</Note>
           ))}
-          <CareReader label="Escuchar lo que entendí" sections={[{ title: titulo, lines: lectura }]} />
+          <CareReader label={t("voice.listen")} sections={[{ title: titulo, lines: lectura }]} />
           {propuesta.faltan.length > 0 && (
             <p id="voz-falta" role="alert" className="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem] text-care-amber-ink">
-              Para guardar falta {propuesta.faltan.join(" y ")}. Tocá «Corregir».
+              {t("voice.missing", { missing: f.list(propuesta.faltan) })}
             </p>
           )}
           <button type="button" className="cuidado-btn min-h-14 w-full justify-center text-[1.0625rem]" disabled={estado === "guardando" || propuesta.faltan.length > 0 || sinMoneda} aria-describedby={propuesta.faltan.length ? "voz-falta" : sinMoneda ? "voz-moneda" : undefined} onClick={() => void guardar()}>
             <Check className="h-5 w-5" aria-hidden="true" />
-            {estado === "guardando" ? "Guardando…" : "Sí, guardar"}
+            {estado === "guardando" ? t("voice.saving") : t("voice.save")}
           </button>
           <div className="flex flex-wrap justify-center gap-2">
             <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={() => onCorregir(propuesta.kind === "gasto" ? { ...propuesta.data, moneda: elegida ?? propuesta.data.moneda ?? propuesta.monedas?.[0] ?? moneda } : propuesta.data)}>
               <PencilLine className="h-5 w-5" aria-hidden="true" />
-              Corregir
+              {t("voice.edit")}
             </button>
             <button type="button" className={`cuidado-btn-ghost ${btnSm}`} onClick={otraVez}>
               <RotateCcw className="h-5 w-5" aria-hidden="true" />
-              Volver a dictar
+              {t("voice.redictate")}
             </button>
           </div>
         </div>
@@ -199,11 +218,11 @@ export function CargarPorVoz({ kind, persona, moneda = "ARS", onGuardar, onCorre
           {transcripcion && !propuesta && (
             <div className="flex flex-wrap gap-2">
               <button type="button" className={`cuidado-btn ${btnSm}`} disabled={estado === "entendiendo"} onClick={() => void entender(transcripcion, true)}>
-                Volver a intentar
+                {t("voice.retry")}
               </button>
               <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={otraVez}>
                 <RotateCcw className="h-5 w-5" aria-hidden="true" />
-                Volver a dictar
+                {t("voice.redictate")}
               </button>
             </div>
           )}

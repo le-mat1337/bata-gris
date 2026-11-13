@@ -1,6 +1,7 @@
 "use client"
 import { careDateTime } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import type { RecipientCommand } from "@/lib/care/summaries"
 type Access = {
@@ -14,7 +15,10 @@ type Access = {
     revoked: boolean
   }[]
 }
+// Se monta en administración (app/admin/cuidado): esa área recibe careNetwork (lib/i18n/areas.ts).
 export function CareRecipientManagement({ patientId }: { patientId: string }) {
+  const t = useTranslations("careNetwork.recipients")
+  const locale = useLocale()
   const [data, setData] = useState<Access | null>(null),
     [doctor, setDoctor] = useState(""),
     [message, setMessage] = useState(""),
@@ -28,19 +32,17 @@ export function CareRecipientManagement({ patientId }: { patientId: string }) {
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     })
-    if (!r.ok) throw Error("No pudimos comprobar las autorizaciones.")
+    if (!r.ok) throw Error(t("checkError"))
     const d = await r.json()
     if (alive.current) setData(d)
-  }, [base])
+  }, [base, t])
   useEffect(() => {
     alive.current = true
-    void load().catch(() =>
-      setMessage("No pudimos comprobar las autorizaciones."),
-    )
+    void load().catch(() => setMessage(t("checkError")))
     return () => {
       alive.current = false
     }
-  }, [load])
+  }, [load, t])
   async function send(c: RecipientCommand) {
     if (lock.current) return
     lock.current = true
@@ -63,17 +65,13 @@ export function CareRecipientManagement({ patientId }: { patientId: string }) {
       }
       setPending(null)
       setMessage(
-        c.action === "authorize"
-          ? "Destinatario habilitado. El círculo debe publicar explícitamente una versión."
-          : "Autorización revocada y publicaciones retiradas. Una nueva autorización no las reactivará.",
+        c.action === "authorize" ? t("enabled") : t("revokedDone"),
       )
       await load()
     } catch (e) {
       if (alive.current)
         setMessage(
-          e instanceof Error
-            ? e.message
-            : "Resultado incierto. Comprobá el mismo pedido.",
+          e instanceof Error ? e.message : t("uncertain"),
         )
     } finally {
       lock.current = false
@@ -83,16 +81,10 @@ export function CareRecipientManagement({ patientId }: { patientId: string }) {
   return (
     <section
       className="min-w-0 space-y-4 rounded-card border border-line bg-surface p-5 shadow-card"
-      aria-label="Destinatarios médicos de resúmenes"
+      aria-label={t("title")}
     >
-      <h3 className="text-section">
-        Destinatarios médicos de resúmenes
-      </h3>
-      <p className="text-body-sm text-ink-muted">
-        Habilitá un médico activo del mismo hospital para recibir versiones que
-        el círculo decida compartir. Esta gestión no permite consultar el diario
-        ni los resúmenes.
-      </p>
+      <h3 className="text-section">{t("title")}</h3>
+      <p className="text-body-sm text-ink-muted">{t("intro")}</p>
       {message && (
         <p role="status" className="text-body-sm">
           {message}
@@ -100,7 +92,7 @@ export function CareRecipientManagement({ patientId }: { patientId: string }) {
       )}
       {pending && (
         <Button disabled={busy} onClick={() => void send(pending)}>
-          Comprobar el mismo pedido de autorización
+          {t("retry")}
         </Button>
       )}
       {data?.circleId ? (
@@ -118,16 +110,16 @@ export function CareRecipientManagement({ patientId }: { patientId: string }) {
           }}
         >
           <label className="block space-y-1.5 text-body-sm font-semibold">
-            Médico destinatario
+            {t("doctor")}
             <select
-              aria-label="Médico destinatario"
+              aria-label={t("doctor")}
               className="field-input font-normal"
               value={doctor}
               required
               disabled={busy || Boolean(pending)}
               onChange={(e) => setDoctor(e.target.value)}
             >
-              <option value="">Elegí el médico</option>
+              <option value="">{t("chooseDoctor")}</option>
               {data.doctors.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -136,28 +128,25 @@ export function CareRecipientManagement({ patientId }: { patientId: string }) {
             </select>
           </label>
           <Button disabled={busy || Boolean(pending) || !doctor}>
-            Habilitar destinatario
+            {t("enable")}
           </Button>
         </form>
       ) : (
         data && (
-          <p className="text-body-sm text-ink-muted">Primero creá el círculo mediante una invitación a esta ficha.</p>
+          <p className="text-body-sm text-ink-muted">{t("noCircle")}</p>
         )
       )}
       {data?.authorizations.map((a) => (
         <article className="space-y-1 rounded-control border border-line p-3 text-body-sm" key={a.id}>
           <p>
-            {a.name} · {a.revoked ? "Revocada" : "Habilitada"} · {careDateTime(a.at)}
+            {a.name} · {a.revoked ? t("status.revoked") : t("status.enabled")} · {careDateTime(a.at, undefined, locale)}
           </p>
           {!a.revoked && (
             <details>
               <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand-ink">
-                Revocar acceso a resúmenes
+                {t("revokeAccess")}
               </summary>
-              <p>
-                También retira las publicaciones asociadas. No afecta otras
-                fichas ni recupera copias descargadas.
-              </p>
+              <p>{t("revokeDetail")}</p>
               <Button
                 variant="outline"
                 disabled={busy || Boolean(pending)}
@@ -171,7 +160,7 @@ export function CareRecipientManagement({ patientId }: { patientId: string }) {
                   })
                 }
               >
-                Confirmar revocación de destinatario
+                {t("confirmRevoke")}
               </Button>
             </details>
           )}

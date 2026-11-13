@@ -4,7 +4,13 @@
 import fs from "node:fs"
 import assert from "node:assert/strict"
 import { load } from "./lib/load-ts.mjs"
-const v = load("lib/care/voz.ts")
+// ADR-042: las funciones que arman texto reciben { t, locale } primero; estas pruebas siguen en español.
+const { translator } = load("lib/i18n/translator.ts")
+const idioma = (locale) => ({ t: translator(locale, "careExpenses"), locale })
+const conIdioma = (mod, i18n) => ({ ...mod, ...Object.fromEntries(["resolverGasto", "resolverTurno", "montoHablado", "fechaCorta", "lecturaGasto", "lecturaTurno"].map((k) => [k, (...a) => mod[k](i18n, ...a)])) })
+const vozTs = load("lib/care/voz.ts")
+const v = conIdioma(vozTs, idioma("es-AR"))
+const en = conIdioma(vozTs, idioma("en-US"))
 const a = load("lib/care/assistance.ts")
 const hoy = "2026-11-02" // lunes
 let n = 0
@@ -172,6 +178,32 @@ check(() => {
   assert.equal(pv.providerGastoSchema.safeParse({ text: "x", gasto: { ...dicho, moneda: "GBP" }, warnings: [] }).success, false, "solo las monedas que se anotan")
   assert.match(pv.VOZ.expense.prompt, /gasto\.moneda/)
   assert.match(pv.VOZ.expense.prompt, /«pesos».*null/)
+})
+
+// ADR-042: en inglés, el mismo resultado con textos en inglés. Los códigos del proveedor («hoy», «pasado mañana»,
+// «miércoles») se interpretan igual; solo cambia lo que se muestra y se lee.
+check(() => {
+  assert.equal(en.resolverTurno(turno({ medico: "X", diaRelativo: "pasado mañana" }), "2026-10-31").data.fecha, "2026-11-02")
+  assert.equal(en.resolverTurno(turno({ medico: "X", diaSemana: "miércoles" }), hoy).data.fecha, "2026-11-04")
+  const lunes = en.resolverTurno(turno({ medico: "Dra. Pérez", diaSemana: "lunes" }), hoy)
+  assert(lunes.avisos.some((x) => /next Monday/.test(x)), JSON.stringify(lunes.avisos))
+  assert.deepEqual(en.resolverTurno(turno({ hora: "25:00" }), hoy).faltan, ["the doctor or specialty"])
+  assert.deepEqual(en.resolverGasto(gasto({ monto: 0 }), hoy, "ARS").faltan, ["the amount"])
+  const anio = en.resolverTurno(turno({ medico: "X", diaMes: "11-12" }), hoy)
+  assert(anio.avisos.some((x) => /November 12/.test(x) && /Nov 12, 2026/.test(x) && /year/.test(x)), JSON.stringify(anio.avisos))
+  assert.equal(en.montoHablado(5000, "ARS"), "5,000 Argentine pesos")
+  assert.equal(en.montoHablado(1250.5, "USD"), "1,250.5 US dollars")
+  assert.equal(en.fechaCorta(hoy, hoy), "Today, Nov 2")
+  assert.equal(en.fechaCorta("2026-11-03", hoy), "Tomorrow, Nov 3")
+  assert.equal(en.fechaCorta("2026-11-06", hoy), "Fri, Nov 6")
+  assert.equal(vozTs.horaTexto("en-US", "15:30"), "3:30 PM")
+  assert.equal(vozTs.horaTexto("es-AR", "09:05"), "09:05", "en español la hora queda como se guardó")
+  const leer = en.lecturaGasto(en.resolverGasto(gasto({ monto: 5000, categoria: "medicacion", descripcion: "Farmacia", diaRelativo: "hoy" }), hoy, "ARS").data, "Alex", hoy)
+  assert.deepEqual(leer, ["New expense for Alex.", "Amount: 5,000 Argentine pesos.", "Category: Medication.", "Details: Farmacia.", "Date: Today, Nov 2.", "Should I save it?"])
+  const t = en.lecturaTurno({ medico: "Cardiología", especialidad: "Cardiología", fecha: "2026-11-04", hora: "15:30" }, "Sol", hoy)
+  assert.deepEqual(t, ["New appointment for Sol.", "With: Cardiología.", "Day: Wed, Nov 4.", "Time: 3:30 PM.", "Should I save it?"])
+  const usd = en.resolverGasto(gasto({ monto: 50, categoria: "medicacion", diaRelativo: "hoy", moneda: "USD" }), hoy, "ARS")
+  assert(en.lecturaGasto(usd.data, "Alex", hoy, usd.monedas).some((x) => /US dollars/.test(x) && /Argentine pesos/.test(x) && /Choose/.test(x)))
 })
 
 console.log(`check-care-voz: ${n} comprobaciones aprobadas`)

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { emailSchema } from "./contracts"
+import type { MessageKey } from "@/lib/i18n/server"
 
 // CU-10: un integrante activo del círculo (paciente o cuidador/a) invita a otro familiar como
 // cuidador/a, sin pasar por administración. Rol, autorización y referencia los fija el servidor;
@@ -37,16 +38,17 @@ export const memberInvitationSchema = z
 export type MemberInvitation = z.infer<typeof memberInvitationSchema>
 export const memberInvitationsReadSchema = z.object({ status: z.literal(200), items: z.array(memberInvitationSchema) }).strict()
 
-export const memberInviteMessages: Record<string, string> = {
-  unavailable: "Acceso no disponible",
-  invalid: "Revisá los datos.",
-  operation_conflict: "Ese pedido ya se usó con otros datos. Volvé a revisar antes de seguir.",
-  pending_invitation: "Ya hay una invitación pendiente para ese correo. Revocala antes de crear otra.",
-  active_membership: "Esa persona ya forma parte del círculo.",
-  circle_limit: "Hay demasiadas invitaciones pendientes en este círculo. Revocá alguna antes de seguir.",
-  account_limit: "Alcanzaste el máximo de invitaciones por hoy. Probá mañana.",
-  already_accepted: "La invitación ya fue aceptada. Si hay que retirar el acceso, pedíselo a administración.",
-  not_inviter: "Solo quien invitó o la persona cuidada pueden revocar esta invitación.",
-  patient_cannot_leave: "La persona cuidada no puede salir de su propio círculo desde acá. Pedíselo a administración.",
+// Código de las RPC → clave del mensaje (ADR-042): careFailure lo traduce con el idioma del pedido.
+export const memberInviteMessages: Record<string, MessageKey> = {
+  unavailable: "common.errors.accessUnavailable",
+  invalid: "careNetwork.errors.checkData",
+  operation_conflict: "careNetwork.invite.errors.operationConflict",
+  pending_invitation: "careNetwork.invite.errors.pendingInvitation",
+  active_membership: "careNetwork.invite.errors.activeMembership",
+  circle_limit: "careNetwork.invite.errors.circleLimit",
+  account_limit: "careNetwork.invite.errors.accountLimit",
+  already_accepted: "careNetwork.invite.errors.alreadyAccepted",
+  not_inviter: "careNetwork.invite.errors.notInviter",
+  patient_cannot_leave: "careNetwork.invite.errors.patientCannotLeave",
 }
 export const memberInviteLink = (token: string) => `/invite/care/${token}`
