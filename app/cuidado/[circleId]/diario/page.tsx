@@ -1,5 +1,9 @@
 import { CarePortalPage } from "@/components/care/portal-page"
-export const metadata = { title: "Diario" }
+import { getTranslations } from "next-intl/server"
+export async function generateMetadata() {
+  const t = await getTranslations("careShell.titles")
+  return { title: t("journal") }
+}
 export default async function CareCircleDiaryPage({
   params,
   searchParams,

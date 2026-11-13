@@ -1,3 +1,7 @@
 import { CareWellbeing } from "@/components/care/wellbeing"
-export const metadata = { title: "Bienestar" }
+import { getTranslations } from "next-intl/server"
+export async function generateMetadata() {
+  const t = await getTranslations("careShell.titles")
+  return { title: t("wellbeing") }
+}
 export default function WellbeingPage() { return <CareWellbeing /> }

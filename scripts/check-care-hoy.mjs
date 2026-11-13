@@ -4,6 +4,10 @@ import assert from "node:assert/strict"
 import { load } from "./lib/load-ts.mjs"
 const h = load("lib/care/hoy.ts")
 const p = load("lib/care/personas.ts")
+// ADR-042: los textos reciben el traductor de «careToday» y el idioma.
+const { translator } = load("lib/i18n/translator.ts")
+const es = translator("es-AR", "careToday")
+const en = translator("en-US", "careToday")
 const hoy = "2026-11-03"
 let n = 0
 const check = (fn) => { fn(); n++ }
@@ -13,7 +17,9 @@ check(() => {
   assert.equal(h.sumarDias("2026-03-01", -1), "2026-02-28")
   assert.equal(h.diasEntre(hoy, "2026-11-10"), 7)
   assert.equal(h.diasEntre(hoy, "2026-11-01"), -2)
-  assert.equal(h.fechaLarga(hoy), "Martes 3 de noviembre")
+  assert.equal(h.fechaLarga(hoy, es, "es-AR"), "Martes 3 de noviembre")
+  assert.equal(h.fechaLarga("2026-09-16", es, "es-AR"), "Miércoles 16 de septiembre")
+  assert.equal(h.fechaLarga(hoy, en, "en-US"), "Tuesday, November 3")
 })
 
 const tramite = (nombre, extra) => ({ nombre, data: { nombre, frecuencia: "unico", fecha: null, marcas: [], ...extra } })
@@ -51,11 +57,15 @@ check(() => {
 })
 
 check(() => {
-  assert.equal(h.etiquetaVence(0), "vence hoy")
-  assert.equal(h.etiquetaVence(1), "vence mañana")
-  assert.equal(h.etiquetaVence(3), "en 3 días")
-  assert.equal(h.etiquetaVence(-1), "venció ayer")
-  assert.equal(h.etiquetaVence(-4), "venció hace 4 días")
+  assert.equal(h.etiquetaVence(0, es), "vence hoy")
+  assert.equal(h.etiquetaVence(1, es), "vence mañana")
+  assert.equal(h.etiquetaVence(3, es), "en 3 días")
+  assert.equal(h.etiquetaVence(-1, es), "venció ayer")
+  assert.equal(h.etiquetaVence(-4, es), "venció hace 4 días")
+  assert.equal(h.etiquetaVence(0, en), "due today")
+  assert.equal(h.etiquetaVence(3, en), "due in 3 days")
+  assert.equal(h.etiquetaVence(-1, en), "was due yesterday")
+  assert.equal(h.etiquetaVence(-4, en), "4 days overdue")
 })
 
 const turno = (id, fecha, hora = null, extra = {}) => ({ id, data: { medico: id, fecha, hora, ...extra } })
@@ -78,12 +88,21 @@ check(() => {
 })
 
 check(() => {
-  assert.equal(h.cuandoTurno(hoy, "10:00", hoy), "Hoy 10:00")
-  assert.equal(h.cuandoTurno("2026-11-04", "09:30", hoy), "Mañana 9:30")
-  assert.equal(h.cuandoTurno("2026-11-09", "15:30", hoy), "Lun 15:30")
-  assert.equal(h.cuandoTurno("2026-11-10", "15:30", hoy), "Mar 10/11 15:30")
-  assert.equal(h.cuandoTurno("2026-11-02", "10:00", hoy), "Ayer 10:00")
-  assert.equal(h.cuandoTurno(hoy, null, hoy), "Hoy")
+  assert.equal(h.cuandoTurno(hoy, "10:00", hoy, es, "es-AR"), "Hoy 10:00")
+  assert.equal(h.cuandoTurno("2026-11-04", "09:30", hoy, es, "es-AR"), "Mañana 9:30")
+  assert.equal(h.cuandoTurno("2026-11-09", "15:30", hoy, es, "es-AR"), "Lun 15:30")
+  assert.equal(h.cuandoTurno("2026-11-10", "15:30", hoy, es, "es-AR"), "Mar 10/11 15:30")
+  assert.equal(h.cuandoTurno("2026-11-02", "10:00", hoy, es, "es-AR"), "Ayer 10:00")
+  assert.equal(h.cuandoTurno(hoy, null, hoy, es, "es-AR"), "Hoy")
+  assert.equal(h.cuandoTurno("2026-11-11", "09:00", hoy, es, "es-AR"), "Mié 11/11 9:00")
+  assert.equal(h.cuandoTurno("2026-11-07", "09:00", hoy, es, "es-AR"), "Sáb 9:00")
+  // Inglés: 12 h con AM/PM y la fecha mes/día.
+  assert.equal(h.cuandoTurno(hoy, "10:00", hoy, en, "en-US"), "Today 10:00 AM")
+  assert.equal(h.cuandoTurno("2026-11-04", "09:30", hoy, en, "en-US"), "Tomorrow 9:30 AM")
+  assert.equal(h.cuandoTurno("2026-11-09", "15:30", hoy, en, "en-US"), "Mon 3:30 PM")
+  assert.equal(h.cuandoTurno("2026-11-10", "15:30", hoy, en, "en-US"), "Tue 11/10 3:30 PM")
+  assert.equal(h.horaTexto("es-AR", "09:30", false), "09:30")
+  assert.equal(h.horaTexto("en-US", "00:05"), "12:05 AM")
 })
 
 check(() => {

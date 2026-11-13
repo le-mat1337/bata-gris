@@ -2,8 +2,9 @@
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { ArrowLeft, Check, ChevronRight, Info, Mic, PenLine, Stethoscope, Users, type LucideIcon } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import type { CareInstruction } from "@/lib/care/instructions"
-import { ESPECIALIDADES } from "@/lib/care/catalogos"
+import { ESPECIALIDADES, opcionesCatalogo } from "@/lib/care/catalogos"
 import { SECCIONES, type Seccion, type Tono } from "@/lib/care/secciones"
 
 // Piezas de las pantallas del cuidado rediseñadas en L7 (docs/ux/rework/mockups/16 a 18).
@@ -83,17 +84,18 @@ export function Tag({ children, tone = "neutral", icon: Icon }: { children: Reac
 
 /** Procedencia de una indicación (CU-02/CU-07): entrega profesional o carga familiar revisada. */
 export function OriginTag({ record }: { record: CareInstruction }) {
+  const t = useTranslations("careShell.ui")
   const c = record.current
   if (record.origin === "professional_delivery")
     return (
       <Tag tone="purple" icon={Stethoscope}>
-        Del médico{c.content.professional ? ` · ${c.content.professional}` : ""}
+        {c.content.professional ? t("fromDoctorNamed", { name: c.content.professional }) : t("fromDoctor")}
       </Tag>
     )
   return (
     <>
-      <Tag icon={Users}>Cargado por {c.reviewer.name.split(/\s+/)[0]} · revisado</Tag>
-      {c.content.professional && <Tag>Indicó {c.content.professional}</Tag>}
+      <Tag icon={Users}>{t("addedBy", { name: c.reviewer.name.split(/\s+/)[0] })}</Tag>
+      {c.content.professional && <Tag>{t("orderedBy", { name: c.content.professional })}</Tag>}
     </>
   )
 }
@@ -109,6 +111,7 @@ export function Note({ children, icon: Icon = Info }: { children: ReactNode; ico
 
 /** Interruptor Voz / Manual de los formularios del prototipo (contenido conservado): la voz usa el dictado del teclado del teléfono. */
 export function ModeToggle({ onChange }: { onChange?: (voz: boolean) => void } = {}) {
+  const t = useTranslations("careShell.ui")
   const [voz, setVozState] = useState(false)
   const setVoz = (v: boolean) => {
     setVozState(v)
@@ -117,17 +120,17 @@ export function ModeToggle({ onChange }: { onChange?: (voz: boolean) => void } =
   const option = (on: boolean) => `flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl text-[0.9375rem] ${on ? "bg-care-surface font-medium text-care-ink shadow-sm ring-1 ring-care-line-strong" : "text-care-muted"}`
   return (
     <div className="space-y-2">
-      <div role="group" aria-label="Cómo cargarlo" className="flex gap-1 rounded-2xl border border-care-line bg-care-bg2 p-1">
+      <div role="group" aria-label={t("howToAdd")} className="flex gap-1 rounded-2xl border border-care-line bg-care-bg2 p-1">
         <button type="button" aria-pressed={voz} className={option(voz)} onClick={() => setVoz(true)}>
           <Mic className="h-4 w-4" aria-hidden="true" />
-          Voz
+          {t("voice")}
         </button>
         <button type="button" aria-pressed={!voz} className={option(!voz)} onClick={() => setVoz(false)}>
           <PenLine className="h-4 w-4" aria-hidden="true" />
-          Manual
+          {t("manual")}
         </button>
       </div>
-      {voz && <Note icon={Mic}>Tocá un campo y usá el micrófono del teclado de tu celular para dictar.</Note>}
+      {voz && <Note icon={Mic}>{t("voiceHint")}</Note>}
     </div>
   )
 }
@@ -163,12 +166,13 @@ export function SectionLink({ href, icon: Icon, title, summary, seccion }: { hre
 export const btnSm = "min-h-11 px-4 text-[0.9375rem]"
 
 export function ErrorBox({ children, onRetry }: { children: ReactNode; onRetry?: () => void }) {
+  const t = useTranslations("careShell.ui")
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-care-danger-ink/40 bg-care-danger-soft p-4 text-[0.9375rem]">
       <p className="min-w-0 flex-1">{children}</p>
       {onRetry && (
         <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={onRetry}>
-          Reintentar
+          {t("retry")}
         </button>
       )}
     </div>
@@ -181,6 +185,7 @@ export function Empty({ children }: { children: ReactNode }) {
 
 /** Fecha en día, mes y año (P5). Entrega «AAAA-MM-DD» o «» si está vacía; la validación es de quien la usa. */
 export function DateParts({ id, legend, value, onChange, disabled, invalid, describedBy }: { id: string; legend: string; value: string | null; onChange: (iso: string) => void; disabled?: boolean; invalid?: boolean; describedBy?: string }) {
+  const t = useTranslations("careShell.ui")
   const [a0, m0, d0] = (value ?? "").split("-")
   const [parts, setParts] = useState({ d: d0 ? String(Number(d0)) : "", m: m0 ? String(Number(m0)) : "", a: a0 ?? "" })
   const set = (k: "d" | "m" | "a", v: string) => {
@@ -198,9 +203,9 @@ export function DateParts({ id, legend, value, onChange, disabled, invalid, desc
     <fieldset disabled={disabled}>
       <legend className="cuidado-label">{legend}</legend>
       <div className="flex flex-wrap items-end gap-2">
-        {box("d", "Día", "4rem", 2)}
-        {box("m", "Mes", "4rem", 2)}
-        {box("a", "Año", "6rem", 4)}
+        {box("d", t("day"), "4rem", 2)}
+        {box("m", t("month"), "4rem", 2)}
+        {box("a", t("year"), "6rem", 4)}
       </div>
     </fieldset>
   )
@@ -233,23 +238,29 @@ export function Choices({ legend, name, options, value, onChange, hint, disabled
 
 /** Especialidad para elegir de la lista (CU-11: «que pueda desglosar especialidades, no que las escriba»); «Otra» abre un texto. */
 export function Especialidad({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  const t = useTranslations("careShell.ui")
+  const locale = useLocale()
   const [other, setOther] = useState(Boolean(value && !ESPECIALIDADES.includes(value)))
+  // Se guarda el valor en español; en inglés se ordena por el texto, con las dos más comunes primero.
+  const opciones = opcionesCatalogo(locale, "especialidades", ESPECIALIDADES, { alfabetico: true, fijas: 2 })
   return (
     <div>
       <label className="cuidado-label" htmlFor={`${id}-sel`}>
-        Especialidad
+        {t("specialty")}
       </label>
       <select className="cuidado-field" id={`${id}-sel`} value={other ? "__otra__" : value} onChange={(e) => (e.target.value === "__otra__" ? (setOther(true), onChange("")) : (setOther(false), onChange(e.target.value)))}>
-        <option value="">Sin especialidad</option>
-        {ESPECIALIDADES.map((e) => (
-          <option key={e}>{e}</option>
+        <option value="">{t("noSpecialty")}</option>
+        {opciones.map((o) => (
+          <option key={o.valor} value={o.valor}>
+            {o.texto}
+          </option>
         ))}
-        <option value="__otra__">Otra (escribir)</option>
+        <option value="__otra__">{t("otherSpecialtyOption")}</option>
       </select>
       {other && (
         <div className="mt-3">
           <label className="cuidado-label" htmlFor={id}>
-            Otra especialidad
+            {t("otherSpecialty")}
           </label>
           <input className="cuidado-field" id={id} maxLength={120} value={value} onChange={(e) => onChange(e.target.value)} />
         </div>

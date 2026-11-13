@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 import * as AlertDialog from "@radix-ui/react-alert-dialog"
 import { ArrowLeft, LogOut, X } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 export const MASCOTA = "/care/brand/mascota.png"
 
@@ -13,13 +14,14 @@ export function Mascota({ className, alt = "" }: { className?: string; alt?: str
 
 /** Marco de acceso (mockup 15): columna clara en celulares; tarjeta centrada en escritorio. */
 export function AccessCard({ children, back, wide = false }: { children: ReactNode; back?: { href: string; label?: string }; wide?: boolean }) {
+  const t = useTranslations("careShell.pieces")
   return (
     <div className="min-h-[100dvh] bg-[radial-gradient(ellipse_at_30%_20%,rgba(106,79,192,.14),transparent_60%)] px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] lg:py-12">
       <div className={`mx-auto ${wide ? "max-w-[960px]" : "max-w-[480px]"} space-y-6 lg:rounded-[28px] lg:border lg:border-care-line lg:bg-care-surface lg:p-10 lg:shadow-[0_20px_60px_rgba(42,33,72,.08)]`}>
         {back && (
           <Link href={back.href} className="cuidado-btn-ghost -ml-3">
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-            {back.label ?? "Volver"}
+            {back.label ?? t("back")}
           </Link>
         )}
         {children}
@@ -30,14 +32,15 @@ export function AccessCard({ children, back, wide = false }: { children: ReactNo
 
 /** Primer ingreso (L9, mockup 25): fuera del marco; en escritorio, a la izquierda, el panel de marca con la frase. */
 export function MarcaFrame({ children }: { children: ReactNode }) {
+  const t = useTranslations("careShell.pieces")
   return (
     <div className="min-h-[100dvh] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div className="cuidado-marca sticky top-0 hidden h-[100dvh] flex-col justify-between p-12 lg:flex">
         <p className="cuidado-etiqueta !text-[color:var(--bandada-celeste)]">Bata Gris</p>
         <div className="space-y-6">
           <Mascota className="h-56 w-auto" />
-          <p className="cuidado-frase text-[2.25rem] leading-tight text-[color:var(--bandada-rosa)]">Cuidamos a quienes cuidan.</p>
-          <p className="max-w-[38ch] text-[1.0625rem]">Medicación, turnos, gastos y lo que pasa cada día, en un solo lugar y compartido con tu familia.</p>
+          <p className="cuidado-frase text-[2.25rem] leading-tight text-[color:var(--bandada-rosa)]">{t("slogan")}</p>
+          <p className="max-w-[38ch] text-[1.0625rem]">{t("sloganSub")}</p>
         </div>
         <div className="cuidado-cielo h-2 rounded-full" aria-hidden="true" />
       </div>
@@ -45,7 +48,7 @@ export function MarcaFrame({ children }: { children: ReactNode }) {
         <div className="w-full max-w-[520px] space-y-6">
           <div className="flex items-center gap-3 lg:hidden">
             <Mascota className="h-16 w-auto" />
-            <p className="cuidado-frase text-[1.25rem] text-care-purple-ink">Cuidamos a quienes cuidan.</p>
+            <p className="cuidado-frase text-[1.25rem] text-care-purple-ink">{t("slogan")}</p>
           </div>
           {children}
         </div>
@@ -94,10 +97,9 @@ export function CareAlert({ children, tone = "danger", role = "alert" }: { child
   )
 }
 
-export const LOGOUT_TEXT = "Se descarta lo que no guardaste. La próxima vez que entres vas a necesitar tu mail y contraseña. Se desactivan los avisos de esta cuenta en este navegador."
-
 /** Confirmación de salida: el envío lo hace el formulario oculto del marco. */
 export function LogoutDialog({ open, onOpenChange, form, returnFocus }: { open: boolean; onOpenChange: (open: boolean) => void; form: string; returnFocus?: () => HTMLElement | null }) {
+  const t = useTranslations("careShell.logout")
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
@@ -111,8 +113,8 @@ export function LogoutDialog({ open, onOpenChange, form, returnFocus }: { open: 
             el.focus()
           }}
         >
-          <AlertDialog.Title className="text-[1.375rem]">Vas a cerrar sesión</AlertDialog.Title>
-          <AlertDialog.Description className="mt-3 text-care-muted">{LOGOUT_TEXT}</AlertDialog.Description>
+          <AlertDialog.Title className="text-[1.375rem]">{t("title")}</AlertDialog.Title>
+          <AlertDialog.Description className="mt-3 text-care-muted">{t("text")}</AlertDialog.Description>
           <div className="mt-6 flex flex-col gap-2">
             {/* Sin AlertDialog.Action: desmontaba el botón antes de enviar el formulario. Se envía y después se cierra,
                 para que el aviso de salida sin conexión (ReminderSession) quede accesible. */}
@@ -125,9 +127,9 @@ export function LogoutDialog({ open, onOpenChange, form, returnFocus }: { open: 
               }}
             >
               <LogOut className="h-5 w-5" aria-hidden="true" />
-              Cerrar sesión
+              {t("confirm")}
             </button>
-            <AlertDialog.Cancel className="cuidado-btn-outline w-full">Cancelar</AlertDialog.Cancel>
+            <AlertDialog.Cancel className="cuidado-btn-outline w-full">{t("cancel")}</AlertDialog.Cancel>
           </div>
         </AlertDialog.Content>
       </AlertDialog.Portal>
@@ -135,24 +137,26 @@ export function LogoutDialog({ open, onOpenChange, form, returnFocus }: { open: 
   )
 }
 
-export function CloseButton({ label = "Cerrar" }: { label?: string }) {
+export function CloseButton({ label }: { label?: string }) {
+  const t = useTranslations("careShell.pieces")
   return (
     <>
       <X className="h-5 w-5" aria-hidden="true" />
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{label ?? t("close")}</span>
     </>
   )
 }
 
 /** Aviso dentro del portal (por ejemplo, un recordatorio que ya no está disponible). */
 export function PortalNotice({ title, children, back = "/cuidado" }: { title: string; children: ReactNode; back?: string }) {
+  const t = useTranslations("careShell.pieces")
   return (
     <div className="care-heading space-y-4">
       <h1 className="cuidado-title text-[1.75rem] leading-tight">{title}</h1>
       <p className="text-care-muted">{children}</p>
       <Link href={back} className="cuidado-btn-outline">
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        Volver al inicio
+        {t("backHome")}
       </Link>
     </div>
   )

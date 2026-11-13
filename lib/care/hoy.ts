@@ -2,17 +2,27 @@
 // «Tu día de hoy». Los días son AAAA-MM-DD del dispositivo, como el resto de los ítems simples (turnos y trámites);
 // las cuentas se hacen en UTC para no depender de la zona ni del cambio de horario.
 // La medicación no está acá: sus ocasiones vienen del seguimiento CU-03 y no pasan al día siguiente.
+// ADR-042: los textos (fecha larga, plazos, cuándo es un turno) reciben el traductor de «careToday» y el idioma; el
+// worker de avisos usa solo las cuentas (pendientesDelDia), sin texto.
+import { createTranslator } from "use-intl/core"
+import { DEFAULT_LOCALE, type AppLocale } from "@/lib/i18n/config"
+import { capitalize, formatDateTime, monthNames, weekdayNames } from "@/lib/i18n/format"
+import type { Translator } from "@/lib/i18n/types"
+import careTodayEs from "@/messages/es-AR/careToday.json"
 
 export type Dia = string
+type T = Translator<"careToday">
+// Compatibilidad temporal (ADR-042): lib/care/voz.ts (tramo care-network) todavía llama a cuandoTurno sin traductor y
+// compara su texto en español. Sin `t`, se usa el español de messages/es-AR (solo este espacio, no todo el catálogo).
+// Al integrar los tramos, `t` y `locale` pasan a ser obligatorios y esto se quita.
+let esFijo: T | null = null
+const traductorEs = () => (esFijo ??= createTranslator({ locale: DEFAULT_LOCALE, messages: { careToday: careTodayEs }, namespace: "careToday" }) as unknown as T)
 type Datos = Record<string, unknown>
 type ConDatos = { data: Datos }
 
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 const marcasDe = (d: Datos) => (Array.isArray(d.marcas) ? d.marcas.filter((m): m is string => typeof m === "string") : [])
 const utc = (d: Dia) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)))
-const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"]
-const CORTOS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 
 export function sumarDias(d: Dia, n: number): Dia {
   return new Date(utc(d) + n * 86400000).toISOString().slice(0, 10)
@@ -20,10 +30,18 @@ export function sumarDias(d: Dia, n: number): Dia {
 export function diasEntre(desde: Dia, hasta: Dia): number {
   return Math.round((utc(hasta) - utc(desde)) / 86400000)
 }
-/** «Martes 3 de noviembre». */
-export function fechaLarga(d: Dia): string {
+/** «Martes 3 de noviembre» · «Tuesday, November 3». */
+export function fechaLarga(d: Dia, t: T, locale: AppLocale): string {
   const x = new Date(utc(d))
-  return `${DIAS[x.getUTCDay()]} ${x.getUTCDate()} de ${MESES[x.getUTCMonth()]}`
+  return t("dates.long", { weekday: capitalize(locale, weekdayNames(locale)[x.getUTCDay()]), day: x.getUTCDate(), month: monthNames(locale)[x.getUTCMonth()] })
+}
+/** Hora guardada «HH:MM» para leer: en español, de 24 h y sin el cero inicial si `sinCero` («9:30», como siempre); en
+ *  inglés, de 12 h («9:30 AM»). Intl no sirve para el español: según la versión de ICU, es-AR sale con «a. m.». */
+export function horaTexto(locale: AppLocale, hora: string, sinCero = true): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hora)
+  if (!m) return hora
+  if (locale === "es-AR") return sinCero ? hora.replace(/^0(\d)/, "$1") : hora
+  return formatDateTime(locale, Date.UTC(2000, 0, 1, Number(m[1]), Number(m[2])), { hour: "numeric", minute: "2-digit", hourCycle: "h12", timeZone: "UTC" })
 }
 
 // Trámites, estudios y controles (CU-11): una marca por día hecho; los que se repiten vuelven a vencer según su
@@ -66,11 +84,11 @@ export function tramitesSinFecha<T extends ConDatos>(xs: T[], hoy: Dia) {
     .map(({ x, e }) => ({ ...x, hechoHoy: e.hechoHoy }))
 }
 
-export function etiquetaVence(faltan: number): string {
-  if (faltan === 0) return "vence hoy"
-  if (faltan === 1) return "vence mañana"
-  if (faltan > 1) return `en ${faltan} días`
-  return faltan === -1 ? "venció ayer" : `venció hace ${-faltan} días`
+export function etiquetaVence(faltan: number, t: T): string {
+  if (faltan === 0) return t("due.today")
+  if (faltan === 1) return t("due.tomorrow")
+  if (faltan > 1) return t("due.inDays", { count: faltan })
+  return faltan === -1 ? t("due.yesterday") : t("due.daysAgo", { count: -faltan })
 }
 
 const clave = (x: ConDatos) => `${str(x.data.fecha)}${str(x.data.hora) || "99:99"}`
@@ -83,13 +101,15 @@ export const turnosDeHoy = <T extends ConDatos>(xs: T[], hoy: Dia) => entre(xs, 
 export const turnosSinConfirmar = <T extends ConDatos>(xs: T[], hoy: Dia, dias = 7) =>
   entre(xs, sumarDias(hoy, -dias), sumarDias(hoy, -1)).filter((x) => x.data.realizado !== true && x.data.realizado !== false)
 
-/** «Hoy 10:00», «Mañana 9:30», «Lun 15:30»; desde una semana, con la fecha: «Mar 10/11 15:30». */
-export function cuandoTurno(fecha: Dia, hora: string | null, hoy: Dia): string {
+/** «Hoy 10:00», «Mañana 9:30», «Lun 15:30»; desde una semana, con la fecha: «Mar 10/11 15:30» (en inglés, «Tue 11/10 3:30 PM»). */
+export function cuandoTurno(fecha: Dia, hora: string | null, hoy: Dia, tr?: T, locale: AppLocale = DEFAULT_LOCALE): string {
+  const t = tr ?? traductorEs()
   const faltan = diasEntre(hoy, fecha)
   const x = new Date(utc(fecha))
+  const corto = capitalize(locale, weekdayNames(locale, "short")[x.getUTCDay()])
   const dia =
-    faltan === 0 ? "Hoy" : faltan === 1 ? "Mañana" : faltan === -1 ? "Ayer" : faltan > 1 && faltan < 7 ? CORTOS[x.getUTCDay()] : `${CORTOS[x.getUTCDay()]} ${x.getUTCDate()}/${x.getUTCMonth() + 1}`
-  return hora ? `${dia} ${hora.replace(/^0(\d)/, "$1")}` : dia
+    faltan === 0 ? t("dates.today") : faltan === 1 ? t("dates.tomorrow") : faltan === -1 ? t("dates.yesterday") : faltan > 1 && faltan < 7 ? corto : t("dates.shortWithDate", { weekday: corto, day: x.getUTCDate(), month: x.getUTCMonth() + 1 })
+  return hora ? `${dia} ${horaTexto(locale, hora)}` : dia
 }
 
 /** Marca o desmarca hoy, sin tocar las otras marcas. */

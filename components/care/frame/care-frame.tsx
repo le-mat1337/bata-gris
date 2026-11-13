@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
+import { useTranslations } from "next-intl"
 import * as Dialog from "@radix-ui/react-dialog"
 import { BookOpen, Briefcase, CalendarCheck, CalendarDays, Check, ChevronRight, CircleAlert, Ellipsis, Handshake, House, Leaf, LogOut, Plus, RefreshCw, Sparkles, User, UserPlus, Wallet, type LucideIcon } from "lucide-react"
 import { firstName, type CarePerson } from "../proto/people"
@@ -70,19 +71,20 @@ export function personLabel(p: CarePerson, all: CarePerson[], aliases: Record<st
   return aliases[p.circleId]?.alias.trim() || shortName(p, all)
 }
 
-function PersonChips({ people, current, screen, onPick, aliases }: { people: { yo: CarePerson | null; familiares: CarePerson[] }; current: string | null; screen: Screen; onPick: (name: string) => void; aliases: Record<string, { alias: string }> }) {
+function PersonChips({ people, current, screen, onPick, aliases }: { people: { yo: CarePerson | null; familiares: CarePerson[] }; current: string | null; screen: Screen; onPick: (name: string | null) => void; aliases: Record<string, { alias: string }> }) {
+  const t = useTranslations("careShell.frame")
   const chip = (key: string, label: string, full: string, p: CarePerson | null) => {
     const on = current === key
-    const t = personTone(p)
+    const tone = personTone(p)
     return (
       <Link
         key={key}
         href={hrefFor(key, screen)}
         className="cuidado-chip shrink-0"
-        style={{ background: t.bg, color: t.ink, boxShadow: on ? `inset 0 0 0 2px ${t.ring}` : undefined }}
+        style={{ background: tone.bg, color: tone.ink, boxShadow: on ? `inset 0 0 0 2px ${tone.ring}` : undefined }}
         aria-current={on ? "page" : undefined}
-        aria-label={`${full}${on ? " (estás viendo)" : ""}`}
-        onClick={() => !on && onPick(key === "yo" ? "vos" : full)}
+        aria-label={on ? t("current", { name: full }) : full}
+        onClick={() => !on && onPick(key === "yo" ? null : full)}
       >
         {on && <Check className="h-4 w-4" aria-hidden="true" />}
         {label}
@@ -90,8 +92,8 @@ function PersonChips({ people, current, screen, onPick, aliases }: { people: { y
     )
   }
   return (
-    <nav aria-label="Personas" className="-mx-[18px] flex gap-2 overflow-x-auto px-[18px] pb-1 min-[680px]:-mx-6 min-[680px]:px-6">
-      {chip("yo", "Yo", people.yo ? `Yo: ${people.yo.name}` : "Yo", null)}
+    <nav aria-label={t("people")} className="-mx-[18px] flex gap-2 overflow-x-auto px-[18px] pb-1 min-[680px]:-mx-6 min-[680px]:px-6">
+      {chip("yo", t("me"), people.yo ? t("meNamed", { name: people.yo.name }) : t("me"), null)}
       {people.familiares.map((p) => {
         // CU-10: el alias propio («Mamá») reemplaza al nombre corto; el nombre de la ficha queda para lectores de pantalla.
         const alias = aliases[p.circleId]?.alias.trim()
@@ -100,7 +102,7 @@ function PersonChips({ people, current, screen, onPick, aliases }: { people: { y
       })}
       <Link href="/cuidado/agregar" className="cuidado-chip shrink-0 border-dashed border-care-line-strong text-care-muted">
         <Plus className="h-4 w-4" aria-hidden="true" />
-        Sumar
+        {t("add")}
       </Link>
     </nav>
   )
@@ -141,18 +143,19 @@ function PersonTabs({ label, items }: { label: string; items: NavLink[] }) {
 
 // CU-11: cada destino lleva el color de su sección (lib/care/secciones.ts).
 // C1 (ADR-037): «Hoy» entra en la barra del celular; «Bienestar» pasa a «Más» y queda a un toque desde el inicio.
-const MAIN: { screen: Screen; seccion: Seccion; label: string; Icon: LucideIcon }[] = [
-  { screen: "inicio", seccion: "inicio", label: "Inicio", Icon: House },
-  { screen: "hoy", seccion: "hoy", label: "Hoy", Icon: CalendarCheck },
-  { screen: "diario", seccion: "diario", label: "Diario", Icon: BookOpen },
-  { screen: "gastos", seccion: "gastos", label: "Gastos", Icon: Wallet },
+// Textos en messages/*/careShell.json (`nav.<clave>` y `nav.<clave>Sub`).
+const MAIN: { screen: Screen; seccion: Seccion; label: "home" | "today" | "journal" | "expenses"; Icon: LucideIcon }[] = [
+  { screen: "inicio", seccion: "inicio", label: "home", Icon: House },
+  { screen: "hoy", seccion: "hoy", label: "today", Icon: CalendarCheck },
+  { screen: "diario", seccion: "diario", label: "journal", Icon: BookOpen },
+  { screen: "gastos", seccion: "gastos", label: "expenses", Icon: Wallet },
 ]
-const MORE: { href: string; screen?: Screen; seccion: Seccion; label: string; sub: string; Icon: LucideIcon }[] = [
-  { href: "/cuidado/bienestar", screen: "bienestar", seccion: "bienestar", label: "Bienestar", sub: "Cómo estás vos", Icon: Leaf },
-  { href: "/cuidado/para-vos", screen: "para-vos", seccion: "paravos", label: "Para vos", sub: "Lecturas y recursos", Icon: Sparkles },
-  { href: "/cuidado/red", screen: "red", seccion: "red", label: "Red", sub: "Profesionales y servicios", Icon: Handshake },
-  { href: "/cuidado/perfil", screen: "perfil", seccion: "perfil", label: "Mi perfil", sub: "Tus datos y lo que te gusta", Icon: User },
-  { href: "/cuidado/agregar", screen: "agregar", seccion: "agregar", label: "Sumar a otra persona", sub: "Un familiar que comparte el cuidado u otra persona", Icon: UserPlus },
+const MORE: { href: string; screen?: Screen; seccion: Seccion; label: "wellbeing" | "forYou" | "network" | "profile" | "add"; Icon: LucideIcon }[] = [
+  { href: "/cuidado/bienestar", screen: "bienestar", seccion: "bienestar", label: "wellbeing", Icon: Leaf },
+  { href: "/cuidado/para-vos", screen: "para-vos", seccion: "paravos", label: "forYou", Icon: Sparkles },
+  { href: "/cuidado/red", screen: "red", seccion: "red", label: "network", Icon: Handshake },
+  { href: "/cuidado/perfil", screen: "perfil", seccion: "perfil", label: "profile", Icon: User },
+  { href: "/cuidado/agregar", screen: "agregar", seccion: "agregar", label: "add", Icon: UserPlus },
 ]
 
 function initials(name: string | null) {
@@ -169,6 +172,7 @@ export function CareFrame({ work, children }: { work: string | null; children: R
 }
 
 function Frame({ work, children }: { work: string | null; children: ReactNode }) {
+  const t = useTranslations("careShell")
   const pathname = usePathname()
   const access = useCareAccess()
   const toast = useToast()
@@ -199,7 +203,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
   const own = ctx === "yo"
   const ctxPerson = own ? people.yo : (people.familiares.find((p) => p.circleId === ctx) ?? null)
   const ctxCircle = ctxPerson?.circleId ?? null
-  const ctxName = own ? "Yo" : ctxPerson && personLabel(ctxPerson, people.familiares, aliases)
+  const ctxName = own ? t("frame.me") : ctxPerson && personLabel(ctxPerson, people.familiares, aliases)
   const home = own ? "/cuidado" : `/cuidado/${ctx}`
   const mine = person === ctx
   // C1: la banda del encabezado lleva el color de la persona de la que habla la página; si no es un familiar, el de vos.
@@ -208,21 +212,21 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
   const perVars = { "--per": tono.strong, "--per-ink": tono.ink, "--per-soft": tono.soft, "--per-line": tono.line } as CSSProperties
   const on = (s: Screen) => mine && (route.screen === s || (s === "habitos" && route.screen === "avisos"))
   const sectionLinks = (short: boolean): NavLink[] =>
-    SECCIONES_PERSONA.map(({ slug, seccion, label, corto, Icon }) => ({ key: slug, seccion, label: short ? corto : label, Icon, href: `/cuidado/${ctxCircle}/${slug}`, on: on(slug) }))
-  const inicio: NavLink = { key: "inicio", seccion: "inicio", label: "Inicio", Icon: House, href: home, on: on("inicio") }
+    SECCIONES_PERSONA.map(({ slug, seccion, Icon }) => ({ key: slug, seccion, label: t(short ? `sections.${slug}.short` : `sections.${slug}.label`), Icon, href: `/cuidado/${ctxCircle}/${slug}`, on: on(slug) }))
+  const inicio: NavLink = { key: "inicio", seccion: "inicio", label: t("nav.home"), Icon: House, href: home, on: on("inicio") }
   const personLinks: NavLink[] = [
     inicio,
-    { key: "diario", seccion: "diario", label: "Diario", Icon: BookOpen, href: own ? "/cuidado/diario" : `${home}/diario`, on: on("diario") },
-    { key: "gastos", seccion: "gastos", label: "Gastos", Icon: Wallet, href: own ? "/cuidado/gastos" : `${home}/gastos`, on: on("gastos") },
+    { key: "diario", seccion: "diario", label: t("nav.journal"), Icon: BookOpen, href: own ? "/cuidado/diario" : `${home}/diario`, on: on("diario") },
+    { key: "gastos", seccion: "gastos", label: t("nav.expenses"), Icon: Wallet, href: own ? "/cuidado/gastos" : `${home}/gastos`, on: on("gastos") },
     // «Yo» sin círculo propio solo tiene sus turnos.
-    ...(ctxCircle ? sectionLinks(false) : [{ key: "turnos", seccion: "turnos" as const, label: "Tus turnos", Icon: CalendarDays, href: "/cuidado/turnos", on: on("turnos") }]),
+    ...(ctxCircle ? sectionLinks(false) : [{ key: "turnos", seccion: "turnos" as const, label: t("frame.yourAppointments"), Icon: CalendarDays, href: "/cuidado/turnos", on: on("turnos") }]),
   ]
   const personScreen = route.screen === "inicio" || route.screen === "diario" || route.screen === "gastos" || isSection(route.screen)
   const tabLinks = ctxCircle && mine && personScreen ? [inicio, ...sectionLinks(true)] : null
   const espacio: NavLink[] = [
-    { key: "bienestar", seccion: "bienestar", label: "Bienestar", Icon: Leaf, href: "/cuidado/bienestar", on: route.screen === "bienestar" },
-    { key: "para-vos", seccion: "paravos", label: "Para vos", Icon: Sparkles, href: "/cuidado/para-vos", on: route.screen === "para-vos" },
-    { key: "red", seccion: "red", label: "Red", Icon: Handshake, href: "/cuidado/red", on: route.screen === "red" },
+    { key: "bienestar", seccion: "bienestar", label: t("nav.wellbeing"), Icon: Leaf, href: "/cuidado/bienestar", on: route.screen === "bienestar" },
+    { key: "para-vos", seccion: "paravos", label: t("nav.forYou"), Icon: Sparkles, href: "/cuidado/para-vos", on: route.screen === "para-vos" },
+    { key: "red", seccion: "red", label: t("nav.network"), Icon: Handshake, href: "/cuidado/red", on: route.screen === "red" },
   ]
 
   const logoutForm = (
@@ -236,11 +240,11 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
         <div role="alert" className="flex items-start gap-3 rounded-2xl border border-care-danger-ink/40 bg-care-danger-soft p-4">
           <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-care-danger-ink" aria-hidden="true" />
           <div className="min-w-0 flex-1 space-y-3">
-            <p className="font-medium">No pudimos comprobar tu acceso.</p>
-            <p className="text-[0.9375rem]">Reintentá cuando tengas conexión. Mientras tanto no mostramos datos de las personas que cuidás.</p>
+            <p className="font-medium">{t("frame.accessErrorTitle")}</p>
+            <p className="text-[0.9375rem]">{t("frame.accessErrorBody")}</p>
             <button type="button" className="cuidado-btn-outline" onClick={access.retry}>
               <RefreshCw className="h-5 w-5" aria-hidden="true" />
-              Reintentar
+              {t("frame.retry")}
             </button>
           </div>
         </div>
@@ -256,7 +260,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
             <div className="cuidado-skel h-4 w-1/2" />
           </div>
           <p role="status" className="text-center text-[0.9375rem] text-care-muted">
-            Cargando tu espacio…
+            {t("frame.loading")}
           </p>
         </>
       )}
@@ -269,7 +273,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
   )
   const skip = (
     <a href="#care-content" className="sr-only z-[70] rounded-xl bg-care-surface px-4 py-3 font-medium focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
-      Saltar al contenido
+      {t("frame.skipToContent")}
     </a>
   )
 
@@ -297,15 +301,15 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
     <div className="care-root care-frame min-h-[100dvh] lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
       {skip}
       {logoutForm}
-      <aside aria-label="Menú del portal" className="sticky top-0 hidden h-[100dvh] flex-col gap-4 overflow-y-auto border-r border-care-line bg-care-surface px-4 pb-4 pt-5 lg:flex">
+      <aside aria-label={t("frame.menu")} className="sticky top-0 hidden h-[100dvh] flex-col gap-4 overflow-y-auto border-r border-care-line bg-care-surface px-4 pb-4 pt-5 lg:flex">
         <Link href="/cuidado" className="cuidado-nav-item flex items-center gap-3 rounded-xl px-2">
           <LogoTile size={44} />
           <span className="cuidado-title text-[1.1875rem]">Bata Gris</span>
         </Link>
         {/* C1: «Tu día de hoy» junta a todas las personas, por eso va fuera del bloque de la persona. */}
-        {view && verified && <div className="border-t border-care-line pt-3">{navLink({ key: "hoy", seccion: "hoy", label: "Tu día de hoy", Icon: CalendarCheck, href: "/cuidado/hoy", on: route.screen === "hoy" })}</div>}
+        {view && verified && <div className="border-t border-care-line pt-3">{navLink({ key: "hoy", seccion: "hoy", label: t("frame.today"), Icon: CalendarCheck, href: "/cuidado/hoy", on: route.screen === "hoy" })}</div>}
         {view && verified && ctxName && (
-          <nav aria-label={own ? "Lo tuyo" : `Lo de ${ctxName}`} className="space-y-0.5 border-t border-care-line pt-3">
+          <nav aria-label={own ? t("frame.yours") : t("frame.personMenu", { name: ctxName ?? "" })} className="space-y-0.5 border-t border-care-line pt-3">
             <p className="cuidado-menu-label" aria-hidden="true">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: personTone(ctxPerson).ring }} />
               <span className="truncate">{ctxName}</span>
@@ -313,27 +317,27 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
             {personLinks.map(navLink)}
           </nav>
         )}
-        <nav aria-label="Tu espacio" className="space-y-0.5 border-t border-care-line pt-3">
+        <nav aria-label={t("frame.yourSpace")} className="space-y-0.5 border-t border-care-line pt-3">
           <p className="cuidado-menu-label" aria-hidden="true">
-            Tu espacio
+            {t("frame.yourSpace")}
           </p>
           {espacio.map(navLink)}
         </nav>
         <div className="mt-auto space-y-0.5 border-t border-care-line pt-3">
-          {navLink({ key: "agregar", seccion: "agregar", label: "Sumar a otra persona", Icon: UserPlus, href: "/cuidado/agregar", on: route.screen === "agregar" })}
+          {navLink({ key: "agregar", seccion: "agregar", label: t("frame.addPerson"), Icon: UserPlus, href: "/cuidado/agregar", on: route.screen === "agregar" })}
           <Link href="/cuidado/perfil" data-tono={SECCIONES.perfil} aria-current={route.screen === "perfil" ? "page" : undefined} className="cuidado-nav-item cuidado-nav-sec flex min-h-12 items-center gap-3 rounded-xl px-3 hover:bg-care-bg2">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-care-cobalt-soft text-[0.8125rem] font-bold text-care-cobalt-ink" aria-hidden="true">
               {initials(profileName)}
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block">Mi perfil</span>
+              <span className="block">{t("frame.myProfile")}</span>
               {profileName && <span className="block truncate text-[0.9375rem] font-normal text-care-muted">{profileName}</span>}
             </span>
           </Link>
           {work && (
             <a href={work} className="cuidado-nav-item flex min-h-11 items-center gap-3 rounded-xl px-3 hover:bg-care-bg2">
               <Briefcase className="h-5 w-5" aria-hidden="true" />
-              Ir al trabajo
+              {t("frame.goToWork")}
             </a>
           )}
           <button
@@ -345,7 +349,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
             className="cuidado-nav-item flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-care-bg2"
           >
             <LogOut className="h-5 w-5" aria-hidden="true" />
-            Salir
+            {t("frame.signOut")}
           </button>
         </div>
       </aside>
@@ -356,10 +360,10 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
               <LogoTile size={36} />
               <span className="cuidado-title text-[1.0625rem]">Bata Gris</span>
             </Link>
-            {view && verified ? <PersonChips people={people} current={person} screen={route.screen === "bienestar" || route.screen === "para-vos" || route.screen === "red" ? "inicio" : route.screen} onPick={(name) => toast(`Viendo a ${name}`, "info")} aliases={aliases} /> : <ChipsSkeleton />}
+            {view && verified ? <PersonChips people={people} current={person} screen={route.screen === "bienestar" || route.screen === "para-vos" || route.screen === "red" ? "inicio" : route.screen} onPick={(name) => toast(name ? t("frame.viewing", { name }) : t("frame.viewingSelf"), "info")} aliases={aliases} /> : <ChipsSkeleton />}
             {view && verified && tabLinks && (
               <div className="lg:hidden">
-                <PersonTabs label={own ? "Tus secciones" : `Secciones de ${ctxName}`} items={tabLinks} />
+                <PersonTabs label={own ? t("frame.yourSections") : t("frame.personSections", { name: ctxName ?? "" })} items={tabLinks} />
               </div>
             )}
           </div>
@@ -369,13 +373,13 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
           {content}
         </main>
       </div>
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-care-line bg-care-surface px-1 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-1.5 lg:hidden">
+      <nav aria-label={t("frame.main")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-care-line bg-care-surface px-1 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-1.5 lg:hidden">
         {MAIN.map(({ screen, seccion, label, Icon }) => (
           <Link key={screen} href={mainHref(screen)} data-tono={SECCIONES[seccion]} aria-current={activeMain(screen) ? "page" : undefined} className={`cuidado-nav-item flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[0.8125rem] ${activeMain(screen) ? "font-medium text-[color:var(--sec-ink)]" : "text-care-muted"}`}>
             <span className={`grid h-8 w-14 place-items-center rounded-full text-[color:var(--sec-ink)] ${activeMain(screen) ? "bg-[var(--sec-soft)] shadow-[inset_0_0_0_1px_var(--sec-line)]" : ""}`}>
               <Icon className="h-5 w-5" aria-hidden="true" />
             </span>
-            {label}
+            {t(`nav.${label}`)}
           </Link>
         ))}
         <Dialog.Root open={more} onOpenChange={setMore}>
@@ -383,7 +387,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
             <span className={`grid h-8 w-14 place-items-center rounded-full ${moreActive ? "bg-care-purple-soft" : ""}`}>
               <Ellipsis className="h-5 w-5" aria-hidden="true" />
             </span>
-            Más
+            {t("frame.more")}
           </Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-40 bg-[#2a214866] lg:hidden" />
@@ -394,23 +398,23 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
                   {initials(profileName)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <Dialog.Title className="font-medium">{profileName ?? "Más opciones"}</Dialog.Title>
-                  {cared.length > 0 && <p className="text-[0.9375rem] text-care-muted">Cuida a {cared.length > 1 ? `${cared.slice(0, -1).join(", ")} y a ${cared.at(-1)}` : cared[0]}</p>}
+                  <Dialog.Title className="font-medium">{profileName ?? t("frame.moreOptions")}</Dialog.Title>
+                  {cared.length > 0 && <p className="text-[0.9375rem] text-care-muted">{t("frame.caresFor", { count: cared.length, rest: cared.slice(0, -1).join(", "), last: cared.at(-1) ?? "" })}</p>}
                 </div>
                 <Dialog.Close className="cuidado-btn-ghost h-11 w-11 justify-center p-0 text-care-muted">
-                  <CloseButton label="Cerrar" />
+                  <CloseButton label={t("frame.close")} />
                 </Dialog.Close>
               </div>
               <div className="h-px bg-care-bg2" />
-              <nav aria-label="Más opciones" className="py-1">
-                {MORE.map(({ href, screen, seccion, label, sub, Icon }) => (
+              <nav aria-label={t("frame.moreOptions")} className="py-1">
+                {MORE.map(({ href, screen, seccion, label, Icon }) => (
                   <Link key={href} href={href} onClick={() => setMore(false)} data-tono={SECCIONES[seccion]} aria-current={screen && route.screen === screen ? "page" : undefined} className="cuidado-nav-item flex min-h-14 items-center gap-3 rounded-2xl px-3 hover:bg-care-bg2">
                     <span className="cuidado-icon-sec h-10 w-10">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-medium">{label}</span>
-                      <span className="block text-[0.9375rem] text-care-muted">{sub}</span>
+                      <span className="block font-medium">{t(`nav.${label}`)}</span>
+                      <span className="block text-[0.9375rem] text-care-muted">{t(`nav.${label}Sub`)}</span>
                     </span>
                     <ChevronRight className="h-5 w-5 text-care-subtle" aria-hidden="true" />
                   </Link>
@@ -421,8 +425,8 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
                       <Briefcase className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-medium">Ir al trabajo</span>
-                      <span className="block text-[0.9375rem] text-care-muted">Volver a la app clínica</span>
+                      <span className="block font-medium">{t("frame.goToWork")}</span>
+                      <span className="block text-[0.9375rem] text-care-muted">{t("frame.goToWorkSub")}</span>
                     </span>
                     <ChevronRight className="h-5 w-5 text-care-subtle" aria-hidden="true" />
                   </a>
@@ -439,7 +443,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
                 }}
               >
                 <LogOut className="h-5 w-5" aria-hidden="true" />
-                Salir
+                {t("frame.signOut")}
               </button>
             </Dialog.Content>
           </Dialog.Portal>
