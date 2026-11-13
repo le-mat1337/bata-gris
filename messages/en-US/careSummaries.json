@@ -514,7 +514,7 @@
       "version": "Version",
       "related": "Related to",
       "anInstruction": "A care instruction",
-      "correct": "Correct",
+      "correct": "Correct entry",
       "markPending": "Reopen",
       "markResolved": "Mark resolved",
       "withdraw": "Withdraw",
