@@ -185,7 +185,7 @@
     "block": "We couldn't load this section. That doesn't mean there are zero records.",
     "filters": "Check the period and filters.",
     "unauthenticated": "Not signed in",
-    "internal": "Internal error",
+    "internal": "Something went wrong on our end",
     "invalidSelection": "Invalid selection",
     "selectionNotSaved": "We couldn't save the selection"
   }
