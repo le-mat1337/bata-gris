@@ -3,10 +3,14 @@ import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/
 import { isCountry, countryName } from "./countries"
 import { isValidBirthDate } from "@/lib/consultations/patient"
 
-const text = (max: number) => z.string().trim().max(max, `Usá hasta ${max} caracteres`).default("")
+// Los mensajes son claves de messages/*/patients.json (ADR-042): se traducen donde se muestran.
+const V = "patients.validation"
+/** Clave de «Usá hasta N caracteres» para los largos usados en el alta. */
+export const maxCharsKey = (max: number) => `${V}.maxChars.n${max}`
+const text = (max: number) => z.string().trim().max(max, maxCharsKey(max)).default("")
 const country = z
   .string()
-  .refine((v) => !v || isCountry(v), "Seleccioná un país del catálogo")
+  .refine((v) => !v || isCountry(v), `${V}.countryFromList`)
   .default("")
 export const documentSchema = z
   .object({
@@ -21,7 +25,7 @@ export const documentSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["dni"],
-          message: "El documento no informado debe quedar vacío",
+          message: `${V}.documentEmptyWhenUnknown`,
         })
       return
     }
@@ -29,7 +33,7 @@ export const documentSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["documentCountry"],
-        message: "Seleccioná el país emisor",
+        message: `${V}.issuingCountry`,
       })
     const number = normalizeDocument(v.dni)
     const valid =
@@ -40,12 +44,23 @@ export const documentSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["dni"],
-        message:
-          v.documentType === "dni" && v.documentCountry === "AR"
-            ? "Ingresá un DNI de 7 u 8 dígitos"
-            : "Ingresá entre 3 y 30 letras o números",
+        message: v.documentType === "dni" && v.documentCountry === "AR" ? `${V}.dniDigits` : `${V}.documentChars`,
       })
   })
+/**
+ * Los mensajes del contrato nombran los controles anteriores; la pantalla los dice con los rótulos actuales.
+ * Se aplica en el navegador y en las respuestas de la API, para que el texto sea el mismo en los dos lados.
+ */
+const FRIENDLY: Record<string, string> = {
+  [`${V}.lastNameOrNone`]: "patients.friendly.lastName",
+  [`${V}.quickLastName`]: "patients.friendly.lastName",
+  [`${V}.birthDate`]: "patients.friendly.birthDate",
+  [`${V}.birthDateInvalid`]: "patients.friendly.birthDateInvalid",
+  [`${V}.documentOrBirthDate`]: "patients.friendly.documentOrBirthDate",
+  [`${V}.contactRequired`]: "patients.friendly.contact",
+  [`${V}.coverageName`]: "patients.friendly.coverageName",
+}
+export const friendlyKey = (message: string) => FRIENDLY[message] ?? message
 export function normalizeDocument(value: string) {
   return value.replace(/[.\s-]/g, "").toUpperCase()
 }
@@ -61,7 +76,7 @@ export const registrationBase = z
     birthDate: text(10),
     birthDateUnknown: z.boolean().default(false),
     gender: z.enum(["female", "male", "non_binary", "other", "unknown"]).default("unknown"),
-    nationalities: z.array(z.string().refine(isCountry, "País inválido")).max(20).default([]),
+    nationalities: z.array(z.string().refine(isCountry, `${V}.countryInvalid`)).max(20).default([]),
     phoneCountry: country,
     phone: text(50),
     email: text(200),
@@ -84,18 +99,15 @@ export const initialRegistration: Registration = registrationBase.parse({})
 export const registrationSchema = registrationBase.superRefine((v, ctx) => {
   const issue = (key: keyof Registration, message: string) =>
     ctx.addIssue({ code: "custom", path: [key], message })
-  if (!v.firstName) issue("firstName", "Ingresá el nombre")
-  if (!v.lastName && !v.noLastName) issue("lastName", "Ingresá el apellido o indicá Sin apellido")
-  if (v.noLastName && v.lastName) issue("lastName", "Sin apellido requiere apellido vacío")
+  if (!v.firstName) issue("firstName", `${V}.firstName`)
+  if (!v.lastName && !v.noLastName) issue("lastName", `${V}.lastNameOrNone`)
+  if (v.noLastName && v.lastName) issue("lastName", `${V}.noLastNameEmpty`)
   const doc = documentSchema.safeParse(v)
   if (!doc.success) doc.error.issues.forEach((i) => ctx.addIssue(i))
   if (!v.birthDateUnknown && !isValidBirthDate(v.birthDate))
-    issue(
-      "birthDate",
-      "Ingresá una fecha real, no futura (día/mes/año), o indicá Fecha no informada",
-    )
+    issue("birthDate", `${V}.birthDate`)
   if (v.birthDateUnknown && v.birthDate)
-    issue("birthDate", "La fecha no informada debe quedar vacía")
+    issue("birthDate", `${V}.birthDateEmptyWhenUnknown`)
   if (v.noContact) {
     if (
       v.phone ||
@@ -104,30 +116,30 @@ export const registrationSchema = registrationBase.superRefine((v, ctx) => {
       v.responsibleName ||
       v.responsibleRelationship
     )
-      issue("phone", "Sin contacto requiere datos de contacto vacíos")
+      issue("phone", `${V}.noContactEmpty`)
   } else {
     if (!v.phone && !v.email)
-      issue("phone", "Ingresá un teléfono o email, o indicá Sin contacto disponible")
+      issue("phone", `${V}.contactRequired`)
     if (v.phone) {
       const phone = parsePhoneNumberFromString(v.phone, {
         defaultCountry: v.phoneCountry as CountryCode,
         extract: false,
       })
-      if (!v.phoneCountry) issue("phoneCountry", "Seleccioná el país del teléfono")
+      if (!v.phoneCountry) issue("phoneCountry", `${V}.phoneCountry`)
       if (!phone?.isValid() || (phone.country && phone.country !== v.phoneCountry))
-        issue("phone", "Revisá el número y el país del teléfono")
+        issue("phone", `${V}.phoneInvalid`)
     }
     if (v.email && !z.string().email().safeParse(v.email).success)
-      issue("email", "Ingresá un email válido")
+      issue("email", `${V}.email`)
     if (v.contactOwner === "responsible") {
-      if (!v.responsibleName) issue("responsibleName", "Ingresá el nombre del responsable")
+      if (!v.responsibleName) issue("responsibleName", `${V}.responsibleName`)
       if (!v.responsibleRelationship)
-        issue("responsibleRelationship", "Indicá el vínculo con el paciente")
+        issue("responsibleRelationship", `${V}.responsibleRelationship`)
     } else if (v.responsibleName || v.responsibleRelationship)
-      issue("responsibleName", "El contacto del paciente no debe tener responsable")
+      issue("responsibleName", `${V}.patientContactNoResponsible`)
   }
   if ((v.address || v.locality || v.apartment || v.postalCode) && !v.country)
-    issue("country", "Seleccioná el país del domicilio")
+    issue("country", `${V}.addressCountry`)
   const postalRules: Record<string, RegExp> = {
     AR: /^(\d{4}|[A-Z]\d{4}[A-Z]{3})$/i,
     US: /^\d{5}(-\d{4})?$/,
@@ -139,12 +151,12 @@ export const registrationSchema = registrationBase.superRefine((v, ctx) => {
     v.postalCode &&
     !(postalRules[v.country] || /^[\p{L}\p{N}][\p{L}\p{N}\s-]{0,19}$/u).test(v.postalCode)
   )
-    issue("postalCode", "Revisá el código postal para el país seleccionado")
-  if (!v.coverageStatus) issue("coverageStatus", "Elegí una situación de cobertura")
+    issue("postalCode", `${V}.postalCode`)
+  if (!v.coverageStatus) issue("coverageStatus", `${V}.coverageStatus`)
   if (v.coverageStatus === "with_coverage" && !v.coverage && !v.coverageNameUnknown)
-    issue("coverage", "Ingresá la cobertura o indicá Nombre no informado")
+    issue("coverage", `${V}.coverageName`)
   if ((v.coverageStatus !== "with_coverage" || v.coverageNameUnknown) && v.coverage)
-    issue("coverage", "El nombre de cobertura debe quedar vacío")
+    issue("coverage", `${V}.coverageNameEmpty`)
 })
 /** El borrador conserva lo escrito; el payload excluye los valores desactivados. */
 export function registrationPayload(v: Registration): Registration {
@@ -217,7 +229,8 @@ export function registrationRow(v: Registration) {
     birth_date_unknown: v.birthDateUnknown,
     gender: v.gender,
     nationalities: [...new Set(v.nationalities)],
-    nationality: v.nationalities.map(countryName).join(", ") || null,
+    // Texto histórico guardado en español; la pantalla muestra los códigos en su idioma.
+    nationality: v.nationalities.map((code) => countryName(code, "es-AR")).join(", ") || null,
     phone: v.phone
       ? parsePhoneNumberFromString(v.phone, {
           defaultCountry: v.phoneCountry as CountryCode,

@@ -1,5 +1,7 @@
 import { documentSchema, documentSections } from "@/lib/voice/contracts"
 import type { ConsultationStatus } from "@/lib/consultations/types"
+import { spanishText, type PatientsT } from "./text"
+type DiagnosisStatus = "provisional" | "confirmado" | "descartado"
 export type HistoryRow = {
   id: string
   status: ConsultationStatus
@@ -19,22 +21,29 @@ export type HistoryCard = {
   status: ConsultationStatus
   created_at: string
   reason: string | null
-  diagnoses: { text: string; label: string }[]
+  diagnoses: { text: string; status: DiagnosisStatus; label: string }[]
   summary: { label: string; text: string }[]
   followup: string | null
   referral: string | null
   source: string
 }
-export function historyCard(c: HistoryRow, draft?: unknown): HistoryCard {
- const snapshot = c.doctor_validated_output as { document?: unknown } | null
- const result = documentSchema.safeParse(c.status === "validated" ? snapshot?.document : draft)
- const d = result.success ? result.data : null
- return { id: c.id, status: c.status, created_at: c.created_at,
- reason: d?.reason || null,
- diagnoses: d?.diagnoses.filter(x => x.name.trim()).map(x => ({ text: x.name, label: { provisional: "Presuntivo", confirmado: "Confirmado", descartado: "Descartado" }[x.status] })) ?? [],
- summary: d ? documentSections(d).filter(([, text]) => text.trim()).map(([label, text]) => ({ label, text })) : [],
- followup: d?.followUp || null, referral: null,
- source: c.status === "validated" ? "Consulta confirmada por el profesional" : "Borrador pendiente de revisión médica" }
+/** Tarjeta del historial. Los rótulos de las secciones vienen de documentSections (contrato voice.v1). */
+export function historyCard(c: HistoryRow, draft?: unknown, t: PatientsT = spanishText().t): HistoryCard {
+  const snapshot = c.doctor_validated_output as { document?: unknown } | null
+  const result = documentSchema.safeParse(c.status === "validated" ? snapshot?.document : draft)
+  const d = result.success ? result.data : null
+  return {
+    id: c.id,
+    status: c.status,
+    created_at: c.created_at,
+    reason: d?.reason || null,
+    diagnoses:
+      d?.diagnoses.filter((x) => x.name.trim()).map((x) => ({ text: x.name, status: x.status, label: t(`history.diagnosis.${x.status}`) })) ?? [],
+    summary: d ? documentSections(d).filter(([, text]) => text.trim()).map(([label, text]) => ({ label, text })) : [],
+    followup: d?.followUp || null,
+    referral: null,
+    source: t(c.status === "validated" ? "history.source.validated" : "history.source.draft"),
+  }
 }
 export type HistoryFilters = {
   period: "all" | "month" | "year"

@@ -1,32 +1,6 @@
 import assert from "node:assert/strict"
-import fs from "node:fs"
-import path from "node:path"
-import vm from "node:vm"
-import { createRequire } from "node:module"
-import ts from "typescript"
-const require = createRequire(import.meta.url)
-const cache = new Map()
-function load(file) {
-  file = path.resolve(file)
-  if (cache.has(file)) return cache.get(file)
-  const mod = { exports: {} }
-  cache.set(file, mod.exports)
-  const code = ts.transpileModule(fs.readFileSync(file, "utf8"), {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true,
-    },
-  }).outputText
-  vm.runInThisContext(`(function(module,exports,require){${code}\n})`)(mod, mod.exports, (id) =>
-    id.startsWith("@/")
-      ? load(id.slice(2) + ".ts")
-      : id.startsWith(".")
-        ? load(path.resolve(path.dirname(file), id) + ".ts")
-        : require(id),
-  )
-  return mod.exports
-}
+// Cargador compartido: resuelve @/ y los mensajes JSON (ADR-042).
+import { load } from "./lib/load-ts.mjs"
 const {
   registrationSchema: schema,
   registrationPayload: payload,
