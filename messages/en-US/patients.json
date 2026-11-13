@@ -166,7 +166,7 @@
     "firstName": "First name",
     "lastName": "Last name",
     "noLastName": "No last name",
-    "document": "ID document",
+    "document": "ID",
     "documentTypes": {
       "dni": "DNI",
       "passport": "Passport",

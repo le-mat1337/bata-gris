@@ -82,10 +82,10 @@
     "planned": "Planned notification",
     "checkDevice": "Check this device",
     "modes": {
-      "once": "A single time",
-      "daily": "Times each day",
+      "once": "A single scheduled time",
+      "daily": "Times per day",
       "weekly": "Days of the week",
-      "interval": "Every few hours",
+      "interval": "Interval in hours",
       "conditional": "When a condition occurs"
     },
     "retrySame": "Check or retry the same request",
@@ -193,7 +193,7 @@
       "dia": "Your day",
       "semana": "Weekly check-in"
     },
-    "resultUnverified": "We couldn't verify the result. Please try again.",
+    "resultUnverified": "We couldn't confirm the result. Please try again.",
     "savedOff": "Done. We won't send you these notifications.",
     "savedPaused": "We saved your notifications, but they're paused. Resume them to get them.",
     "saved": "Done. We'll notify you on {zone} time.",
@@ -227,7 +227,7 @@
   },
   "errors": {
     "signIn": "Please sign in again.",
-    "badQuery": "Check the request.",
+    "badQuery": "Please check the request.",
     "resultRetry": "We couldn't verify the result. Please retry the same request.",
     "version_conflict": "The settings changed in another tab. Load them again and review the changes.",
     "operation_conflict": "This request was already used with different data.",
@@ -239,7 +239,7 @@
     "instruction_closed": "This plan is no longer active. Check the follow-up.",
     "dispatch_disabled": "The notification channel isn't available in this environment.",
     "missing_device": "Choose at least one linked device.",
-    "reviewData": "Check the request details.",
+    "reviewData": "Please check the request details.",
     "unbind": "We couldn't verify that notifications were turned off remotely for this browser. Please try again when you're online.",
     "account": "We couldn't verify the account.",
     "channelOff": "The notification channel isn't set up.",

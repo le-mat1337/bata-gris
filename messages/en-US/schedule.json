@@ -30,9 +30,18 @@
     "subtitle": "{hospital} · all times in hospital time ({city})",
     "sections": "Schedule sections",
     "tabs": {
-      "calendar": { "label": "Calendar", "short": "Calendar" },
-      "reception": { "label": "Reception", "short": "Reception" },
-      "requests": { "label": "Pending follow-ups", "short": "Follow-ups" }
+      "calendar": {
+        "label": "Calendar",
+        "short": "Calendar"
+      },
+      "reception": {
+        "label": "Reception",
+        "short": "Reception"
+      },
+      "requests": {
+        "label": "Pending follow-ups",
+        "short": "Follow-ups"
+      }
     },
     "weekRange": "{start} – {end}",
     "retrySame": "Check or retry the same action",
@@ -128,10 +137,22 @@
     "overbookApproved": "Overbook approved by the doctor.",
     "needsReview": "This appointment needs review because the hours changed.",
     "actions": {
-      "cancelled": { "title": "Cancel the appointment", "button": "Cancel appointment" },
-      "absent": { "title": "Mark as no-show", "button": "Mark as no-show" },
-      "left": { "title": "Left without being seen", "button": "Confirm they left" },
-      "waiting": { "title": "Correct attendance: arrived", "button": "Correct attendance" }
+      "cancelled": {
+        "title": "Cancel the appointment",
+        "button": "Cancel appointment"
+      },
+      "absent": {
+        "title": "Mark as no-show",
+        "button": "Mark as no-show"
+      },
+      "left": {
+        "title": "Left without being seen",
+        "button": "Confirm they left"
+      },
+      "waiting": {
+        "title": "Correct attendance: arrived",
+        "button": "Correct attendance"
+      }
     },
     "markAs": "Mark as: {state}",
     "reason": "Administrative reason",
@@ -287,7 +308,7 @@
     "askLegend": "Or ask reception to schedule it by",
     "ask": "Ask reception",
     "askHelp": "Reception only receives the deadline, not the clinical text. Booking a follow-up is optional.",
-    "check": "Check the result"
+    "check": "Check status"
   },
   "secretaryPatients": {
     "title": "Patients",

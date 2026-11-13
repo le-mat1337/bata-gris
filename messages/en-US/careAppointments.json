@@ -17,7 +17,7 @@
     "new": "New appointment",
     "doctor": "Doctor",
     "choose": "Choose…",
-    "otherDoctor": "Other (type a name)",
+    "otherDoctor": "Other (type it in)",
     "doctorName": "Doctor's name",
     "date": "Appointment date",
     "time": "Time (optional)",

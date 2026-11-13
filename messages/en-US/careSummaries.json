@@ -16,8 +16,8 @@
     "stored": {
       "professionalDelivery": "Shared by a clinician in BataGris",
       "replacedExplicitly": "Source explicitly replaced by a newer version shared by the clinician. Review the plan; this is not an order to stop treatment.",
-      "sourceWithdrawn": "Clinician's source withdrawn: review the plan. This does not mean the treatment should stop.",
-      "sourceReplaced": "Clinician's source replaced: review the plan. This does not mean the treatment should stop.",
+      "sourceWithdrawn": "Clinician's source withdrawn: review the plan. This does not mean stopping the treatment.",
+      "sourceReplaced": "Clinician's source replaced: review the plan. This does not mean stopping the treatment.",
       "reportedCondition": "Reported condition"
     },
     "professional": {
@@ -141,9 +141,9 @@
     "loadFailed": "We couldn't load the updates."
   },
   "errors": {
-    "body": "Please check your entry.",
-    "fields": "Please check the fields in your entry.",
-    "resultUnverified": "We couldn't verify the result. Check the status of this request before continuing.",
+    "body": "Please check what you entered.",
+    "fields": "Please check the fields you entered.",
+    "resultUnverified": "We couldn't confirm the result. Check the status of this request before continuing.",
     "result": {
       "versionConflict": "Someone else saved changes. Check the saved version and review your draft.",
       "operationConflict": "This request was already used with different data.",
@@ -354,7 +354,7 @@
       "titles": {
         "goodMoments": "“How to hold on to the good moments”",
         "sayingNo": "“Saying no without guilt”",
-        "notDisappearing": "“Caring without disappearing”",
+        "notDisappearing": "“Caring without losing yourself”",
         "guilt": "“Caregiver guilt”",
         "notOkay": "“It's okay not to be okay”"
       },
@@ -527,7 +527,7 @@
       "toastResolved": "Question resolved",
       "confirm": "Confirm",
       "withdrawGroup": "Withdraw observation",
-      "withdrawReason": "Reason for withdrawing",
+      "withdrawReason": "Reason for withdrawal",
       "withdrawEffect": "It will no longer appear in the Journal. Earlier publications keep their content, and the history is saved.",
       "toastWithdrawn": "Observation withdrawn",
       "confirmWithdraw": "Confirm withdrawal",

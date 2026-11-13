@@ -79,7 +79,7 @@
     },
     "permissionUnverified": "We couldn't verify your permission as the author. Please check again.",
     "done": "{action, select, publish {Shared with the care circle} other {Withdrawal confirmed}}.{already, select, yes { It was already recorded.} other {}}",
-    "resultUnverified": "We couldn't verify the result.",
+    "resultUnverified": "We couldn't confirm the result.",
     "thePatient": "the patient",
     "back": "Back to consultation",
     "title": "Share with the care circle",
@@ -141,7 +141,7 @@
       "exact": "{name}'s care circle receives exactly these texts. No schedules, reminders, or results are created. Each version can be shared only once.",
       "button": "Share"
     },
-    "retry": "Check or retry the same operation",
+    "retry": "Check or retry the same action",
     "discard": "Discard and check saved status",
     "backButton": "Back"
   }

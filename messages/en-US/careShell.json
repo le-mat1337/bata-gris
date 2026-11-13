@@ -48,12 +48,36 @@
     "addSub": "A family member who shares caregiving, or someone else"
   },
   "sections": {
-    "medicacion": { "label": "Medication", "short": "Medication", "sub": "What they take and how" },
-    "indicaciones": { "label": "Care instructions", "short": "Instructions", "sub": "What the doctor ordered" },
-    "turnos": { "label": "Appointments and doctors", "short": "Appointments", "sub": "Appointments and contacts" },
-    "tramites": { "label": "Paperwork and tests", "short": "Paperwork", "sub": "Tests, checkups, and paperwork" },
-    "habitos": { "label": "Habits and notifications", "short": "Habits", "sub": "Daily log and reminders" },
-    "integrantes": { "label": "Members", "short": "Members", "sub": "Who's caring and who handles what" }
+    "medicacion": {
+      "label": "Medication",
+      "short": "Medication",
+      "sub": "What they take and how"
+    },
+    "indicaciones": {
+      "label": "Care instructions",
+      "short": "Instructions",
+      "sub": "What the doctor ordered"
+    },
+    "turnos": {
+      "label": "Appointments and doctors",
+      "short": "Appointments",
+      "sub": "Appointments and contacts"
+    },
+    "tramites": {
+      "label": "Paperwork and tests",
+      "short": "Paperwork",
+      "sub": "Tests, checkups, and paperwork"
+    },
+    "habitos": {
+      "label": "Habits and notifications",
+      "short": "Habits",
+      "sub": "Daily log and reminders"
+    },
+    "integrantes": {
+      "label": "Members",
+      "short": "Members",
+      "sub": "Who's caring and who handles what"
+    }
   },
   "portal": {
     "remindersTitle": "Notifications for {name}",

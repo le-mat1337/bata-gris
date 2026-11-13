@@ -151,9 +151,9 @@
   "errors": {
     "sessionUnverified": "We couldn't verify your session.",
     "payloadTooLarge": "What you're sending is too large.",
-    "reviewPayload": "Check what you entered.",
+    "reviewPayload": "Please check what you entered.",
     "requestUnavailable": "Request not available.",
-    "reviewFields": "Check the fields you entered.",
+    "reviewFields": "Please check the fields you entered.",
     "protectedSource": "The clinician's text is protected. You can add a separate family note.",
     "sourceInvalidated": "The source was withdrawn or replaced. Review what the clinician shared most recently before planning. This doesn't mean stopping the treatment.",
     "conditionalSource": "Warning signs need a condition-based plan. Follow-up can use a single scheduled time or a condition-based plan, and doesn't book an appointment.",
@@ -179,12 +179,12 @@
     "downloadFailed": "We couldn't download the attachment. Please try again.",
     "attachmentNotAvailable": "Attachment not available",
     "accessUnverifiedShort": "We couldn't verify access.",
-    "reviewQuery": "Check the request.",
+    "reviewQuery": "Please check the request.",
     "itemResultUnverified": "We couldn't confirm the result. Please try again.",
     "itemConflict": "Someone else changed this. Refresh the list before saving again.",
     "itemAuthorOnly": "Only the person who wrote it can change it.",
     "itemVolumeLimit": "The record limit has been reached.",
-    "reviewData": "Check the details."
+    "reviewData": "Please check the details."
   },
   "editor": {
     "uncertain": "We don't know whether it was saved. We're keeping this entry in this tab; check the result before you continue. If you leave, check the list before entering it again.",
@@ -311,7 +311,7 @@
     "proposeFromText": "Suggest items from the text",
     "processing": "Processing. No care instruction has been saved yet.",
     "checkExtraction": "Check extraction",
-    "retrySame": "Retry the same submission",
+    "retrySame": "Retry the same request",
     "discardRequest": "Discard the request and start another",
     "extractedSummary": "Full extracted text and limits",
     "noUsefulText": "No usable text",
@@ -339,7 +339,7 @@
     "paused": "Paused",
     "inChecklist": "On the daily checklist · since {date}",
     "noDailyFollow": "No daily follow-up",
-    "seeDetail": "See details",
+    "seeDetail": "View details",
     "organizeChecklist": "Set up as a checklist",
     "resume": "Resume",
     "pause": "Pause",
@@ -412,7 +412,7 @@
     "emptyGeneral": "No care instructions added yet. Use “Add care instruction” or add them from a photo, an audio recording, or a text.",
     "originNote": "“From the doctor” comes from a doctor's visit in Bata Gris. “Added by …” is a reviewed family entry: it isn't a medical confirmation.",
     "checklistNote": "Log today's items from Home or from Habits and notifications. Setting up a checklist is the family's own planning: it doesn't change the directions you received.",
-    "share": "Share doctors and medication with a family member"
+    "share": "Share doctors and medications with a family member"
   },
   "hooks": {
     "loadFailed": "We couldn't load the care instructions. Please try again; this doesn't mean there are no records.",

@@ -106,6 +106,22 @@ for (const [key, source] of es) {
   if (key.startsWith("web.") && /\bapps?\b/i.test(target)) fail(`${key}: la landing dice «platform», nunca «app»`)
 }
 
+// Mismo texto en español traducido distinto según la clave. Algunos casos dependen del contexto (etiqueta corta
+// frente a título, «Mañana» como «Morning» o «Tomorrow»); el resto conviene unificarlos. Se informa, no falla.
+const variants = new Map()
+for (const [key, source] of es) {
+  if (!en.has(key)) continue
+  if (!variants.has(source)) variants.set(source, new Map())
+  const byEnglish = variants.get(source)
+  byEnglish.set(en.get(key), [...(byEnglish.get(en.get(key)) || []), key])
+}
+const inconsistent = [...variants].filter(([, byEnglish]) => byEnglish.size > 1)
+if (process.argv.includes("--consistency"))
+  for (const [source, byEnglish] of inconsistent) {
+    console.log(`ES «${source}»`)
+    for (const [english, keys] of byEnglish) console.log(`   EN «${english}» ← ${keys.join(", ")}`)
+  }
+
 if (process.argv.includes("--report")) {
   const byNs = {}
   for (const key of es.keys()) byNs[key.split(".")[0]] = (byNs[key.split(".")[0]] || 0) + 1
@@ -117,3 +133,4 @@ if (failures.length) {
   process.exit(1)
 }
 console.log(`✓ i18n: ${es.size} mensajes con par en inglés, ICU y argumentos coherentes.`)
+console.log(`  (${inconsistent.length} textos en español con más de una traducción según el contexto; --consistency los lista)`)

@@ -15,7 +15,7 @@
     "age": "{age, plural, one {# year old} other {# years old}}",
     "dateError": "Check the day, month, and year.",
     "gender": "Gender",
-    "country": "Country you live in",
+    "country": "Country of residence",
     "chooseCountry": "Choose a country",
     "countryOther": "Other",
     "currency": "Currency for your expenses",
@@ -80,7 +80,7 @@
     "errorRelationship": "Tell us how you're related, for example “my mom.”",
     "errorBirthDate": "Check the date of birth: day, month, and year, and make sure it isn't in the future.",
     "errorConditions": "Check the diagnoses: up to 20, no repeats, and “other” up to 200 letters.",
-    "name": "First and last name",
+    "name": "Full name",
     "relationship": "How are you related?",
     "relationshipPlaceholder": "e.g., my mom, my uncle",
     "birth": "Date of birth (optional)",
@@ -127,7 +127,7 @@
   "errors": {
     "resultUnverified": "We couldn't confirm the result. Please try again.",
     "profileConflict": "Your profile changed in another session. Open it again before saving.",
-    "checkData": "Check the details.",
+    "checkData": "Please check the details.",
     "checkName": "Check the name.",
     "nameLength": "Enter your name (2 to 120 letters)."
   }

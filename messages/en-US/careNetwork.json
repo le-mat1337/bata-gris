@@ -128,7 +128,7 @@
       "checkOperation": "Please check the operation.",
       "checkHistoryPage": "Please check the history page.",
       "loadFailed": "We couldn't load the coordination. Please try again.",
-      "checkPayload": "Please check what you sent.",
+      "checkPayload": "Please check what you entered.",
       "checkFields": "Please check the coordination fields."
     },
     "noReceipt": "There's no confirmed receipt yet. You can retry the same operation.",
@@ -210,14 +210,14 @@
       "confirmAccept": "Confirm acceptance",
       "checkReceipt": "Check receipt",
       "retrySame": "Retry the same operation",
-      "reviewAgain": "Review again"
+      "reviewAgain": "Go back and review"
     }
   },
   "recipients": {
-    "checkError": "We couldn't check the authorizations.",
+    "checkError": "We couldn't verify the authorizations.",
     "enabled": "Recipient enabled. Nothing is shared until the care circle explicitly shares a version.",
     "revokedDone": "Authorization revoked and shared versions withdrawn. A new authorization won't restore them.",
-    "uncertain": "Result unclear. Check the same request.",
+    "uncertain": "The result is uncertain. Check the status of this request.",
     "title": "Doctors who receive summaries",
     "intro": "Enable an active doctor from the same hospital to receive versions the care circle chooses to share. This doesn't give access to the journal or the summaries.",
     "retry": "Check the same authorization request",

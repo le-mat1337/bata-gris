@@ -43,8 +43,8 @@
     "retry": "Try again",
     "startedWhen": "{moment, select, today {Started today, {time}} yesterday {Started yesterday} unknown {Date not recorded} other {Started {date}}}",
     "confirmedWhen": "{moment, select, today {Confirmed today, {time}} yesterday {Confirmed yesterday} unknown {Date not recorded} other {Confirmed {date}}}",
-    "viewConsultation": "View<sr> the consultation for {name}</sr>",
-    "continueConsultation": "Continue<sr> the consultation for {name}</sr>",
+    "viewConsultation": "View<sr> the consultation with {name}</sr>",
+    "continueConsultation": "Continue<sr> the consultation with {name}</sr>",
     "search": {
       "region": "Search patients",
       "label": "Search for a patient by name or DNI",

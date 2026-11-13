@@ -19,7 +19,7 @@
     "saveError": "We couldn't save the preference. Your previous one is kept.",
     "simulation": "Local test: extraction and transcription are simulated. This isn't real recognition.",
     "errors": {
-      "waitAccess": "Wait until we've verified your access.",
+      "waitAccess": "Please wait while we verify your access.",
       "contextChanged": "The context changed.",
       "accessUnavailable": "Access not available.",
       "clock": "We couldn't verify the reference date.",
@@ -148,7 +148,7 @@
   },
   "errors": {
     "signIn": "Please sign in again.",
-    "badQuery": "Check the request.",
+    "badQuery": "Please check the request.",
     "provenance": "We couldn't look up where this came from.",
     "unverified": "We couldn't verify assistance.",
     "preferenceSave": "We couldn't save the preference.",

@@ -4,7 +4,7 @@
     "no": "No"
   },
   "errors": {
-    "resultUnverified": "We couldn't confirm the result. Check the same request before you continue.",
+    "resultUnverified": "We couldn't confirm the result. Check the status of this request before continuing.",
     "resultRetry": "We couldn't confirm the result. Please try again.",
     "versionConflict": "This entry changed in another session. Check what's saved and review your draft again.",
     "dayExists": "There's already a check-in for that day. Open it before you correct it.",
@@ -17,8 +17,8 @@
     "volumeLimit": "You've reached the limit for entries or actions. None of it was saved.",
     "recordUnavailable": "Entry or access unavailable.",
     "checkRequest": "Please check the request details.",
-    "checkPayload": "Please check what you sent.",
-    "checkPayloadFields": "Please check the fields you sent.",
+    "checkPayload": "Please check what you entered.",
+    "checkPayloadFields": "Please check the fields you entered.",
     "checkQuery": "Please check the request.",
     "checkData": "Please check the details.",
     "checkDate": "Please check the date.",
@@ -33,8 +33,8 @@
   "personal": {
     "addedByFamily": "Added by family",
     "errors": {
-      "resultUnverified": "We couldn't confirm the result. Retry the same request before you create another one.",
-      "operationConflict": "That request was already used with different details. Review it again before you continue.",
+      "resultUnverified": "We couldn't confirm the result. Retry the same request before creating another one.",
+      "operationConflict": "That request was already used with different details. Review it again before continuing.",
       "personalLimit": "You've already added 10 people. To add another, contact us.",
       "noEmail": "Your account doesn't have a valid email address to be listed as a caregiver. Please contact us.",
       "versionConflict": "Someone else in the care circle changed these details. Open them again to see the latest.",
@@ -49,7 +49,7 @@
     "retry": "Try again",
     "signInAgain": "Sign in again",
     "loading": "Loading your personal space…",
-    "waitAccess": "Wait while we check your access.",
+    "waitAccess": "Please wait while we verify your access.",
     "resultUnverified": "We couldn't confirm the result."
   },
   "home": {
@@ -482,7 +482,7 @@
     "doCheckin": "Do the weekly check-in",
     "remindWeekly": "Remind me every week",
     "answerAll": "Answer all five questions.",
-    "saveError": "We couldn't save it. Please try again.",
+    "saveError": "We couldn't save. Please try again.",
     "saved": "Your week is saved",
     "yourAnswers": "Your answers",
     "consent": "I agree to save my answers and my score. Only I can see them, not my family, doctors, or anyone else.",

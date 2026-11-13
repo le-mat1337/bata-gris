@@ -54,7 +54,7 @@
     "earlier": "Past · {count}",
     "expires": "expires {when}",
     "resend": "Resend<sr> the invitation for {name}</sr>",
-    "revokeInvitationButton": "Revoke<sr> the invitation for {name}</sr>",
+    "revokeInvitationButton": "Revoke<sr> {name}'s invitation</sr>",
     "inviteAgain": "Invite<sr> {name}</sr> again",
     "revokeInvitationTitle": "Revoke the invitation for {name}?",
     "revokeInvitationDescription": "The link will no longer work to create the account.",
