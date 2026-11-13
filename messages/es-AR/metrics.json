@@ -1,1 +1,192 @@
-{}
+{
+  "blocks": {
+    "cohorte": "Indicadores principales",
+    "diagnosticos": "Diagnósticos registrados",
+    "triage": "Prioridad orientativa registrada",
+    "seguimientos": "Seguimientos indicados",
+    "derivaciones": "Derivaciones aceptadas",
+    "edad": "Edad",
+    "cobertura": "Cobertura registrada",
+    "genero": "Género administrativo",
+    "visitas": "Primera consulta y reconsulta"
+  },
+  "period": {
+    "all": "todo el historial",
+    "day": "{endDay} de {endMonth} de {endYear}",
+    "sameMonth": "{startDay} al {endDay} de {endMonth} de {endYear}",
+    "sameYear": "{startDay} de {startMonth} al {endDay} de {endMonth} de {endYear}",
+    "range": "{startDay} de {startMonth} de {startYear} al {endDay} de {endMonth} de {endYear}",
+    "errors": {
+      "order": "Revisá las fechas y el orden del período.",
+      "invalid": "Período inválido"
+    }
+  },
+  "percent": "{value} %",
+  "retry": "Reintentar",
+  "dashboard": {
+    "title": "Métricas",
+    "subtitle": "Tus consultas confirmadas · {period}",
+    "period": "Período",
+    "periodOptions": {
+      "month": "Este mes",
+      "previous": "Mes anterior",
+      "last30": "Últimos 30 días",
+      "all": "Todo el historial",
+      "custom": "Elegí las fechas"
+    },
+    "preferencesError": "No se pudieron leer las preferencias.",
+    "customize": "Personalizar",
+    "emptyTitle": "No hay consultas confirmadas en este período",
+    "emptyDescription": "Las métricas se calculan con las consultas que confirmaste. Probá con otro período.",
+    "viewAll": "Ver todo el historial",
+    "chooseDates": "Elegir fechas",
+    "noBlocks": "No seleccionaste bloques. Usá Personalizar para elegir qué mostrar.",
+    "patientProfile": "Perfil de pacientes"
+  },
+  "custom": {
+    "from": "Desde",
+    "through": "Hasta",
+    "apply": "Aplicar",
+    "inclusive": "Incluye los dos días."
+  },
+  "block": {
+    "loading": "Cargando {block}…",
+    "countedApart": "Se cuenta aparte",
+    "noDistribution": "No hay datos para esta distribución en el período.",
+    "noConfirmed": "No hay consultas confirmadas en el período.",
+    "showLess": "Mostrar menos",
+    "showAll": "Ver las {count} categorías",
+    "howCounted": "Cómo se cuenta",
+    "diagnosisState": "Estado del diagnóstico",
+    "confirmed": "Confirmados",
+    "provisional": "Presuntivos"
+  },
+  "subtitles": {
+    "triage": "La que confirmó el médico al finalizar. No es Manchester formal.",
+    "diagnosticos": "Del período; no indica enfermedades activas hoy.",
+    "seguimientos": "Si la consulta dejó un control previsto.",
+    "derivaciones": "Por especialidad.",
+    "edad": "En la última consulta del período.",
+    "cobertura": "Dato actual de la ficha; puede cambiar después de la consulta.",
+    "genero": "De pacientes identificados.",
+    "visitas": "Si fue la primera consulta del paciente o una reconsulta."
+  },
+  "links": {
+    "triage": "Ver consultas",
+    "diagnosticos": "Ver registros",
+    "seguimientos": "Ver seguimientos",
+    "derivaciones": "Ver derivaciones"
+  },
+  "cohort": {
+    "patients": "Pacientes atendidos",
+    "patientsNote": "Fichas con al menos una consulta confirmada",
+    "total": "Consultas confirmadas",
+    "totalNote": "En el período",
+    "followUp": "Con seguimiento indicado",
+    "referrals": "Con derivación aceptada",
+    "shareNote": "{percent} de {total, plural, one {# consulta} other {# consultas}}",
+    "note": "Solo cuentan consultas confirmadas. Las anónimas ({anonymous}) no entran en los indicadores por paciente; {pending, plural, one {# consulta tiene} other {# consultas tienen}} la derivación pendiente o sin informar."
+  },
+  "how": {
+    "diagnosticosRows": "Una persona puede figurar en varias filas. Los descartados no se cuentan.",
+    "diagnosticosResults": "{compatible} de {total} consultas con resultado compatible: {diagnosed} con diagnósticos y {empty} sin diagnósticos. {unavailable} sin resultado disponible.",
+    "diagnosticosAnonymous": "{anonymous, plural, one {# consulta anónima excluida} other {# consultas anónimas excluidas}}. Se cuenta una vez por ficha, diagnóstico y estado ({state, select, confirmado {confirmado} other {presuntivo}}).",
+    "triageRows": "Una consulta por fila, con la prioridad de su versión confirmada.",
+    "triageScope": "Describe la consulta, no un riesgo permanente del paciente.",
+    "triageInsufficient": "«Información insuficiente» es una prioridad registrada y se cuenta aparte de los porcentajes. Resultado histórico no disponible: {unavailable}.",
+    "seguimientosDates": "Las fechas previstas no son turnos confirmados.",
+    "seguimientosIncomplete": "{incomplete, plural, one {# registro histórico incompleto} other {# registros históricos incompletos}}: seguimiento indicado sin fecha.",
+    "derivacionesAccepted": "«Aceptada» es la decisión médica registrada.",
+    "derivacionesCategories": "«Otra», «Sin especificar» y los textos anteriores se cuentan como categorías aparte.",
+    "patients": "{anonymous, plural, one {# consulta anónima excluida} other {# consultas anónimas excluidas}}. Cada ficha se cuenta una sola vez."
+  },
+  "base": {
+    "diagnosticos": "Base: {base, plural, one {# paciente} other {# pacientes}} con al menos un diagnóstico {state, select, confirmado {confirmado} other {presuntivo}}.",
+    "triage": "Base: {base, plural, one {# consulta} other {# consultas}} con prioridad 1 a 5. Información insuficiente: {unclassified}.",
+    "patients": "Base: {base, plural, one {# paciente} other {# pacientes}}.",
+    "consultations": "Base: {base, plural, one {# consulta} other {# consultas}}."
+  },
+  "labels": {
+    "followUpIndicated": "Indicado",
+    "followUpNotRequired": "No requerido",
+    "notReported": "Sin informar",
+    "withCoverage": "Con cobertura",
+    "withoutCoverage": "Sin cobertura",
+    "notRecordedFeminine": "No informada",
+    "notRecorded": "No informado",
+    "firstVisit": "Primera consulta",
+    "returnVisit": "Reconsulta",
+    "anonymous": "Anónima",
+    "unspecified": "Sin especificar",
+    "otherSpecialty": "OTRA",
+    "unknown": "Desconocida",
+    "female": "Femenino",
+    "male": "Masculino",
+    "nonBinary": "No binario",
+    "otherGender": "Otro",
+    "ageRange": "{from}–{to} años",
+    "ageFrom": "{from} años o más",
+    "historicalSpecialty": "{name} (histórica, pendiente de normalización)",
+    "verifiedCode": "{name} · Verificado: {code}",
+    "manualCode": "{name} · Código manual ({state, select, other {{state}}}): {code}"
+  },
+  "records": {
+    "titles": {
+      "cohorte": "Consultas confirmadas",
+      "triage": "Consultas con prioridad registrada",
+      "seguimientos": "Consultas con seguimiento indicado",
+      "derivaciones": "Consultas con derivación aceptada"
+    },
+    "withPriority": "Consultas con prioridad <badge></badge>",
+    "withDiagnosis": "Consultas con «{category}»",
+    "withDiagnoses": "Consultas con diagnósticos {state, select, provisional {presuntivos} other {confirmados}}",
+    "referralsTo": "Derivaciones a {category}",
+    "noRecordsCategory": "sin registros",
+    "sessionUnavailable": "Sesión no disponible.",
+    "back": "Volver a Métricas",
+    "subtitle": "Consultas confirmadas · {period}{state, select, provisional { · diagnósticos presuntivos} other {}}",
+    "periodUnread": "período sin leer",
+    "loadError": "No se pudo consultar el listado.",
+    "totals": "{total, plural, one {# consulta} other {# consultas}} · {patients, plural, one {# paciente} other {# pacientes}}",
+    "totalsNote": "· un paciente puede tener varias consultas",
+    "columns": {
+      "date": "Fecha",
+      "patient": "Paciente",
+      "status": "Estado",
+      "actions": "Acciones"
+    },
+    "confirmed": "Confirmada",
+    "view": "Ver consulta<sr> de {name} del {day}</sr>",
+    "identifiedPatient": "Paciente identificado",
+    "anonymousConsultation": "Consulta anónima",
+    "emptyPage": "No hay registros para esta página.",
+    "pages": "Páginas del listado",
+    "showing": "Mostrando {from}–{to} de {total}",
+    "page": "Página {page}",
+    "previous": "Anterior",
+    "next": "Siguiente"
+  },
+  "errorPage": {
+    "title": "No se pudieron cargar las métricas",
+    "body": "Tus datos no se muestran como cero. Volvé a intentar la carga."
+  },
+  "preferences": {
+    "indicators": "Indicadores",
+    "patientProfile": "Perfil de pacientes",
+    "saveError": "No se pudo guardar la selección.",
+    "title": "Personalizar Métricas",
+    "description": "Elegí qué bloques ver. Se guarda en tu cuenta y no cambia los datos.",
+    "legend": "Bloques de Métricas",
+    "save": "Guardar selección",
+    "recommended": "Volver a la recomendada"
+  },
+  "errors": {
+    "invalidState": "Estado inválido",
+    "block": "No se pudo consultar este bloque. No equivale a cero registros.",
+    "filters": "Revisá el período y los filtros.",
+    "unauthenticated": "No autenticado",
+    "internal": "Error interno",
+    "invalidSelection": "Selección inválida",
+    "selectionNotSaved": "No se pudo guardar la selección"
+  }
+}

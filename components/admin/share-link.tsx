@@ -1,5 +1,6 @@
 "use client"
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 import { Copy, Mail, MessageCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -9,6 +10,8 @@ import { expiryDay, firstName } from "@/lib/mail/templates"
  * Enlace de un solo uso listo para mandar: copiar, WhatsApp (sin número: elige el chat quien
  * comparte) o el cliente de mail del equipo con destinatario, asunto y texto. Mismo patrón que
  * las invitaciones del portal de cuidado (components/care/sections/invite-family.tsx).
+ * El mensaje sale en el idioma de quien comparte. `expiryDay` (lib/mail/templates, tramo web-auth) todavía
+ * formatea la fecha en es-AR: cuando reciba idioma, hay que pasarle el de la pantalla.
  */
 export function ShareLink({
   id,
@@ -25,20 +28,17 @@ export function ShareLink({
   email: string
   expiresAt?: string
 }) {
+  const t = useTranslations("admin")
   const [copied, setCopied] = useState("")
-  const until = expiresAt ? ` Vence el ${expiryDay(expiresAt)}.` : ""
-  const subject = { invite: "Tu invitación a BataGris", reset: "Elegí una contraseña nueva para BataGris", "care-invite": "Tu invitación a Bata Gris" }[kind]
-  const intro = {
-    invite: "te invito a probar BataGris. Activá tu cuenta con este enlace",
-    reset: "con este enlace elegís una contraseña nueva para BataGris",
-    "care-invite": "te invito a probar Bata Gris para organizar el cuidado de tu familia. Creá tu cuenta con este enlace",
-  }[kind]
-  const message = `Hola ${firstName(name)}, ${intro} (es personal, de un solo uso):\n${link}\n${until.trim()}`
+  const variant = kind === "care-invite" ? "careInvite" : kind
+  const until = expiresAt ? t("share.expires", { day: expiryDay(expiresAt) }) : ""
+  const subject = t(`share.subjects.${variant}`)
+  const message = t(`share.messages.${variant}`, { name: firstName(name), link, expires: until })
   return (
     <div className="space-y-3">
       <div className="space-y-1.5">
         <label htmlFor={id} className="block text-body-sm font-semibold">
-          {kind === "reset" ? "Enlace de recuperación" : "Enlace de invitación"}
+          {kind === "reset" ? t("share.resetLink") : t("share.inviteLink")}
         </label>
         <Input id={id} readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="min-w-0 font-mono text-body-sm" />
       </div>
@@ -49,25 +49,25 @@ export function ShareLink({
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(link)
-              setCopied("Enlace copiado.")
+              setCopied(t("common.linkCopied"))
             } catch {
-              setCopied("Seleccioná y copiá el enlace del campo.")
+              setCopied(t("common.copyManually"))
             }
           }}
         >
           <Copy aria-hidden="true" />
-          Copiar
+          {t("share.copy")}
         </Button>
         <Button asChild variant="outline">
           <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer noopener">
             <MessageCircle aria-hidden="true" />
-            WhatsApp
+            {"WhatsApp"}
           </a>
         </Button>
         <Button asChild variant="outline">
           <a href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`}>
             <Mail aria-hidden="true" />
-            Mail
+            {t("share.mail")}
           </a>
         </Button>
       </div>

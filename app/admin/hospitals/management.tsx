@@ -1,6 +1,7 @@
 "use client"
-import { useActionState, useState } from "react"
+import { useActionState, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { Ban, Building2, Check, KeyRound, Plus, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -21,7 +22,9 @@ type Person = {
   role: string
   deactivated_at: string | null
 }
+const sr = (chunks: ReactNode) => <span className="sr-only">{chunks}</span>
 function Reset({ id, name }: { id: string; name: string }) {
+  const t = useTranslations("admin")
   const [state, action, busy] = useActionState(createPasswordResetAction, resetFormInitialState)
   return (
     <form action={action} className="space-y-2">
@@ -29,7 +32,7 @@ function Reset({ id, name }: { id: string; name: string }) {
       {!state.resetLink && (
         <Button type="submit" variant="outline" disabled={busy}>
           <KeyRound aria-hidden="true" />
-          Enlace de recuperación<span className="sr-only"> para {name}</span>
+          {t.rich("hospitals.resetLinkButton", { name, sr })}
         </Button>
       )}
       {state.message && (
@@ -37,12 +40,13 @@ function Reset({ id, name }: { id: string; name: string }) {
           {state.message}
         </p>
       )}
-      {state.resetLink && <Input readOnly value={state.resetLink} aria-label="Enlace de recuperación" onFocus={(e) => e.currentTarget.select()} className="font-mono text-body-sm" />}
+      {state.resetLink && <Input readOnly value={state.resetLink} aria-label={t("share.resetLink")} onFocus={(e) => e.currentTarget.select()} className="font-mono text-body-sm" />}
     </form>
   )
 }
 /** Hospitales y equipos (rework L4): hospitales con estado y zona en palabras; edición en un panel lateral. */
 export function HospitalManagement({ hospitals, people }: { hospitals: Hospital[]; people: Person[] }) {
+  const t = useTranslations("admin")
   const router = useRouter()
   const [editing, setEditing] = useState<Hospital | "new" | null>(null)
   const [message, setMessage] = useState("")
@@ -61,11 +65,11 @@ export function HospitalManagement({ hospitals, people }: { hospitals: Hospital[
       })
       const d = await r.json()
       if (!r.ok) throw Error(d.error)
-      setMessage("Cambio guardado")
+      setMessage(t("hospitals.changeSaved"))
       router.refresh()
       return true
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "No se pudo guardar")
+      setMessage(e instanceof Error ? e.message : t("hospitals.saveFailed"))
       return false
     } finally {
       setBusy(false)
@@ -87,13 +91,13 @@ export function HospitalManagement({ hospitals, people }: { hospitals: Hospital[
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2">
               <h2 id="admin-hospitales" className="text-section">
-                Hospitales
+                {t("hospitals.title")}
               </h2>
               <span className="tag tone-neutral tabular-nums">{hospitals.length}</span>
             </div>
             <Button onClick={() => setEditing("new")}>
               <Plus aria-hidden="true" />
-              Nuevo hospital
+              {t("hospitals.newHospital")}
             </Button>
           </div>
           <ul className="divide-y divide-line">
@@ -108,22 +112,22 @@ export function HospitalManagement({ hospitals, people }: { hospitals: Hospital[
                     <div className="min-w-0">
                       <h3 className="break-words text-body font-semibold">{h.name}</h3>
                       <p className="text-body-sm text-ink-muted">
-                        Hora de {zoneCity(h.zone)} · {count} {count === 1 ? "persona" : "personas"}
+                        {t("hospitals.meta", { city: zoneCity(h.zone), count })}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {h.active ? (
                       <StatusTag tone="success" icon={<Check aria-hidden="true" />}>
-                        Activo
+                        {t("hospitals.active")}
                       </StatusTag>
                     ) : (
                       <StatusTag tone="neutral" dashed icon={<Ban aria-hidden="true" />}>
-                        Inactivo
+                        {t("hospitals.inactive")}
                       </StatusTag>
                     )}
                     <Button variant="outline" onClick={() => setEditing(h)}>
-                      Editar<span className="sr-only"> {h.name}</span>
+                      {t.rich("hospitals.edit", { name: h.name, sr })}
                     </Button>
                   </div>
                 </li>
@@ -135,22 +139,22 @@ export function HospitalManagement({ hospitals, people }: { hospitals: Hospital[
           <div className="space-y-0.5">
             <div className="flex items-center gap-2">
               <h2 id="admin-equipo" className="text-section">
-                Equipo de cada hospital
+                {t("hospitals.staffTitle")}
               </h2>
               <span className="tag tone-neutral tabular-nums">{people.length}</span>
             </div>
-            <p className="text-body-sm text-ink-muted">Médicos y secretaría con acceso a un hospital.</p>
+            <p className="text-body-sm text-ink-muted">{t("hospitals.staffSub")}</p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <label className="relative block min-w-0 flex-1">
-              <span className="sr-only">Buscar hospital o persona</span>
+              <span className="sr-only">{t("hospitals.searchLabel")}</span>
               <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
-              <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Buscar persona o email" className="pl-11" />
+              <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("hospitals.searchPlaceholder")} className="pl-11" />
             </label>
             <label className="flex items-center gap-2 text-body-sm">
-              <span className="shrink-0 text-ink-muted">Hospital</span>
+              <span className="shrink-0 text-ink-muted">{t("hospitals.hospitalFilter")}</span>
               <NativeSelect value={hospitalFilter} onChange={(e) => setHospitalFilter(e.target.value)} className="w-auto min-w-[12rem]">
-                <option value="">Todos</option>
+                <option value="">{t("hospitals.all")}</option>
                 {hospitals.map((h) => (
                   <option key={h.id} value={h.id}>
                     {h.name}
@@ -168,7 +172,7 @@ export function HospitalManagement({ hospitals, people }: { hospitals: Hospital[
                       <PatientAvatar name={p.name.replace(/^(Dr|Dra)\.?\s+/i, "")} />
                       <div className="min-w-0">
                         <h3 className="break-words text-body font-semibold">
-                          {p.name} <span className="font-normal text-ink-muted">· {p.role === "doctor" ? "Médico" : "Secretaría"}</span>
+                          {p.name} <span className="font-normal text-ink-muted">· {p.role === "doctor" ? t("common.doctor") : t("common.secretary")}</span>
                         </h3>
                         <p className="break-all text-body-sm text-ink-muted">
                           {p.email} · {hospitals.find((h) => h.id === p.hospital_id)?.name}
@@ -177,11 +181,11 @@ export function HospitalManagement({ hospitals, people }: { hospitals: Hospital[
                     </div>
                     {p.deactivated_at ? (
                       <StatusTag tone="neutral" dashed icon={<Ban aria-hidden="true" />}>
-                        Cuenta desactivada
+                        {t("common.accountDeactivated")}
                       </StatusTag>
                     ) : (
                       <StatusTag tone="success" icon={<Check aria-hidden="true" />}>
-                        Cuenta activa
+                        {t("common.accountActive")}
                       </StatusTag>
                     )}
                   </div>
@@ -189,7 +193,7 @@ export function HospitalManagement({ hospitals, people }: { hospitals: Hospital[
                     {!p.deactivated_at && <Reset id={p.user_id} name={p.name} />}
                     {p.deactivated_at ? (
                       <Button variant="outline" disabled={busy} onClick={() => void send({ kind: "account", id: p.user_id, active: true })}>
-                        Reactivar<span className="sr-only"> a {p.name}</span>
+                        {t.rich("hospitals.reactivate", { name: p.name, sr })}
                       </Button>
                     ) : (
                       <Button
@@ -199,16 +203,17 @@ export function HospitalManagement({ hospitals, people }: { hospitals: Hospital[
                         onClick={async () => {
                           if (
                             await confirmAction({
-                              title: `¿Desactivar la cuenta de ${p.name}?`,
-                              description: "Pierde el acceso de trabajo. Sus datos se conservan y podés reactivarla después.",
-                              confirmLabel: "Desactivar",
+                              title: t("common.deactivateTitle", { name: p.name }),
+                              description: t("hospitals.deactivateDescription"),
+                              confirmLabel: t("hospitals.deactivate"),
+                              cancelLabel: t("common.cancel"),
                               tone: "danger",
                             })
                           )
                             void send({ kind: "account", id: p.user_id, active: false })
                         }}
                       >
-                        Desactivar<span className="sr-only"> a {p.name}</span>
+                        {t.rich("hospitals.deactivateButton", { name: p.name, sr })}
                       </Button>
                     )}
                   </div>
@@ -216,15 +221,15 @@ export function HospitalManagement({ hospitals, people }: { hospitals: Hospital[
               ))}
             </ul>
           ) : (
-            <p className="text-body-sm text-ink-muted">Nadie coincide con la búsqueda.</p>
+            <p className="text-body-sm text-ink-muted">{t("hospitals.noMatch")}</p>
           )}
         </section>
       </div>
       <Sheet open={editing !== null} onOpenChange={(open) => !open && !busy && setEditing(null)}>
         <SheetContent side="right" overlayClassName="bg-[#1e293b66]" className="flex w-full flex-col gap-0 border-line bg-surface p-0 sm:max-w-[440px]">
           <div className="shrink-0 border-b border-line px-5 py-4 pr-14">
-            <SheetTitle className="text-section">{current ? "Editar hospital" : "Crear hospital"}</SheetTitle>
-            <SheetDescription className="text-body-sm text-ink-muted">{current ? current.name : "Nombre, zona horaria y estado."}</SheetDescription>
+            <SheetTitle className="text-section">{current ? t("hospitals.editTitle") : t("hospitals.createTitle")}</SheetTitle>
+            <SheetDescription className="text-body-sm text-ink-muted">{current ? current.name : t("hospitals.sheetDescription")}</SheetDescription>
           </div>
           {editing !== null && (
             <form
@@ -246,13 +251,13 @@ export function HospitalManagement({ hospitals, people }: { hospitals: Hospital[
               <fieldset disabled={busy} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
                 <div className="space-y-1.5">
                   <label htmlFor="hospital-nombre" className="block text-body-sm font-semibold">
-                    Nombre
+                    {t("common.name")}
                   </label>
                   <Input id="hospital-nombre" name="name" defaultValue={current?.name} minLength={2} maxLength={160} required />
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="hospital-zona" className="block text-body-sm font-semibold">
-                    Zona horaria
+                    {t("hospitals.zone")}
                   </label>
                   <NativeSelect id="hospital-zona" name="zone" defaultValue={current?.zone ?? "America/Argentina/Tucuman"} required aria-describedby="hospital-zona-ayuda">
                     {zones.map((z) => (
@@ -262,24 +267,24 @@ export function HospitalManagement({ hospitals, people }: { hospitals: Hospital[
                     ))}
                   </NativeSelect>
                   <p id="hospital-zona-ayuda" className="text-body-sm text-ink-muted">
-                    Define la hora de la agenda y de las fechas del hospital.
+                    {t("hospitals.zoneHint")}
                   </p>
                 </div>
                 <label className="flex min-h-11 items-start gap-3 py-1">
                   <input type="checkbox" name="active" defaultChecked={current?.active ?? true} className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]" />
                   <span>
-                    <span className="block text-body-sm font-semibold">Hospital activo</span>
-                    <span className="block text-body-sm text-ink-muted">Los hospitales inactivos no aparecen al invitar personal.</span>
+                    <span className="block text-body-sm font-semibold">{t("hospitals.activeHospital")}</span>
+                    <span className="block text-body-sm text-ink-muted">{t("hospitals.activeHint")}</span>
                   </span>
                 </label>
               </fieldset>
               <div className="flex shrink-0 flex-wrap gap-2 border-t border-line px-5 py-4">
                 <Button type="submit" disabled={busy}>
                   <Check aria-hidden="true" />
-                  Guardar hospital
+                  {t("hospitals.save")}
                 </Button>
                 <Button type="button" variant="outline" disabled={busy} onClick={() => setEditing(null)}>
-                  Cancelar
+                  {t("common.cancel")}
                 </Button>
               </div>
             </form>

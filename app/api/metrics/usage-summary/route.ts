@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { getCurrentDoctorUsageSummary } from "@/lib/metrics/queries"
+import { apiError } from "@/lib/care/server"
 
 /**
  * Métricas de uso AGREGADAS del médico autenticado (Sesión 14).
@@ -25,7 +26,7 @@ export async function GET() {
       data: { user },
     } = await supabase.auth.getUser()
     if (!user) {
-      return NextResponse.json({ error: "No autenticado" }, { status: 401 })
+      return apiError(401, "metrics.errors.unauthenticated")
     }
 
     const summary = await getCurrentDoctorUsageSummary(supabase)
@@ -34,6 +35,6 @@ export async function GET() {
     console.error("[api/metrics/usage-summary] GET failed", {
       name: error instanceof Error ? error.name : "unknown",
     })
-    return NextResponse.json({ error: "Error interno" }, { status: 500 })
+    return apiError(500, "metrics.errors.internal")
   }
 }

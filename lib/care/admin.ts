@@ -7,26 +7,29 @@ import { appUrl } from "@/lib/auth/app-url"
 import { sendMail } from "@/lib/mail/send"
 import { careAccountInviteMail, careInviteMail, careResetMail } from "@/lib/mail/templates"
 import { CareError } from "./server"
+import type { MessageKey } from "@/lib/i18n/server"
+import type { Translator } from "@/lib/i18n/types"
 
 export async function careAdministrator() {
   const user = await getCurrentUser()
-  if (!user || !(await isCurrentUserAdmin())) throw new CareError(404, "No disponible")
+  if (!user || !(await isCurrentUserAdmin())) throw new CareError(404, "admin.errors.notAvailable")
   return { actor: user.id, client: createAdminClient() }
 }
 export async function searchCarePatients(input: unknown) {
   const { client } = await careAdministrator()
   const parsed = careSearchSchema.safeParse(input)
   if (!parsed.success)
-    throw new CareError(400, "Revisá el hospital y la búsqueda (hasta 100 caracteres).")
+    throw new CareError(400, "admin.errors.searchInvalid")
   const { data, error } = await client.rpc("care_admin_search", {
     p_hospital: parsed.data.hospitalId,
     p_query: parsed.data.query,
     p_cursor: parsed.data.cursor,
   })
-  if (error) throw new CareError(503, "No pudimos buscar las fichas. Reintentá.")
+  if (error) throw new CareError(503, "admin.errors.searchFailed")
   return data
 }
-export async function carePatientAccess(patientId: string): Promise<CareAdminDetail> {
+/** Detalle de accesos de una ficha. `t` da los textos de respaldo (cuenta sin nombre, correo no disponible) en el idioma del pedido. */
+export async function carePatientAccess(patientId: string, t: Translator<"admin">): Promise<CareAdminDetail> {
   const { client } = await careAdministrator()
   const [patient, circle] = await Promise.all([
     client
@@ -36,8 +39,8 @@ export async function carePatientAccess(patientId: string): Promise<CareAdminDet
       .maybeSingle(),
     client.from("care_circles").select("id").eq("patient_id", patientId).maybeSingle(),
   ])
-  if (patient.error || circle.error) throw new CareError(503, "No pudimos comprobar la ficha.")
-  if (!patient.data) throw new CareError(404, "Ficha no disponible")
+  if (patient.error || circle.error) throw new CareError(503, "admin.errors.recordUnverified")
+  if (!patient.data) throw new CareError(404, "admin.errors.recordUnavailable")
   if (!circle.data)
     return {
       patient: patient.data,
@@ -60,7 +63,7 @@ export async function carePatientAccess(patientId: string): Promise<CareAdminDet
       .order("created_at", { ascending: false }),
   ])
   if (invites.error || memberships.error)
-    throw new CareError(503, "No pudimos comprobar los vínculos.")
+    throw new CareError(503, "admin.errors.membershipsUnverified")
   const ids = [...new Set(memberships.data.map((m) => m.user_id))]
   if (!ids.length)
     return {
@@ -79,19 +82,19 @@ export async function carePatientAccess(patientId: string): Promise<CareAdminDet
       .order("created_at", { ascending: false }),
   ])
   if (profiles.error || staff.error || resets.error)
-    throw new CareError(503, "No pudimos comprobar las cuentas.")
+    throw new CareError(503, "admin.errors.accountsUnverified")
   // CU-10: las invitaciones creadas desde el círculo muestran quién invitó.
   const memberName = (membershipId: string | null) => {
     const m = membershipId ? memberships.data.find((x) => x.id === membershipId) : null
-    return m ? (profiles.data.find((p) => p.user_id === m.user_id)?.name ?? "Integrante") : null
+    return m ? (profiles.data.find((p) => p.user_id === m.user_id)?.name ?? t("care.memberships.memberFallback")) : null
   }
   return {
     patient: patient.data,
     invitations: invites.data.map((i) => ({ ...effectiveInvite(i), invitedByName: memberName(i.invited_by_membership) })),
     memberships: memberships.data.map((m) => ({
       ...m,
-      invitationEmail: invites.data.find((i) => i.id === m.invitation_id)?.email ?? "No disponible",
-      name: profiles.data.find((p) => p.user_id === m.user_id)?.name ?? "Cuenta de cuidado",
+      invitationEmail: invites.data.find((i) => i.id === m.invitation_id)?.email ?? t("care.memberships.emailUnavailable"),
+      name: profiles.data.find((p) => p.user_id === m.user_id)?.name ?? t("care.memberships.accountFallback"),
       hasStaffAccess: staff.data.some((s) => s.user_id === m.user_id),
     })),
     resets: resets.data.map(effectiveInvite),
@@ -103,20 +106,20 @@ function effectiveInvite<T extends { status: string; expires_at: string }>(i: T)
     status: i.status === "pending" && Date.parse(i.expires_at) <= Date.now() ? "expired" : i.status,
   }
 }
-const messages: Record<string, string> = {
-  pending_invitation:
-    "Ya hay una invitación pendiente para ese correo o titular. Revisala o revocala antes de crear otra.",
-  active_membership: "Ya existe un vínculo activo para esa cuenta o un titular de la ficha.",
-  operation_conflict: "Ese ID de operación corresponde a otro pedido.",
-  already_accepted: "La invitación ya fue aceptada. Para retirar el acceso, revocá el vínculo.",
-  pending_reset: "Hay una recuperación pendiente o en proceso. Revocala antes de crear otra.",
-  reset_finished: "La recuperación ya terminó y no puede revocarse.",
-  active_account: "Esa persona ya tiene cuenta en el portal de cuidado.",
+// Código de la RPC → clave del mensaje; careFailure lo traduce con el idioma del pedido (ADR-042).
+const messages: Record<string, MessageKey> = {
+  pending_invitation: "admin.errors.codes.pendingInvitation",
+  active_membership: "admin.errors.codes.activeMembership",
+  operation_conflict: "admin.errors.codes.operationConflict",
+  already_accepted: "admin.errors.codes.alreadyAccepted",
+  pending_reset: "admin.errors.codes.pendingReset",
+  reset_finished: "admin.errors.codes.resetFinished",
+  active_account: "admin.errors.codes.activeAccount",
 }
 export async function executeCareCommand(input: unknown) {
   const { actor, client } = await careAdministrator()
   const parsed = careCommandSchema.safeParse(input)
-  if (!parsed.success) throw new CareError(400, "Revisá los datos y la autorización requerida.")
+  if (!parsed.success) throw new CareError(400, "admin.errors.commandInvalid")
   const command = parsed.data
   if (command.kind === "invite_account" || command.kind === "revoke_account_invitation") return accountCommand(actor, client, command)
   const token =
@@ -126,16 +129,8 @@ export async function executeCareCommand(input: unknown) {
     p_command: command,
     p_token_hash: token ? hashInviteToken(token) : null,
   })
-  if (error || !data)
-    throw new CareError(
-      503,
-      "No pudimos confirmar la operación. Comprobá el resultado con el mismo pedido.",
-    )
-  if (data.status !== 200)
-    throw new CareError(
-      data.status,
-      messages[data.code] ?? "Acceso no disponible. Comprobá la ficha, la cuenta y el hospital.",
-    )
+  if (error || !data) throw new CareError(503, "admin.errors.commandUnconfirmed")
+  if (data.status !== 200) throw new CareError(data.status, messages[data.code] ?? "admin.errors.accessUnavailable")
   const link =
     token && !data.replayed ? `${command.kind === "invite" ? "/invite/care/" : "/reset-password/care/"}${token}` : null
   return { ...data, link, mailSent: link && token ? await mailCareLink(client, command, link, hashInviteToken(token)) : false }
@@ -149,8 +144,8 @@ async function accountCommand(
 ) {
   if (command.kind === "revoke_account_invitation") {
     const { data, error } = await client.rpc("care_account_revoke", { p_actor: actor, p_id: command.invitationId })
-    if (error || !data) throw new CareError(503, "No pudimos confirmar la operación. Comprobá el resultado.")
-    if (data.status !== 200) throw new CareError(data.status, messages[data.code] ?? "Invitación no disponible.")
+    if (error || !data) throw new CareError(503, "admin.errors.revokeUnconfirmed")
+    if (data.status !== 200) throw new CareError(data.status, messages[data.code] ?? "admin.errors.invitationUnavailable")
     return { status: 200, link: null, mailSent: false }
   }
   const token = generateInviteToken()
@@ -161,8 +156,8 @@ async function accountCommand(
     p_token_hash: hashInviteToken(token),
     p_replace: command.replace,
   })
-  if (error || !data) throw new CareError(503, "No pudimos confirmar la operación. Revisá la lista antes de reintentar.")
-  if (data.status !== 200) throw new CareError(data.status, messages[data.code] ?? "Revisá el mail y el nombre.")
+  if (error || !data) throw new CareError(503, "admin.errors.unconfirmedCheckList")
+  if (data.status !== 200) throw new CareError(data.status, messages[data.code] ?? "admin.errors.checkMailAndName")
   const path = `/invite/care/${token}`
   let mailSent = false
   try {
@@ -174,7 +169,9 @@ async function accountCommand(
   return { status: 200, link: path, mailSent, expiresAt: data.expiresAt as string }
 }
 
-/** Manda por mail el enlace recién creado (ADR-034). Un fallo no deshace la operación: el enlace se muestra igual. */
+/** Manda por mail el enlace recién creado (ADR-034). Un fallo no deshace la operación: el enlace se muestra igual.
+ *  Los correos salen de lib/mail/templates (tramo web-auth) sin idioma todavía: cuando las plantillas lo reciban,
+ *  hay que pasarles el de la persona invitada. */
 async function mailCareLink(client: ReturnType<typeof createAdminClient>, command: CareCommand, path: string, hash: string) {
   try {
     const link = await appUrl(path)

@@ -102,6 +102,7 @@ export async function getDoctorUsageSummary(supabase: SupabaseServerClient): Pro
     .eq("event_type", "final_report_downloaded")
   if (eventsError) {
     console.error("[metrics/queries] pdf downloads count failed", { code: eventsError.code })
+    // i18n-ignore: error interno; quien llama responde con su propio texto y nunca muestra este
     throw new Error("No se pudieron cargar las métricas")
   } else {
     summary.pdfDownloads = count ?? 0

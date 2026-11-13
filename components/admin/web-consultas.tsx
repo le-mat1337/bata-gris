@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useState, useTransition, type ReactNode } from "react"
+import { useTranslations } from "next-intl"
 import { Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { marcarVista } from "@/app/admin/web/actions"
@@ -14,10 +15,11 @@ export type WebConsulta = {
   mensaje: string | null
   when: string
 }
-const PERFIL: Record<WebConsulta["perfil"], string> = { profesional: "Profesional", familiar: "Familiar", empresa: "Empresa" }
+const sr = (chunks: ReactNode) => <span className="sr-only">{chunks}</span>
 
 /** Consultas de la landing sin ver. «Marcar como vista» la saca de la lista; el aviso ya llegó por mail. */
 export function WebConsultas({ consultas }: { consultas: WebConsulta[] | null }) {
+  const t = useTranslations("admin.web")
   const [vistas, setVistas] = useState<string[]>([])
   const [error, setError] = useState(false)
   const [pendiente, startTransition] = useTransition()
@@ -33,30 +35,30 @@ export function WebConsultas({ consultas }: { consultas: WebConsulta[] | null })
       <div className="space-y-0.5">
         <div className="flex items-center gap-2">
           <h2 id="web-consultas" className="text-section">
-            Consultas de la web
+            {t("title")}
           </h2>
           {visibles && <span className="tag tone-neutral tabular-nums">{visibles.length}</span>}
         </div>
-        <p className="text-body-sm text-ink-muted">Lo que llegó desde el formulario de labatagris.com. También llega por mail a info@labatagris.com. Se borran solas a los 12 meses.</p>
+        <p className="text-body-sm text-ink-muted">{t("description")}</p>
       </div>
       {error && (
         <p role="alert" className="text-body-sm">
-          No pudimos marcarla como vista. Probá de nuevo.
+          {t("markError")}
         </p>
       )}
       {visibles === null ? (
         <p role="alert" className="text-body-sm">
-          No pudimos cargar las consultas. Recargá para reintentar.
+          {t("loadError")}
         </p>
       ) : visibles.length === 0 ? (
-        <p className="text-body-sm text-ink-muted">No hay consultas sin ver.</p>
+        <p className="text-body-sm text-ink-muted">{t("empty")}</p>
       ) : (
         <ul className="divide-y divide-line">
           {visibles.map((c) => (
             <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="flex flex-wrap items-center gap-2">
-                  <span className="tag tone-neutral">{PERFIL[c.perfil]}</span>
+                  <span className="tag tone-neutral">{t(`profiles.${c.perfil}`)}</span>
                   <span className="break-words text-body font-semibold">{c.nombre}</span>
                 </p>
                 <p className="break-all text-body-sm">{c.contacto}</p>
@@ -71,11 +73,11 @@ export function WebConsultas({ consultas }: { consultas: WebConsulta[] | null })
                   </dl>
                 )}
                 {c.mensaje && <p className="whitespace-pre-wrap break-words text-body-sm">{c.mensaje}</p>}
-                <p className="text-meta text-ink-muted">Llegó {c.when}</p>
+                <p className="text-meta text-ink-muted">{t("received", { when: c.when })}</p>
               </div>
               <Button variant="outline" disabled={pendiente} onClick={() => marcar(c.id)}>
                 <Check aria-hidden="true" />
-                Marcar como vista<span className="sr-only"> ({c.nombre})</span>
+                {t.rich("markSeen", { name: c.nombre, sr })}
               </Button>
             </li>
           ))}

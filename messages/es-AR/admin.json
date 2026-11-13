@@ -1,1 +1,446 @@
-{}
+{
+  "page": {
+    "title": "Administración",
+    "description": "Altas por invitación, uso de la plataforma y accesos de cuidado. Sin datos clínicos.",
+    "cleanupTitle": "Limpieza de revisiones pendientes."
+  },
+  "cleanup": {
+    "unavailable": "Limpieza automática no disponible o todavía no instalada.",
+    "unscheduled": "La limpieza automática no está programada. Requiere atención del responsable.",
+    "failed": "Falló la última limpieza. El sistema reintenta cada cinco minutos; revisá el servicio si el aviso continúa.",
+    "stale": "No se confirmó una limpieza en los últimos quince minutos. Revisá que el servicio esté activo.",
+    "ok": "Limpieza automática funcionando. Se ejecuta cada cinco minutos y no requiere borrado manual."
+  },
+  "tabs": {
+    "label": "Secciones de administración",
+    "personal": "Personal",
+    "uso": "Uso",
+    "hospitales": "Hospitales",
+    "cuidado": "Cuidado",
+    "web": "Web"
+  },
+  "states": {
+    "invitation": {
+      "pending": "Pendiente",
+      "accepted": "Aceptada",
+      "revoked": "Revocada",
+      "expired": "Vencida"
+    },
+    "reset": {
+      "pending": "Pendiente",
+      "used": "Usado",
+      "revoked": "Revocado",
+      "expired": "Vencido"
+    },
+    "care": {
+      "pending": "Pendiente",
+      "accepted": "Aceptada",
+      "revoked": "Revocada",
+      "expired": "Vencida",
+      "processing": "En proceso · resultado por comprobar",
+      "failed": "Fallida",
+      "used": "Usada"
+    }
+  },
+  "common": {
+    "createInvitation": "Crear invitación",
+    "creating": "Creando…",
+    "inviteAnother": "Invitar a otra persona",
+    "fullName": "Nombre y apellido",
+    "email": "Email",
+    "name": "Nombre",
+    "license": "Matrícula",
+    "optional": "(opcional)",
+    "earlier": "Anteriores · {count}",
+    "expires": "vence {when}",
+    "resend": "Reenviar<sr> la invitación de {name}</sr>",
+    "revokeInvitationButton": "Revocar<sr> la invitación de {name}</sr>",
+    "inviteAgain": "Invitar de nuevo<sr> a {name}</sr>",
+    "revokeInvitationTitle": "¿Revocar la invitación de {name}?",
+    "revokeInvitationDescription": "El enlace deja de servir para crear la cuenta.",
+    "revoke": "Revocar",
+    "chooseHospital": "Elegí un hospital",
+    "linkCopied": "Enlace copiado.",
+    "copyManually": "Seleccioná y copiá el enlace del campo.",
+    "cancel": "Cancelar",
+    "actions": "Acciones",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "showing": "Mostrando {from}–{to} de {total}",
+    "doctor": "Médico",
+    "secretary": "Secretaría",
+    "accountActive": "Cuenta activa",
+    "accountDeactivated": "Cuenta desactivada",
+    "professionalProfile": "Perfil profesional",
+    "saving": "Guardando…",
+    "saveChanges": "Guardar cambios",
+    "password": "Contraseña",
+    "generating": "Generando…",
+    "resetPassword": "Resetear contraseña",
+    "accountStatus": "Estado de la cuenta",
+    "deactivateAccount": "Desactivar cuenta",
+    "reactivateAccount": "Reactivar cuenta",
+    "deactivateHint": "Bloquea el acceso sin borrar datos. Reversible en cualquier momento.",
+    "deactivateTitle": "¿Desactivar la cuenta de {name}?",
+    "sent": "Le mandamos {what, select, reset {el enlace de recuperación} other {la invitación}} por mail a {email}. Si no le llega, compartile el enlace:"
+  },
+  "actions": {
+    "genericError": "No se pudo completar la acción. Intentá de nuevo.",
+    "mailFailed": "No pudimos mandar el mail. Compartile el enlace ahora: se muestra una sola vez.",
+    "shareNow": "Listo. Mandale el enlace ahora: se muestra una sola vez.",
+    "invalidInvitation": "Datos inválidos. Revisá hospital, nombre, email y (opcional) matrícula y días de vencimiento.",
+    "duplicateInvitation": "Ya existe una invitación pendiente para ese email.",
+    "duplicateOtherInvitation": "Ya existe otra invitación pendiente para ese email.",
+    "renewFailed": "No se pudo crear el enlace nuevo. La invitación puede haberse aceptado o el hospital estar inactivo.",
+    "resetDuplicate": "Ya existe un reset pendiente para este médico. Revocalo antes de crear otro.",
+    "resetDeactivated": "La cuenta está desactivada: reactivala antes de resetear la contraseña.",
+    "invalidProfile": "Datos inválidos. Revisá nombre y matrícula.",
+    "profileUpdated": "Perfil actualizado."
+  },
+  "validation": {
+    "hospitalChoice": "Elegí un hospital o escribí el nombre del centro nuevo",
+    "licenseMin": "La matrícula tiene que tener al menos 2 caracteres"
+  },
+  "personal": {
+    "searchLabel": "Buscar personal",
+    "searchPlaceholder": "Buscar por nombre, email o matrícula",
+    "invite": "Invitar personal",
+    "pendingTitle": "Invitaciones pendientes",
+    "pendingSub": "El enlace se muestra una sola vez, al crearlo.",
+    "noPending": "No hay invitaciones pendientes.",
+    "resetsTitle": "Recuperaciones de contraseña",
+    "resetsSub": "Enlaces de un solo uso, creados desde «Gestionar» o pedidos por la persona.",
+    "resetMeta": "{email} · {self, select, true {pedida por la persona} other {creada}} {created} · vence {expires}",
+    "revokeResetTitle": "¿Revocar la recuperación de {name}?",
+    "revokeResetDescription": "El enlace deja de servir.",
+    "revokeReset": "Revocar<sr> la recuperación de {name}</sr>",
+    "noResets": "No hay recuperaciones pendientes.",
+    "pastReset": "{name} · creada {created}",
+    "doctorsTitle": "Médicos con cuenta",
+    "doctorsSub": "Editar el perfil profesional, desactivar la cuenta o crear un enlace de recuperación.",
+    "columns": {
+      "doctor": "Médico",
+      "license": "Matrícula",
+      "joined": "Alta",
+      "account": "Cuenta"
+    },
+    "active": "Activa",
+    "deactivated": "Desactivada",
+    "manage": "Gestionar<sr> la cuenta de {name}</sr>",
+    "noMatch": "Ningún médico coincide con la búsqueda.",
+    "noDoctors": "Todavía no hay médicos con cuenta.",
+    "inviteDescription": "Le llega por mail un enlace de un solo uso; también lo podés compartir por WhatsApp.",
+    "renewTitle": "Reenviar la invitación de {name}",
+    "unnamedAccount": "Cuenta sin nombre"
+  },
+  "inviteForm": {
+    "hospital": "Hospital o consultorio",
+    "newCenter": "Nuevo centro…",
+    "sameCenter": "Quienes comparten centro ven los mismos pacientes.",
+    "newCenterName": "Nombre del centro nuevo",
+    "newCenterPlaceholder": "Consultorio Dra. Pérez",
+    "role": "Rol",
+    "doctorHint": "Usa la app clínica: consultas, pacientes y agenda.",
+    "secretaryHint": "Solo agenda y datos administrativos de pacientes.",
+    "licenseHint": "Si no la sabés, la completa el médico al entrar.",
+    "options": "Opciones",
+    "expiresIn": "Vence en",
+    "days": "días",
+    "expiresDefault": "Sin completar, vence a los 14 días."
+  },
+  "renew": {
+    "done": "Listo",
+    "info": "Se crea un enlace nuevo con los mismos datos y vence en 14 días.",
+    "previousStops": "El enlace anterior deja de servir.",
+    "create": "Crear enlace nuevo"
+  },
+  "doctor": {
+    "joined": "Alta el {date}",
+    "resetHint": "Crea un enlace de un solo uso para que elija una contraseña nueva.",
+    "deactivatedHint": "Cuenta desactivada: reactivala antes de resetear.",
+    "deactivateDescription": "No podrá ingresar. Sus datos se conservan y podés reactivarla cuando quieras."
+  },
+  "legacy": {
+    "inviteLinkLabel": "Enlace de invitación (copialo ahora)",
+    "hospital": "Hospital",
+    "selectHospital": "Seleccionar hospital",
+    "expiresInDays": "Expira en (días, opcional)",
+    "manage": "Gestionar",
+    "deactivatedHint": "Cuenta desactivada: reactivá antes de resetear."
+  },
+  "share": {
+    "expires": "Vence el {day}.",
+    "subjects": {
+      "invite": "Tu invitación a BataGris",
+      "reset": "Elegí una contraseña nueva para BataGris",
+      "careInvite": "Tu invitación a Bata Gris"
+    },
+    "messages": {
+      "invite": "Hola {name}, te invito a probar BataGris. Activá tu cuenta con este enlace (es personal, de un solo uso):\n{link}\n{expires}",
+      "reset": "Hola {name}, con este enlace elegís una contraseña nueva para BataGris (es personal, de un solo uso):\n{link}\n{expires}",
+      "careInvite": "Hola {name}, te invito a probar Bata Gris para organizar el cuidado de tu familia. Creá tu cuenta con este enlace (es personal, de un solo uso):\n{link}\n{expires}"
+    },
+    "resetLink": "Enlace de recuperación",
+    "inviteLink": "Enlace de invitación",
+    "copy": "Copiar",
+    "mail": "Mail"
+  },
+  "usage": {
+    "summary": "Resumen de uso",
+    "cards": {
+      "activeDoctors": "Médicos activos",
+      "activeDoctorsHint": "de {total} con cuenta",
+      "consultations": "Consultas",
+      "consultationsHint": "creadas",
+      "confirmed": "Confirmadas",
+      "confirmedHint": "{rate} % de las consultas",
+      "audio": "Audio grabado",
+      "audioHint": "en {count, plural, one {# consulta} other {# consultas}} con audio",
+      "pdf": "PDF descargados",
+      "lastActivity": "Última actividad"
+    },
+    "duration": {
+      "lessThanMinute": "menos de 1 min",
+      "hoursMinutes": "{hours} h {minutes} min",
+      "minutes": "{minutes} min"
+    },
+    "noActivity": "Sin actividad",
+    "modality": {
+      "audio": "Audio {count}",
+      "manual": "escrita {count}",
+      "mixed": "mixta {count}",
+      "unknown": "sin dato {count}"
+    },
+    "feedback": "Útil {useful} · no útil {notUseful}",
+    "recorded": "{total} · {average} por consulta",
+    "table": {
+      "empty": "No hay médicos con cuenta para mostrar.",
+      "region": "Uso por médico (se desplaza a los costados)",
+      "columns": {
+        "doctor": "Médico",
+        "consultations": "Consultas",
+        "confirmed": "Confirmadas",
+        "audio": "Audio",
+        "modality": "Cómo se cargaron",
+        "pdf": "PDF",
+        "followUps": "Seguimientos",
+        "feedback": "Opinión sobre la IA",
+        "lastActivity": "Última actividad"
+      },
+      "withSummary": "con resumen {summarized} · con IA {ai}",
+      "confirmedRate": "{count} · {rate} %",
+      "mobileConsultations": "{total} · {confirmed} confirmadas"
+    },
+    "range": {
+      "label": "Rango",
+      "long": {
+        "days7": "Últimos 7 días",
+        "days30": "Últimos 30 días",
+        "days90": "Últimos 90 días",
+        "all": "Todo"
+      },
+      "short": {
+        "days7": "7 días",
+        "days30": "30 días",
+        "days90": "90 días",
+        "all": "Todo"
+      }
+    },
+    "noActivityInRange": "Sin actividad en este rango. Probá con «Todo».",
+    "byDoctor": "Por médico",
+    "byDoctorSub": "Datos de uso agregados, sin contenido clínico. Ordenado por última actividad."
+  },
+  "web": {
+    "title": "Consultas de la web",
+    "description": "Lo que llegó desde el formulario de labatagris.com. También llega por mail a info@labatagris.com. Se borran solas a los 12 meses.",
+    "markError": "No pudimos marcarla como vista. Probá de nuevo.",
+    "loadError": "No pudimos cargar las consultas. Recargá para reintentar.",
+    "empty": "No hay consultas sin ver.",
+    "profiles": {
+      "profesional": "Profesional",
+      "familiar": "Familiar",
+      "empresa": "Empresa"
+    },
+    "received": "Llegó {when}",
+    "markSeen": "Marcar como vista<sr> ({name})</sr>"
+  },
+  "hospitals": {
+    "changeSaved": "Cambio guardado",
+    "saveFailed": "No se pudo guardar",
+    "title": "Hospitales",
+    "newHospital": "Nuevo hospital",
+    "meta": "Hora de {city} · {count, plural, one {# persona} other {# personas}}",
+    "active": "Activo",
+    "inactive": "Inactivo",
+    "edit": "Editar<sr> {name}</sr>",
+    "staffTitle": "Equipo de cada hospital",
+    "staffSub": "Médicos y secretaría con acceso a un hospital.",
+    "searchLabel": "Buscar hospital o persona",
+    "searchPlaceholder": "Buscar persona o email",
+    "hospitalFilter": "Hospital",
+    "all": "Todos",
+    "reactivate": "Reactivar<sr> a {name}</sr>",
+    "deactivateDescription": "Pierde el acceso de trabajo. Sus datos se conservan y podés reactivarla después.",
+    "deactivate": "Desactivar",
+    "deactivateButton": "Desactivar<sr> a {name}</sr>",
+    "noMatch": "Nadie coincide con la búsqueda.",
+    "editTitle": "Editar hospital",
+    "createTitle": "Crear hospital",
+    "sheetDescription": "Nombre, zona horaria y estado.",
+    "zone": "Zona horaria",
+    "zoneHint": "Define la hora de la agenda y de las fechas del hospital.",
+    "activeHospital": "Hospital activo",
+    "activeHint": "Los hospitales inactivos no aparecen al invitar personal.",
+    "save": "Guardar hospital",
+    "resetLinkButton": "Enlace de recuperación<sr> para {name}</sr>"
+  },
+  "care": {
+    "loadHospitalsError": "No pudimos cargar los hospitales. Recargá para reintentar.",
+    "searchFailed": "No pudimos buscar. Reintentá.",
+    "linkMailed": "Enlace creado y enviado por mail. Si no le llega, copialo y compartilo.",
+    "linkCreated": "Enlace creado. Copialo y entregalo por tu canal habitual.",
+    "replayed": "Operación comprobada. El enlace se mostró una sola vez. Si lo perdiste, revocalo y creá otro.",
+    "changeConfirmed": "Cambio confirmado.",
+    "detailRefreshFailed": "Cambio confirmado, pero no pudimos actualizar el detalle. Volvé a elegir la ficha para comprobarlo.",
+    "unconfirmed": "No pudimos confirmar la operación.",
+    "checkResult": "Comprobar resultado del mismo pedido",
+    "requests": {
+      "title": "Solicitudes de acceso",
+      "sub": "Personas que pidieron un código desde la presentación del portal de cuidado.",
+      "loadError": "No pudimos cargar las solicitudes. Recargá para reintentar.",
+      "empty": "Todavía no hay solicitudes.",
+      "requested": "Pidió un código {when}",
+      "useEmail": "Usar este correo<sr> ({mail})</sr>",
+      "prefillHint": "Se completa en «Invitar al portal de cuidado» y en la invitación de la ficha que elijas."
+    },
+    "record": {
+      "title": "Invitar a una ficha",
+      "sub": "El código es el enlace de la invitación. Habilita el espacio de cuidado, no la historia clínica completa.",
+      "hospital": "Hospital activo",
+      "search": "Nombre o documento de la ficha",
+      "searchButton": "Buscar fichas",
+      "results": "Resultados de fichas",
+      "noResults": "No encontramos fichas en ese hospital.",
+      "loadFailed": "No pudimos cargar la ficha. Volvé a elegirla.",
+      "born": "nació el {date}",
+      "birthUnknown": "nacimiento no informado",
+      "more": "Mostrar más fichas"
+    },
+    "link": {
+      "title": "Enlace creado",
+      "copy": "Copiar enlace",
+      "onlyOnce": "Este enlace se muestra una sola vez. La aplicación no envía mensajes."
+    },
+    "detail": {
+      "label": "Accesos de la ficha",
+      "idCopied": "Identificador de la ficha copiado.",
+      "idValue": "Identificador de la ficha: {id}",
+      "copyId": "Copiar ID de la ficha"
+    },
+    "invite": {
+      "title": "Nueva invitación",
+      "email": "Correo de quien recibe",
+      "name": "Nombre de quien recibe",
+      "kind": "Tipo de vínculo",
+      "caregiver": "Cuidador/a",
+      "caregiverHint": "Familiar o persona que acompaña.",
+      "patient": "Paciente",
+      "patientHint": "La persona titular de la ficha.",
+      "verified": "Verifiqué que la cuenta destinataria corresponde a este paciente.",
+      "relationship": "Relación de cuidado",
+      "relationshipPlaceholder": "Por ejemplo: hija",
+      "authorizedBy": "Quién autorizó",
+      "byPatientHint": "Lo autorizó la persona titular.",
+      "representative": "Representante",
+      "byRepresentativeHint": "Lo autorizó su representante legal.",
+      "reference": "Referencia administrativa de la autorización",
+      "referenceHint": "De 10 a 500 caracteres. Sin datos clínicos ni documentos adjuntos.",
+      "validity": "Válida por 14 días. Los integrantes también pueden invitar familiares como cuidadores desde el portal; administración puede revocar cualquier acceso."
+    },
+    "memberships": {
+      "title": "Vínculos",
+      "empty": "Sin vínculos.",
+      "added": "alta {when}",
+      "left": "dejó de acompañar {when}",
+      "revokedAt": "revocado {when}",
+      "revoked": "Revocado",
+      "active": "Activo",
+      "resetTitle": "Crear recuperación de contraseña",
+      "resetDescription": "{staff, select, true {Esta cuenta también tiene perfil de personal. } other {}}El enlace permite cambiar la contraseña global de la cuenta, incluidos otros ámbitos. Dura 3 días y no cambia permisos.",
+      "resetLabel": "Crear recuperación",
+      "resetButton": "Crear recuperación<sr> para {name}</sr>",
+      "revokeTitle": "Revocar vínculo",
+      "revokeDescription": "Retira el acceso a esta ficha. La cuenta, sus otros vínculos y su acceso de trabajo se conservan.",
+      "revokeButton": "Revocar vínculo<sr> de {name}</sr>",
+      "memberFallback": "Integrante",
+      "emailUnavailable": "No disponible",
+      "accountFallback": "Cuenta de cuidado"
+    },
+    "invitations": {
+      "title": "Invitaciones",
+      "empty": "Sin invitaciones.",
+      "created": "creada {when}",
+      "fromCircle": "desde el círculo, por {name}",
+      "someMember": "un integrante",
+      "check": "Comprobación administrativa",
+      "identityVerified": "Identidad del paciente verificada",
+      "authorization": "{relationship} · Autorizó: {by, select, patient {paciente} other {representante}} · {reference}",
+      "recordedBy": "Registró: {id}",
+      "revokeTitle": "Revocar invitación",
+      "revokeDescription": "Este enlace dejará de permitir la aceptación. Si ya fue aceptado, deberás revocar el vínculo.",
+      "revokeButton": "Revocar invitación<sr> de {name}</sr>"
+    },
+    "resets": {
+      "title": "Recuperaciones de las cuentas vinculadas",
+      "empty": "Sin recuperaciones.",
+      "expires": "Vence {when}",
+      "revokeTitle": "Revocar recuperación",
+      "revokeDescription": "Impide volver a usar el enlace. Si el cambio de contraseña ya salió hacia el servicio de cuentas, revocar no puede cancelar esa solicitud."
+    },
+    "dialog": {
+      "checking": "Comprobando…",
+      "confirm": "Confirmar"
+    },
+    "portal": {
+      "title": "Invitar al portal de cuidado",
+      "sub": "Para quien cuida a un familiar, sin ficha en un hospital. Le llega un mail para crear su cuenta y después carga a la persona que cuida.",
+      "createFailed": "No pudimos crear la invitación.",
+      "revokeFailed": "No pudimos revocarla.",
+      "created": "Invitación creada. Mandale el enlace ahora: se muestra una sola vez.",
+      "pendingList": "Invitaciones al portal pendientes"
+    }
+  },
+  "errors": {
+    "notAvailable": "No disponible",
+    "invalidData": "Datos inválidos",
+    "invalidZone": "Zona horaria inválida",
+    "hospitalSaveFailed": "No se pudo guardar. La zona horaria no puede cambiar si hay turnos registrados.",
+    "accountUnavailable": "Cuenta no disponible",
+    "ownAccount": "No podés desactivar tu propia cuenta desde esta acción",
+    "statusFailed": "No se pudo cambiar el estado",
+    "invalidRequest": "Pedido inválido",
+    "authorizationsUnverified": "No pudimos comprobar las autorizaciones.",
+    "searchInvalid": "Revisá el hospital y la búsqueda (hasta 100 caracteres).",
+    "searchFailed": "No pudimos buscar las fichas. Reintentá.",
+    "recordUnverified": "No pudimos comprobar la ficha.",
+    "recordUnavailable": "Ficha no disponible",
+    "membershipsUnverified": "No pudimos comprobar los vínculos.",
+    "accountsUnverified": "No pudimos comprobar las cuentas.",
+    "commandInvalid": "Revisá los datos y la autorización requerida.",
+    "commandUnconfirmed": "No pudimos confirmar la operación. Comprobá el resultado con el mismo pedido.",
+    "accessUnavailable": "Acceso no disponible. Comprobá la ficha, la cuenta y el hospital.",
+    "revokeUnconfirmed": "No pudimos confirmar la operación. Comprobá el resultado.",
+    "invitationUnavailable": "Invitación no disponible.",
+    "unconfirmedCheckList": "No pudimos confirmar la operación. Revisá la lista antes de reintentar.",
+    "checkMailAndName": "Revisá el mail y el nombre.",
+    "codes": {
+      "pendingInvitation": "Ya hay una invitación pendiente para ese correo o titular. Revisala o revocala antes de crear otra.",
+      "activeMembership": "Ya existe un vínculo activo para esa cuenta o un titular de la ficha.",
+      "operationConflict": "Ese ID de operación corresponde a otro pedido.",
+      "alreadyAccepted": "La invitación ya fue aceptada. Para retirar el acceso, revocá el vínculo.",
+      "pendingReset": "Hay una recuperación pendiente o en proceso. Revocala antes de crear otra.",
+      "resetFinished": "La recuperación ya terminó y no puede revocarse.",
+      "activeAccount": "Esa persona ya tiene cuenta en el portal de cuidado."
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import { requireAdmin } from "@/lib/admin/auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
@@ -14,6 +15,7 @@ function accountStatus(i: { status: CareAccountInvitation["status"]; expires_at:
 /** Administración · Cuidado (rework L4): misma piel que el resto de Administración. */
 export default async function CareAdministration() {
   await requireAdmin()
+  const t = await getTranslations("admin")
   const hospitals = await createAdminClient().from("hospitals").select("id,name").eq("active", true).order("name")
   const requests = await (await createClient()).rpc("care_access_requests_list")
   // ADR-034: invitaciones al portal sin ficha (service role, después de requireAdmin()).
@@ -39,7 +41,7 @@ export default async function CareAdministration() {
   return (
     <AdminPage section="cuidado">
       {hospitals.error ? (
-        <p role="alert">No pudimos cargar los hospitales. Recargá para reintentar.</p>
+        <p role="alert">{t("care.loadHospitalsError")}</p>
       ) : (
         <CareManagement hospitals={hospitals.data ?? []} requests={list} accountInvitations={accountInvitations} />
       )}

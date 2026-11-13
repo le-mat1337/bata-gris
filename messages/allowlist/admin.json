@@ -1,0 +1,10 @@
+{
+  "identical": [
+    "admin.common.email",
+    "admin.legacy.hospital",
+    "admin.hospitals.hospitalFilter",
+    "admin.usage.table.columns.audio",
+    "admin.usage.duration.minutes"
+  ],
+  "spanishInEnglish": []
+}
