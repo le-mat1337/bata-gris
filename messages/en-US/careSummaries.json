@@ -1,7 +1,7 @@
 {
   "document": {
-    "noticeV1": "Information provided by patients/caregivers. It is not a confirmed clinical document, nor a diagnosis, physical exam, or clinical finding.",
-    "noticeV2": "Summary prepared by patients/caregivers. It distinguishes text published by clinicians, family contributions, reviewed plans, and reported results. It is not a confirmed clinical document.",
+    "noticeV1": "Information provided by patients or caregivers. It is not a confirmed clinical document, diagnosis, physical exam, or clinical finding.",
+    "noticeV2": "Summary prepared by patients or caregivers. It separates text shared by clinicians, family contributions, reviewed plans, and reported results. It is not a confirmed clinical document.",
     "notRecorded": {
       "masculine": "Not recorded",
       "feminine": "Not recorded",
@@ -10,25 +10,25 @@
     "deliveryFields": {
       "doctorTreatment": "Treatment ordered by the doctor",
       "recommendations": "Shared recommendations",
-      "alarms": "Warning signs · keep the conditions as written",
+      "alarms": "Warning signs · conditions kept as written",
       "followUp": "Follow-up · not a booked appointment"
     },
     "stored": {
       "professionalDelivery": "Shared by a clinician in BataGris",
-      "replacedExplicitly": "Source explicitly replaced by a newer share. Review the plan; this is not an order to discontinue.",
-      "sourceWithdrawn": "Clinician's source withdrawn: review the plan. This does not mean stopping the treatment.",
-      "sourceReplaced": "Clinician's source replaced: review the plan. This does not mean stopping the treatment.",
+      "replacedExplicitly": "Source explicitly replaced by a newer version shared by the clinician. Review the plan; this is not an order to stop treatment.",
+      "sourceWithdrawn": "Clinician's source withdrawn: review the plan. This does not mean the treatment should stop.",
+      "sourceReplaced": "Clinician's source replaced: review the plan. This does not mean the treatment should stop.",
       "reportedCondition": "Reported condition"
     },
     "professional": {
       "verified": "Verified clinician source: {name} · {field}",
-      "consultation": "Doctor's visit {consultation} · confirmed revision {revision} · encounter recorded {encounter} · confirmed {confirmed}",
-      "publication": "Publication {publication} · item {item} · published {published}",
+      "consultation": "Doctor's visit {consultation} · confirmed revision {revision} · visit date {encounter} · confirmed {confirmed}",
+      "publication": "Publication {publication} · item {item} · shared {published}",
       "incorporated": "Added to care by {name} on {at}; the plan and results are as reported by the care circle."
     },
     "instructionStates": {
       "active": "Recorded as active",
-      "suspended": "Reported as suspended",
+      "suspended": "Reported as paused",
       "archived": "Archived"
     },
     "instruction": {
@@ -37,7 +37,7 @@
       "textNotRecorded": "Text not recorded",
       "received": "Text received: {text}",
       "dates": "Reported start: {start} · End: {end} · Days: {days}",
-      "source": "{published, select, yes {Published source} other {Reported source}}: {source} · {published, select, yes {Publishing clinician} other {Reported clinician}}: {professional} · Instruction date: {date}",
+      "source": "{published, select, yes {Source} other {Reported source}}: {source} · {published, select, yes {Shared by} other {Reported clinician}}: {professional} · Instruction date: {date}",
       "familyNote": "Family note from {name} · {at}: {text}",
       "sharedNote": "Shared note: {note}",
       "reason": "Reported reason: {reason}",
@@ -47,7 +47,7 @@
     "overview": {
       "title": "Care summary",
       "period": "From {from} to {to}, inclusive. Reference time zone: {zone}.",
-      "version": "{preview, select, yes {Preview version} other {Version {version}}} · Data cutoff and generation: {cutoff}",
+      "version": "{preview, select, yes {Preview version} other {Version {version}}} · Data cutoff and generation time: {cutoff}",
       "preparedBy": "Prepared by: {name} · {at}",
       "identifier": "ID: {id}",
       "identifierWithPrevious": "ID: {id} · Previous version: {previous}",
@@ -66,18 +66,18 @@
     "medication": {
       "title": "Medication recorded as active at cutoff",
       "instruction": "Care instruction {id}",
-      "instructionLate": "Care instruction {id} · entered after the period"
+      "instructionLate": "Care instruction {id} · added after the period"
     },
     "instructions": {
       "title": "Recorded directions and versions for the period",
-      "header": "Care instruction {id} · Original author: {author} · Entered: {at}",
-      "headerRetrospective": "Care instruction {id} · Original author: {author} · Entered: {at} · Information entered retroactively",
+      "header": "Care instruction {id} · Original author: {author} · Added: {at}",
+      "headerRetrospective": "Care instruction {id} · Original author: {author} · Added: {at} · Information added retroactively",
       "neverOrganized": "Follow-up was never set up: scheduled times cannot be assessed, and nonadherence cannot be inferred.",
       "noVersion": "No version attributable to this period; kept as current information at cutoff."
     },
     "sources": {
       "title": "Status of clinician sources at cutoff",
-      "line": "Care instruction {instruction} · publication {publication} · item {item}: {state, select, available {Available} withdrawn {Withdrawn} other {Replaced}}{hasAt, select, yes { since {at}} other {}}{hasReason, select, yes { · {reason}} other {}}. Withdrawing a source is not a clinical order to discontinue it."
+      "line": "Care instruction {instruction} · publication {publication} · item {item}: {state, select, available {Available} withdrawn {Withdrawn} other {Replaced}}{hasAt, select, yes { since {at}} other {}}{hasReason, select, yes { · {reason}} other {}}. Withdrawing a source is not a clinical order to stop treatment."
     },
     "news": {
       "period": "Updates and questions for the period",
@@ -85,25 +85,25 @@
       "olderQuestion": "Open questions from before the period",
       "head": "{category}{question, select, pending { · Open} resolved { · Resolved, as reported} other {}} · {when}",
       "authorship": "Original author: {creator} · Written: {written} · Version {version} by {author} · {at} · Source: {id}.",
-      "link": "Link: care instruction {instruction}, version {version}. Adding a note does not change the follow-up result.",
-      "linkSchedule": "Link: care instruction {instruction}, version {version} · schedule {schedule} · scheduled time {key}. Adding a note does not change the follow-up result.",
+      "link": "Linked to care instruction {instruction}, version {version}. Adding a note does not change the follow-up result.",
+      "linkSchedule": "Linked to care instruction {instruction}, version {version} · schedule {schedule} · scheduled time {key}. Adding a note does not change the follow-up result.",
       "resolvedByCircle": "The care circle reported this as resolved; it is not a verified medical answer."
     },
     "schedules": {
       "title": "Plans, scheduled times, and provenance",
       "header": "Schedule {id} · Care instruction {instruction}, version {version} · {zone}",
-      "range": "Start: {start} · Inclusive end: {end} · Scheduled by: {name} · Recorded: {at}",
+      "range": "Start: {start} · End (inclusive): {end} · Set up by: {name} · Recorded: {at}",
       "noEnd": "Not set",
       "closed": "Closed: {at} · {reason}",
       "occasion": "{date} · {label} · {zone} · {time} · {state}{anomaly, select, yes { · calendar anomaly} other {}} · scheduled time {key}",
       "noTime": "no set time",
-      "history": "{current, select, yes {Current result} other {Earlier entry}} v{version}: {outcome, select, withdrawn {Withdrawn} done {Reported done} other {Reported not done}} · Reported event time: {fact} · Logged by {name} on {recorded}{hasNote, select, yes { · Note: {note}} other {}}",
+      "history": "{current, select, yes {Current result} other {Earlier entry}} v{version}: {outcome, select, withdrawn {Withdrawn} done {Reported done} other {Reported not done}} · Reported date of event: {fact} · Logged by {name} on {recorded}{hasNote, select, yes { · Note: {note}} other {}}",
       "noOccasions": "No scheduled times in this period; unreported conditions do not create obligations."
     },
     "scope": {
       "title": "Scope and missing information",
       "noNewsNoSymptoms": "Having no logged updates does not mean there were no symptoms. Accounts and check marks are reported statements; if they differ, both sources are kept without clinical interpretation.",
-      "dates": "The logging date, the event date, and the correction date are different. Medication active at cutoff describes the record, not a confirmation that it is clinically current.",
+      "dates": "The logging date, the event date, and the correction date are distinct. Medication active at cutoff describes the record, not a confirmation that it is clinically current.",
       "sources": "Only the sources in this version are included. Original attachments, other notes from the care circle, and private well-being entries are not part of this document.",
       "sharing": "Preparing or copying does not automatically share anything in BataGris. Withdrawing a publication prevents new views; it does not remove copies already downloaded."
     },
@@ -116,7 +116,7 @@
   },
   "pdf": {
     "title": "Care summary · contributions from the care circle",
-    "footer": "Information provided by patients/caregivers · {page} / {total}",
+    "footer": "Information provided by patients or caregivers · {page} / {total}",
     "unrepresentableTitle": "Symbols that cannot be rendered",
     "unrepresentableBody": "Some symbols in the original text cannot be drawn in this PDF and were marked as [emoji] or [?]. The text copy of the summary keeps the original."
   },
@@ -143,15 +143,15 @@
   "errors": {
     "body": "Please check your entry.",
     "fields": "Please check the fields in your entry.",
-    "resultUnverified": "We couldn't verify the result. Check the same request before continuing.",
+    "resultUnverified": "We couldn't verify the result. Check the status of this request before continuing.",
     "result": {
       "versionConflict": "Someone else saved changes. Check the saved version and review your draft.",
       "operationConflict": "This request was already used with different data.",
       "previewExpired": "The preview expired. Generate and review a new one.",
-      "periodInvalid": "Choose valid, inclusive dates that aren't in the future: up to 93 days.",
-      "volumeLimit": "The scope exceeds the volume limits. Try a shorter period. No partial summary was generated.",
+      "periodInvalid": "Choose valid dates (inclusive, not in the future), up to 93 days.",
+      "volumeLimit": "This period exceeds the data limit. Try a shorter one. No partial summary was created.",
       "previousPeriod": "The previous version must belong to the same patient and period.",
-      "alreadyPublished": "This version was already published for that authorization. Check its publications.",
+      "alreadyPublished": "This version was already shared under that authorization. Check its publications.",
       "alreadyAuthorized": "That doctor already has an active authorization.",
       "withdrawn": "This update was withdrawn. You can view its history."
     },
@@ -170,30 +170,30 @@
   "viewer": {
     "exportDenied": "We couldn't export. Check your access again.",
     "copied": "Summary copied.",
-    "copyFailed": "It couldn't be copied. Select the text and copy it manually.",
+    "copyFailed": "We couldn't copy it. Select the text and copy it manually.",
     "pdfReady": "PDF ready to download.",
     "exportFailed": "We couldn't export. Check your access and try again.",
     "listen": "Listen to the summary by section",
-    "laterChanges": "There have been later changes in the care circle. This version keeps the cutoff shown; you can prepare another version.",
-    "laterSourceChanges": "There have been later changes to the included sources. This publication keeps the cutoff shown.",
+    "laterChanges": "The care circle has made changes since then. This version keeps the cutoff shown; you can prepare a new version.",
+    "laterSourceChanges": "The included sources have changed since then. This publication keeps the cutoff shown.",
     "copy": "Copy summary",
     "downloadPdf": "Download PDF",
     "manualCopy": "Summary to copy manually"
   },
   "medical": {
-    "unnamedPatient": "Patient name not recorded",
+    "unnamedPatient": "Unnamed patient",
     "pageTitle": "Care summaries",
     "pageSubtitle": "For {name} · {document}",
-    "notice": "They're prepared by the patient or their family, with the sources identified in each version. Reading them doesn't change any consultation or make them a confirmed clinical document.",
+    "notice": "Prepared by the patient or their family, with the sources identified in each version. Reading them doesn't change any consultation or make them a confirmed clinical document.",
     "unavailableTitle": "No summaries available for your account",
-    "unavailableBody": "No one may have shared one with you yet, or we couldn't verify your access.",
+    "unavailableBody": "Maybe no one has shared one with you yet, or we couldn't verify your access.",
     "checking": "Checking access…",
     "checkAgain": "Check again",
     "period": "From {from} to {to}, inclusive",
     "sharedBy": "Version {version} · Shared by {name} on {at}",
     "state": "{state, select, active {Available} replaced {Replaced by another version} other {Withdrawn}}",
     "recipient": "Recipient: {recipient}",
-    "affected": "There have been later changes to the included sources. The published version keeps its content.",
+    "affected": "The included sources have changed since then. The published version keeps its content.",
     "open": "Open version {version}",
     "emptyTitle": "No summaries have been shared with your account yet",
     "emptyBody": "When the patient or their family shares one for this patient record, it will appear here."
@@ -206,7 +206,7 @@
       "withdraw": "Publication withdrawn. Copies already downloaded can't be withdrawn.",
       "preview": "Preview ready. Review the dates and content."
     },
-    "uncertain": "The result is uncertain. Check the same request.",
+    "uncertain": "The result is uncertain. Check the status of this request.",
     "presets": {
       "seven": "Last 7 days",
       "thirty": "Last 30 days",
@@ -236,7 +236,7 @@
     "stepCurrent": " (current step)",
     "intro": "Gather what's been logged about {name} · {place}. Preparing it doesn't share anything with the doctor. Authorized members of the care circle can view saved versions.",
     "olderCheckbox": "Also include earlier open questions, in a separate section",
-    "limits": "Up to 93 days, inclusive. Each schedule keeps its original local date and time zone. The server confirms the dates for quick periods.",
+    "limits": "Up to 93 days, inclusive. Each schedule keeps its original local date and time zone. For preset periods, the server confirms the exact dates.",
     "reader": {
       "periodLabel": "Listen to the period and steps",
       "periodChosen": "Selected period: {label}.",
@@ -244,7 +244,7 @@
       "notChosen": "Not chosen",
       "serverRange": "The server will show the exact inclusive dates when it prepares the preview.",
       "zone": "Time zone: {zone}.",
-      "steps": "Preparing doesn't save a version or share anything. Next, you review the selection, save a version, and separately confirm Share in BataGris.",
+      "steps": "Preparing doesn't save a version or share anything. Then you review the selection, save a version, and confirm “Share in BataGris” as a separate step.",
       "newsLabel": "Listen to updates and selection",
       "newsTitle": "{included, select, yes {Included} other {Excluded}}: {category}",
       "versionLabel": "Listen to version and recipient",
@@ -267,7 +267,7 @@
     "newsCategory": "{category}{older, select, yes { · earlier open question} other {}}",
     "noNews": "No updates logged for this scope.",
     "seeSummary": "See how the summary looks",
-    "reviewedCheck": "I reviewed the patient, the dates, the cutoff, and the selected content.",
+    "reviewedCheck": "I've reviewed the patient, the dates, the cutoff, and the selected content.",
     "saveVersion": "Save this version",
     "backToPeriod": "Back to period",
     "saveHint": "Saving doesn't share it. The next step asks you to choose the doctor and confirm.",
@@ -284,7 +284,7 @@
     "newVersionHint": "Prepare another preview for the same period. It will stay linked to the previous version.",
     "newVersion": "Prepare a new version",
     "shareHint": "It doesn't send messages or notify the doctor, and it doesn't confirm they read it. You can withdraw the publication later; copies already downloaded can't be withdrawn.",
-    "checkRequest": "Check the same request",
+    "checkRequest": "Check request status",
     "cancel": "Cancel",
     "history": {
       "title": "Saved versions and publications ({count})",
@@ -293,7 +293,7 @@
       "loadFailed": "We couldn't load the version.",
       "savedItem": "Version {version} · {from} to {to}",
       "publications": "Publications in Bata Gris",
-      "withdrawNote": "Withdrawing a publication keeps the administrative authorization and the history. It doesn't recover downloaded copies.",
+      "withdrawNote": "Withdrawing a publication keeps the administrative authorization and the history. It doesn't remove copies already downloaded.",
       "noPublications": "No publications.",
       "publication": "Version {version} · {recipient} · {state, select, active {Available} replaced {Replaced} other {Withdrawn}}",
       "publicationDetail": "From {from} to {to}, inclusive · Shared by {name} · {at}",
@@ -308,7 +308,7 @@
     "dialog": {
       "title": "Share this version in Bata Gris",
       "description": "{name} · {place}. From {from} to {to}, inclusive. Recipient: {recipient}. Version {version}.",
-      "body": "Exactly the reviewed version is shared, with its cutoff of {cutoff} No messages are sent, and it doesn't confirm it was read. Access continues if the publisher's membership changes, until the publication is withdrawn or the authorization is revoked.",
+      "body": "The exact version you reviewed is shared, with its cutoff of {cutoff} No messages are sent, and it doesn't confirm it was read. Access continues even if the membership of the person who shared it changes, until the publication is withdrawn or the authorization is revoked.",
       "confirm": "Confirm publication"
     }
   },
@@ -392,12 +392,12 @@
     "pendingCount": "{count, plural, one {# open} other {# open}}",
     "nextAppointment": "For the next doctor's visit",
     "noQuestions": "No open questions. Add one with the “Question” type.",
-    "resolveHint": "Mark it resolved once you've asked. It isn't a medical answer.",
+    "resolveHint": "Mark it resolved once you've asked the doctor. This isn't a medical answer.",
     "prepareSummary": "Prepare summary for the doctor",
     "share": {
       "title": "To keep on hand or share",
       "mineTitle": "My summary for the doctor's visit",
-      "mineBody": "Just for you: open questions and how the past few days went. It isn't sent.",
+      "mineBody": "Just for you: open questions and how the past few days went. Nothing is sent.",
       "mineAria": "View and copy my summary for the doctor's visit",
       "viewCopy": "View and copy",
       "familyTitle": "Weekly summary for a family member",

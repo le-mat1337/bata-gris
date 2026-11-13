@@ -20,7 +20,7 @@
     "access_revoked": "Access not available",
     "instruction_closed": "The care instruction or its plan changed",
     "occasion_cancelled": "Scheduled time canceled",
-    "result_recorded": "A result was already recorded for this time",
+    "result_recorded": "This scheduled time already has a reported result",
     "expired": "The 15-minute window passed",
     "quota": "Daily notification limit reached",
     "lease_lost": "The process was interrupted; we can't verify whether it was sent",
@@ -79,7 +79,7 @@
     "testBody": "Local test for this device. Real notifications only show this kind of text.",
     "localRemoveFailed": "We couldn't verify notifications were turned off on this device. You can turn off notifications in your browser settings.",
     "noInstant": "No valid time",
-    "planned": "Notification scheduled",
+    "planned": "Planned notification",
     "checkDevice": "Check this device",
     "modes": {
       "once": "A single time",
@@ -138,7 +138,7 @@
     "personalTime": "A personal notification time doesn't change what the clinician ordered. The plan keeps its time zone even if you travel.",
     "backToList": "Back to the list",
     "nextDevices": "Next: devices",
-    "confirmDisable": "Confirm turning off",
+    "confirmDisable": "Confirm and turn off",
     "noDeviceTitle": "No device is turned on yet.",
     "noDeviceBody": "Without a device, notifications aren't shown. Turn on this device: your browser will ask for permission to show notifications.",
     "chooseOne": "Choose at least one device to review the notifications.",
@@ -197,7 +197,7 @@
     "savedOff": "Done. We won't send you these notifications.",
     "savedPaused": "We saved your notifications, but they're paused. Resume them to get them.",
     "saved": "Done. We'll notify you on {zone} time.",
-    "resumed": "Done. Your notifications start again from now.",
+    "resumed": "Done. Your notifications are back on, starting now.",
     "title": "Notifications for you",
     "intro": "We'll notify you on this phone or computer, even when BataGris is closed.",
     "pausedByYou": "You paused all your notifications.",
@@ -223,7 +223,7 @@
     "chooseToSave": "Choose at least one device to save.",
     "saving": "Saving…",
     "save": "Save notifications",
-    "acceptedNote": "“Accepted by the service” means the notification service received the request, not that anyone saw it. Each notification lasts 15 minutes: if the phone is offline at that time, that notification won't arrive."
+    "acceptedNote": "“Accepted by the service” means the notification service received the request, not that anyone saw it. Each notification is valid for 15 minutes: if the phone is offline at that time, that notification won't arrive."
   },
   "errors": {
     "signIn": "Please sign in again.",
