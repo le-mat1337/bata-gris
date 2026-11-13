@@ -1,6 +1,6 @@
 {
   "brand": {
-    "description": "Clinical assistant for AI-supported medical consultations, with reviewed transcription and mandatory clinician sign-off.",
+    "description": "AI clinical assistant for medical consultations, with reviewed transcription and required clinician sign-off.",
     "shortDescription": "AI-assisted medical consultation with clinician sign-off.",
     "pilotNotice": "This is a pilot version: anything you enter is saved in BataGris. Enter only the information that's necessary."
   },

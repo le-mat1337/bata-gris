@@ -26,7 +26,7 @@ export const CONTENIDO_EN = {
   },
   PUERTAS: [
     { href: "#profesionales", icono: "profesional", titulo: "Are you a healthcare professional?", texto: "We've got you covered" },
-    { href: "#familias", icono: "familia", titulo: "Caring for a family member?", texto: "We're with you" },
+    { href: "#familias", icono: "familia", titulo: "Are you caring for a family member?", texto: "We're with you" },
     { href: "#empresas", icono: "empresa", titulo: "Are you an employer?", texto: "We care for your team, too" },
   ],
   VOCES: {
@@ -44,8 +44,8 @@ export const CONTENIDO_EN = {
       { valor: "87%", texto: "of caregivers don't use any digital tool to stay organized." },
       { valor: "92%", texto: "of doctors say paperwork takes time away from their patients." },
     ],
-    extra: "Your story matters too. Tell us yours.",
-    fuente: "La Bata Gris surveys, June to August 2026. Samples: 25 caregivers, 13 doctors, 42 healthcare professionals.",
+    extra: "Your story matters, too. Tell us yours.",
+    fuente: "Surveys conducted by La Bata Gris, June to August 2026. Samples: 25 caregivers, 13 doctors, and 42 healthcare professionals.",
   },
   HISTORIA: {
     etiqueta: "Our story",
@@ -99,7 +99,7 @@ export const CONTENIDO_EN = {
       items: [
         "The platform for your employees",
         "Live training sessions with specialist doctors",
-        "Reports for HR, with no health data",
+        "HR reports with no health data",
       ],
       tarjeta: {
         titulo: "The “Caring for those who care” program",

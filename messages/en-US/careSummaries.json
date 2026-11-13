@@ -117,8 +117,8 @@
   "pdf": {
     "title": "Care summary · contributions from the care circle",
     "footer": "Information provided by patients or caregivers · {page} / {total}",
-    "unrepresentableTitle": "Symbols that cannot be rendered",
-    "unrepresentableBody": "Some symbols in the original text cannot be drawn in this PDF and were marked as [emoji] or [?]. The text copy of the summary keeps the original."
+    "unrepresentableTitle": "Symbols that cannot be displayed",
+    "unrepresentableBody": "Some symbols in the original text cannot be displayed in this PDF and were replaced with [emoji] or [?]. The text copy of the summary keeps the original."
   },
   "news": {
     "categories": {

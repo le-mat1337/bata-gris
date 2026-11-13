@@ -47,7 +47,7 @@ export function PoliticaEn() {
           </li>
           <li>
             <strong>Patients (professional side):</strong> the administrative record entered by the professional (for
-            example, name, identity document, date of birth, contact details, and health coverage), the audio and
+            example, name, ID number, date of birth, contact details, and health coverage), the audio and
             transcription of the consultation, the clinical summary and analysis, the versions confirmed by the
             professional, the schedule, and follow-up.
           </li>
@@ -95,7 +95,7 @@ export function PoliticaEn() {
         </p>
       </Section>
 
-      <Section title="4. Who it is shared with">
+      <Section title="4. Who we share it with">
         <p>Within BataGris, each person sees only what concerns them:</p>
         <ul>
           <li>A patient&apos;s record and consultations: authorized staff at the patient&apos;s center.</li>
@@ -116,7 +116,7 @@ export function PoliticaEn() {
           <li>
             <strong>OpenAI:</strong> processes the audio and text of the consultation in order to transcribe, summarize,
             and analyze it. It also processes whatever you choose to send to the care portal assistant, when it is
-            available. We do not send it the name, identity document, or contact details from the record, but the audio or
+            available. We do not send it the name, ID number, or contact details from the record, but the audio or
             the notes may contain them if they are spoken or written.
           </li>
           <li>
