@@ -15,14 +15,14 @@
           "detalle": "From any province."
         },
         {
-          "nombre": "National mental health crisis support line",
+          "nombre": "Línea Nacional de Orientación y Apoyo en la Urgencia de Salud Mental (national mental health crisis line)",
           "detalle": "Free, 24 hours a day."
         }
       ]
     },
     "Costa Rica": {
       "emergencia": {
-        "nombre": "Emergency services (with psychological support 24 hours a day)"
+        "nombre": "Emergency services (with 24-hour psychological support)"
       },
       "lineas": [
         {

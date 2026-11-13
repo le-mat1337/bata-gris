@@ -2,7 +2,7 @@
   "titulo": "Caregiver burden scale",
   "intro": {
     "titulo": "How much is caregiving weighing on you?",
-    "que_mide": "These are 22 questions about how caregiving affects you: your health, your time, your social life, your finances, and your relationship with the person you care for. It doesn't judge how you give care: it shows how much it's costing you.",
+    "que_mide": "These are 22 questions about how caregiving affects you: your health, your time, your social life, your finances, and your relationship with the person you care for. It doesn't judge your caregiving. It shows how much it's costing you.",
     "duracion": "It takes about 5 minutes.",
     "aviso": "This questionnaire is only a guide and doesn't replace a professional evaluation.",
     "privacidad": "Your answers stay in your account. Care circle members and medical staff can't see them, and you can delete them anytime.",
@@ -14,7 +14,7 @@
   "consentimiento": {
     "titulo": "Before you start",
     "texto": "Your answers are health information. To show you how you're doing over time, Bata Gris saves your answers, your score, and the date in your account.",
-    "casilla": "I agree that Bata Gris can save my answers in my account. I can delete them anytime.",
+    "casilla": "I agree to let Bata Gris save my answers in my account. I can delete them anytime.",
     "falta": "To continue, check the box.",
     "seguir": "Continue"
   },
@@ -24,7 +24,7 @@
     "siguiente": "Next",
     "ver_resultado": "See my result",
     "falta": "Choose an answer to continue.",
-    "guardado": "Your progress is saved: if you leave, you can pick up from here later.",
+    "guardado": "Your progress is saved. If you leave, you can pick up here later.",
     "leyenda": "How often does this happen to you?"
   },
   "resultado": {
@@ -36,14 +36,14 @@
     "repetir_titulo": "Would you like a reminder to take it again?",
     "repetir_ayuda": "We'll show it in Well-being when the date comes.",
     "repetir_no": "No, thanks",
-    "repetir_guardado": "Done. We'll remind you.",
+    "repetir_guardado": "All set. We'll remind you.",
     "guardando": "Saving your result…",
     "historial": "See how you're doing over time",
     "volver": "Back to Well-being"
   },
   "mensajes": {
     "sin_sobrecarga": {
-      "titulo": "That's good! Keep taking care of yourself.",
+      "titulo": "Good news! Keep taking care of yourself.",
       "texto": "Right now there's no sign of burden. We recommend taking the test again in 3 months, or sooner if something changes.",
       "recomendaciones": [
         "Keep doing what's good for you, even if it's just a little each day.",
@@ -58,7 +58,7 @@
         "Set aside time for yourself every day, even if it's just 15 minutes.",
         "Try to sleep and eat at regular times as much as you can.",
         "Tell someone you trust how you're doing.",
-        "Add another family member in Bata Gris to share the caregiving."
+        "Add another family member on Bata Gris to share the caregiving."
       ]
     },
     "intensa": {
@@ -90,8 +90,8 @@
   "entrada": {
     "titulo": "Caregiver burden scale",
     "texto": "22 questions to see how much caregiving is costing you. About 5 minutes, just for you.",
-    "ultima": "Last time: {fecha}.",
-    "toca": "It's time to take it again: the last one was on {fecha}.",
+    "ultima": "Last taken: {fecha}.",
+    "toca": "It's time to take it again. You last took it on {fecha}.",
     "proxima": "We'll remind you on {fecha}.",
     "borrador": "You have one in progress."
   },

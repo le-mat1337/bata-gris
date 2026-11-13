@@ -6,15 +6,15 @@
   "errors": {
     "resultUnverified": "We couldn't confirm the result. Check the same request before you continue.",
     "resultRetry": "We couldn't confirm the result. Please try again.",
-    "versionConflict": "This entry changed in another session. Look at what's saved and review your draft again.",
+    "versionConflict": "This entry changed in another session. Check what's saved and review your draft again.",
     "dayExists": "There's already a check-in for that day. Open it before you correct it.",
-    "identityUsed": "This entry was already used. Look at what's saved before you continue.",
+    "identityUsed": "This entry was already used. Check what's saved before you continue.",
     "operationConflict": "This request was already used with different details.",
-    "calendarChanged": "Your day or personal time zone changed. Update the reference and review again.",
-    "zoneRequired": "First, confirm your personal time zone.",
+    "calendarChanged": "The day or your personal time zone changed. Update the calendar and review again.",
+    "zoneRequired": "Confirm your personal time zone first.",
     "zoneInvalid": "Choose a valid time zone.",
     "dateInvalid": "Choose a day between today and the previous 30 days, based on your personal time zone.",
-    "volumeLimit": "You've reached the limit of entries or actions. Nothing was partially saved.",
+    "volumeLimit": "You've reached the limit for entries or actions. None of it was saved.",
     "recordUnavailable": "Entry or access unavailable.",
     "checkRequest": "Please check the request details.",
     "checkPayload": "Please check what you sent.",
@@ -35,10 +35,10 @@
     "errors": {
       "resultUnverified": "We couldn't confirm the result. Retry the same request before you create another one.",
       "operationConflict": "That request was already used with different details. Review it again before you continue.",
-      "personalLimit": "You've already added 10 people. To add another one, write to us.",
-      "noEmail": "Your account doesn't have a valid email address to be listed as a caregiver. Write to us.",
+      "personalLimit": "You've already added 10 people. To add another, contact us.",
+      "noEmail": "Your account doesn't have a valid email address to be listed as a caregiver. Please contact us.",
       "versionConflict": "Someone else in the care circle changed these details. Open them again to see the latest.",
-      "hospitalCircle": "The hospital corrects the details in its patient record. Here you can change the name you use for them.",
+      "hospitalCircle": "Only the hospital can correct the details in its patient record. Here you can change what you call them.",
       "personalCircle": "The summary for the hospital doctor isn't available for people added by family."
     }
   },
@@ -63,7 +63,7 @@
     "weeklySub": "Weekly check-in · 1 minute",
     "notesText": "They're in your Journal. Only you can see them.",
     "notesLink": "Go to your notes",
-    "privacy": "This space belongs to your account. The app's permissions keep it from being shared with care circle members or medical staff. It doesn't judge how you give care."
+    "privacy": "This space belongs to your account. The app's permissions keep it from being shared with care circle members or medical staff. It doesn't judge your caregiving."
   },
   "checkin": {
     "questions": {
@@ -112,7 +112,7 @@
     "activityNone": "Not recorded",
     "title": "Check-in · {day}",
     "correctTitle": "Correct the check-in for {day}",
-    "dayLegend": "Day of the entry",
+    "dayLegend": "Day for this entry",
     "dayHint": "Today or the previous 30 days · {zone} time.",
     "listen": "Listen to the questions and options",
     "likes": "Things you enjoy",
@@ -142,14 +142,14 @@
     "recordGone": "This entry is no longer available. Its content was cleared from this screen.",
     "loadError": "We couldn't refresh your entries. Try loading them again.",
     "checkinIncomplete": "Answer all four questions before you review. The activity is optional.",
-    "noteInvalid": "Write a note of up to 4,000 characters, with at least one character that isn't a space.",
+    "noteInvalid": "Write a note of up to 4,000 characters. It can't be blank.",
     "receiptPending": "There's no confirmed receipt yet. You can retry the same request.",
-    "deletedConfirmed": "Content deleted. The receipt confirms the past action and doesn't restore any content.",
-    "savedConfirmed": "{action}. Saving confirmed.",
+    "deletedConfirmed": "Content deleted. The receipt records that it happened; it doesn't bring back any content.",
+    "savedConfirmed": "{action}. Save confirmed.",
     "uncertain": "Result unclear: the request may have been saved. Check its receipt or retry the same request.",
     "uncertainHint": "Don't change the request until you've checked it. The receipt belongs to your account.",
     "checkResult": "Check result",
-    "retrySame": "Retry same request",
+    "retrySame": "Retry the same request",
     "retryRead": "Try loading again",
     "loading": "Loading your entries…"
   },
@@ -162,7 +162,7 @@
     "label": "Personal time zone",
     "choose": "Choose a time zone",
     "optionCurrent": "{zone} (current)",
-    "deviceHint": "The first option comes from this device. Check it before you confirm.",
+    "deviceHint": "We preselected this device's time zone. Check it before you confirm.",
     "review": "Review time zone",
     "change": "Change time zone"
   },
@@ -182,9 +182,9 @@
     "more": "More changes"
   },
   "editor": {
-    "stale": "There's a newer version. Your draft wasn't overwritten. Look at what's saved and load it to edit again.",
+    "stale": "There's a newer version. Your draft wasn't overwritten. Check what's saved and load it to edit again.",
     "calendarChanged": "Your personal calendar changed. Your draft is still dated {day}.",
-    "updateReference": "Update the reference to review",
+    "updateReference": "Update the calendar and review",
     "review": "Review before saving",
     "discard": "Discard draft",
     "discarded": "Draft discarded. It wasn't saved.",
@@ -207,19 +207,19 @@
     "otherWeek": "See another week",
     "untilLegend": "Seven days ending",
     "listen": "Listen to the seven days",
-    "listenSummary": "From {from} to {to}. {count} of seven days logged.",
-    "note": "A day that isn't logged doesn't count as a bad day: it just wasn't logged."
+    "listenSummary": "From {from} through {to}. {count} of seven days logged.",
+    "note": "A day without an entry isn't a bad day. It just wasn't logged."
   },
   "notes": {
     "title": "Your private notes",
     "onlyYou": "Only you",
-    "intro": "Your family and the doctor don't see what you write here. You don't need to do a check-in to write.",
+    "intro": "Your family and the doctor can't see what you write here. You don't need to do a check-in to write a note.",
     "needZone": "To write notes, first confirm your time zone in <link>Well-being</link>.",
     "new": "New private note",
     "editing": "Editing your note",
     "correct": "Correct note",
     "label": "Your note",
-    "placeholder": "Write down whatever you need to let out…",
+    "placeholder": "Write whatever you need to get off your chest…",
     "counter": "{count} / 4,000 characters",
     "listenDraft": "Listen to the note draft",
     "emptyDraft": "You haven't written a note yet.",
@@ -248,7 +248,7 @@
     "confirmDelete": "Confirm deletion",
     "confirmSave": "Confirm and save",
     "zone": "Personal time zone: {zone}. It only affects new entries; your history stays where it is.",
-    "delete": "Deleting removes the content from the active database. Neither the text nor earlier answers are kept. There's no trash. Private technical references remain so that a retry can't restore it. Backups follow their own retention cycle.",
+    "delete": "Deleting removes the content from the active database. The text and earlier answers aren't kept, and there's no trash. Private technical references stay so a retry can't bring it back. Backups follow their own retention schedule.",
     "dayZone": "Day {day}. Time zone {zone}.",
     "correction": "The correction replaces the previous content, which isn't kept as a version you can recover."
   },
@@ -262,7 +262,7 @@
     "appointment": "Help me get an appointment with a professional",
     "nowTitle": "Talk to someone now",
     "appointmentTitle": "An appointment with a professional",
-    "appointmentText": "For now, Bata Gris doesn't book appointments. You can ask your primary care doctor or your health plan (obra social); below, you can save their details to keep them handy.",
+    "appointmentText": "Bata Gris can't book appointments yet. You can ask your primary care doctor or your health plan (obra social). Below, you can save their contact details to keep them handy.",
     "callNow": "If you're in danger or feel you might hurt yourself, call {number} now ({service} in {country}).",
     "callLocal": "If you're in danger or feel you might hurt yourself, call your local emergency services now.",
     "callLocalArgentina": "If you're in danger or feel you might hurt yourself, call your local emergency services now (911 in Argentina).",
@@ -273,26 +273,26 @@
     "label": "How to answer",
     "voice": "Voice",
     "manual": "Tap",
-    "tellDay": "Tell me about your day",
+    "tellDay": "Talk about your day",
     "privacy": "To protect your privacy, your voice never leaves your phone: tap the options or dictate with your keyboard's microphone."
   },
   "aboutYou": {
     "title": "Before you start, tell us a little about yourself",
-    "intro": "These are your details, as the caregiver.",
+    "intro": "These questions are about you, the caregiver.",
     "birthDate": "Your date of birth",
     "gender": "Gender",
-    "shared": "Do you share the caregiving?",
+    "shared": "Do you share caregiving with anyone?",
     "alone": "No, I do it on my own",
     "saved": "Details saved",
     "save": "Save and continue"
   },
   "health": {
     "title": "Your health matters too",
-    "intro": "None of this works if you're not okay. Answer a few questions about yourself: it takes 2 minutes.",
-    "privacy": "This is health information: only you can see it. Your family, doctors, and companies can't.",
+    "intro": "None of this works unless you're okay too. Answer a few questions about yourself. It takes 2 minutes.",
+    "privacy": "This is health information. Only you can see it: not your family, your doctors, or any company.",
     "otherVoice": "Tell us in your own words: what condition do you have?",
-    "other": "What other condition?",
-    "start": "Let's start",
+    "other": "Which other condition?",
+    "start": "Let's get started",
     "sleep": "How many hours do you sleep a night?",
     "sleepOptions": {
       "under4": "Under 4 hours",
@@ -326,7 +326,7 @@
       "months6": "6 months ago",
       "overYear": "Over a year ago"
     },
-    "quick": "A quick one",
+    "quick": "A quick question",
     "pressure": "When did you last check your blood pressure?",
     "pressureOptions": {
       "thisWeek": "This week",
@@ -344,21 +344,21 @@
       "forgot": "I can't even remember"
     },
     "near": "Near you",
-    "activities": "Should we look for activities near you?",
+    "activities": "Would you like us to look for activities near you?",
     "activitiesYes": "Yes, find me something",
     "activitiesHint": "Groups, workshops, neighborhood walks.",
     "activitiesTitle": "Activities near you",
     "activitiesExample": "Sample activities: check the day and place before you go.",
     "activitiesLabel": "Sample activities",
     "activitiesPlace": "Add your country and city to see activities near you",
-    "done": "Your own health profile is saved",
+    "done": "Your health profile is saved",
     "thanks": "Thanks for telling us. We'll remind you to take care of yourself, too.",
     "pressureReminder": "Reminder: it's been a while since you checked your blood pressure. Could you do it this week?",
-    "visitReminder": "Your own appointments matter too: it's been a long time since you saw a doctor. Save your primary care doctor's details below so you can book a visit."
+    "visitReminder": "Your own checkups matter too: it's been a long time since you saw a doctor. Save your primary care doctor's details below so you can make an appointment."
   },
   "controls": {
     "title": "Your checkups",
-    "text": "With {conditions}, regular checkups with your doctor are a good idea. Add your next appointment: it'll show up in “Your day today”.",
+    "text": "With {conditions}, regular checkups with your doctor are a good idea. Add your next appointment: it'll show up in “Your day today.”",
     "add": "Add an appointment for yourself"
   },
   "doctor": {
@@ -395,7 +395,7 @@
     "due": "It's time to take the caregiver burden scale again.",
     "next": "Caregiver burden scale: we'll remind you on {date}.",
     "takeNow": "Take it now",
-    "inApp": "We'll show it here, in the app; we don't send notifications.",
+    "inApp": "We'll show it here in the app. We don't send notifications.",
     "none": "You don't have any reminders of your own yet."
   },
   "burden": {
@@ -410,7 +410,7 @@
     "every1": "Every month",
     "every2": "Every 2 months",
     "every3": "Every 3 months",
-    "noReminder": "Done. We won't remind you.",
+    "noReminder": "All set. We won't remind you.",
     "errors": {
       "invalid": "Please check your answers: there are 22, each from 0 to 4.",
       "identityUsed": "This assessment was already saved with different answers. Open your history again.",
@@ -431,7 +431,7 @@
     },
     "advice": {
       "apoyo": {
-        "text": "It was a heavy week. If you feel you can't take any more, talk to someone you trust or to your primary care doctor.",
+        "text": "It was a tough week. If you feel you can't take any more, talk to someone you trust or to your primary care doctor.",
         "link": "Take the caregiver burden scale"
       },
       "ayuda": {
@@ -446,7 +446,7 @@
         "text": "Not getting enough sleep wears you down. If you can, ask someone to take over for one night this week."
       },
       "sosten": {
-        "text": "All things considered, it was a week you could manage. Keep saving a little time for yourself."
+        "text": "All things considered, it was a manageable week. Keep setting aside a little time for yourself."
       }
     },
     "questions": {
@@ -495,7 +495,7 @@
     "deleted": "Your weekly history was deleted",
     "yourWeeks": "Your weeks",
     "confirmLabel": "Confirm deletion",
-    "confirmText": "Delete all your weeks? They're permanently deleted and can't be recovered.",
+    "confirmText": "Delete all your weeks? They'll be permanently deleted and can't be recovered.",
     "deleting": "Deleting…",
     "deleteAll": "Yes, delete everything",
     "deleteHistory": "Delete my history",
@@ -553,7 +553,7 @@
     "inhale": "Breathe in through your nose",
     "hold": "Hold your breath",
     "exhale": "Breathe out through your mouth",
-    "done": "Done. Four full cycles. How do you feel?",
+    "done": "All done. Four full cycles. How do you feel?",
     "cycle": "Cycle {round} of 4"
   },
   "red": {
@@ -587,9 +587,9 @@
       "cronica": {
         "name": "Chronic illnesses",
         "sub": "189 people · 3 messages today",
-        "quote": "“Diabetes, COPD, heart failure — the care that never ends.”",
+        "quote": "“Diabetes, COPD, heart failure—the care that never ends.”",
         "tag1": "Chronic",
-        "tag2": "Long term"
+        "tag2": "Long-term"
       },
       "primera": {
         "name": "First-time caregivers",
@@ -619,7 +619,7 @@
     "meetupsNear": "Meetups nearby · {place}",
     "meetupsLabel": "Sample meetups",
     "noMeetups": "There are no sample in-person meetups in {place} yet.",
-    "postsTitle": "Shared today in the network",
+    "postsTitle": "Shared today on the network",
     "noPosts": "There are no sample posts from {country} yet.",
     "reply": "Reply"
   }
