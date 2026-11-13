@@ -2,6 +2,7 @@
 "use client"
 
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { ArrowLeft, ChevronDown, Heart, LogOut, UserRound } from "lucide-react"
 import { AccountAvatar } from "@/components/layout/account-avatar"
 import { BrandMark } from "@/components/layout/brand-mark"
@@ -14,13 +15,14 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 export function AdminHeader({ name, clinical, hasCare }: { name: string; clinical: boolean; hasCare: boolean }) {
+  const t = useTranslations("staffShell")
   return (
     <header className="app-header sticky top-0 z-30 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex min-h-16 max-w-page items-center gap-3 px-4 sm:px-6">
-        <Link href="/admin" aria-label="BataGris, administración" className="rounded-control">
+        <Link href="/admin" aria-label={t("adminHeader.homeLink")} className="rounded-control">
           <BrandMark />
         </Link>
-        <span className="hidden border-l border-line pl-3 text-body font-semibold text-ink-muted sm:inline">Administración</span>
+        <span className="hidden border-l border-line pl-3 text-body font-semibold text-ink-muted sm:inline">{t("account.admin")}</span>
         <div className="ml-auto flex items-center gap-2">
           {clinical && (
             <Link
@@ -28,12 +30,12 @@ export function AdminHeader({ name, clinical, hasCare }: { name: string; clinica
               className="ui-button button-ghost tone-brand hidden min-h-11 items-center gap-2 rounded-control px-3 text-body-sm font-semibold sm:inline-flex"
             >
               <ArrowLeft className="size-[1.125rem]" aria-hidden="true" />
-              Ir a la app clínica
+              {t("adminHeader.clinicalApp")}
             </Link>
           )}
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger
-              aria-label={`${name}, Mi cuenta`}
+              aria-label={t("account.menu", { name })}
               className="inline-flex min-h-11 items-center gap-2 rounded-control px-2 text-ink hover:bg-surface-muted"
             >
               <AccountAvatar name={name} />
@@ -45,7 +47,7 @@ export function AdminHeader({ name, clinical, hasCare }: { name: string; clinica
                 <AccountAvatar name={name} className="h-10 w-10" />
                 <div className="min-w-0">
                   <p className="truncate text-body-sm font-semibold">{name}</p>
-                  <p className="text-meta text-ink-muted">Administración</p>
+                  <p className="text-meta text-ink-muted">{t("account.admin")}</p>
                 </div>
               </div>
               <DropdownMenuSeparator />
@@ -54,13 +56,13 @@ export function AdminHeader({ name, clinical, hasCare }: { name: string; clinica
                   <DropdownMenuItem asChild>
                     <Link href="/inicio" className="min-h-11 gap-3 text-body-sm">
                       <ArrowLeft className="text-ink-muted" aria-hidden="true" />
-                      Ir a la app clínica
+                      {t("adminHeader.clinicalApp")}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/profile" className="min-h-11 gap-3 text-body-sm">
                       <UserRound className="text-ink-muted" aria-hidden="true" />
-                      Mi perfil
+                      {t("account.profile")}
                     </Link>
                   </DropdownMenuItem>
                 </>
@@ -69,7 +71,7 @@ export function AdminHeader({ name, clinical, hasCare }: { name: string; clinica
                 <DropdownMenuItem asChild>
                   <a href="/cuidado" className="min-h-11 gap-3 text-body-sm">
                     <Heart className="text-ink-muted" aria-hidden="true" />
-                    Mi cuidado
+                    {t("account.care")}
                   </a>
                 </DropdownMenuItem>
               )}
@@ -78,7 +80,7 @@ export function AdminHeader({ name, clinical, hasCare }: { name: string; clinica
                 <DropdownMenuItem asChild>
                   <button type="submit" className="min-h-11 w-full gap-3 text-body-sm">
                     <LogOut className="text-ink-muted" aria-hidden="true" />
-                    Salir
+                    {t("account.signOut")}
                   </button>
                 </DropdownMenuItem>
               </form>

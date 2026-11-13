@@ -23,6 +23,7 @@ export default async function SchedulePage({
     p_day: range.start,
     p_days: range.days,
   })
+  // i18n-ignore: mensaje interno del límite de error (Next no lo muestra en producción)
   if (error || data?.status !== 200) throw new Error("No se pudo cargar la agenda")
   const doctors =
     typeof query.doctors === "string"

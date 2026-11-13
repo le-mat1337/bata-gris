@@ -1,25 +1,18 @@
 "use client"
 import Link from "next/link"
+import { useLocale, useTranslations } from "next-intl"
 import { AlertTriangle, Ban, Clock3, FileText, LogIn, LogOut, PlayCircle, Check, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { STATES, type Appointment } from "@/lib/scheduling/contracts"
+import type { Appointment } from "@/lib/scheduling/contracts"
 import { withReturnTo } from "@/lib/ui-back"
 import { patientDocument } from "@/lib/ui-patient"
 import { AppointmentTag } from "./appointment-state"
-import { localTime } from "./schedule-utils"
+import { displayTime } from "./schedule-utils"
 
-const ACTION_TITLE: Record<string, string> = {
-  cancelled: "Cancelar el turno",
-  absent: "Marcar ausente",
-  left: "Se retiró sin atención",
-  waiting: "Corregir asistencia: llegó",
-}
-const ACTION_BUTTON: Record<string, string> = {
-  cancelled: "Cancelar turno",
-  absent: "Marcar ausente",
-  left: "Confirmar que se retiró",
-  waiting: "Corregir asistencia",
-}
+// Acciones que piden motivo antes de cambiar el estado (título y botón en schedule.detail.actions).
+const REASON_ACTIONS = ["cancelled", "absent", "left", "waiting"] as const
+type ReasonAction = (typeof REASON_ACTIONS)[number]
+const isReasonAction = (action: string): action is ReasonAction => (REASON_ACTIONS as readonly string[]).includes(action)
 
 /** Detalle del turno (rework L4): datos en lista, la acción que sigue arriba y las que cancelan aparte. */
 export function AppointmentDetail({
@@ -49,29 +42,40 @@ export function AppointmentDetail({
   onState: (state: string) => void
   onReschedule: () => void
 }) {
+  const t = useTranslations("schedule")
+  const locale = useLocale()
+  const time = (value: string) => displayTime(value, zone, locale)
   const isToday = a.service_day === today
   const open = ["scheduled", "waiting"].includes(a.state) && !a.consultation_id
   const rows: [string, string][] = [
-    ["Horario", a.starts_at && a.ends_at ? `${localTime(a.starts_at, zone)} a ${localTime(a.ends_at, zone)}` : "Llegada sin turno"],
-    ["Médico", a.doctor_name],
-    ["Consultorio", a.room || "Sin consultorio asignado"],
-    ["Documento", patientDocument({ dni: a.patient_document })],
-    ["Tipo", a.kind === "scheduled" ? "Turno programado" : "Llegada sin turno"],
-    ...(a.arrived_at ? ([["Llegó", localTime(a.arrived_at, zone)]] as [string, string][]) : []),
+    [
+      t("detail.time"),
+      a.starts_at && a.ends_at ? t("timeRange", { from: time(a.starts_at), until: time(a.ends_at) }) : t("walkIn"),
+    ],
+    [t("detail.doctor"), a.doctor_name],
+    [t("detail.room"), a.room || t("detail.noRoom")],
+    [t("detail.document"), patientDocument({ dni: a.patient_document })],
+    [t("detail.type"), a.kind === "scheduled" ? t("detail.scheduledAppointment") : t("walkIn")],
+    ...(a.arrived_at ? ([[t("detail.arrived"), time(a.arrived_at)]] as [string, string][]) : []),
   ]
   const primary =
     ["scheduled", "absent", "left"].includes(a.state) && isToday
-      ? { state: "waiting", label: a.state === "scheduled" ? "Registrar llegada" : "Corregir: llegó", Icon: LogIn, hint: "Pasa a «En espera» y el médico lo ve en Recepción." }
+      ? {
+          state: "waiting",
+          label: a.state === "scheduled" ? t("checkIn") : t("detail.correctArrived"),
+          Icon: LogIn,
+          hint: t("detail.checkInHint"),
+        }
       : a.state === "waiting" && doctor && isToday
-        ? { state: "in_progress", label: "Iniciar atención", Icon: PlayCircle, hint: "Pasa a «En atención» y se abre la consulta." }
+        ? { state: "in_progress", label: t("startVisit"), Icon: PlayCircle, hint: t("detail.startVisitHint") }
         : a.state === "in_progress" && doctor
-          ? { state: "attended", label: "Terminar atención", Icon: Check, hint: "Pasa a «Atendido»." }
+          ? { state: "attended", label: t("detail.endVisit"), Icon: Check, hint: t("detail.endVisitHint") }
           : null
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         <AppointmentTag state={a.state} />
-        {isToday && <span className="text-body-sm text-ink-muted">Hoy</span>}
+        {isToday && <span className="text-body-sm text-ink-muted">{t("today")}</span>}
       </div>
       <dl className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-2 text-body-sm">
         {rows.map(([k, v]) => (
@@ -81,11 +85,11 @@ export function AppointmentDetail({
           </div>
         ))}
       </dl>
-      {a.overbook && <p className="text-body-sm">Sobreturno autorizado por el médico.</p>}
+      {a.overbook && <p className="text-body-sm">{t("detail.overbookApproved")}</p>}
       {a.needs_rescheduling && (
         <p className="flex items-start gap-2 rounded-control border border-caution-border bg-caution-soft p-3 text-body-sm text-caution-ink">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          Este turno necesita revisión por un cambio de horarios.
+          {t("detail.needsReview")}
         </p>
       )}
       {action ? (
@@ -96,10 +100,12 @@ export function AppointmentDetail({
             onSubmitAction()
           }}
         >
-          <h3 className="text-block">{ACTION_TITLE[action] ?? `Marcar: ${STATES[action]}`}</h3>
+          <h3 className="text-block">
+            {isReasonAction(action) ? t(`detail.actions.${action}.title`) : t("detail.markAs", { state: t("appointmentState", { state: action }) })}
+          </h3>
           <div className="space-y-1.5">
             <label htmlFor="turno-motivo" className="block text-body-sm font-semibold">
-              Motivo administrativo
+              {t("detail.reason")}
             </label>
             <textarea
               id="turno-motivo"
@@ -113,15 +119,15 @@ export function AppointmentDetail({
               onChange={(e) => onReason(e.target.value)}
             />
             <p id="turno-motivo-ayuda" className="text-body-sm text-ink-muted">
-              Sin información clínica.
+              {t("noClinicalInfo")}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button tone={action === "waiting" ? "brand" : "danger"} disabled={disabled || !reason.trim()}>
-              {ACTION_BUTTON[action] ?? "Confirmar cambio"}
+              {isReasonAction(action) ? t(`detail.actions.${action}.button`) : t("detail.confirmChange")}
             </Button>
             <Button variant="outline" type="button" disabled={disabled} onClick={onCancelAction}>
-              Volver
+              {t("detail.back")}
             </Button>
           </div>
         </form>
@@ -130,7 +136,7 @@ export function AppointmentDetail({
           {primary && (
             <section aria-labelledby="turno-sigue" className="space-y-2">
               <h3 id="turno-sigue" className="text-block">
-                Qué sigue
+                {t("detail.nextStep")}
               </h3>
               <Button className="w-full" disabled={disabled} onClick={() => onState(primary.state)}>
                 <primary.Icon aria-hidden="true" />
@@ -142,19 +148,19 @@ export function AppointmentDetail({
           <div className="grid gap-2 sm:grid-cols-2">
             {a.consultation_id && doctor && (
               <Button asChild variant="outline">
-                <Link href={withReturnTo(`/consultations/${a.consultation_id}`, "/schedule")}>Abrir consulta</Link>
+                <Link href={withReturnTo(`/consultations/${a.consultation_id}`, "/schedule")}>{t("detail.openConsultation")}</Link>
               </Button>
             )}
             <Button asChild variant="outline">
               <Link href={`/patients/${a.patient_id}`}>
                 <FileText aria-hidden="true" />
-                Ver ficha del paciente
+                {t("detail.viewRecord")}
               </Link>
             </Button>
             {open && a.kind === "scheduled" && (
               <Button variant="outline" disabled={disabled} onClick={onReschedule}>
                 <Clock3 aria-hidden="true" />
-                Reprogramar
+                {t("detail.reschedule")}
               </Button>
             )}
           </div>
@@ -163,19 +169,19 @@ export function AppointmentDetail({
               {a.state === "scheduled" && (
                 <Button variant="ghost" tone="danger" className="-ml-3" disabled={disabled} onClick={() => onState("absent")}>
                   <Ban aria-hidden="true" />
-                  Marcar ausente
+                  {t("detail.actions.absent.button")}
                 </Button>
               )}
               {a.state === "waiting" && (
                 <Button variant="ghost" tone="danger" className="-ml-3" disabled={disabled} onClick={() => onState("left")}>
                   <LogOut aria-hidden="true" />
-                  Se retiró sin atención
+                  {t("detail.actions.left.title")}
                 </Button>
               )}
               {open && (
                 <Button variant="ghost" tone="danger" className="-ml-3" disabled={disabled} onClick={() => onState("cancelled")}>
                   <X aria-hidden="true" />
-                  Cancelar turno
+                  {t("detail.actions.cancelled.button")}
                 </Button>
               )}
             </div>

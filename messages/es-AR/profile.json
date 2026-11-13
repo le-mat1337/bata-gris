@@ -1,1 +1,43 @@
-{}
+{
+  "title": "Mi perfil",
+  "subtitle": "Tus datos en {app}.",
+  "first": {
+    "title": "Completá tu perfil",
+    "body": "Para empezar a usar {app} necesitamos tu nombre y tu matrícula. Se usan en las consultas que confirmes."
+  },
+  "roles": {
+    "secretary": "Secretaría",
+    "doctor": "Médico"
+  },
+  "account": {
+    "title": "Cuenta",
+    "email": "Email",
+    "hospital": "Hospital",
+    "role": "Rol",
+    "changeHint": "Para cambiar el email, el hospital o el rol, pedíselo a administración."
+  },
+  "session": {
+    "title": "Sesión",
+    "hint": "Cerrá la sesión si usás una computadora compartida.",
+    "signOut": "Salir"
+  },
+  "form": {
+    "saved": "Perfil guardado.",
+    "professionalTitle": "Datos profesionales",
+    "yourTitle": "Tus datos",
+    "email": "Email",
+    "name": "Nombre y apellido",
+    "license": "Matrícula",
+    "licenseHint": "Se usa en las consultas que confirmes.",
+    "saving": "Guardando…",
+    "saveAndContinue": "Guardar y continuar",
+    "saveChanges": "Guardar cambios",
+    "enabledOnChange": "Se habilita cuando cambiás algo."
+  },
+  "errors": {
+    "name": "Escribí tu nombre y apellido (de 2 a 120 caracteres).",
+    "license": "Escribí tu matrícula para continuar (de 2 a 40 caracteres).",
+    "generic": "No se pudo guardar el perfil. Revisá la conexión e intentá de nuevo.",
+    "noProfile": "Tu cuenta no tiene perfil médico asignado. Contactá al administrador."
+  }
+}

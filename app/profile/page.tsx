@@ -1,6 +1,8 @@
 import { staffSession } from "@/lib/scheduling/session"
 import { redirect } from "next/navigation"
 import { LogOut } from "lucide-react"
+import { getTranslations } from "next-intl/server"
+import { useTranslations } from "next-intl"
 import { createClient } from "@/lib/supabase/server"
 import { isCurrentUserAdmin } from "@/lib/admin/auth"
 import { AppShell } from "@/components/layout/app-shell"
@@ -29,7 +31,11 @@ export default async function ProfilePage() {
     redirect("/login")
   }
 
-  const [auth, care] = await Promise.all([staffSession(), supabase.from("care_profiles").select("user_id").maybeSingle()])
+  const [auth, care, t] = await Promise.all([
+    staffSession(),
+    supabase.from("care_profiles").select("user_id").maybeSingle(),
+    getTranslations("profile"),
+  ])
   const hasCare = !care.error && Boolean(care.data)
   const email = user.email ?? ""
 
@@ -37,7 +43,7 @@ export default async function ProfilePage() {
     const account = await shellAccount({ ...auth, staff: auth.staff }, hasCare)
     return (
       <AppShell key={shellKey(auth.staff)} account={account}>
-        <ProfileLayout email={email} hospital={account.hospitalName} role="Secretaría">
+        <ProfileLayout email={email} hospital={account.hospitalName} role={t("roles.secretary")}>
           <ProfileForm mode="secretary" initial={{ name: auth.staff.name, license_number: "" }} />
         </ProfileLayout>
       </AppShell>
@@ -56,10 +62,8 @@ export default async function ProfilePage() {
       <MinimalFrame>
         <main id="contenido" className="mx-auto max-w-[480px] space-y-6 px-4 py-10">
           <div className="space-y-2">
-            <h1 className="text-title-sm">Completá tu perfil</h1>
-            <p className="text-body text-ink-muted">
-              Para empezar a usar {APP_NAME} necesitamos tu nombre y tu matrícula. Se usan en las consultas que confirmes.
-            </p>
+            <h1 className="text-title-sm">{t("first.title")}</h1>
+            <p className="text-body text-ink-muted">{t("first.body", { app: APP_NAME })}</p>
           </div>
           <ProfileForm mode="first" email={email} initial={{ name: doctor?.name ?? "", license_number: "" }} />
         </main>
@@ -69,7 +73,7 @@ export default async function ProfilePage() {
 
   const initial = { name: doctor.name ?? "", license_number: doctor.license_number }
   const content = (hospital?: string) => (
-    <ProfileLayout email={email} hospital={hospital} role="Médico">
+    <ProfileLayout email={email} hospital={hospital} role={t("roles.doctor")}>
       <ProfileForm mode="doctor" initial={initial} />
     </ProfileLayout>
   )
@@ -94,20 +98,21 @@ function ProfileLayout({
   role: string
   children: React.ReactNode
 }) {
+  const t = useTranslations("profile")
   const rows: [string, string | undefined][] = [
-    ["Email", email],
-    ["Hospital", hospital],
-    ["Rol", role],
+    [t("account.email"), email],
+    [t("account.hospital"), hospital],
+    [t("account.role"), role],
   ]
   return (
     <div className="mx-auto max-w-reading space-y-6 px-4 py-6 sm:px-6 lg:py-8">
       <div className="space-y-1">
-        <h1 className="text-title-sm sm:text-title">Mi perfil</h1>
-        <p className="text-body text-ink-muted">Tus datos en {APP_NAME}.</p>
+        <h1 className="text-title-sm sm:text-title">{t("title")}</h1>
+        <p className="text-body text-ink-muted">{t("subtitle", { app: APP_NAME })}</p>
       </div>
       <section className="space-y-4 rounded-card border border-line bg-surface p-5 sm:p-6" aria-labelledby="perfil-cuenta">
         <h2 id="perfil-cuenta" className="text-block">
-          Cuenta
+          {t("account.title")}
         </h2>
         <dl className="grid gap-x-6 gap-y-3 text-body-sm sm:grid-cols-[9rem_1fr]">
           {rows
@@ -119,15 +124,15 @@ function ProfileLayout({
               </div>
             ))}
         </dl>
-        <p className="text-body-sm text-ink-muted">Para cambiar el email, el hospital o el rol, pedíselo a administración.</p>
+        <p className="text-body-sm text-ink-muted">{t("account.changeHint")}</p>
       </section>
       {children}
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-5 sm:p-6" aria-labelledby="perfil-sesion">
         <div>
           <h2 id="perfil-sesion" className="text-block">
-            Sesión
+            {t("session.title")}
           </h2>
-          <p className="text-body-sm text-ink-muted">Cerrá la sesión si usás una computadora compartida.</p>
+          <p className="text-body-sm text-ink-muted">{t("session.hint")}</p>
         </div>
         <form action="/logout" method="post">
           <button
@@ -135,7 +140,7 @@ function ProfileLayout({
             className="ui-button button-outline tone-neutral inline-flex min-h-11 items-center gap-2 rounded-control border px-4 text-body-sm font-semibold"
           >
             <LogOut className="size-4" aria-hidden="true" />
-            Salir
+            {t("session.signOut")}
           </button>
         </form>
       </section>

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { getAuthenticatedDoctor, privateJson } from "@/lib/patients/server"
+import { apiError } from "@/lib/care/server"
 import {
   isCalendarDay,
   isValidTimeZone,
@@ -26,11 +27,10 @@ export async function POST(request: Request) {
     const auth = await getAuthenticatedDoctor()
     if (auth.doctorId === null) return auth.response
     const parsed = schema.safeParse(await request.json().catch(() => null))
-    if (!parsed.success) return privateJson({ error: "Filtros inválidos" }, 400)
+    if (!parsed.success) return apiError(400, "staffShell.home.errors.invalidFilters")
     const { block, cursor, day: today } = parsed.data
     const following = block === "today" || block === "future"
-    if (cursor && !following)
-      return privateJson({ error: "Filtros inválidos" }, 400)
+    if (cursor && !following) return apiError(400, "staffShell.home.errors.invalidFilters")
     const limit = block === "pending" ? 5 : block === "recent" ? 3 : 2
     let query = auth.supabase
       .from("consultations")
@@ -62,8 +62,7 @@ export async function POST(request: Request) {
     const { data, error, count } = await query
       .order("id", { ascending: following })
       .limit(limit + (following ? 1 : 0))
-    if (error || count === null)
-      return privateJson({ error: "No se pudo cargar este bloque" }, 500)
+    if (error || count === null) return apiError(500, "staffShell.home.errors.blockFailed")
     const rows = (data ?? []).slice(0, limit)
     const last = rows.at(-1) as unknown as
       | { id: string; follow_up_date: string }
@@ -78,6 +77,6 @@ export async function POST(request: Request) {
           : null,
     })
   } catch {
-    return privateJson({ error: "No se pudo cargar este bloque" }, 500)
+    return apiError(500, "staffShell.home.errors.blockFailed")
   }
 }

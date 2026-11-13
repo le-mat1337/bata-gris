@@ -23,7 +23,11 @@ function load(path, imports = {}) {
   )
   return holder.exports
 }
-const dates = load("lib/home/dates.ts")
+// lib/home/dates.ts formatea con el idioma explícito (ADR-042): se le pasan los módulos de i18n que importa.
+const dates = load("lib/home/dates.ts", {
+  "@/lib/i18n/config": load("lib/i18n/config.ts"),
+  "@/lib/i18n/format": load("lib/i18n/format.ts"),
+})
 assert.equal(
   dates.homeDay(
     new Date("2026-09-25T02:59:59Z"),
@@ -129,6 +133,8 @@ const { POST } = load("app/api/home/route.ts", {
     }),
     privateJson: (body, status = 200) => ({ body, status }),
   },
+  // Los errores salen como clave traducida en el borde (ADR-042); acá basta el estado.
+  "@/lib/care/server": { apiError: async (status, key) => ({ body: { error: key }, status }) },
 })
 async function request(body) {
   calls = []
