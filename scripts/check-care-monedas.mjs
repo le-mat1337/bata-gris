@@ -3,7 +3,10 @@
 import assert from "node:assert/strict"
 import { load } from "./lib/load-ts.mjs"
 const m = load("lib/care/monedas.ts")
-const e = load("lib/care/expenses.ts")
+// ADR-042: el resumen recibe { t, locale } primero; estas pruebas siguen en español.
+const { translator } = load("lib/i18n/translator.ts")
+const expensesTs = load("lib/care/expenses.ts")
+const e = { ...expensesTs, resumenGastos: (...a) => expensesTs.resumenGastos({ t: translator("es-AR", "careExpenses"), locale: "es-AR" }, ...a) }
 let n = 0
 const check = (fn) => { fn(); n++ }
 
@@ -75,6 +78,16 @@ check(() => {
   assert.equal(m.leerMonto("1.000.000"), 1000000)
   assert.equal(m.separadorDecimal("ARS"), ",")
   assert.equal(m.separadorDecimal("USD"), ".")
+})
+
+check(() => {
+  // ADR-042: el nombre de la moneda sigue el idioma; el formato del monto, el país de la moneda.
+  const es = translator("es-AR", "careExpenses"), en = translator("en-US", "careExpenses")
+  for (const codigo of Object.keys(m.MONEDAS)) assert.equal(m.nombreMoneda(es, codigo), m.MONEDAS[codigo].nombre, `${codigo}: el español coincide con el nombre de referencia`)
+  assert.equal(m.nombreMoneda(en, "UYU"), "Uruguayan pesos")
+  assert.equal(m.nombreMoneda(en, "USD"), "US dollars")
+  assert.equal(m.nombreMoneda(en, "PAB"), "PAB", "un código sin nombre queda tal cual")
+  assert.equal(m.formatoMonto(25800, "ARS"), "$25.800", "el formato no depende del idioma")
 })
 
 console.log(`check-care-monedas: ${n} comprobaciones aprobadas`)

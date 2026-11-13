@@ -1,3 +1,4 @@
+import { getLocale } from "next-intl/server"
 import { CareError, careFailure, privateJson } from "@/lib/care/server"
 import { instructionClient, limitedBody, sameOrigin } from "@/lib/care/instruction-server"
 import { generateInviteToken, hashInviteToken } from "@/lib/admin/tokens"
@@ -11,14 +12,14 @@ type Context = { params: Promise<{ circleId: string }> }
 // ordinaria y RPC con comprobación de vínculo; el enlace crudo se muestra una sola vez y nunca se
 // guarda ni se registra.
 function failed(data: { status: number; code?: string } | null, error: unknown) {
-  if (error || !data) throw new CareError(503, "No pudimos comprobar el resultado. Reintentá el mismo pedido antes de crear otro.")
-  if (data.status !== 200) throw new CareError(data.status, memberInviteMessages[data.code ?? ""] ?? (data.status === 404 ? "Acceso no disponible" : "Revisá los datos."))
+  if (error || !data) throw new CareError(503, "careNetwork.invite.errors.unconfirmed")
+  if (data.status !== 200) throw new CareError(data.status, memberInviteMessages[data.code ?? ""] ?? (data.status === 404 ? "common.errors.accessUnavailable" : "careNetwork.errors.checkData"))
   return data as { status: 200; replayed?: boolean } & Record<string, unknown>
 }
 export async function GET(request: Request, { params }: Context) {
   try {
     const { circleId } = await params
-    if ([...new URL(request.url).searchParams.keys()].length) throw new CareError(400, "Revisá la consulta.")
+    if ([...new URL(request.url).searchParams.keys()].length) throw new CareError(400, "careNetwork.errors.checkRequest")
     const client = await instructionClient(circleId)
     const { data, error } = await client.rpc("care_member_invitations", { p_circle: circleId })
     return privateJson(memberInvitationsReadSchema.parse(failed(data, error)))
@@ -35,10 +36,10 @@ export async function POST(request: Request, { params }: Context) {
       raw = JSON.parse((await limitedBody(request, 4096)).toString("utf8"))
     } catch (e) {
       if (e instanceof CareError) throw e
-      throw new CareError(400, "Revisá los datos.")
+      throw new CareError(400, "careNetwork.errors.checkData")
     }
     const parsed = memberCommandSchema.safeParse(raw)
-    if (!parsed.success) throw new CareError(400, "Revisá los datos.")
+    if (!parsed.success) throw new CareError(400, "careNetwork.errors.checkData")
     const command = parsed.data
     const client = await instructionClient(circleId)
     if (command.kind === "member_invite") {
@@ -46,12 +47,13 @@ export async function POST(request: Request, { params }: Context) {
       const { data, error } = await client.rpc("care_member_invite", { p_circle: circleId, p_command: command, p_token_hash: hashInviteToken(token) })
       const ok = failed(data, error)
       if (ok.replayed) return privateJson({ ...ok, link: null, mailSent: false })
-      // ADR-034: también por mail, con el nombre de quien invita y sin datos de la persona cuidada.
+      // ADR-034: también por mail, con el nombre de quien invita y sin datos de la persona cuidada. ADR-042: en el
+      // idioma de quien invita (el de este pedido); la persona invitada todavía no tiene cuenta.
       let mailSent = false
       try {
         const inviter = await client.from("care_profiles").select("name").maybeSingle()
         if (typeof ok.expiresAt === "string")
-          mailSent = (await sendMail(command.email, careInviteMail({ name: command.name, link: await appUrl(memberInviteLink(token)), expiresAt: ok.expiresAt, inviter: inviter.data?.name ?? null }))).ok
+          mailSent = (await sendMail(command.email, careInviteMail({ name: command.name, link: await appUrl(memberInviteLink(token)), expiresAt: ok.expiresAt, inviter: inviter.data?.name ?? null, locale: await getLocale() }))).ok
       } catch {
         /* El enlace se muestra igual para compartirlo. */
       }
