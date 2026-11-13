@@ -63,7 +63,7 @@ assert.equal(z.proximaEvaluacion("2026-10-26T15:00:00Z", 3, "America/Argentina/B
 // y sus opciones siguen en español hasta que llegue el texto oficial licenciado en inglés.
 const en = JSON.parse(fs.readFileSync("lib/care/content/zarit.en.json", "utf8"))
 const forma = (v) => (typeof v === "string" ? "s" : Array.isArray(v) ? v.map(forma).join() && "a" : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, forma(x)])))
-const { opciones: _opciones, ...esSinOpciones } = textos
+const esSinOpciones = Object.fromEntries(Object.entries(textos).filter(([k]) => k !== "opciones"))
 const { perfiles: perfilesEn, ...enSinPerfiles } = en
 assert.deepEqual(forma(enSinPerfiles), forma(esSinOpciones), "zarit.en.json tiene las mismas claves que zarit.es.json (sin las opciones licenciadas)")
 assert.equal(en.opciones, undefined, "Las opciones de respuesta son parte del instrumento licenciado: no van en zarit.en.json")

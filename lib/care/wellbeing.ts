@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { validDate } from "./instructions"
-import { careLocaleSchema, type CareLocale } from "./assistance"
+import { careLocaleSchema, careVariant, type CareLocale } from "./assistance"
 import type { SummarySection } from "./summary-presentation"
 import type { Translator } from "@/lib/i18n/types"
 import type { AppLocale } from "@/lib/i18n/config"
@@ -81,12 +81,11 @@ export function checkinOption(t: T, key: CheckinKey, value: string | null | unde
   const question = checkinQuestions.find(q => q.key === key)
   return question && (question.options as readonly string[]).includes(value ?? "") ? t(`checkin.questions.${key}.options.${value}` as OptionKey) : ""
 }
-// Variante del español de las preguntas personales según el idioma de la asistencia por voz: voseo en es-AR y tú
-// en es-MX y es-ES. Solo la usa messages/es-AR con {variant, select, vos {…} other {…}}; el inglés no la tiene.
-export type PersonalVariant = "vos" | "tu"
-export const personalVariant = (locale: CareLocale | string): PersonalVariant => (locale === "es-AR" ? "vos" : "tu")
-export function personalQuestion(t: T, key: CheckinKey, locale: CareLocale | string) {
-  return t(`checkin.questions.${key}.title`, { variant: personalVariant(locale) })
+// Pregunta personal en el idioma efectivo de la asistencia (effectiveCareLocale): voseo con es-AR y tú con es-MX y
+// es-ES (careVariant). Solo messages/es-AR usa {variant, select, vos {…} other {…}}; con la interfaz en inglés el
+// traductor es el inglés y la variante no aplica.
+export function personalQuestion(t: T, key: CheckinKey, locale: CareLocale) {
+  return t(`checkin.questions.${key}.title`, { variant: careVariant(locale) })
 }
 // Gustos e hobbies se guardan en español (con su emoji) y se muestran con el catálogo de gustos de
 // lib/care/catalogos.ts. Dos hobbies de «Tu salud también importa» no están en ese catálogo y usan `hobbies.*`.

@@ -10,7 +10,7 @@ import { stopCareAudio } from "./care-audio"
 import { useWellbeingIO } from "./use-wellbeing-io"
 import { CareRequestError } from "./use-care-io"
 import { shiftDay } from "@/lib/care/follow-up"
-import { careLocaleSchema } from "@/lib/care/assistance"
+import { careVariantOf, careVariantSchema, effectiveCareLocale } from "@/lib/care/assistance"
 import { zoneLabel } from "./proto/habit-confirm"
 import { Card, CardTitle, DateParts, Note, btnSm } from "./sections/ui"
 import { useFormat } from "@/lib/i18n/use-format"
@@ -43,7 +43,7 @@ export function checkinShort(t: T, locale: AppLocale, c: Checkin) {
 }
 export function WellbeingPanel({ context, enabled, onDenied, onContext, mode = "hoy", gustos = [], noteExtra, noteAside, onSaved }: { context: WellbeingContext; enabled: boolean; onDenied: () => void; onContext: (c: WellbeingContext) => void; mode?: Mode; gustos?: string[]; noteExtra?: (locked: boolean) => ReactNode; noteAside?: (entry: WellbeingEntry) => ReactNode; onSaved?: (command: WellbeingCommand) => void }) {
   const io = useWellbeingIO(enabled, onDenied)
-  const t = useTranslations("careWellbeing"), screen = useLocale(), fmt = useFormat()
+  const t = useTranslations("careWellbeing"), tAssist = useTranslations("careAssist"), screen = useLocale(), fmt = useFormat()
   // Días de calendario a mediodía local, como hasta ahora: «Viernes, 13 de noviembre» · «Friday, November 13».
   const dayText = (day: string) => fmt.dateTime(day + "T12:00:00", { weekday: "long", day: "numeric", month: "long" })
   const dayName = (day: string) => fmt.capitalize(dayText(day))
@@ -56,9 +56,10 @@ export function WellbeingPanel({ context, enabled, onDenied, onContext, mode = "
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false), [message, setMessage] = useState(""), [loadError, setLoadError] = useState("")
   const [refresh, setRefresh] = useState(0), [loading, setLoading] = useState(true)
   const sending = useRef(false), generation = useRef(0), editor = useRef<HTMLElement>(null), reviewTrigger = useRef<HTMLButtonElement | null>(null)
-  const locale = context.locale, end = periodEnd || context.today, locked = busy || Boolean(pending)
-  // Fechas y horas: en inglés con el idioma de la pantalla; en español, con la variante de la cuenta como hasta ahora.
-  const dateLocale = screen === "en-US" ? screen : locale
+  // `context.locale` es la variante regional guardada en la cuenta; la voz, las preguntas y las fechas usan el idioma
+  // efectivo (en-US con la interfaz en inglés; si no, la variante, como hasta ahora). ADR-042.
+  const variant = careVariantOf(context.locale), locale = effectiveCareLocale(screen, variant), dateLocale = locale
+  const end = periodEnd || context.today, locked = busy || Boolean(pending)
   const editId = draft?.version ? draft.id : null
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Read browser-supported zones after hydration.
@@ -270,16 +271,18 @@ export function WellbeingPanel({ context, enabled, onDenied, onContext, mode = "
   // i18n-ignore: «label» de Card es el id de aria-labelledby, no texto
   const localeCard = <Card label="wb-idioma" className="space-y-3">
     <CardTitle id="wb-idioma" icon={Globe}>{t("voice.title")}</CardTitle>
-    <select aria-label={t("voice.title")} className={field} value={locale} disabled={locked} onChange={async e => {
+    {/* Con la interfaz en inglés la voz usa el inglés: la variante del español no aplica (mismo texto que la asistencia). */}
+    {locale === "en-US" ? <p className="text-[0.9375rem]">{tAssist("provider.settings.followsApp")}</p> : <>
+    <select aria-label={t("voice.title")} className={field} value={variant} disabled={locked} onChange={async e => {
       stopCareAudio()
-      const value = careLocaleSchema.parse(e.target.value)
+      const value = careVariantSchema.parse(e.target.value)
       // Account preference only; never includes personal text or a circle.
       try {
         await io("", { locale: value }, "PUT")
         await reloadContext()
       } catch { onDenied() }
     }}><option value="es-AR">{t("voice.esAR")}</option><option value="es-MX">{t("voice.esMX")}</option><option value="es-ES">{t("voice.esES")}</option></select>
-    <p className="text-[0.9375rem] text-care-muted">{t("voice.hint")}</p>
+    <p className="text-[0.9375rem] text-care-muted">{t("voice.hint")}</p></>}
   </Card>
   const reviewDialog = <Dialog open={Boolean(review) && enabled} onOpenChange={open => { if (!open) { stopCareAudio(); setReview(null) } }}><DialogContent className="cuidado-dialog" onCloseAutoFocus={e => { e.preventDefault(); reviewTrigger.current?.focus() }}><DialogTitle className="cuidado-title text-[1.375rem]">{review?.action === "delete" ? t("review.deleteTitle") : t("review.title")}</DialogTitle><DialogDescription className="text-care-muted">{t("panel.privacy")} {t("review.closeNotSaved")}</DialogDescription>
     <div className="space-y-2">{reviewLines.map((line, i) => <p className="care-literal" key={i}>{line}</p>)}</div>{read(t("review.listen"), reviewLines)}

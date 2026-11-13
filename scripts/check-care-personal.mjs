@@ -51,8 +51,8 @@ const es = translator("es-AR", "careWellbeing"), en = translator("en-US", "careW
 for (const [code, key] of Object.entries(p.personalMessages)) assert.match(key, /^(careWellbeing|common)\./, code)
 assert.equal(p.lugarDe(n, es), "Cargada por la familia"); assert.equal(p.lugarDe(n, en), "Added by family"); assert.equal(p.lugarDe(v, en), "Hospital")
 
-// Preguntas personales del check-in (lib/care/wellbeing.ts): voseo en es-AR y tú en es-MX/es-ES, con el mismo texto
-// que antes daba el reemplazo de cadenas; el inglés no tiene variante.
+// Preguntas personales del check-in (lib/care/wellbeing.ts): voseo en es-AR y tú en es-MX/es-ES (careVariant), con el
+// mismo texto que antes daba el reemplazo de cadenas; el inglés no tiene variante.
 const w = load("lib/care/wellbeing.ts")
 const antes = { sleep: "¿Cómo dormiste la noche anterior?", feeling: "¿Cómo te sentís emocionalmente?", ownTime: "¿Tuviste un momento para vos?", overwhelmed: "¿Sentiste que no dabas más?" }
 const tuteo = (title) => title.replace("te sentís", "te sientes").replace("para vos", "para ti")
@@ -61,7 +61,7 @@ for (const [key, title] of Object.entries(antes)) {
   for (const locale of ["es-MX", "es-ES"]) assert.equal(w.personalQuestion(es, key, locale), tuteo(title), `${key} ${locale}`)
   assert.doesNotMatch(w.personalQuestion(en, key, "es-MX"), /[áéíóú¿]|\{/, `${key} en inglés`)
 }
-assert.equal(w.personalVariant("es-AR"), "vos"); assert.equal(w.personalVariant("es-MX"), "tu"); assert.equal(w.personalVariant("en-US"), "tu")
+assert.doesNotMatch(w.personalQuestion(en, "ownTime", "en-US"), /para (vos|ti)|\{/, "Con la interfaz en inglés, la pregunta en inglés")
 const checkin = { sleep: "fair", feeling: "exhausted", ownTime: "yes", overwhelmed: "little", activity: "leer" }
 assert.deepEqual(w.checkinLines(es, "es-AR", checkin), ["¿Cómo dormiste la noche anterior? Regular.", "¿Cómo te sentís emocionalmente? Agotada/o.", "¿Tuviste un momento para vos? Sí.", "¿Sentiste que no dabas más? Un poco.", "Actividad personal: leer."])
 assert.equal(w.checkinLines(es, "es-AR", { ...checkin, ownTime: "no", activity: null }).at(-1), "Actividad personal: No informada.")
