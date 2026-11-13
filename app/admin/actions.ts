@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
+import { getTranslations } from "next-intl/server"
 import { getCurrentUser, isCurrentUserAdmin } from "@/lib/admin/auth"
 import { createInvitationSchema, updateDoctorProfileSchema } from "@/lib/schemas/admin"
 import { createInvitation, renewInvitation, revokeInvitation } from "@/lib/admin/invitations"
@@ -11,30 +12,32 @@ import { appUrl } from "@/lib/auth/app-url"
 import { sendMail, type MailResult } from "@/lib/mail/send"
 import { staffInviteMail, staffResetMail } from "@/lib/mail/templates"
 import type { EditDoctorFormState, InviteFormState, ResetFormState } from "./form-state"
+import type { Translator } from "@/lib/i18n/types"
 
 /**
  * Server actions del panel /admin. Cada una vuelve a verificar admin (defensa en
  * profundidad sobre el guard de la page). Errores genéricos al usuario; el invite
  * link se devuelve en el RESULTADO de la action (no en la URL) para no filtrar el
  * token en logs/historial del navegador — se muestra una sola vez.
+ * Los textos salen en el idioma del pedido (getTranslations, ADR-042). Los correos (lib/mail/templates, tramo
+ * web-auth) todavía no reciben idioma: cuando lo reciban, hay que pasarles el de quien recibe la invitación.
  */
 
-const GENERIC_ERROR = "No se pudo completar la acción. Intentá de nuevo."
-
 /** Texto del resultado según haya salido el mail: el enlace se muestra siempre, una sola vez. */
-function sentMessage(mail: MailResult, email: string, what: string) {
-  if (mail.ok) return `Le mandamos ${what} por mail a ${email}. Si no le llega, compartile el enlace:`
-  if (mail.reason === "error") return `No pudimos mandar el mail. Compartile el enlace ahora: se muestra una sola vez.`
-  return `Listo. Mandale el enlace ahora: se muestra una sola vez.`
+function sentMessage(t: Translator<"admin">, mail: MailResult, email: string, what: "invitation" | "reset") {
+  if (mail.ok) return t("common.sent", { what, email })
+  if (mail.reason === "error") return t("actions.mailFailed")
+  return t("actions.shareNow")
 }
 
 export async function createInvitationAction(
   _prevState: InviteFormState,
   formData: FormData,
 ): Promise<InviteFormState> {
+  const t = await getTranslations("admin")
   const user = await getCurrentUser()
   if (!user || !(await isCurrentUserAdmin())) {
-    return { status: "error", message: GENERIC_ERROR }
+    return { status: "error", message: t("actions.genericError") }
   }
 
   const expiresRaw = formData.get("expiresInDays")
@@ -53,7 +56,7 @@ export async function createInvitationAction(
   if (!parsed.success) {
     return {
       status: "error",
-      message: "Datos inválidos. Revisá hospital, nombre, email y (opcional) matrícula y días de vencimiento.",
+      message: t("actions.invalidInvitation"),
     }
   }
 
@@ -62,17 +65,16 @@ export async function createInvitationAction(
     return {
       status: "error",
       message:
-        result.reason === "duplicate_pending"
-          ? "Ya existe una invitación pendiente para ese email."
-          : GENERIC_ERROR,
+        result.reason === "duplicate_pending" ? t("actions.duplicateInvitation") : t("actions.genericError"),
     }
   }
 
   revalidatePath("/admin")
-  return invitationCreated(result.rawToken, result.invitation)
+  return invitationCreated(t, result.rawToken, result.invitation)
 }
 
 async function invitationCreated(
+  t: Translator<"admin">,
   rawToken: string,
   invitation: { name: string; email: string; expires_at: string },
 ): Promise<InviteFormState> {
@@ -80,7 +82,7 @@ async function invitationCreated(
   const mail = await sendMail(invitation.email, staffInviteMail({ name: invitation.name, link: inviteLink, expiresAt: invitation.expires_at }))
   return {
     status: "success",
-    message: sentMessage(mail, invitation.email, "la invitación"),
+    message: sentMessage(t, mail, invitation.email, "invitation"),
     inviteLink,
     name: invitation.name,
     email: invitation.email,
@@ -94,26 +96,25 @@ export async function renewInvitationAction(
   _prevState: InviteFormState,
   formData: FormData,
 ): Promise<InviteFormState> {
+  const t = await getTranslations("admin")
   const user = await getCurrentUser()
   if (!user || !(await isCurrentUserAdmin())) {
-    return { status: "error", message: GENERIC_ERROR }
+    return { status: "error", message: t("actions.genericError") }
   }
   const invitationId = formData.get("invitationId")
   if (!z.string().uuid().safeParse(invitationId).success) {
-    return { status: "error", message: GENERIC_ERROR }
+    return { status: "error", message: t("actions.genericError") }
   }
   const result = await renewInvitation(invitationId as string, user.id)
   if (!result.ok) {
     return {
       status: "error",
       message:
-        result.reason === "duplicate_pending"
-          ? "Ya existe otra invitación pendiente para ese email."
-          : "No se pudo crear el enlace nuevo. La invitación puede haberse aceptado o el hospital estar inactivo.",
+        result.reason === "duplicate_pending" ? t("actions.duplicateOtherInvitation") : t("actions.renewFailed"),
     }
   }
   revalidatePath("/admin")
-  return invitationCreated(result.rawToken, result.invitation)
+  return invitationCreated(t, result.rawToken, result.invitation)
 }
 
 export async function revokeInvitationAction(formData: FormData): Promise<void> {
@@ -135,14 +136,15 @@ export async function createPasswordResetAction(
   _prevState: ResetFormState,
   formData: FormData,
 ): Promise<ResetFormState> {
+  const t = await getTranslations("admin")
   const user = await getCurrentUser()
   if (!user || !(await isCurrentUserAdmin())) {
-    return { status: "error", message: GENERIC_ERROR }
+    return { status: "error", message: t("actions.genericError") }
   }
 
   const doctorId = formData.get("doctorId")
   if (!z.string().uuid().safeParse(doctorId).success) {
-    return { status: "error", message: GENERIC_ERROR }
+    return { status: "error", message: t("actions.genericError") }
   }
 
   const result = await createPasswordReset(doctorId as string, user.id)
@@ -151,10 +153,10 @@ export async function createPasswordResetAction(
       status: "error",
       message:
         result.reason === "duplicate_pending"
-          ? "Ya existe un reset pendiente para este médico. Revocalo antes de crear otro."
+          ? t("actions.resetDuplicate")
           : result.reason === "doctor_deactivated"
-            ? "La cuenta está desactivada: reactivala antes de resetear la contraseña."
-            : GENERIC_ERROR,
+            ? t("actions.resetDeactivated")
+            : t("actions.genericError"),
     }
   }
 
@@ -163,7 +165,7 @@ export async function createPasswordResetAction(
   const mail = await sendMail(result.doctor.email, staffResetMail({ name: result.doctor.name, link: resetLink, expiresAt: result.reset.expires_at }))
   return {
     status: "success",
-    message: sentMessage(mail, result.doctor.email, "el enlace de recuperación"),
+    message: sentMessage(t, mail, result.doctor.email, "reset"),
     resetLink,
     expiresAt: result.reset.expires_at,
     mailSent: mail.ok,
@@ -207,9 +209,10 @@ export async function updateDoctorProfileAction(
   _prevState: EditDoctorFormState,
   formData: FormData,
 ): Promise<EditDoctorFormState> {
+  const t = await getTranslations("admin")
   const user = await getCurrentUser()
   if (!user || !(await isCurrentUserAdmin())) {
-    return { status: "error", message: GENERIC_ERROR }
+    return { status: "error", message: t("actions.genericError") }
   }
 
   const parsed = updateDoctorProfileSchema.safeParse({
@@ -218,14 +221,14 @@ export async function updateDoctorProfileAction(
     licenseNumber: formData.get("licenseNumber"),
   })
   if (!parsed.success) {
-    return { status: "error", message: "Datos inválidos. Revisá nombre y matrícula." }
+    return { status: "error", message: t("actions.invalidProfile") }
   }
 
   const ok = await updateDoctorProfile(parsed.data, user.id)
   if (!ok) {
-    return { status: "error", message: GENERIC_ERROR }
+    return { status: "error", message: t("actions.genericError") }
   }
 
   revalidatePath("/admin")
-  return { status: "success", message: "Perfil actualizado." }
+  return { status: "success", message: t("actions.profileUpdated") }
 }

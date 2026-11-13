@@ -13,16 +13,12 @@ export const blockSchema = z.enum([
   "visitas",
 ])
 export type MetricBlock = z.infer<typeof blockSchema>
-export const BLOCK_LABELS: Record<MetricBlock, string> = {
-  cohorte: "Indicadores principales",
-  diagnosticos: "Diagnósticos registrados",
-  triage: "Prioridad orientativa registrada",
-  seguimientos: "Seguimientos indicados",
-  derivaciones: "Derivaciones aceptadas",
-  edad: "Edad",
-  cobertura: "Cobertura registrada",
-  genero: "Género administrativo",
-  visitas: "Primera consulta y reconsulta",
+// El nombre de cada bloque se traduce en pantalla: metrics.blocks.<bloque> (ADR-042).
+/** Período que no se puede leer: «order» (fechas o su orden) o «invalid» (modo desconocido). La pantalla lo traduce. */
+export class MetricsPeriodError extends Error {
+  constructor(public code: "order" | "invalid") {
+    super(code)
+  }
 }
 const count = z.number().int().nonnegative()
 export const metricsSchema = z.object({
@@ -61,13 +57,13 @@ export function metricsPeriod(params: URLSearchParams, now = new Date()) {
       start > through ||
       through >= "9999-12-31"
     )
-      throw Error("Revisá las fechas y el orden del período.")
+      throw new MetricsPeriodError("order")
     return { mode, start, end: shiftDay(through, 1) }
   }
   if (mode === "previous")
     return { mode, start: shiftDay(month, -1).slice(0, 7) + "-01", end: month }
   if (mode === "30") return { mode, start: shiftDay(today, -29), end: shiftDay(today, 1) }
-  if (mode !== "month") throw Error("Período inválido")
+  if (mode !== "month") throw new MetricsPeriodError("invalid")
   const next = new Date(month + "T12:00:00Z")
   next.setUTCMonth(next.getUTCMonth() + 1)
   return { mode, start: month, end: next.toISOString().slice(0, 10) }

@@ -24,8 +24,9 @@ export const createInvitationSchema = z
     expiresInDays: z.number().int().min(1).max(90).optional(),
   })
   .strict()
-  .refine((v) => (v.hospitalId === undefined) !== (v.hospitalName === undefined), "Elegí un hospital o escribí el nombre del centro nuevo")
-  .refine((v) => v.licenseNumber.length === 0 || v.licenseNumber.length >= 2, "La matrícula tiene que tener al menos 2 caracteres")
+  // Mensajes como clave (ADR-042): se traducen donde se muestren, con translateMessage o t().
+  .refine((v) => (v.hospitalId === undefined) !== (v.hospitalName === undefined), "admin.validation.hospitalChoice")
+  .refine((v) => v.licenseNumber.length === 0 || v.licenseNumber.length >= 2, "admin.validation.licenseMin")
 
 export type CreateInvitationInput = z.infer<typeof createInvitationSchema>
 

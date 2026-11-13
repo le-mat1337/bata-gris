@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState } from "react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -29,6 +30,7 @@ export function DoctorAccountActions({
 }: {
   doctor: { id: string; name: string; licenseNumber: string; deactivated: boolean }
 }) {
+  const t = useTranslations("admin")
   const [resetState, resetAction, resetPending] = useActionState<ResetFormState, FormData>(
     createPasswordResetAction,
     resetFormInitialState,
@@ -41,12 +43,12 @@ export function DoctorAccountActions({
   return (
     <details className="text-left">
       <summary className="cursor-pointer text-sm text-slate-600 hover:text-slate-900">
-        Gestionar
+        {t("legacy.manage")}
       </summary>
       <div className="mt-3 space-y-4 rounded-md border bg-slate-50/60 p-3">
         {/* Reset de contraseña */}
         <div className="space-y-2">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Contraseña</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{t("common.password")}</p>
           {resetState.status === "error" && resetState.message && (
             <Alert className="border-red-200 bg-red-50">
               <AlertDescription className="text-red-800">{resetState.message}</AlertDescription>
@@ -65,10 +67,10 @@ export function DoctorAccountActions({
             <form action={resetAction}>
               <input type="hidden" name="doctorId" value={doctor.id} />
               <Button type="submit" variant="outline" size="sm" disabled={resetPending || doctor.deactivated}>
-                {resetPending ? "Generando…" : "Resetear contraseña"}
+                {resetPending ? t("common.generating") : t("common.resetPassword")}
               </Button>
               {doctor.deactivated && (
-                <p className="mt-1 text-xs text-slate-500">Cuenta desactivada: reactivá antes de resetear.</p>
+                <p className="mt-1 text-xs text-slate-500">{t("legacy.deactivatedHint")}</p>
               )}
             </form>
           )}
@@ -76,7 +78,7 @@ export function DoctorAccountActions({
 
         {/* Edición de perfil profesional */}
         <form action={editAction} className="space-y-2">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Perfil profesional</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{t("common.professionalProfile")}</p>
           {editState.status !== "idle" && editState.message && (
             <Alert
               className={
@@ -94,11 +96,11 @@ export function DoctorAccountActions({
           )}
           <input type="hidden" name="doctorId" value={doctor.id} />
           <div className="space-y-1">
-            <Label htmlFor={`name-${doctor.id}`}>Nombre</Label>
+            <Label htmlFor={`name-${doctor.id}`}>{t("common.name")}</Label>
             <Input id={`name-${doctor.id}`} name="name" defaultValue={doctor.name} required minLength={2} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor={`license-${doctor.id}`}>Matrícula</Label>
+            <Label htmlFor={`license-${doctor.id}`}>{t("common.license")}</Label>
             <Input
               id={`license-${doctor.id}`}
               name="licenseNumber"
@@ -108,28 +110,28 @@ export function DoctorAccountActions({
             />
           </div>
           <Button tone="success" type="submit" variant="outline" size="sm" disabled={editPending}>
-            {editPending ? "Guardando…" : "Guardar cambios"}
+            {editPending ? t("common.saving") : t("common.saveChanges")}
           </Button>
         </form>
 
         {/* Baja lógica / reactivación */}
         <div className="space-y-2">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Estado de la cuenta</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{t("common.accountStatus")}</p>
           {doctor.deactivated ? (
             <form action={reactivateDoctorAction}>
               <input type="hidden" name="doctorId" value={doctor.id} />
               <Button type="submit" variant="outline" size="sm">
-                Reactivar cuenta
+                {t("common.reactivateAccount")}
               </Button>
             </form>
           ) : (
             <form action={deactivateDoctorAction}>
               <input type="hidden" name="doctorId" value={doctor.id} />
               <Button type="submit" variant="destructive" size="sm">
-                Desactivar cuenta
+                {t("common.deactivateAccount")}
               </Button>
               <p className="mt-1 text-xs text-slate-500">
-                Bloquea el acceso sin borrar datos. Reversible en cualquier momento.
+                {t("common.deactivateHint")}
               </p>
             </form>
           )}

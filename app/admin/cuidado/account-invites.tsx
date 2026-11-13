@@ -1,6 +1,7 @@
 "use client"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { Check, ChevronDown, RefreshCw, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,14 +12,17 @@ import { ShareLink } from "@/components/admin/share-link"
 export type CareAccountInvitation = { id: string; name: string; email: string; status: "pending" | "accepted" | "revoked" | "expired"; expires: string }
 type Result = { link: string; name: string; email: string; expiresAt?: string; mailSent: boolean }
 
-const STATES: Record<CareAccountInvitation["status"], [string, "warning" | "success" | "danger" | "neutral"]> = {
-  pending: ["Pendiente", "warning"],
-  accepted: ["Aceptada", "success"],
-  revoked: ["Revocada", "danger"],
-  expired: ["Vencida", "neutral"],
+// Tono de cada estado; el texto sale de admin.states.invitation.<estado>.
+const TONES: Record<CareAccountInvitation["status"], "warning" | "success" | "danger" | "neutral"> = {
+  pending: "warning",
+  accepted: "success",
+  revoked: "danger",
+  expired: "neutral",
 }
+const sr = (chunks: ReactNode) => <span className="sr-only">{chunks}</span>
 
-async function command(body: Record<string, unknown>) {
+/** Sin texto del servidor, `fallback` (ya traducido) explica el fallo. */
+async function command(body: Record<string, unknown>, fallback: string) {
   const response = await fetch("/api/admin/care/commands", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -26,7 +30,7 @@ async function command(body: Record<string, unknown>) {
     cache: "no-store",
   })
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw Error(data.error ?? "No pudimos confirmar la operación. Revisá la lista antes de reintentar.")
+  if (!response.ok) throw Error(data.error ?? fallback)
   return data as { link: string | null; mailSent?: boolean; expiresAt?: string }
 }
 
@@ -35,6 +39,7 @@ async function command(body: Record<string, unknown>) {
  * después a quien cuida. «Usar este correo» de las solicitudes completa el mail.
  */
 export function CareAccountInvites({ invitations, prefill }: { invitations: CareAccountInvitation[]; prefill: string }) {
+  const t = useTranslations("admin")
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -47,25 +52,34 @@ export function CareAccountInvites({ invitations, prefill }: { invitations: Care
     setError("")
     setResult(null)
     try {
-      const data = await command({ kind: "invite_account", email, name, replace })
+      const data = await command({ kind: "invite_account", email, name, replace }, t("errors.unconfirmedCheckList"))
       if (data.link) setResult({ link: new URL(data.link, window.location.origin).href, name, email, expiresAt: data.expiresAt, mailSent: Boolean(data.mailSent) })
       router.refresh()
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos crear la invitación.")
+      setError(e instanceof Error ? e.message : t("care.portal.createFailed"))
     } finally {
       setBusy(false)
     }
   }
   async function revoke(i: CareAccountInvitation) {
-    if (!(await confirmAction({ title: `¿Revocar la invitación de ${i.name}?`, description: "El enlace deja de servir para crear la cuenta.", confirmLabel: "Revocar", tone: "danger" }))) return
+    if (
+      !(await confirmAction({
+        title: t("common.revokeInvitationTitle", { name: i.name }),
+        description: t("common.revokeInvitationDescription"),
+        confirmLabel: t("common.revoke"),
+        cancelLabel: t("common.cancel"),
+        tone: "danger",
+      }))
+    )
+      return
     setBusy(true)
     setError("")
     try {
-      await command({ kind: "revoke_account_invitation", invitationId: i.id })
+      await command({ kind: "revoke_account_invitation", invitationId: i.id }, t("errors.unconfirmedCheckList"))
       setResult(null)
       router.refresh()
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos revocarla.")
+      setError(e instanceof Error ? e.message : t("care.portal.revokeFailed"))
     } finally {
       setBusy(false)
     }
@@ -76,11 +90,11 @@ export function CareAccountInvites({ invitations, prefill }: { invitations: Care
       <div className="space-y-0.5">
         <div className="flex items-center gap-2">
           <h2 id="cuidado-portal" className="text-section">
-            Invitar al portal de cuidado
+            {t("care.portal.title")}
           </h2>
           <span className="tag tone-neutral tabular-nums">{pending.length}</span>
         </div>
-        <p className="text-body-sm text-ink-muted">Para quien cuida a un familiar, sin ficha en un hospital. Le llega un mail para crear su cuenta y después carga a la persona que cuida.</p>
+        <p className="text-body-sm text-ink-muted">{t("care.portal.sub")}</p>
       </div>
       {error && (
         <p role="alert" className="rounded-card border border-danger-border bg-danger-soft p-3 text-body-sm text-danger-ink">
@@ -91,11 +105,11 @@ export function CareAccountInvites({ invitations, prefill }: { invitations: Care
         <div className="space-y-4">
           <p role="status" className="flex items-start gap-2 rounded-card border border-ok-border bg-ok-soft p-4 text-body-sm">
             <Check className="mt-0.5 size-4 shrink-0 text-ok-ink" aria-hidden="true" />
-            {result.mailSent ? `Le mandamos la invitación por mail a ${result.email}. Si no le llega, compartile el enlace:` : "Invitación creada. Mandale el enlace ahora: se muestra una sola vez."}
+            {result.mailSent ? t("common.sent", { what: "invitation", email: result.email }) : t("care.portal.created")}
           </p>
           <ShareLink id="enlace-portal" kind="care-invite" link={result.link} name={result.name} email={result.email} expiresAt={result.expiresAt} />
           <Button variant="outline" onClick={() => setResult(null)}>
-            Invitar a otra persona
+            {t("common.inviteAnother")}
           </Button>
         </div>
       ) : (
@@ -111,41 +125,41 @@ export function CareAccountInvites({ invitations, prefill }: { invitations: Care
           <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="portal-name" className="block text-body-sm font-semibold">
-                Nombre y apellido
+                {t("common.fullName")}
               </label>
               <Input id="portal-name" name="name" minLength={2} maxLength={120} required />
             </div>
             <div className="space-y-1.5">
               <label htmlFor="portal-email" className="block text-body-sm font-semibold">
-                Email
+                {t("common.email")}
               </label>
               <Input id="portal-email" name="email" type="email" maxLength={320} required defaultValue={prefill} />
             </div>
           </fieldset>
           <Button type="submit" disabled={busy}>
             <Send aria-hidden="true" />
-            {busy ? "Creando…" : "Crear invitación"}
+            {busy ? t("common.creating") : t("common.createInvitation")}
           </Button>
         </form>
       )}
       {pending.length > 0 && (
-        <ul className="divide-y divide-line" aria-label="Invitaciones al portal pendientes">
+        <ul className="divide-y divide-line" aria-label={t("care.portal.pendingList")}>
           {pending.map((i) => (
             <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="break-words text-body font-semibold">{i.name}</p>
                 <p className="break-all text-body-sm text-ink-muted">
-                  {i.email} · vence {i.expires}
+                  {i.email} · {t("common.expires", { when: i.expires })}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <StatusTag tone="warning">Pendiente</StatusTag>
+                <StatusTag tone="warning">{t("states.invitation.pending")}</StatusTag>
                 <Button variant="outline" disabled={busy} onClick={() => void invite(i.email, i.name, true)}>
                   <RefreshCw aria-hidden="true" />
-                  Reenviar<span className="sr-only"> la invitación de {i.name}</span>
+                  {t.rich("common.resend", { name: i.name, sr })}
                 </Button>
                 <Button variant="ghost" tone="danger" disabled={busy} onClick={() => void revoke(i)}>
-                  Revocar<span className="sr-only"> la invitación de {i.name}</span>
+                  {t.rich("common.revokeInvitationButton", { name: i.name, sr })}
                 </Button>
               </div>
             </li>
@@ -156,7 +170,7 @@ export function CareAccountInvites({ invitations, prefill }: { invitations: Care
         <details className="text-body-sm">
           <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-brand-ink">
             <ChevronDown className="size-4" aria-hidden="true" />
-            Anteriores · {past.length}
+            {t("common.earlier", { count: past.length })}
           </summary>
           <ul className="divide-y divide-line">
             {past.map((i) => (
@@ -165,10 +179,10 @@ export function CareAccountInvites({ invitations, prefill }: { invitations: Care
                   {i.name} · {i.email}
                 </span>
                 <span className="flex flex-wrap items-center gap-2">
-                  <StatusTag tone={STATES[i.status][1]}>{STATES[i.status][0]}</StatusTag>
+                  <StatusTag tone={TONES[i.status]}>{t(`states.invitation.${i.status}`)}</StatusTag>
                   {i.status !== "accepted" && (
                     <Button variant="ghost" disabled={busy} onClick={() => void invite(i.email, i.name, false)}>
-                      Invitar de nuevo<span className="sr-only"> a {i.name}</span>
+                      {t.rich("common.inviteAgain", { name: i.name, sr })}
                     </Button>
                   )}
                 </span>

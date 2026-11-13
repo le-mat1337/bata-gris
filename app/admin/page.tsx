@@ -1,10 +1,13 @@
 import { redirect } from "next/navigation"
+import { getLocale, getTranslations } from "next-intl/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { requireAdmin } from "@/lib/admin/auth"
 import { listDoctors, listInvitations, listPasswordResets } from "@/lib/admin/queries"
 import type { InvitationRow } from "@/lib/admin/invitations"
 import type { PasswordResetAdminRow } from "@/lib/admin/queries"
-import { dayInWords, relativeMoment } from "@/lib/ui-patient"
+import { relativeMoment } from "@/lib/ui-patient"
+import { formatDateTime } from "@/lib/i18n/format"
+import type { AppLocale } from "@/lib/i18n/config"
 import { AdminPage } from "@/components/admin/admin-page"
 import { AdminPersonal } from "@/components/admin/admin-personal"
 
@@ -21,13 +24,16 @@ function invitationStatus(inv: InvitationRow) {
 function resetStatus(reset: PasswordResetAdminRow) {
   return reset.status === "pending" && new Date(reset.expires_at).getTime() <= Date.now() ? "expired" : reset.status
 }
-const tucumanDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Tucuman" }).format(new Date(iso))
+// Día de alta en la zona del hospital piloto, en palabras y en el idioma de la pantalla («13 de noviembre de 2026»).
+const joinedDay = (locale: AppLocale, iso: string) =>
+  formatDateTime(locale, iso, { timeZone: "America/Argentina/Tucuman", day: "numeric", month: "long", year: "numeric" })
 
 export default async function AdministrationPage({ searchParams }: { searchParams: Promise<{ range?: string | string[] }> }) {
   await requireAdmin()
   // El uso pasó a su propia sección; las direcciones anteriores con ?range= siguen funcionando.
   const { range } = await searchParams
   if (range) redirect(`/admin/uso?range=${encodeURIComponent(Array.isArray(range) ? range[0] : range)}`)
+  const [t, locale] = await Promise.all([getTranslations("admin"), getLocale()])
   const [hospitals, invitations, doctors, resets] = await Promise.all([
     createAdminClient().from("hospitals").select("id,name").eq("active", true).order("name"),
     listInvitations(),
@@ -50,7 +56,7 @@ export default async function AdministrationPage({ searchParams }: { searchParam
         }))}
         resets={resets.map((r) => ({
           id: r.id,
-          name: r.doctor?.name ?? "Cuenta sin nombre",
+          name: r.doctor?.name ?? t("personal.unnamedAccount"),
           email: r.doctor?.email ?? "",
           status: resetStatus(r),
           // Se usa el estado guardado y no el derivado: un pendiente vencido sigue siendo revocable.
@@ -64,7 +70,7 @@ export default async function AdministrationPage({ searchParams }: { searchParam
           name: d.name,
           email: d.email,
           license: d.license_number,
-          created: dayInWords(tucumanDay(d.created_at)),
+          created: joinedDay(locale, d.created_at),
           active: d.deactivated_at === null,
         }))}
       />

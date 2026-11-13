@@ -10,6 +10,7 @@ export async function readMetricRows<T>(
   since?: string,
 ): Promise<T[]> {
   const { data: { user } } = await supabase.auth.getUser()
+  // i18n-ignore: error interno; quien llama responde con su propio texto y nunca muestra este
   if (!user) throw new Error("Sesión requerida")
   const result: T[] = []
   let cursor: string | undefined
@@ -19,6 +20,7 @@ export async function readMetricRows<T>(
     if (cursor) query = query.gt("id", cursor)
     if (since) query = query.gte("created_at", since)
     const { data, error } = table === "patients" ? await supabase.rpc("personal_patient_metrics", { p_after: cursor ?? null, p_since: since ?? null }) : await query
+    // i18n-ignore: error interno; quien llama responde con su propio texto y nunca muestra este
     if (error) throw new Error("No se pudieron cargar las métricas")
     const rows = (data ?? []) as unknown as (T & { id: string })[]
     result.push(...rows)

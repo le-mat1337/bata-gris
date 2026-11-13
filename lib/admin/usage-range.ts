@@ -6,12 +6,13 @@
  * datos clínicos ni PII: solo el dominio cerrado de rangos y su normalización.
  */
 
-/** Opciones de rango disponibles en el filtro. `days: null` = "todo" (sin corte). */
+/** Opciones de rango disponibles en el filtro. `days: null` = "todo" (sin corte). `key` nombra su texto en
+ * admin.usage.range.{long,short}.<key> (ADR-042): la pantalla lo traduce. */
 export const USAGE_RANGE_OPTIONS = [
-  { value: "7d", label: "Últimos 7 días", days: 7 },
-  { value: "30d", label: "Últimos 30 días", days: 30 },
-  { value: "90d", label: "Últimos 90 días", days: 90 },
-  { value: "all", label: "Todo", days: null },
+  { value: "7d", key: "days7", days: 7 },
+  { value: "30d", key: "days30", days: 30 },
+  { value: "90d", key: "days90", days: 90 },
+  { value: "all", key: "all", days: null },
 ] as const
 
 export type UsageRange = (typeof USAGE_RANGE_OPTIONS)[number]["value"]
@@ -30,9 +31,9 @@ export function normalizeUsageRange(value: string | string[] | undefined | null)
   return DEFAULT_USAGE_RANGE
 }
 
-/** Etiqueta humana del rango (para mostrar el rango activo). */
-export function usageRangeLabel(range: UsageRange): string {
-  return USAGE_RANGE_OPTIONS.find((o) => o.value === range)?.label ?? range
+/** Clave del texto del rango (admin.usage.range.{long,short}.<clave>). */
+export function usageRangeKey(range: UsageRange) {
+  return USAGE_RANGE_OPTIONS.find((o) => o.value === range)?.key ?? "all"
 }
 
 /**
