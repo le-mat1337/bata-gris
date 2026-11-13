@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import * as SheetPrimitive from "@radix-ui/react-dialog"
 import { cva, type VariantProps } from "class-variance-authority"
 import { X } from "lucide-react"
@@ -65,7 +66,7 @@ const SheetContent = React.forwardRef<
       {children}
       <SheetPrimitive.Close className="absolute right-2 top-2 inline-grid h-11 w-11 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none">
         <X className="h-5 w-5" aria-hidden="true" />
-        <span className="sr-only">Cerrar panel</span>
+        <span className="sr-only"><CloseLabel name="closePanel" /></span>
       </SheetPrimitive.Close>
     </SheetPrimitive.Content>
   </SheetPortal>
@@ -120,4 +121,9 @@ export {
   SheetFooter,
   SheetTitle,
   SheetDescription,
+}
+
+// Texto del botón de cierre: lo lee el lector de pantalla en el idioma de la interfaz.
+function CloseLabel({ name }: { name: "close" | "closePanel" }) {
+  return useTranslations("common.ui")(name)
 }

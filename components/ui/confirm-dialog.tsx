@@ -1,6 +1,7 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
+import { useTranslations } from "next-intl"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,6 +49,7 @@ const subscribe = (listener: () => void) => {
 /** Se monta una vez en el layout raíz. */
 export function ConfirmHost() {
   const request = useSyncExternalStore(subscribe, () => current, () => null)
+  const t = useTranslations("common.ui")
   const origin = request?.origin
   return (
     <AlertDialog open={!!request} onOpenChange={(open) => { if (!open) settle(false) }}>
@@ -65,7 +67,7 @@ export function ConfirmHost() {
             {request.description && <AlertDialogDescription>{request.description}</AlertDialogDescription>}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => settle(false)}>{request.cancelLabel ?? "Cancelar"}</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => settle(false)}>{request.cancelLabel ?? t("cancel")}</AlertDialogCancel>
             <AlertDialogAction tone={request.tone ?? "brand"} onClick={() => settle(true)}>{request.confirmLabel}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

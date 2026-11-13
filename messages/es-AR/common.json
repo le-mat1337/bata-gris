@@ -8,5 +8,24 @@
     "accessUnverified": "No pudimos comprobar el acceso. Reintentá.",
     "sessionUnverifiedSignIn": "No pudimos comprobar la sesión. Volvé a ingresar.",
     "accessUnavailable": "Acceso no disponible"
+  },
+  "ui": {
+    "close": "Cerrar",
+    "closePanel": "Cerrar panel",
+    "cancel": "Cancelar",
+    "dayInput": {
+      "day": "Día",
+      "month": "Mes",
+      "year": "Año"
+    }
+  },
+  "language": {
+    "label": "Idioma",
+    "saving": "Cambiando el idioma…",
+    "errors": {
+      "save": "No pudimos cambiar el idioma. Reintentá.",
+      "signIn": "Volvé a ingresar para cambiar el idioma.",
+      "invalid": "Idioma no disponible."
+    }
   }
 }

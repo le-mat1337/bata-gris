@@ -8,5 +8,24 @@
     "accessUnverified": "We couldn't verify your access. Please try again.",
     "sessionUnverifiedSignIn": "We couldn't verify your session. Please sign in again.",
     "accessUnavailable": "Access not available"
+  },
+  "ui": {
+    "close": "Close",
+    "closePanel": "Close panel",
+    "cancel": "Cancel",
+    "dayInput": {
+      "day": "Day",
+      "month": "Month",
+      "year": "Year"
+    }
+  },
+  "language": {
+    "label": "Language",
+    "saving": "Changing the language…",
+    "errors": {
+      "save": "We couldn't change the language. Please try again.",
+      "signIn": "Sign in again to change the language.",
+      "invalid": "Language not available."
+    }
   }
 }

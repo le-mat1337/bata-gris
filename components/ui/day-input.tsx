@@ -1,5 +1,6 @@
 "use client"
 import { useState, type ReactNode } from "react"
+import { useLocale, useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 
 const split = (value: string) => {
@@ -24,6 +25,9 @@ export function DayInput({
   id: string; value: string; onChange: (value: string) => void; disabled?: boolean; invalid?: boolean
   describedBy?: string; onBlur?: () => void; after?: ReactNode
 }) {
+  const t = useTranslations("common.ui.dayInput")
+  // En inglés de EE. UU. el orden natural es mes, día, año; el primer campo sigue siendo el día por su id.
+  const monthFirst = useLocale() === "en-US"
   const [state, setState] = useState(() => ({ parts: split(value), from: value }))
   const parts = state.from === value ? state.parts : split(value)
   const update = (key: keyof typeof parts, raw: string) => {
@@ -56,9 +60,10 @@ export function DayInput({
   }
   return (
     <div className="flex flex-wrap items-end gap-3">
-      {part("day", "Día", "w-16")}
-      {part("month", "Mes", "w-16")}
-      {part("year", "Año", "w-24")}
+      {monthFirst && part("month", t("month"), "w-16")}
+      {part("day", t("day"), "w-16")}
+      {!monthFirst && part("month", t("month"), "w-16")}
+      {part("year", t("year"), "w-24")}
       {after}
     </div>
   )
