@@ -1,11 +1,12 @@
 "use server"
 
 import { headers } from "next/headers"
+import { getLocale, getTranslations } from "next-intl/server"
 import { createClient } from "@/lib/supabase/server"
 import { sendMail } from "@/lib/mail/send"
 import { webConsultaMail } from "@/lib/mail/templates"
-import { CONTENIDO } from "@/lib/web/contenido"
-import { PERFILES, esBot, leerConsulta } from "@/lib/web/consulta"
+import { contenidoDe } from "@/lib/web/contenido"
+import { PERFILES, esBot, leerConsulta, type CampoNombre, type ErrorConsulta } from "@/lib/web/consulta"
 import { ipHash } from "@/lib/web/ip"
 
 export type EstadoConsulta = { ok: boolean; errores?: Record<string, string>; aviso?: string; valores?: Record<string, string> }
@@ -18,17 +19,28 @@ const valoresDe = (form: FormData) => {
   return v
 }
 
-const { FORMULARIO } = CONTENIDO
+// Errores por campo en el idioma del pedido (ADR-042): «Completá «Nombre».» nombra el campo con su rótulo traducido.
+async function traducirErrores(errores: Record<string, ErrorConsulta>) {
+  const t = await getTranslations("web.form")
+  return Object.fromEntries(
+    Object.entries(errores).map(([campo, codigo]) => [
+      campo,
+      codigo === "required" ? t("errors.required", { field: t(`fields.${campo as CampoNombre}`) }) : t(`errors.${codigo}`),
+    ]),
+  )
+}
 
 /**
  * Formulario «Soy…» de la landing (fase B, ADR-036). Guarda la consulta con la RPC anónima (topes y retención en la
  * base) y avisa a info@labatagris.com con respuesta a quien consultó. Un bot recibe el mismo «¡Gracias!» sin guardar
- * nada. Los logs llevan solo el perfil y el estado: nunca nombres ni contactos.
+ * nada. Los logs llevan solo el perfil y el estado: nunca nombres ni contactos. Los avisos y errores siguen el idioma
+ * del pedido; lo guardado y el aviso a info@ quedan en español (rótulos de PERFILES).
  */
 export async function enviarConsulta(_previo: EstadoConsulta, form: FormData): Promise<EstadoConsulta> {
   if (esBot(form, Date.now())) return { ok: true }
+  const { FORMULARIO } = contenidoDe(await getLocale())
   const lectura = leerConsulta(form)
-  if (!lectura.ok) return { ok: false, errores: lectura.errores, aviso: FORMULARIO.revisar, valores: valoresDe(form) }
+  if (!lectura.ok) return { ok: false, errores: await traducirErrores(lectura.errores), aviso: FORMULARIO.revisar, valores: valoresDe(form) }
   const c = lectura.consulta
   try {
     const client = await createClient()
@@ -47,6 +59,7 @@ export async function enviarConsulta(_previo: EstadoConsulta, form: FormData): P
       return { ok: false, aviso: FORMULARIO.error, valores: valoresDe(form) }
     }
   } catch {
+    // i18n-ignore: estado del registro técnico, no se muestra
     console.error("[web] consulta no guardada", { perfil: c.perfil, status: "excepción" })
     return { ok: false, aviso: FORMULARIO.error, valores: valoresDe(form) }
   }

@@ -1,11 +1,10 @@
 import Link from "next/link"
-import { CONTENIDO } from "@/lib/web/contenido"
+import type { Contenido } from "@/lib/web/contenido"
 import { LogoGrande } from "./imagenes"
 import { MailProtegido } from "./mail-protegido"
 
-const { PIE, MARCA } = CONTENIDO
-
-export function FooterWeb() {
+export function FooterWeb({ c }: { c: Contenido }) {
+  const { PIE, MARCA } = c
   return (
     <footer className="web-pie">
       <div className="web-wrap">

@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState } from "react"
+import { useTranslations } from "next-intl"
 import { AuthAlert } from "@/components/auth/auth-card"
 import { NewPasswordFields } from "@/components/auth/new-password-fields"
 import { acceptInvitationAction } from "./actions"
@@ -12,6 +13,7 @@ import { acceptFormInitialState, type AcceptFormState } from "./form-state"
  * en un campo oculto; el server lo re-valida y crea la cuenta.
  */
 export function AcceptInvitationForm({ token }: { token: string }) {
+  const t = useTranslations("auth.invite")
   const [state, formAction] = useActionState<AcceptFormState, FormData>(acceptInvitationAction, acceptFormInitialState)
 
   return (
@@ -22,7 +24,7 @@ export function AcceptInvitationForm({ token }: { token: string }) {
           <p>{state.message}</p>
         </AuthAlert>
       )}
-      <NewPasswordFields submitLabel="Activar cuenta" pendingLabel="Activando cuenta…" />
+      <NewPasswordFields submitLabel={t("submit")} pendingLabel={t("submitting")} />
     </form>
   )
 }

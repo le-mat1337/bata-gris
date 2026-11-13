@@ -136,7 +136,8 @@ check(() => {
 
 // Revisión final: la política no promete que nada se guarde; la transcripción queda hasta 30 minutos.
 check(() => {
-  const politica = fs.readFileSync("app/privacidad/page.tsx", "utf8")
+  // El texto en español de la política vive en politica.es.tsx desde ADR-042 (la página elige el idioma).
+  const politica = fs.readFileSync("app/privacidad/politica.es.tsx", "utf8")
   assert.match(politica, /30 minutos/)
   assert.doesNotMatch(politica, /nada se guarda hasta que lo confirmás\./)
 })

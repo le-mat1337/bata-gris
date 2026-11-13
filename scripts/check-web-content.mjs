@@ -71,6 +71,51 @@ assert.equal(c.esBot(fd({ t: String(Date.now() - 5000) }), Date.now()), false)
 assert.equal(c.esBot(fd({}), Date.now()), false, "sin JavaScript no hay marca de tiempo: se deja pasar")
 console.log("check-web-content: ok (formulario: campos por perfil, obligatorios y trampa)")
 
+// Inglés (ADR-042): mismo brief en contenido.en.ts y en los rótulos del formulario (messages/en-US/web.json).
+// «platform», nunca «app» para la plataforma; sin precios, planes ni pruebas gratis; único mail info@labatagris.com.
+const { CONTENIDO_EN } = load("lib/web/contenido.en.ts")
+const { contenidoDe } = load(archivo)
+assert.equal(contenidoDe("en-US"), CONTENIDO_EN, "la landing en inglés sale de contenido.en.ts")
+assert.equal(contenidoDe("es-AR"), CONTENIDO, "la landing en español sale de contenido.es.ts")
+const web = (locale) => JSON.parse(fs.readFileSync(`messages/${locale}/web.json`, "utf8"))
+const textosDe = (v) => { const out = []; const ir = (x) => (typeof x === "string" ? out.push(x) : Array.isArray(x) ? x.forEach(ir) : x && typeof x === "object" ? Object.values(x).forEach(ir) : null); ir(v); return out }
+const en = [...textosDe(CONTENIDO_EN), ...textosDe(web("en-US"))]
+assert(textosDe(CONTENIDO_EN).length === textos.length, `el inglés tiene ${textosDe(CONTENIDO_EN).length} textos y el español ${textos.length}`)
+// Misma forma que el español: mismas claves y mismas cantidades de citas, cifras, ítems y filas.
+const forma = (v) => (Array.isArray(v) ? v.map(forma) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, forma(x)])) : typeof v)
+assert.deepEqual(forma(CONTENIDO_EN), forma(CONTENIDO), "contenido.en.ts sigue la forma de contenido.es.ts")
+const prohibidoEn = [
+  [/\bapps?\b/i, "say «platform», never «app»"],
+  [/\$\s?\d|\bUSD\b|\bARS\b|\/\s?mo(?:nth)?\b|\bper month\b|\ba month\b/i, "no prices"],
+  [/\bprices?\b|\bpricing\b|\bplans?\b|free trial|try (?:it )?(?:for )?free|\bfor free\b|no credit card|\bsubscription\b/i, "no prices, plans or free trials"],
+  [/you'?re not alone|care circle/i, "no generic phrases"],
+  [/check-?in|\bscore\b|well-?being score/i, "no caregiver check-in or score"],
+  [/credomatic/i, "no client names"],
+  [/[áéíóúñ¿¡]/i, "no Spanish left in the English landing"],
+]
+// Frases que nombran apps ajenas, no la plataforma (igual que en español).
+const PERMITIDAS_EN = ["the App Store", "There are apps for families"]
+const limpioEn = (t) => PERMITIDAS_EN.reduce((x, p) => x.replaceAll(p, ""), t)
+for (const [re, regla] of prohibidoEn) {
+  const hit = en.find((t) => re.test(limpioEn(t)))
+  assert(!hit, `${regla}: «${hit}»`)
+}
+const mailsEn = en.join("\n").match(/[\w.+-]+@[\w-]+\.[\w.]+/g) ?? []
+assert(mailsEn.every((m) => m === "info@labatagris.com"), `mail no permitido en inglés: ${mailsEn.join(", ")}`)
+assert.equal(CONTENIDO_EN.HERO.titulo, "We care for those who care")
+assert.equal(CONTENIDO_EN.PIE.lema, CONTENIDO_EN.HERO.titulo, "el lema del pie es el eslogan")
+assert(/\bplatform\b/.test(CONTENIDO_EN.HERO.subtitulo), "el subtítulo dice «platform»")
+assert(CONTENIDO_EN.VOCES.citas.every((c) => c.texto && c.quien && !/\b[A-Z][a-z]+ [A-Z][a-z]+\b/.test(c.quien)), "citas anónimas en inglés: solo el rol")
+assert(/^I'm Caro\b/.test(CONTENIDO_EN.HISTORIA.texto), "la historia sigue en primera persona")
+// Cada campo de cada perfil tiene rótulo en los dos idiomas; lo guardado usa el rótulo en español.
+for (const p of Object.keys(c.PERFILES))
+  for (const campo of c.PERFILES[p].campos) {
+    assert.equal(campo.label, web("es-AR").form.fields[campo.name], `rótulo guardado en español: ${campo.name}`)
+    assert(web("en-US").form.fields[campo.name], `falta el rótulo en inglés de ${campo.name}`)
+  }
+assert.deepEqual(Object.keys(web("en-US").form.profiles), ["profesional", "familiar", "empresa"])
+console.log(`check-web-content: ok (inglés: ${en.length} textos revisados contra las reglas del brief)`)
+
 // Sin WEB_FORM_SALT en producción no hay tope por IP: el servidor lo avisa una vez (no queda en silencio).
 const cargar = Module._load
 Module._load = function (request, ...rest) { return request === "server-only" ? {} : cargar.call(this, request, ...rest) }

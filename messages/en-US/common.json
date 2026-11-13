@@ -27,5 +27,22 @@
       "signIn": "Sign in again to change the language.",
       "invalid": "Language not available."
     }
+  },
+  "install": {
+    "button": "Install {name}",
+    "iosTitle": "Install {name} on your iPhone or iPad",
+    "iosDescription": "It opens from its icon, like any other app.",
+    "iosDescriptionNotifications": "It opens from its icon, like any other app, and it can send you notifications.",
+    "iosShare": "Tap Share (the square with an arrow) in the Safari toolbar.",
+    "iosAdd": "Choose “Add to Home Screen.”",
+    "iosOpen": "Tap “Add” and open {name} from the new icon.",
+    "iosVersion": "Notifications require iOS or iPadOS 16.4 or later."
+  },
+  "logout": {
+    "title": "We couldn't sign you out",
+    "localStopped": "Notifications have already stopped in this browser, but we couldn't confirm that you were signed out. Check your connection and try again.",
+    "connection": "Check your connection and try again. Until you're signed out, this browser may keep showing notifications.",
+    "retry": "Try again",
+    "back": "Back to BataGris"
   }
 }

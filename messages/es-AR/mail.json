@@ -1,1 +1,36 @@
-{}
+{
+  "greeting": "Hola {name}:",
+  "personal": "El enlace es personal, sirve una sola vez y vence el {date}.",
+  "ignore": "Si no esperabas este mail, podés ignorarlo.",
+  "copyLink": "Si el botón no funciona, copiá este enlace en el navegador:",
+  "inviteSubject": "Tu invitación a {brand}",
+  "staffInvite": {
+    "body": "Te invitaron a probar BataGris, el asistente para consultas médicas. Para activar tu cuenta, elegí una contraseña desde este enlace.",
+    "action": "Activar mi cuenta"
+  },
+  "reset": {
+    "subject": "Elegí una contraseña nueva para {brand}",
+    "body": "Con este enlace elegís una contraseña nueva para {brand}. Hasta que la cambies, la anterior sigue funcionando.",
+    "action": "Elegir contraseña nueva"
+  },
+  "careInvite": {
+    "subjectFrom": "{inviter} te invitó a Bata Gris",
+    "bodyFrom": "{inviter} te invitó a compartir el cuidado de una persona en Bata Gris. Entrá con este enlace para crear tu cuenta con este mail.",
+    "bodyTeam": "El equipo de Bata Gris te invitó a compartir el cuidado de una persona en Bata Gris. Entrá con este enlace para crear tu cuenta con este mail.",
+    "action": "Aceptar la invitación"
+  },
+  "careAccountInvite": {
+    "intro": "Te invitaron a probar Bata Gris, el espacio para organizar el cuidado de un familiar: medicación, indicaciones, turnos, gastos y un diario.",
+    "next": "Entrá con este enlace para crear tu cuenta con este mail. Después cargás a la persona que cuidás.",
+    "action": "Crear mi cuenta"
+  },
+  "webInquiry": {
+    "subject": "Nueva consulta – {profile} – {name}",
+    "intro": "Llegó una consulta desde el formulario de labatagris.com.",
+    "profile": "Perfil",
+    "name": "Nombre",
+    "message": "Mensaje",
+    "header": "La Bata Gris · Nueva consulta",
+    "footer": "Llegó desde el formulario de labatagris.com."
+  }
+}
