@@ -110,7 +110,7 @@
     "followUpIndicated": "Recommended",
     "followUpNotRequired": "Not needed",
     "notReported": "Not recorded",
-    "withCoverage": "With coverage",
+    "withCoverage": "Has coverage",
     "withoutCoverage": "No coverage",
     "notRecordedFeminine": "Not recorded",
     "notRecorded": "Not recorded",
@@ -126,7 +126,7 @@
     "otherGender": "Other",
     "ageRange": "{from}–{to} years",
     "ageFrom": "{from} years or older",
-    "historicalSpecialty": "{name} (historical, pending normalization)",
+    "historicalSpecialty": "{name} (older entry, not yet standardized)",
     "verifiedCode": "{name} · Verified: {code}",
     "manualCode": "{name} · Manual code ({state, select, no_verificado {unverified} invalido {invalid} other {{state}}}): {code}"
   },
