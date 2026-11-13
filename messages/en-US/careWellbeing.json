@@ -113,7 +113,7 @@
     "title": "Check-in · {day}",
     "correctTitle": "Correct the check-in for {day}",
     "dayLegend": "Day for this entry",
-    "dayHint": "Today or the previous 30 days · {zone} time.",
+    "dayHint": "Today or the previous 30 days · Time zone: {zone}.",
     "listen": "Listen to the questions and options",
     "likes": "Things you enjoy",
     "activityLabel": "What did you do? (optional)",
@@ -169,10 +169,10 @@
   "detail": {
     "checkinTitle": "Check-in for {day}",
     "noteTitle": "Private note",
-    "meta": "{day} · {zone} time · version {version}",
+    "meta": "{day} · Time zone: {zone} · Version {version}",
     "listen": "Listen to the saved entry",
     "times": "Created: {created} Last saved: {updated}",
-    "correct": "Correct",
+    "correct": "Correct entry",
     "delete": "Delete content",
     "close": "Close details",
     "history": "Change history",
@@ -359,7 +359,7 @@
   "controls": {
     "title": "Your checkups",
     "text": "With {conditions}, regular checkups with your doctor are a good idea. Add your next appointment: it'll show up in “Your day today.”",
-    "add": "Add an appointment for yourself"
+    "add": "Add your own appointment"
   },
   "doctor": {
     "title": "Your primary care doctor",

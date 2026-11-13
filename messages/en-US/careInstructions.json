@@ -213,7 +213,7 @@
       "uncertain": "Check whether it was saved",
       "conflict": "There's another saved version",
       "review": "Confirm before saving",
-      "step1": "Step 1 of 2 · Fill in",
+      "step1": "Step 1 of 2 · Fill it in",
       "correct": "Correct {title}",
       "change": "{action, select, suspend {Pause} resume {Resume} other {Remove from list}}: {title}"
     },
@@ -408,8 +408,8 @@
     "addGeneral": "Add care instruction",
     "fromPhoto": "From a photo, voice, or text",
     "show": "Show",
-    "emptyMedication": "No medications added yet. Use “Add medication” or add them from a photo, an audio recording, or a text.",
-    "emptyGeneral": "No care instructions added yet. Use “Add care instruction” or add them from a photo, an audio recording, or a text.",
+    "emptyMedication": "No medications added yet. Use “Add medication” or add them from a photo, voice, or text.",
+    "emptyGeneral": "No care instructions added yet. Use “Add care instruction” or add them from a photo, voice, or text.",
     "originNote": "“From the doctor” comes from a doctor's visit in Bata Gris. “Added by …” is a reviewed family entry: it isn't a medical confirmation.",
     "checklistNote": "Log today's items from Home or from Habits and notifications. Setting up a checklist is the family's own planning: it doesn't change the directions you received.",
     "share": "Share doctors and medications with a family member"
