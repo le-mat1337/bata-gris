@@ -1,7 +1,7 @@
 declare const EdgeRuntime: { waitUntil(task: Promise<unknown>): void }
 import { createClient } from "@supabase/supabase-js"
 import { generate, transcribe } from "../_shared/voice/processor.ts"
-import { TRANSCRIPTION_MODEL, TRANSCRIPTION_PROMPT_VERSION } from "../_shared/voice/prompt.ts"
+import { resolveTranscriptionProfile } from "../_shared/voice/prompt.ts"
 
 const url = Deno.env.get("SUPABASE_URL")!, serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
 // This private worker is the only clinical service-role client. It cannot be invoked by a doctor JWT.
@@ -17,10 +17,11 @@ async function run() {
     if (!key) throw Error("provider_unavailable")
     let output: unknown
     if (job.kind === "transcribe") {
-      if (job.model !== TRANSCRIPTION_MODEL || job.prompt_version !== TRANSCRIPTION_PROMPT_VERSION) throw Error("unknown_transcription_profile")
+      // Spanish or English (ADR-042), as pinned by voice_job_metadata(); unknown profiles fail before any download.
+      resolveTranscriptionProfile(job)
       const audio = await db.storage.from("consultation-audio").download(job.segment.path)
       if (audio.error || !audio.data) throw Error("audio_unavailable")
-      output = await transcribe(await audio.data.arrayBuffer(), job.segment.samples, job.segment.sha256, key)
+      output = await transcribe(await audio.data.arrayBuffer(), job.segment.samples, job.segment.sha256, key, job)
     } else output = await generate(job.input, key, job)
     const saved = await db.rpc("voice_complete", { p_job: job.id, p_lease: job.lease, p_output: output })
     if (saved.error) throw Error("completion_unavailable")
