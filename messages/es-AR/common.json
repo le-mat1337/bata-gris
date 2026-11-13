@@ -26,7 +26,8 @@
       "save": "No pudimos cambiar el idioma. Reintentá.",
       "signIn": "Volvé a ingresar para cambiar el idioma.",
       "invalid": "Idioma no disponible."
-    }
+    },
+    "hint": "La plataforma, los correos y los avisos te llegan en este idioma. Las consultas nuevas también se graban y redactan en este idioma."
   },
   "install": {
     "button": "Instalar {name}",

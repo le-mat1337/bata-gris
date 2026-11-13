@@ -26,7 +26,8 @@
       "save": "We couldn't change the language. Please try again.",
       "signIn": "Sign in again to change the language.",
       "invalid": "Language not available."
-    }
+    },
+    "hint": "The platform, emails, and notifications use this language. New consultations are also recorded and written in this language."
   },
   "install": {
     "button": "Install {name}",

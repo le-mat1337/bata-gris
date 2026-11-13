@@ -1,7 +1,7 @@
 import { staffSession } from "@/lib/scheduling/session"
 import { redirect } from "next/navigation"
 import { LogOut } from "lucide-react"
-import { getTranslations } from "next-intl/server"
+import { getLocale, getTranslations } from "next-intl/server"
 import { useTranslations } from "next-intl"
 import { createClient } from "@/lib/supabase/server"
 import { isCurrentUserAdmin } from "@/lib/admin/auth"
@@ -10,10 +10,13 @@ import { AccountUnavailable, MinimalFrame } from "@/components/layout/minimal-fr
 import { shellAccount, shellKey } from "@/components/layout/shell-data"
 import { APP_NAME } from "@/lib/brand"
 import { ProfileForm } from "./profile-form"
-import { staffAppMetadata, staffAppViewport } from "@/lib/pwa/staff-app"
+import { staffAppMetadataFor, staffAppViewport } from "@/lib/pwa/staff-app"
+import { LanguageSection } from "@/components/i18n/language-switcher"
 
 // Monta el AppShell, que ofrece «Instalar BataGris»: necesita el mismo manifest que (protected).
-export const metadata = staffAppMetadata
+export async function generateMetadata() {
+  return staffAppMetadataFor(await getLocale())
+}
 export const viewport = staffAppViewport
 
 /**
@@ -127,6 +130,7 @@ function ProfileLayout({
         <p className="text-body-sm text-ink-muted">{t("account.changeHint")}</p>
       </section>
       {children}
+      <LanguageSection className="space-y-3 rounded-card border border-line bg-surface p-5 sm:p-6" />
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-5 sm:p-6" aria-labelledby="perfil-sesion">
         <div>
           <h2 id="perfil-sesion" className="text-block">
