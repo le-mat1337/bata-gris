@@ -77,7 +77,7 @@
     "test:web": "node scripts/check-web-content.mjs",
     "test:web:sql": "node scripts/check-web-consulta-sql.mjs",
     "test:web:browser": "node scripts/check-web-landing.mjs",
-    "test:i18n": "node scripts/check-i18n-messages.mjs && node scripts/check-i18n-hardcoded.mjs",
+    "test:i18n": "node scripts/check-i18n-messages.mjs && node scripts/check-i18n-hardcoded.mjs && node scripts/check-voice-i18n.mjs && node scripts/check-voice-i18n-ui.mjs",
     "test:i18n:sql": "node scripts/check-i18n-locale-sql.mjs",
     "test:i18n:browser": "node scripts/check-i18n-browser.mjs"
   },
