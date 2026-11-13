@@ -1,3 +1,4 @@
+// i18n-ignore-file: nombres propios de ciudades argentinas, iguales en español y en inglés (ADR-042).
 // Zonas horarias de los hospitales en la interfaz (rework L4). El dato guardado sigue siendo el nombre IANA.
 export const ARGENTINE_ZONES: { zone: string; city: string }[] = [
   { zone: "America/Argentina/Buenos_Aires", city: "Buenos Aires" },

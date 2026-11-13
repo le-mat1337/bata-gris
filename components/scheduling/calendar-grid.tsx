@@ -16,9 +16,18 @@ import {
 } from "react-big-calendar"
 import moment from "moment-timezone"
 import "moment/locale/es"
-import { STATES, type Appointment, type ScheduleData } from "@/lib/scheduling/contracts"
-import { availabilityAt, dayInZone, localTime, type CalendarView } from "./schedule-utils"
+import { useLocale, useTranslations } from "next-intl"
+import type { AppLocale } from "@/lib/i18n/config"
+import type { Appointment, ScheduleData } from "@/lib/scheduling/contracts"
+import { availabilityAt, dayInZone, displayTime, localTime, type CalendarView } from "./schedule-utils"
 import { APPOINTMENT_STATE } from "./appointment-state"
+// Inglés de EE. UU. con la semana desde el lunes, como el resto de la agenda (weekStart, rangos del servidor y
+// selector de fecha): con el «en» de moment la semana y el mes empezarían el domingo y faltaría un día de datos.
+const EN_MONDAY = "en-us-monday"
+if (!moment.locales().includes(EN_MONDAY)) moment.defineLocale(EN_MONDAY, { parentLocale: "en", week: { dow: 1, doy: 4 } })
+const CULTURE: Record<AppLocale, string> = { "es-AR": "es", "en-US": EN_MONDAY }
+// 24 h en es-AR; 12 h con AM/PM en en-US (guía de estilo).
+const TIME: Record<AppLocale, string> = { "es-AR": "HH:mm", "en-US": "h:mm A" }
 type Event = {
   id: string
   title: string
@@ -36,19 +45,21 @@ function AccessibleEvent({ children }: EventWrapperProps<Event> & { children?: R
     : null
 }
 function EventContent({ event }: EventProps<Event>) {
+  const t = useTranslations("schedule")
+  const locale = useLocale()
   const a = event.appointment
   const meta = APPOINTMENT_STATE[a.state] ?? APPOINTMENT_STATE.scheduled
   return (
     <div className="schedule-event-content">
       <span className="schedule-event-line">
-        <span className="schedule-event-time">{moment(event.start).format("HH:mm")}</span>
+        <span className="schedule-event-time">{moment(event.start).format(TIME[locale])}</span>
         <strong>{event.title}</strong>
       </span>
       <span className="schedule-event-state">
         <meta.Icon aria-hidden="true" />
-        {STATES[a.state]}
-        {a.overbook ? " · Sobreturno" : ""}
-        {a.needs_rescheduling ? " · Revisar horario" : ""}
+        {t("appointmentState", { state: a.state })}
+        {a.overbook ? ` · ${t("calendar.overbook")}` : ""}
+        {a.needs_rescheduling ? ` · ${t("calendar.checkTime")}` : ""}
       </span>
     </div>
   )
@@ -82,12 +93,15 @@ export default function CalendarGrid({
   onSlot: (doctor: string, day: string, start: string) => void
   onEvent: (appointment: Appointment) => void
 }) {
+  const t = useTranslations("schedule")
+  const locale = useLocale()
+  const culture = CULTURE[locale]
   const zone = data.hospital.zone
   const localizer = useMemo(() => {
     moment.tz.setDefault(zone)
-    moment.locale("es")
+    moment.locale(culture)
     return momentLocalizer(moment)
-  }, [zone])
+  }, [zone, culture])
   useEffect(
     () => () => {
       moment.tz.setDefault()
@@ -150,7 +164,7 @@ export default function CalendarGrid({
       >
         <Calendar<Event, ScheduleData["doctors"][number]>
           localizer={localizer}
-          culture="es"
+          culture={culture}
           date={at("12:00")}
           view={view}
           views={["day", "week", "month"]}
@@ -202,14 +216,14 @@ export default function CalendarGrid({
             )
             return {
               className: availability.available ? "schedule-slot-open" : "schedule-slot-closed",
-              title: availability.reason,
+              title: availability.reason ?? (availability.available ? t("calendar.slotOpen") : t("calendar.slotClosed")),
             }
           }}
           eventPropGetter={(event) => ({
             className: `appt-${event.appointment.state} ${event.appointment.needs_rescheduling ? "schedule-event-warning" : ""}`,
           })}
           tooltipAccessor={(event) =>
-            `${event.title} · ${localTime(event.start.toISOString(), zone)}–${localTime(event.end.toISOString(), zone)} · ${event.appointment.doctor_name} · ${STATES[event.appointment.state]}`
+            `${event.title} · ${displayTime(event.start.toISOString(), zone, locale)}–${displayTime(event.end.toISOString(), zone, locale)} · ${event.appointment.doctor_name} · ${t("appointmentState", { state: event.appointment.state })}`
           }
           components={{
             // El encabezado por defecto usa role="columnheader" fuera de una fila (axe aria-required-parent).
@@ -223,32 +237,32 @@ export default function CalendarGrid({
                 </span>
                 <span>
                   {resource.name}
-                  {!resource.active && <small> · Inactivo</small>}
+                  {!resource.active && <small> · {t("inactive")}</small>}
                 </span>
               </div>
             ),
           }}
           formats={{
-            timeGutterFormat: "HH:mm",
+            timeGutterFormat: TIME[locale],
             eventTimeRangeFormat: ({ start, end }) =>
-              `${moment(start).format("HH:mm")}–${moment(end).format("HH:mm")}`,
+              `${moment(start).format(TIME[locale])}–${moment(end).format(TIME[locale])}`,
             dayFormat: "ddd D",
             weekdayFormat: "dddd",
             dateFormat: "D",
           }}
           messages={{
-            today: "Hoy",
-            previous: "Anterior",
-            next: "Siguiente",
-            month: "Mes",
-            week: "Semana",
-            day: "Día",
-            agenda: "Agenda",
-            date: "Fecha",
-            time: "Hora",
-            event: "Turno",
-            noEventsInRange: "No hay turnos en este período",
-            showMore: (total) => `+${total} más`,
+            today: t("calendar.messages.today"),
+            previous: t("calendar.messages.previous"),
+            next: t("calendar.messages.next"),
+            month: t("calendar.messages.month"),
+            week: t("calendar.messages.week"),
+            day: t("calendar.messages.day"),
+            agenda: t("calendar.messages.agenda"),
+            date: t("calendar.messages.date"),
+            time: t("calendar.messages.time"),
+            event: t("calendar.messages.event"),
+            noEventsInRange: t("calendar.messages.noEvents"),
+            showMore: (total) => t("calendar.messages.showMore", { total }),
           }}
         />
       </div>

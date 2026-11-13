@@ -6,6 +6,7 @@ import { ListMemoryProvider } from "@/components/patients/list-memory"
 import { NewConsultationButton, NewConsultationProvider } from "@/components/consultations/new-consultation-dialog"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useTranslations } from "next-intl"
 import {
   BarChart3,
   CalendarDays,
@@ -32,6 +33,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import type { Translator } from "@/lib/i18n/types"
 import { cn } from "@/lib/utils"
 
 export type ShellAccount = {
@@ -43,25 +45,24 @@ export type ShellAccount = {
   isAdmin: boolean
 }
 
-type Destination = { href: string; label: string; icon: LucideIcon }
+// La etiqueta de cada destino sale de staffShell.nav.<key>.
+type Destination = { href: string; key: "home" | "schedule" | "patients" | "consultations" | "metrics"; icon: LucideIcon }
 
 const destinations: Destination[] = [
-  { href: "/inicio", label: "Inicio", icon: Home },
-  { href: "/schedule", label: "Agenda", icon: CalendarDays },
-  { href: "/patients", label: "Pacientes", icon: UserRound },
-  { href: "/consultations", label: "Consultas", icon: ClipboardList },
-  { href: "/metrics", label: "Métricas", icon: BarChart3 },
+  { href: "/inicio", key: "home", icon: Home },
+  { href: "/schedule", key: "schedule", icon: CalendarDays },
+  { href: "/patients", key: "patients", icon: UserRound },
+  { href: "/consultations", key: "consultations", icon: ClipboardList },
+  { href: "/metrics", key: "metrics", icon: BarChart3 },
 ]
 
 // En móvil la barra lleva hasta cuatro destinos más «Más»; Métricas pasa a «Más» (mockup 01).
 const MOBILE_IN_MORE = new Set(["/metrics"])
 
-export const DISCLAIMER = "Versión de prueba. Toda salida de IA es orientativa y requiere validación médica."
-
 const isActive = (pathname: string, href: string) => pathname.startsWith(href)
 
-export function accountDetail(account: Pick<ShellAccount, "role" | "licenseNumber" | "hospitalName">) {
-  const role = account.role === "doctor" ? `Matrícula ${account.licenseNumber}` : "Secretaría"
+export function accountDetail(account: Pick<ShellAccount, "role" | "licenseNumber" | "hospitalName">, t: Translator<"staffShell">) {
+  const role = account.role === "doctor" ? t("account.license", { number: account.licenseNumber }) : t("account.receptionist")
   return account.hospitalName ? `${role} · ${account.hospitalName}` : role
 }
 
@@ -74,6 +75,7 @@ function LogoutForm({ children, className }: { children: React.ReactNode; classN
 }
 
 export function AppShell({ children, account }: { children: React.ReactNode; account: ShellAccount }) {
+  const t = useTranslations("staffShell")
   const pathname = usePathname()
   const [moreOpen, setMoreOpen] = useState(false)
   const doctor = account.role === "doctor"
@@ -81,13 +83,12 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
   const mobile = visible.filter((d) => !MOBILE_IN_MORE.has(d.href))
   const inMore = visible.filter((d) => MOBILE_IN_MORE.has(d.href))
   const moreActive = inMore.some((d) => isActive(pathname, d.href)) || pathname.startsWith("/profile")
-  const detail = accountDetail(account)
+  const detail = accountDetail(account, t)
   const install = useInstall()
-  // Al cerrar los pasos de iPhone, el foco vuelve a lo que abrió el menú: «Mi cuenta» en escritorio o «Más» en el celular.
+  // Al cerrar los pasos de iPhone, el foco vuelve a lo que abrió el menú: «Mi cuenta» en escritorio o «Más» en el
+  // celular. Se buscan por una marca propia, no por su texto (que cambia con el idioma).
   const installReturn = () =>
-    [...document.querySelectorAll<HTMLElement>(`[aria-label="${CSS.escape(`${account.name}, Mi cuenta`)}"], nav[aria-label="Principal móvil"] button[aria-expanded]`)].find(
-      (el) => el.offsetParent !== null,
-    ) ?? null
+    [...document.querySelectorAll<HTMLElement>("[data-install-return]")].find((el) => el.offsetParent !== null) ?? null
 
   return (
     <ListMemoryProvider>
@@ -97,15 +98,15 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
             href="#contenido"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-surface focus:p-4"
           >
-            Saltar al contenido
+            {t("nav.skipToContent")}
           </a>
           <header className="app-header sticky top-0 z-30 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
             <div className="mx-auto flex min-h-16 max-w-page items-center gap-3 px-4 sm:px-6">
-              <Link href="/inicio" aria-label="BataGris, inicio" className="rounded-control">
+              <Link href="/inicio" aria-label={t("nav.homeLink")} className="rounded-control">
                 <BrandMark />
               </Link>
-              <nav aria-label="Principal" className="ml-4 hidden items-center gap-1 lg:flex">
-                {visible.map(({ href, label, icon: Icon }) => (
+              <nav aria-label={t("nav.main")} className="ml-4 hidden items-center gap-1 lg:flex">
+                {visible.map(({ href, key, icon: Icon }) => (
                   <Link
                     key={href}
                     href={href}
@@ -113,7 +114,7 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
                     className="app-navigation flex min-h-11 items-center gap-2 rounded-control px-3 text-body-sm font-medium"
                   >
                     <Icon className="h-[1.125rem] w-[1.125rem] shrink-0" aria-hidden="true" />
-                    {label}
+                    {t(`nav.${key}`)}
                   </Link>
                 ))}
               </nav>
@@ -121,12 +122,13 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
                 {doctor && (
                   <NewConsultationButton className="gap-1.5 whitespace-nowrap px-3 text-body-sm font-semibold lg:gap-2 lg:px-4">
                     <Plus aria-hidden="true" />
-                    Nueva consulta
+                    {t("nav.newConsultation")}
                   </NewConsultationButton>
                 )}
                 <DropdownMenu modal={false}>
                   <DropdownMenuTrigger
-                    aria-label={`${account.name}, Mi cuenta`}
+                    data-install-return=""
+                    aria-label={t("account.menu", { name: account.name })}
                     className="hidden min-h-11 items-center gap-2 rounded-control px-2 text-ink hover:bg-surface-muted lg:inline-flex"
                   >
                     <AccountAvatar name={account.name} />
@@ -145,14 +147,14 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
                     <DropdownMenuItem asChild>
                       <Link href="/profile" className="min-h-11 gap-3 text-body-sm">
                         <UserRound className="text-ink-muted" aria-hidden="true" />
-                        Mi perfil
+                        {t("account.profile")}
                       </Link>
                     </DropdownMenuItem>
                     {account.hasCare && (
                       <DropdownMenuItem asChild>
                         <a href="/cuidado" className="min-h-11 gap-3 text-body-sm">
                           <Heart className="text-ink-muted" aria-hidden="true" />
-                          Mi cuidado
+                          {t("account.care")}
                         </a>
                       </DropdownMenuItem>
                     )}
@@ -160,14 +162,14 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
                       <DropdownMenuItem asChild>
                         <Link href="/admin" className="min-h-11 gap-3 text-body-sm text-brand-ink">
                           <ShieldCheck aria-hidden="true" />
-                          Administración
+                          {t("account.admin")}
                         </Link>
                       </DropdownMenuItem>
                     )}
                     {install.mode !== "none" && (
                       <DropdownMenuItem onSelect={install.start} className="min-h-11 gap-3 text-body-sm">
                         <Download className="text-ink-muted" aria-hidden="true" />
-                        Instalar BataGris
+                        {t("account.install")}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuSeparator />
@@ -175,7 +177,7 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
                       <DropdownMenuItem asChild>
                         <button type="submit" className="min-h-11 w-full gap-3 text-body-sm">
                           <LogOut className="text-ink-muted" aria-hidden="true" />
-                          Salir
+                          {t("account.signOut")}
                         </button>
                       </DropdownMenuItem>
                     </LogoutForm>
@@ -187,18 +189,18 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
           <main id="contenido" tabIndex={-1} className="app-main min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
             {children}
             <p className="app-disclaimer mx-auto max-w-page px-4 pb-[calc(var(--voice-footer-height,0px)+1.5rem)] pt-8 text-meta text-ink-subtle sm:px-6">
-              {DISCLAIMER}
+              {t("disclaimer")}
             </p>
           </main>
           <nav
-            aria-label="Principal móvil"
+            aria-label={t("nav.mainMobile")}
             className="app-bottom-nav fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-surface px-1 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-1.5 lg:hidden"
             style={{ gridTemplateColumns: `repeat(${mobile.length + 1}, minmax(0, 1fr))` }}
           >
-            {mobile.map(({ href, label, icon: Icon }) => (
-              <BottomItem key={href} href={href} label={label} icon={Icon} active={isActive(pathname, href)} />
+            {mobile.map(({ href, key, icon: Icon }) => (
+              <BottomItem key={href} href={href} label={t(`nav.${key}`)} icon={Icon} active={isActive(pathname, href)} />
             ))}
-            <BottomItem label="Más" icon={MoreHorizontal} active={moreActive || moreOpen} expanded={moreOpen} onClick={() => setMoreOpen(true)} />
+            <BottomItem label={t("nav.more")} icon={MoreHorizontal} active={moreActive || moreOpen} expanded={moreOpen} onClick={() => setMoreOpen(true)} />
           </nav>
           <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
             <SheetContent
@@ -216,12 +218,12 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
               </div>
               <div className="h-px bg-line" />
               <div className="py-1">
-                {inMore.map(({ href, label, icon: Icon }) => (
-                  <MoreItem key={href} href={href} icon={Icon} label={label} current={isActive(pathname, href)} onNavigate={() => setMoreOpen(false)} />
+                {inMore.map(({ href, key, icon: Icon }) => (
+                  <MoreItem key={href} href={href} icon={Icon} label={t(`nav.${key}`)} current={isActive(pathname, href)} onNavigate={() => setMoreOpen(false)} />
                 ))}
-                <MoreItem href="/profile" icon={UserRound} label="Mi perfil" current={pathname.startsWith("/profile")} onNavigate={() => setMoreOpen(false)} />
-                {account.hasCare && <MoreItem href="/cuidado" icon={Heart} label="Mi cuidado" fullReload />}
-                {account.isAdmin && <MoreItem href="/admin" icon={ShieldCheck} label="Administración" onNavigate={() => setMoreOpen(false)} />}
+                <MoreItem href="/profile" icon={UserRound} label={t("account.profile")} current={pathname.startsWith("/profile")} onNavigate={() => setMoreOpen(false)} />
+                {account.hasCare && <MoreItem href="/cuidado" icon={Heart} label={t("account.care")} fullReload />}
+                {account.isAdmin && <MoreItem href="/admin" icon={ShieldCheck} label={t("account.admin")} onNavigate={() => setMoreOpen(false)} />}
                 {install.mode !== "none" && (
                   <button
                     type="button"
@@ -232,7 +234,7 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
                     className="flex min-h-14 w-full items-center gap-3 rounded-control px-3 text-left text-body hover:bg-surface-muted"
                   >
                     <Download className="h-[1.125rem] w-[1.125rem] text-ink-muted" aria-hidden="true" />
-                    Instalar BataGris
+                    {t("account.install")}
                   </button>
                 )}
               </div>
@@ -240,10 +242,10 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
               <LogoutForm>
                 <button type="submit" className="flex min-h-14 w-full items-center gap-3 rounded-control px-3 text-left text-body hover:bg-surface-muted">
                   <LogOut className="h-[1.125rem] w-[1.125rem] text-ink-muted" aria-hidden="true" />
-                  Salir
+                  {t("account.signOut")}
                 </button>
               </LogoutForm>
-              <p className="px-3 pt-2 text-meta text-ink-subtle">{DISCLAIMER}</p>
+              <p className="px-3 pt-2 text-meta text-ink-subtle">{t("disclaimer")}</p>
             </SheetContent>
           </Sheet>
           <InstallIosDialog name="BataGris" open={install.iosOpen} onOpenChange={install.setIosOpen} returnFocus={installReturn} />
@@ -285,7 +287,8 @@ function BottomItem({
       {content}
     </Link>
   ) : (
-    <button type="button" aria-haspopup="dialog" aria-expanded={expanded} onClick={onClick} className={className}>
+    // El botón «Más» recibe el foco al cerrar los pasos de instalación en iPhone (installReturn).
+    <button type="button" aria-haspopup="dialog" aria-expanded={expanded} onClick={onClick} className={className} data-install-return="">
       {content}
     </button>
   )

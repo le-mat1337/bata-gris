@@ -1,6 +1,6 @@
 import "server-only"
 import { createClient } from "@/lib/supabase/server"
-import { NextResponse } from "next/server"
+import { apiError } from "@/lib/care/server"
 export type Staff = {
   user_id: string
   hospital_id: string
@@ -18,7 +18,7 @@ export async function staffSession() {
     return {
       client,
       staff: null,
-      response: NextResponse.json({ error: "Sesión requerida" }, { status: 401 }),
+      response: await apiError(401, "staffShell.errors.sessionRequired"),
     }
   const { data, error } = await client
     .from("staff_profiles")
@@ -36,13 +36,13 @@ export async function staffSession() {
     return {
       client,
       staff: null,
-      response: NextResponse.json({ error: "No se pudo comprobar la cuenta" }, { status: 503 }),
+      response: await apiError(503, "staffShell.errors.accountUnverified"),
     }
   if (!data || data.deactivated_at || !hospital?.data?.active)
     return {
       client,
       staff: null,
-      response: NextResponse.json({ error: "Cuenta no habilitada" }, { status: 403 }),
+      response: await apiError(403, "staffShell.errors.accountDisabled"),
     }
   return { client, staff: data as Staff, hospital: hospital.data, response: null }
 }

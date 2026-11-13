@@ -45,6 +45,7 @@ export async function getDoctorDashboardPreferences(
 
   if (error) {
     console.error("[dashboard/preferences] read failed", { code: error.code })
+    // i18n-ignore: error interno; la ruta responde un texto genérico traducido
     if (options.throwOnError) throw new Error("No se pudieron cargar las preferencias")
     return [...DEFAULT_DASHBOARD_METRICS]
   }
@@ -76,6 +77,7 @@ export async function upsertDoctorDashboardPreferences(
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  // i18n-ignore: error interno; la ruta responde un texto genérico traducido
   if (!user) throw new Error("No autenticado")
 
   const normalized = normalizeEnabledMetrics(enabledMetrics)
@@ -91,6 +93,7 @@ export async function upsertDoctorDashboardPreferences(
 
   if (error) {
     console.error("[dashboard/preferences] upsert failed", { code: error.code })
+    // i18n-ignore: error interno; la ruta responde un texto genérico traducido
     throw new Error("No se pudieron guardar las preferencias")
   }
 

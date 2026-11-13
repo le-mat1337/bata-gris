@@ -1,10 +1,14 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useLocale, useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { CalendarDays } from "lucide-react"
 import { DayInput, isCompleteDay } from "@/components/ui/day-input"
 import { useWorkProtection } from "@/components/consultations/work-protection"
+import { clockLabel } from "./schedule-utils"
+// i18n-ignore: rótulo que arma la base (consultation_appointment) para un turno en espera sin horario.
+const SQL_WALK_IN = "Llegada sin turno"
 export function ConsultationScheduling({
   id,
   patientId,
@@ -14,6 +18,11 @@ export function ConsultationScheduling({
   patientId: string
   confirmed: boolean
 }) {
+  const t = useTranslations("schedule.consultation")
+  const ts = useTranslations("schedule")
+  const locale = useLocale()
+  // El rótulo viene de SQL en español («Llegada sin turno» o «HH:MM»): se muestra en el idioma de la pantalla.
+  const waitingLabel = (label: string) => (label === SQL_WALK_IN ? ts("walkIn") : clockLabel(label, locale))
   const [due, setDue] = useState("")
   const [message, setMessage] = useState("")
   const [busy, setBusy] = useState(false)
@@ -80,17 +89,13 @@ export function ConsultationScheduling({
       }
       if (d.appointment) setAttention(d.appointment)
       setMessage(
-        kind === "request"
-          ? "Solicitud enviada a secretaría."
-          : kind === "link"
-            ? "Consulta vinculada a la atención."
-            : "Atención terminada. Podés completar el documento después.",
+        kind === "request" ? t("requestSent") : kind === "link" ? t("linked") : t("finished"),
       )
       op.current = null
       setUncertain(false)
     } catch (e) {
       if (op.current) setUncertain(true)
-      setMessage(e instanceof Error ? e.message : "No se pudo comprobar la operación")
+      setMessage(e instanceof Error ? e.message : t("unverified"))
     } finally {
       lock.current = false
       setBusy(false)
@@ -105,18 +110,18 @@ export function ConsultationScheduling({
       className="space-y-4 rounded-card border border-line bg-surface p-5 shadow-card sm:p-6"
     >
       <h2 id="control-titulo" className="text-section">
-        {confirmed ? "Próximo control" : "Atención"}
+        {confirmed ? t("nextFollowUp") : t("visit")}
       </h2>
       {attention?.state === "in_progress" && (
         <Button variant="outline" disabled={busy || uncertain} onClick={() => void save("finish")}>
-          Terminar atención y continuar escribiendo
+          {t("finishAndWrite")}
         </Button>
       )}
       {linkable.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {linkable.map((a) => (
             <Button key={a.id} disabled={busy || uncertain} variant="outline" onClick={() => void save("link", a)}>
-              Vincular esta consulta y atender · {a.label}
+              {t("link", { label: waitingLabel(a.label) })}
             </Button>
           ))}
         </div>
@@ -127,7 +132,7 @@ export function ConsultationScheduling({
             <Button asChild variant="outline">
               <Link href={`/schedule?patient=${patientId}&source=${id}`}>
                 <CalendarDays aria-hidden="true" />
-                Agendar próximo turno
+                {t("bookNext")}
               </Link>
             </Button>
           </div>
@@ -136,14 +141,14 @@ export function ConsultationScheduling({
             onSubmit={(e) => {
               e.preventDefault()
               if (!isCompleteDay(due)) {
-                setMessage("Escribí una fecha completa: día, mes y año.")
+                setMessage(ts("completeDate"))
                 return
               }
               void save("request")
             }}
           >
             <fieldset className="space-y-2" aria-describedby="control-ayuda">
-              <legend className="text-body-sm font-semibold">O pedile a secretaría que lo coordine antes del</legend>
+              <legend className="text-body-sm font-semibold">{t("askLegend")}</legend>
               <DayInput
                 id="control-fecha"
                 value={due}
@@ -151,13 +156,13 @@ export function ConsultationScheduling({
                 disabled={busy || uncertain}
                 after={
                   <Button type="submit" variant="secondary" tone="brand" disabled={busy || uncertain}>
-                    Pedir a secretaría
+                    {t("ask")}
                   </Button>
                 }
               />
             </fieldset>
             <p id="control-ayuda" className="text-body-sm text-ink-muted">
-              Secretaría recibe solo la fecha límite, no el texto clínico. Reservar un control es opcional.
+              {t("askHelp")}
             </p>
           </form>
         </>
@@ -169,7 +174,7 @@ export function ConsultationScheduling({
       )}
       {uncertain && (
         <Button disabled={busy} onClick={() => void save(op.current?.kind === "request" ? "request" : "finish")}>
-          Comprobar operación
+          {t("check")}
         </Button>
       )}
     </section>
