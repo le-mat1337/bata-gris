@@ -53,7 +53,7 @@
   "gender": {
     "female": "Female",
     "male": "Male",
-    "non_binary": "Nonbinary",
+    "non_binary": "Non-binary",
     "other": "Other",
     "unknown": "Not recorded"
   },
@@ -101,7 +101,7 @@
     "firstName": "Enter the first name",
     "lastNameOrNone": "Enter the last name or select No last name",
     "noLastNameEmpty": "Leave the last name blank when No last name is selected",
-    "birthDate": "Enter a real date that isn't in the future (month/day/year), or select Date not recorded",
+    "birthDate": "Enter a valid date that isn't in the future (month/day/year), or select Date not recorded",
     "birthDateEmptyWhenUnknown": "Leave the date blank when it's marked as not recorded",
     "noContactEmpty": "Leave the contact details blank when No contact available is selected",
     "contactRequired": "Enter a phone number or email, or select No contact available",
@@ -114,7 +114,7 @@
     "addressCountry": "Select the country of the address",
     "postalCode": "Check the postal code for the selected country",
     "coverageStatus": "Choose a coverage status",
-    "coverageName": "Enter the coverage or select Name not recorded",
+    "coverageName": "Enter the health plan name or select Name not recorded",
     "coverageNameEmpty": "Leave the coverage name blank",
     "birthDateInvalid": "Invalid date of birth",
     "quickLastName": "Enter a last name or choose No last name",
@@ -122,12 +122,12 @@
     "invalid": "Check this field"
   },
   "friendly": {
-    "lastName": "Enter the last name, or check “No last name”.",
-    "birthDate": "Enter a real date that isn't in the future, or check “Not provided”.",
-    "birthDateInvalid": "Enter a real date that isn't in the future.",
+    "lastName": "Enter the last name, or check “No last name.”",
+    "birthDate": "Enter a valid date that isn't in the future, or check “Not provided.”",
+    "birthDateInvalid": "Enter a valid date that isn't in the future.",
     "documentOrBirthDate": "Enter the ID or the date of birth. Without an ID, the date of birth is required.",
-    "contact": "Enter a phone number or an email, or check “No contact available”.",
-    "coverageName": "Enter the health plan, or check “Name unknown”."
+    "contact": "Enter a phone number or an email, or check “No contact available.”",
+    "coverageName": "Enter the health plan, or check “Name unknown.”"
   },
   "errors": {
     "doctorOnly": "Doctor access required",
@@ -148,7 +148,7 @@
     "invalidDocument": "Check the ID",
     "matchesFailed": "We couldn't check for matches. Please try again.",
     "searchFailed": "We couldn't run the search",
-    "searchPatientsFailed": "We couldn't search patients",
+    "searchPatientsFailed": "We couldn't search for patients",
     "historyFailed": "We couldn't load the history",
     "consultationsFailed": "We couldn't load the consultations"
   },
@@ -185,7 +185,7 @@
     "nationality": "Nationality",
     "nationalityHint": "You can choose more than one.",
     "nationalityHintLegacy": "You can choose more than one. Previous record: {value}.",
-    "contactDescription": "A phone number or an email, or check “No contact available”. The address is optional.",
+    "contactDescription": "A phone number or an email, or check “No contact available.” The address is optional.",
     "contactOwner": "Who should we contact?",
     "responsibleName": "Responsible person's name",
     "responsibleRelationship": "Relationship to the patient",
@@ -206,7 +206,7 @@
     "coverageStatus": "Status",
     "coverageName": "Health plan (obra social or prepaga)",
     "coverageNameUnknown": "Name unknown",
-    "studies": "Tests and other administrative details",
+    "studies": "Test results and other administrative details",
     "studiesHint": "For example, test results the patient brings. Not used in the consultation analysis.",
     "errorSummary": "Review {count, plural, one {# field} other {# fields}} before saving"
   },
@@ -233,11 +233,11 @@
   "dataModal": {
     "editNote": {
       "ficha": "Saving updates the administrative record; it doesn't change the patient on existing consultations.",
-      "consulta": "Changes are saved to the patient record. The consultation draft is still saved."
+      "consulta": "Changes apply to the patient record. Your consultation draft stays saved."
     },
     "loadFailed": "We couldn't load the details. Please try again.",
     "saveFailed": "We couldn't save. Your changes are still here; you can try again.",
-    "saveUnconfirmedVersion": "We couldn't confirm the save. Try again to check the version.",
+    "saveUnconfirmedVersion": "We couldn't confirm the save. Please try again to check the version.",
     "saved": "Patient details saved.",
     "saveUnconfirmed": "We couldn't confirm the save. Your changes are still here; please try again.",
     "discardTitle": "Discard unsaved changes?",
@@ -253,14 +253,14 @@
     "saveChanges": "Save changes",
     "loadingSr": "Loading patient details",
     "administrativeNote": "Administrative details. Not used in the consultation analysis.",
-    "studies": "Tests and other details"
+    "studies": "Test results and other details"
   },
   "record": {
-    "unnamed": "Patient name not recorded",
+    "unnamed": "Unnamed patient",
     "contactTitle": "Contact",
     "whoToContact": "Who to contact",
     "healthPlan": "Health plan",
-    "studies": "Tests",
+    "studies": "Test results",
     "recordId": "Record ID",
     "copied": "Record ID copied.",
     "copyFailed": "We couldn't copy the record ID.",
@@ -284,7 +284,7 @@
     "filterLabel": "Filter history",
     "period": "Period",
     "periods": {
-      "all": "All history",
+      "all": "All time",
       "month": "This month",
       "year": "This year"
     },
@@ -301,7 +301,7 @@
     "emptyFilteredDescription": "Try a different status or period.",
     "reasonNotRecorded": "Chief complaint not recorded",
     "noSections": "The confirmed version has no sections with text.",
-    "draftNote": "Unfinished draft. You can continue it from the consultation.",
+    "draftNote": "Draft not finished yet. You can continue it from the consultation.",
     "open": "{status, select, validated {Open consultation} other {Continue consultation}}",
     "count": "{count, plural, one {# consultation} other {# consultations}}",
     "page": "page {page} of {pages}",
@@ -399,7 +399,7 @@
     "reviewAgain": "Go back and review"
   },
   "start": {
-    "uncertain": "We couldn't confirm that the consultation started. Try again: we'll check the same attempt without creating a duplicate consultation."
+    "uncertain": "We couldn't confirm that the consultation started. Please try again; we'll check the same attempt without creating a duplicate consultation."
   },
   "errorPage": {
     "title": "We couldn't load the patient record",

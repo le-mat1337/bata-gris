@@ -40,7 +40,7 @@ export const SPECIALTIES_EN: Record<string, string> = {
   "Infectología": "Infectious diseases",
   "Infectología Infantil": "Pediatric infectious diseases",
   "Medicina del Deporte": "Sports medicine",
-  "Medicina General y/o Medicina de Familia": "Family medicine",
+  "Medicina General y/o Medicina de Familia": "General and family medicine",
   "Medicina Legal": "Forensic medicine",
   "Medicina Nuclear": "Nuclear medicine",
   "Medicina del Trabajo": "Occupational medicine",
