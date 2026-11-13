@@ -59,4 +59,56 @@ assert(!z.burdenWriteSchema.safeParse({ id, respuestas: todas(2), perfil: "es_ma
 assert.equal(z.proximaEvaluacion("2026-10-26T15:00:00Z", 1, "America/Argentina/Buenos_Aires"), "2026-11-26")
 assert.equal(z.proximaEvaluacion("2026-01-31T15:00:00Z", 1, "America/Argentina/Buenos_Aires"), "2026-02-28", "Fin de mes sin desbordar")
 assert.equal(z.proximaEvaluacion("2026-10-26T15:00:00Z", 3, "America/Argentina/Buenos_Aires"), "2027-01-26")
+// ADR-042 (decisión del usuario, 13/11/2026): los textos alrededor de la escala tienen su par en inglés; los 22 ítems
+// y sus opciones siguen en español hasta que llegue el texto oficial licenciado en inglés.
+const en = JSON.parse(fs.readFileSync("lib/care/content/zarit.en.json", "utf8"))
+const forma = (v) => (typeof v === "string" ? "s" : Array.isArray(v) ? v.map(forma).join() && "a" : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, forma(x)])))
+const esSinOpciones = Object.fromEntries(Object.entries(textos).filter(([k]) => k !== "opciones"))
+const { perfiles: perfilesEn, ...enSinPerfiles } = en
+assert.deepEqual(forma(enSinPerfiles), forma(esSinOpciones), "zarit.en.json tiene las mismas claves que zarit.es.json (sin las opciones licenciadas)")
+assert.equal(en.opciones, undefined, "Las opciones de respuesta son parte del instrumento licenciado: no van en zarit.en.json")
+const hojas = (v, ruta = "") => (typeof v === "string" ? [[ruta, v]] : Object.entries(v).flatMap(([k, x]) => hojas(x, `${ruta}.${k}`)))
+const marcas = (t) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join()
+const esHojas = Object.fromEntries(hojas(esSinOpciones))
+for (const [ruta, texto] of hojas(enSinPerfiles)) {
+  if (!/\.\d+$/.test(ruta)) assert.equal(marcas(texto), marcas(esHojas[ruta]), `${ruta}: mismos marcadores`)
+  assert.doesNotMatch(texto, /[áéíóúñ¿¡]/i, `${ruta}: sin restos en español`)
+}
+for (const [id, p] of Object.entries(scoring.perfiles)) {
+  assert(perfilesEn[id]?.cita && perfilesEn[id]?.nombre, `${id}: falta nombre o cita en inglés`)
+  for (const b of p.bandas) assert(perfilesEn[id].niveles[b.nivel], `${id}: falta la etiqueta en inglés de ${b.nivel}`)
+}
+assert.equal(en.mensajes.leve.recomendaciones.length, textos.mensajes.leve.recomendaciones.length)
+assert.equal(en.mensajes.intensa.recomendaciones.length, textos.mensajes.intensa.recomendaciones.length)
+// Lenguaje cálido también en inglés: sin culpas ni alarma.
+assert.doesNotMatch(JSON.stringify({ ...enSinPerfiles, niveles: Object.values(perfilesEn).map((p) => p.niveles) }), /you failed|your fault|you should have|\bsevere|\bfailure/i)
+assert(en.intro.aviso.includes("only a guide") && en.intro.aviso.includes("doesn't replace a professional evaluation"))
+assert.equal(z.textosZarit("en-US").intro.aviso, en.intro.aviso)
+assert.equal(z.textosZarit("es-AR").intro.aviso, textos.intro.aviso)
+assert.equal(z.banda("es_martin_1996", "intensa").etiqueta, "Sobrecarga intensa", "El español sigue saliendo de zarit_scoring.json")
+assert.equal(z.banda("es_martin_1996", "intensa", "en-US").etiqueta, "High burden")
+assert.equal(z.banda("zarit_original", "severa", "en-US").color, "rojo", "Mismos cortes y colores en los dos idiomas")
+// Sin la versión oficial en inglés, la pantalla en inglés usa el instrumento español completo y sus cortes.
+const itemsEn = JSON.parse(fs.readFileSync("lib/care/content/zarit_items.en.json", "utf8"))
+assert.equal(itemsEn.licencia, null); assert.deepEqual(itemsEn.items, []); assert.deepEqual(itemsEn.opciones, [])
+assert.equal(z.versionLicenciada(itemsEn), null)
+for (const locale of ["es-AR", "en-US"]) {
+  const inst = z.instrumentoZarit(locale)
+  assert.equal(inst.idioma, "es", `${locale}: ítems en español`)
+  assert.equal(inst.perfil, "es_martin_1996", `${locale}: cortes de la validación española`)
+  assert.deepEqual(inst.items.map((i) => i.texto), items.items.map((i) => i.texto))
+  assert.deepEqual(inst.opciones.map((o) => o.texto), ["Nunca", "Rara vez", "Algunas veces", "Bastantes veces", "Casi siempre"])
+}
+// Con la versión oficial completa (licencia, 22 ítems en orden y 5 opciones), la pantalla en inglés la usa con el
+// criterio original de Zarit. Una versión incompleta no se mezcla con la española.
+const oficial = { licencia: "Prueba", items: items.items.map((i) => ({ ...i, texto: `Question ${i.id}?` })), opciones: [0, 1, 2, 3, 4].map((valor) => ({ valor, texto: `Option ${valor}` })) }
+const v = z.versionLicenciada(oficial)
+assert(v, "Versión completa aceptada")
+const inst = z.elegirInstrumento("en-US", v)
+assert.equal(inst.idioma, "en"); assert.equal(inst.perfil, "zarit_original"); assert.equal(inst.items[21].texto, "Question 22?")
+assert.equal(z.elegirInstrumento("es-AR", v).idioma, "es", "El español no cambia")
+for (const [bad, label] of [[{ ...oficial, licencia: "" }, "sin licencia"], [{ ...oficial, items: oficial.items.slice(1) }, "21 ítems"], [{ ...oficial, items: [...oficial.items].reverse() }, "otro orden"], [{ ...oficial, opciones: oficial.opciones.slice(1) }, "4 opciones"], [{ ...oficial, items: oficial.items.map((i, n) => (n ? i : { ...i, texto: " " })) }, "ítem vacío"]])
+  assert.equal(z.versionLicenciada(bad), null, label)
+// Los códigos del SQL se traducen como claves en el borde (careFailure).
+for (const [code, key] of Object.entries(z.burdenMessages)) assert.match(key, /^careWellbeing\./, code)
 console.log("check-care-zarit: ok")

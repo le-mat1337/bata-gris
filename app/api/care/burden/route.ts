@@ -6,13 +6,13 @@ import { burdenListSchema, burdenMessages, burdenWriteSchema } from "@/lib/care/
 // CU-10: escala de sobrecarga del cuidador, privada por cuenta (como el bienestar de CU-09). Sesión
 // ordinaria y RPC con guarda propia; el servidor calcula total y nivel. Nada de esto va a registros.
 function result(data: { status: number; code?: string } | null, error: unknown) {
-  if (error || !data) throw new CareError(503, "No pudimos comprobar el resultado. Reintentá.")
-  if (data.status !== 200) throw new CareError(data.status, burdenMessages[data.code ?? ""] ?? "Revisá los datos.")
+  if (error || !data) throw new CareError(503, "careWellbeing.errors.resultRetry")
+  if (data.status !== 200) throw new CareError(data.status, burdenMessages[data.code ?? ""] ?? "careWellbeing.errors.checkData")
   return data
 }
 export async function GET(request: Request) {
   try {
-    if ([...new URL(request.url).searchParams.keys()].length) throw new CareError(400, "Revisá la consulta.")
+    if ([...new URL(request.url).searchParams.keys()].length) throw new CareError(400, "careWellbeing.errors.checkQuery")
     const client = await wellbeingClient()
     const { data, error } = await client.rpc("care_burden_list")
     return privateJson(burdenListSchema.parse(result(data, error)))
