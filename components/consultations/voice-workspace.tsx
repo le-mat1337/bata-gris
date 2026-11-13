@@ -42,7 +42,7 @@ import {
   ConsultationPatientCard,
   ConsultationSources,
 } from "./consultation-context-panel"
-import { CONSULTATIONS_BACK, type BackTarget } from "@/lib/ui-back"
+import { consultationsBack, type BackTarget } from "@/lib/ui-back"
 import { DiagnosisReview } from "./diagnosis-review"
 import { RecoverableRecorder, type RecorderProgress } from "./recoverable-recorder"
 import { useWorkProtection } from "./work-protection"
@@ -53,7 +53,7 @@ import { PrioritySelector } from "./priority-selector"
 export function VoiceWorkspace({
   id,
   patient: initialPatient,
-  back = CONSULTATIONS_BACK,
+  back: backTo,
 }: {
   id: string
   patient: PatientDetails
@@ -61,6 +61,8 @@ export function VoiceWorkspace({
 }) {
   const t = useTranslations("consultations")
   const tv = useTranslations("voice")
+  const tShell = useTranslations("staffShell")
+  const back = backTo ?? consultationsBack(tShell)
   const { locale } = useFormat()
   const [patient, setPatient] = useState(initialPatient)
   const [patientModalOpen, setPatientModalOpen] = useState(false)

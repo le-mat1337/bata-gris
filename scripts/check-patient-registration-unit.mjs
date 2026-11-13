@@ -9,6 +9,7 @@ const {
   normalizeDocument,
 } = load("lib/patients/registration.ts")
 const { patientAge } = load("lib/patients/directory.ts")
+const es = load("lib/i18n/translator.ts").translator("es-AR", "patients")
 const valid = {
   ...initial,
   firstName: "  李   Ana-María ",
@@ -87,9 +88,9 @@ assert.equal(
 assert.equal(schema.safeParse({ ...valid, country: "AR", postalCode: "T4000ABC" }).success, true)
 assert.equal(schema.safeParse({ ...valid, country: "CA", postalCode: "K1A 0B1" }).success, true)
 assert.equal(schema.safeParse({ ...valid, country: "AR", postalCode: "incorrecto" }).success, false)
-assert.equal(patientAge({ birth_date: "2026-09-20", age: null }, "2026-09-25"), "5 días")
-assert.equal(patientAge({ birth_date: "2026-01-20", age: null }, "2026-09-25"), "8 meses")
-assert.equal(patientAge({ birth_date: "2024-09-25", age: null }, "2026-09-25"), "2 años")
+assert.equal(patientAge({ birth_date: "2026-09-20", age: null }, "2026-09-25", es), "5 días")
+assert.equal(patientAge({ birth_date: "2026-01-20", age: null }, "2026-09-25", es), "8 meses")
+assert.equal(patientAge({ birth_date: "2024-09-25", age: null }, "2026-09-25", es), "2 años")
 console.log(
   "OK: schema compartido, Unicode, excepciones coherentes y recuperables, fechas, menores, catálogo, teléfono internacional, responsable, email y códigos postales",
 )

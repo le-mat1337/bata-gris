@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { Activity, ArrowRight, BarChart3, CalendarDays, Check, ClipboardCheck, Info, LogOut, SlidersHorizontal, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { NativeSelect } from "@/components/ui/native-select"
@@ -121,6 +121,7 @@ function Row({ label, count, base, color, href }: { label: ReactNode; count: num
 }
 function Bars({ data, block, query, state }: { data: ClinicalMetrics; block: MetricBlock; query: string; state: string }) {
   const t = useTranslations("metrics")
+  const locale = useLocale()
   const [showAll, setShowAll] = useState(false)
   let rows = [...data.rows]
   const fixed = (keys: string[]) => keys.map((key) => rows.find((r) => r.key === key) ?? { key, label: key, count: 0 })
@@ -140,7 +141,7 @@ function Bars({ data, block, query, state }: { data: ClinicalMetrics; block: Met
             count={r.count}
             base={data.base}
             color={barColor(block, r.key, state)}
-            label={block === "triage" ? <PriorityBadge level={Number(r.key) as Priority} /> : block === "diagnosticos" ? diagnosisLabel(r.label, t) : storedLabel(r.label, t)}
+            label={block === "triage" ? <PriorityBadge level={Number(r.key) as Priority} /> : block === "diagnosticos" ? diagnosisLabel(r.label, t) : storedLabel(r.label, t, locale)}
             href={
               drillable
                 ? (label) => (

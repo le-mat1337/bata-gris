@@ -1,6 +1,8 @@
-import { documentSchema, documentSections } from "@/lib/voice/contracts"
+import { documentSchema } from "@/lib/voice/contracts"
+import { documentSectionTexts } from "@/lib/voice/sections"
 import type { ConsultationStatus } from "@/lib/consultations/types"
-import { spanishText, type PatientsT } from "./text"
+import type { Translator } from "@/lib/i18n/types"
+import type { PatientsT } from "./text"
 type DiagnosisStatus = "provisional" | "confirmado" | "descartado"
 export type HistoryRow = {
   id: string
@@ -27,8 +29,11 @@ export type HistoryCard = {
   referral: string | null
   source: string
 }
-/** Tarjeta del historial. Los rótulos de las secciones vienen de documentSections (contrato voice.v1). */
-export function historyCard(c: HistoryRow, draft?: unknown, t: PatientsT = spanishText().t): HistoryCard {
+/**
+ * Tarjeta del historial, en el idioma de los traductores (ADR-042). Secciones y estados de diagnóstico salen del
+ * espacio «voice» (documentSectionTexts, contrato voice.v1), igual que en la consulta y el PDF.
+ */
+export function historyCard(c: HistoryRow, draft: unknown, t: PatientsT, tv: Translator<"voice">): HistoryCard {
   const snapshot = c.doctor_validated_output as { document?: unknown } | null
   const result = documentSchema.safeParse(c.status === "validated" ? snapshot?.document : draft)
   const d = result.success ? result.data : null
@@ -38,8 +43,8 @@ export function historyCard(c: HistoryRow, draft?: unknown, t: PatientsT = spani
     created_at: c.created_at,
     reason: d?.reason || null,
     diagnoses:
-      d?.diagnoses.filter((x) => x.name.trim()).map((x) => ({ text: x.name, status: x.status, label: t(`history.diagnosis.${x.status}`) })) ?? [],
-    summary: d ? documentSections(d).filter(([, text]) => text.trim()).map(([label, text]) => ({ label, text })) : [],
+      d?.diagnoses.filter((x) => x.name.trim()).map((x) => ({ text: x.name, status: x.status, label: tv(`diagnosis.status.${x.status}`) })) ?? [],
+    summary: d ? documentSectionTexts(d, tv).filter((s) => s.text.trim()).map(({ label, text }) => ({ label, text })) : [],
     followup: d?.followUp || null,
     referral: null,
     source: t(c.status === "validated" ? "history.source.validated" : "history.source.draft"),

@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
-import { getTranslations } from "next-intl/server"
+import { getLocale, getTranslations } from "next-intl/server"
 import { clinicalSession } from "@/lib/clinical/server"
 import { z } from "zod"
 import { MedicalCareSummaries } from "@/components/care/medical-summaries"
@@ -23,7 +23,7 @@ export default async function CareSummariesPage({
     .eq("id", id)
     .maybeSingle()
   if (error || !data) notFound()
-  const t = await getTranslations("careSummaries.medical")
+  const [t, tPatients, locale] = await Promise.all([getTranslations("careSummaries.medical"), getTranslations("patients"), getLocale()])
   const name = data.full_name || t("unnamedPatient")
   // El layout ya aporta el único <main> de la página (OBS-11).
   return (
@@ -36,7 +36,7 @@ export default async function CareSummariesPage({
         <div className="space-y-1">
           <h1 className="text-title-sm sm:text-title">{t("pageTitle")}</h1>
           <p className="text-body tabular-nums text-ink-muted">
-            {t("pageSubtitle", { name, document: patientDocument(data) })}
+            {t("pageSubtitle", { name, document: patientDocument(data, { t: tPatients, locale }) })}
           </p>
         </div>
       </header>

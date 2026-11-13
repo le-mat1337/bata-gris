@@ -394,7 +394,6 @@
     "uncertainHint": "Verify the start with the same attempt to avoid duplicates."
   },
   "quickStart": {
-    "firstName": "Enter the first name",
     "startFailed": "We couldn't start the consultation.",
     "startUnconfirmed": "We couldn't confirm the start.",
     "existingFailed": "We couldn't verify the start with that record. Please try again: the same attempt is checked without duplicating the consultation.",

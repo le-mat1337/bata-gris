@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import type { Appointment } from "@/lib/scheduling/contracts"
 import { withReturnTo } from "@/lib/ui-back"
 import { patientDocument } from "@/lib/ui-patient"
+import { usePatientText } from "@/components/patients/use-patient-text"
 import { AppointmentTag } from "./appointment-state"
 import { displayTime } from "./schedule-utils"
 
@@ -44,6 +45,7 @@ export function AppointmentDetail({
 }) {
   const t = useTranslations("schedule")
   const locale = useLocale()
+  const text = usePatientText()
   const time = (value: string) => displayTime(value, zone, locale)
   const isToday = a.service_day === today
   const open = ["scheduled", "waiting"].includes(a.state) && !a.consultation_id
@@ -54,7 +56,7 @@ export function AppointmentDetail({
     ],
     [t("detail.doctor"), a.doctor_name],
     [t("detail.room"), a.room || t("detail.noRoom")],
-    [t("detail.document"), patientDocument({ dni: a.patient_document })],
+    [t("detail.document"), patientDocument({ dni: a.patient_document }, text)],
     [t("detail.type"), a.kind === "scheduled" ? t("detail.scheduledAppointment") : t("walkIn")],
     ...(a.arrived_at ? ([[t("detail.arrived"), time(a.arrived_at)]] as [string, string][]) : []),
   ]

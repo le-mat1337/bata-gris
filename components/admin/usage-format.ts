@@ -1,6 +1,7 @@
 import type { AdminDoctorUsageRow } from "@/lib/admin/usage-analytics"
 import type { Translator } from "@/lib/i18n/types"
 import { relativeMoment } from "@/lib/ui-patient"
+import type { PatientText } from "@/lib/patients/text"
 
 // Textos del uso por profesional: reciben el traductor de la pantalla (ADR-042).
 type T = Translator<"admin">
@@ -13,7 +14,9 @@ export function duration(seconds: number, t: T) {
   const h = Math.floor(minutes / 60)
   return h ? t("usage.duration.hoursMinutes", { hours: h, minutes: String(minutes % 60).padStart(2, "0") }) : t("usage.duration.minutes", { minutes })
 }
-export const activity = (iso: string | null, t: T) => (iso ? relativeMoment(iso).replace(/^./, (c) => c.toUpperCase()) : t("usage.noActivity"))
+/** «Hoy a las 15:05» · «Today at 3:05 PM»: el momento sale del traductor de pacientes (`text`), como en el resto. */
+export const activity = (iso: string | null, t: T, text: PatientText) =>
+  iso ? relativeMoment(iso, new Date(), text).replace(/^./, (c) => c.toUpperCase()) : t("usage.noActivity")
 export function modality(row: AdminDoctorUsageRow, t: T) {
   const parts: string[] = []
   if (row.audioInputConsultations) parts.push(t("usage.modality.audio", { count: row.audioInputConsultations }))

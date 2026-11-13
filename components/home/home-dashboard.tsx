@@ -11,6 +11,7 @@ import { StatusTag } from "@/components/ui/status-tag"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { NewConsultationButton } from "@/components/consultations/new-consultation-dialog"
 import { PatientAvatar } from "@/components/patients/patient-avatar"
+import { usePatientText } from "@/components/patients/use-patient-text"
 import { StartPatientConsultation } from "@/components/patients/start-consultation"
 import { useListMemory, useViewCache } from "@/components/patients/list-memory"
 import { peekView, readView, storeView } from "@/lib/view-cache"
@@ -43,10 +44,19 @@ type Data = { rows: Row[]; total: number; today: string; next: Cursor | null }
 type Kind = "pending" | "recent" | "today" | "future"
 const ghost = "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-3 text-body-sm font-semibold text-brand-ink hover:bg-brand-soft"
 const sr = { sr: (chunks: ReactNode) => <span className="sr-only">{chunks}</span> }
-/** Textos de Inicio y nombre del paciente (o «Paciente sin identificar») en el idioma de la pantalla. */
+/**
+ * Textos de Inicio, nombre del paciente (o «Paciente sin identificar») y documento y edad con el traductor de
+ * pacientes, en el idioma de la pantalla.
+ */
 function useHome() {
   const t = useTranslations("staffShell.home")
-  return { t, nameOf: (patient: Patient | null) => patient?.full_name || t("unidentifiedPatient") }
+  const patient = usePatientText()
+  return {
+    t,
+    patient,
+    nameOf: (p: Patient | null) => p?.full_name || t("unidentifiedPatient"),
+    documentOf: (p: Patient | null) => patientDocument(p || {}, patient),
+  }
 }
 /** «1 de enero de 1986» / «January 1, 1986» para un día de calendario. */
 const dayWordsOf = (format: ReturnType<typeof useFormat>, day: string) =>
@@ -190,7 +200,7 @@ function useBlock(kind: Kind, today: string, timeZone: string) {
 type Block = ReturnType<typeof useBlock>
 
 function ConsultationRows({ block, kind, timeZone, remember }: { block: Block; kind: "pending" | "recent"; timeZone: string; remember: (id: string) => void }) {
-  const { t, nameOf } = useHome()
+  const { t, nameOf, documentOf } = useHome()
   const { locale } = useFormat()
   const { data } = block
   if (!data) return null
@@ -207,7 +217,7 @@ function ConsultationRows({ block, kind, timeZone, remember }: { block: Block; k
             <PatientAvatar name={row.patient?.full_name ?? null} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="break-words text-body font-semibold">{nameOf(row.patient)}</p>
-              <Meta first={patientDocument(row.patient || {})} second={when} />
+              <Meta first={documentOf(row.patient)} second={when} />
             </div>
             <Link id={id} prefetch={false} className={`${ghost} -mr-2`} onClick={() => remember(id)} href={withReturnTo(consultationHref(row.id), "/inicio")}>
               {t.rich(kind === "recent" ? "viewConsultation" : "continueConsultation", { name: nameOf(row.patient), ...sr })}
@@ -220,7 +230,7 @@ function ConsultationRows({ block, kind, timeZone, remember }: { block: Block; k
 }
 
 function PatientSearch({ remember }: { remember: (id: string) => void }) {
-  const { t } = useHome()
+  const { t, patient: text } = useHome()
   const format = useFormat()
   const memory = useListMemory()
   const cache = useViewCache()
@@ -351,8 +361,8 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
                       <p className="break-words text-body font-semibold">{p.full_name || t("search.nameMissing")}</p>
                       <p className="text-body-sm tabular-nums text-ink-muted">
                         {[
-                          patientDocument(p),
-                          p.birth_date && day ? patientAge({ birth_date: p.birth_date, age: null }, day) : null,
+                          patientDocument(p, text),
+                          p.birth_date && day ? patientAge({ birth_date: p.birth_date, age: null }, day, text.t) : null,
                           p.birth_date ? t("search.born", { date: dayWordsOf(format, p.birth_date) }) : t("search.birthMissing"),
                         ]
                           .filter(Boolean)
@@ -397,7 +407,7 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
 }
 
 function FollowUps({ today, future, timeZone, remember }: { today: Block; future: Block; timeZone: string; remember: (id: string) => void }) {
-  const { t, nameOf } = useHome()
+  const { t, nameOf, documentOf } = useHome()
   const format = useFormat()
   const [open, setOpen] = useState<Row | null>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -488,7 +498,7 @@ function FollowUps({ today, future, timeZone, remember }: { today: Block; future
                 <div className="min-w-0">
                   <SheetTitle className="break-words text-section leading-tight">{nameOf(open.patient)}</SheetTitle>
                   <SheetDescription className="text-body-sm tabular-nums text-ink-muted">
-                    {t("followUps.sheetDescription", { document: patientDocument(open.patient || {}) })}
+                    {t("followUps.sheetDescription", { document: documentOf(open.patient) })}
                   </SheetDescription>
                 </div>
               </div>

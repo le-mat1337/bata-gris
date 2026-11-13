@@ -10,7 +10,7 @@ const { documentSectionTexts, DOCUMENT_SECTIONS } = load("lib/voice/sections.ts"
 const { priorityLabel, PRIORITY_LEVELS } = load("lib/ui-priority.ts")
 const { translator } = load("lib/i18n/translator.ts")
 const { momentText, dayText, untilText } = load("lib/consultations/format.ts")
-const { CONSULTATION_PRESENTATION, consultationPresentation } = load("lib/consultations/presentation.ts")
+const { consultationPresentation } = load("lib/consultations/presentation.ts")
 const { microphoneError } = load("lib/audio.ts")
 const { careDateTime } = load("lib/care/datetime.ts")
 
@@ -69,7 +69,7 @@ assert.equal(dayText("en-US", "1986-01-01"), "January 1, 1986")
 assert.equal(untilText("es-AR", moment), new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(moment)))
 
 // 4. Estados y avisos por código.
-assert.equal(CONSULTATION_PRESENTATION.draft.label, "Por terminar", "campo heredado para Inicio y el tablero")
+assert.equal(consultationPresentation("draft", translator("es-AR", "consultations")).label, "Por terminar")
 assert.equal(consultationPresentation("validated", translator("en-US", "consultations")).label, "Confirmed")
 assert.equal(microphoneError(Object.assign(new Error("x"), { name: "NotAllowedError" })), "denied")
 assert.equal(microphoneError(new Error("x")), "unavailable")

@@ -17,6 +17,7 @@ import { useFormat } from "@/lib/i18n/use-format"
 import { patientDocument } from "@/lib/ui-patient"
 import type { BackTarget } from "@/lib/ui-back"
 import { PatientAvatar } from "@/components/patients/patient-avatar"
+import { usePatientText } from "@/components/patients/use-patient-text"
 import { cn } from "@/lib/utils"
 
 const ageText = (patient: PatientDetails, t: Translator<"consultations">) => {
@@ -35,6 +36,7 @@ export function ConsultationContextBar({
   onOpen: (trigger: HTMLButtonElement) => void
 }) {
   const t = useTranslations("consultations")
+  const text = usePatientText()
   return (
     <div className="consultation-bar sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b border-line bg-surface px-2 pt-[env(safe-area-inset-top)] lg:hidden">
       <Link
@@ -47,7 +49,7 @@ export function ConsultationContextBar({
       <div className="min-w-0 flex-1">
         <p className="truncate text-body font-semibold">{patient.full_name}</p>
         <p className="truncate text-meta text-ink-muted [font-variant-numeric:tabular-nums]">
-          {ageText(patient, t)} · {patientDocument(patient)}
+          {ageText(patient, t)} · {patientDocument(patient, text)}
         </p>
       </div>
       <Button
@@ -72,6 +74,7 @@ export function ConsultationPatientCard({
 }) {
   const t = useTranslations("consultations")
   const { locale } = useFormat()
+  const text = usePatientText()
   const coverage =
     patient.coverage_status === "without_coverage"
       ? t("context.withoutCoverage")
@@ -85,7 +88,7 @@ export function ConsultationPatientCard({
     [t("context.coverage"), coverage],
     [t("context.contact"), contact],
     ...(patient.contact_owner === "responsible"
-      ? ([[t("context.responsible"), contactOwnerLabel(patient)]] as [string, string][])
+      ? ([[t("context.responsible"), contactOwnerLabel(patient, text.t)]] as [string, string][])
       : []),
   ]
   return (
@@ -95,7 +98,7 @@ export function ConsultationPatientCard({
         <div className="min-w-0">
           <h2 className="break-words text-block">{patient.full_name}</h2>
           <p className="text-body-sm tabular-nums text-ink-muted">
-            {ageText(patient, t)} · {patientDocument(patient)}
+            {ageText(patient, t)} · {patientDocument(patient, text)}
           </p>
         </div>
       </div>

@@ -49,7 +49,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
   const back = new URLSearchParams(params)
   ;["block", "key", "page"].forEach((k) => back.delete(k))
   const backHref = `/metrics?${back}`
-  const [t, locale] = await Promise.all([getTranslations("metrics"), getLocale()])
+  const [t, tPatients, locale] = await Promise.all([getTranslations("metrics"), getTranslations("patients"), getLocale()])
   const auth = await clinicalSession()
   if (auth.response) return <p role="alert">{t("records.sessionUnavailable")}</p>
   let data: z.infer<typeof schema> | null = null,
@@ -74,7 +74,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
       const parsed = metricsSchema.safeParse(aggregate?.data)
       if (aggregate?.error || !parsed.success) throw Error()
       const label = parsed.data.rows.find((r) => r.key === key)?.label
-      category = label === undefined ? t("records.noRecordsCategory") : block === "diagnosticos" ? diagnosisLabel(label, t) : storedLabel(label, t)
+      category = label === undefined ? t("records.noRecordsCategory") : block === "diagnosticos" ? diagnosisLabel(label, t) : storedLabel(label, t, locale)
     }
     if (response.error) throw Error()
     data = schema.parse(response.data)
@@ -98,7 +98,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
       id: r.id,
       day: formatDateTime(locale, r.created_at, { timeZone: METRICS_ZONE, day: "numeric", month: "long", year: "numeric" }),
       name: r.patient_id ? (person?.full_name ?? t("records.identifiedPatient")) : t("records.anonymousConsultation"),
-      document: person ? patientDocument(person) : "",
+      document: person ? patientDocument(person, { t: tPatients, locale }) : "",
       href: `/consultations/${r.id}?returnTo=${encodeURIComponent(returnTo)}`,
     }
   })

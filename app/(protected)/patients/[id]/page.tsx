@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/server"
 import { PATIENT_SELECT } from "@/lib/patients/server"
 import type { PatientDetails } from "@/lib/patients/details"
 import { PatientRecordView } from "@/components/patients/patient-record"
-import { backTarget, PATIENTS_BACK } from "@/lib/ui-back"
+import { getTranslations } from "next-intl/server"
+import { backTarget, patientsBack } from "@/lib/ui-back"
 export const dynamic = "force-dynamic"
 export default async function PatientPage({
   params,
@@ -25,6 +26,8 @@ export default async function PatientPage({
   if (error) throw new Error("No se pudo cargar la ficha")
   if (!data) notFound()
   const { returnTo } = await searchParams
-  const back = backTarget(returnTo, PATIENTS_BACK)
-  return <PatientRecordView patient={data as PatientDetails} back={back.href.startsWith(`/patients/${id}`) ? PATIENTS_BACK : back} />
+  const tShell = await getTranslations("staffShell")
+  const fallback = patientsBack(tShell)
+  const back = backTarget(returnTo, fallback, tShell)
+  return <PatientRecordView patient={data as PatientDetails} back={back.href.startsWith(`/patients/${id}`) ? fallback : back} />
 }

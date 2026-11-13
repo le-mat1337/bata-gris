@@ -1,10 +1,11 @@
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import type { AdminDoctorUsageRow, AdminUsageOverview } from "@/lib/admin/usage-analytics"
 import { activity, duration } from "./usage-format"
 
 /** Resumen de uso (rework L4): números en palabras, sin contenido clínico. Recibe agregados ya calculados. */
 export function AdminUsageOverviewCards({ overview, rows }: { overview: AdminUsageOverview; rows: AdminDoctorUsageRow[] }) {
   const t = useTranslations("admin")
+  const text = { t: useTranslations("patients"), locale: useLocale() }
   const withAudio = rows.reduce((n, r) => n + r.audioInputConsultations + r.mixedInputConsultations, 0)
   const rate = overview.totalConsultations ? Math.round((100 * overview.validatedConsultations) / overview.totalConsultations) : 0
   const cards: { label: string; value: string; hint?: string }[] = [
@@ -13,7 +14,7 @@ export function AdminUsageOverviewCards({ overview, rows }: { overview: AdminUsa
     { label: t("usage.cards.confirmed"), value: `${overview.validatedConsultations}`, hint: overview.totalConsultations ? t("usage.cards.confirmedHint", { rate }) : undefined },
     { label: t("usage.cards.audio"), value: duration(overview.totalRecordingDurationSeconds, t), hint: withAudio ? t("usage.cards.audioHint", { count: withAudio }) : undefined },
     { label: t("usage.cards.pdf"), value: `${overview.pdfDownloads}` },
-    { label: t("usage.cards.lastActivity"), value: activity(overview.lastActivityAt, t) },
+    { label: t("usage.cards.lastActivity"), value: activity(overview.lastActivityAt, t, text) },
   ]
   return (
     <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6" aria-label={t("usage.summary")}>

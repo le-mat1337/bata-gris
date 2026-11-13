@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type AppLocale } from "@/lib/i18n/config"
+import type { AppLocale } from "@/lib/i18n/config"
 import { formatDateTime } from "@/lib/i18n/format"
 import type { Translator } from "@/lib/i18n/types"
 
@@ -27,7 +27,7 @@ export function homeDay(now: Date, timeZone: string) {
   }).format(now)
 }
 /** «24 sept 2026» / «Sep 24, 2026»; con `long`, «jueves, 24 de septiembre» / «Thursday, September 24». */
-export function calendarLabel(day: string, long = false, locale: AppLocale = DEFAULT_LOCALE) {
+export function calendarLabel(day: string, long: boolean, locale: AppLocale) {
   return formatDateTime(locale, day + "T12:00:00Z", {
     timeZone: "UTC",
     ...(long
@@ -53,7 +53,7 @@ export function consultationMoment(
   value: string | null,
   today: string,
   timeZone: string,
-  locale: AppLocale = DEFAULT_LOCALE,
+  locale: AppLocale,
 ): ConsultationMoment {
   if (!value) return { moment: "unknown" }
   const date = new Date(value)
@@ -73,30 +73,15 @@ export function momentValues(moment: ConsultationMoment) {
     date: moment.moment === "day" ? moment.date : "",
   }
 }
-/**
- * «Hoy, 09:30», «Ayer», «24 sept 2026» o «Fecha no registrada» en el idioma de `t`.
- * Sin `t` devuelve el texto es-AR de siempre: respaldo mientras los tramos patients y consultations pasan
- * su traductor (ADR-042). Se quita cuando todas las llamadas lo reciban.
- */
+/** «Hoy, 09:30», «Ayer», «24 sept 2026» o «Fecha no registrada» en el idioma de `t` (staffShell.dates.consultation). */
 export function consultationDate(
   value: string | null,
   today: string,
   timeZone: string,
-  t?: Translator<"staffShell">,
-  locale: AppLocale = DEFAULT_LOCALE,
+  t: Translator<"staffShell">,
+  locale: AppLocale,
 ) {
-  const moment = consultationMoment(value, today, timeZone, t ? locale : DEFAULT_LOCALE)
-  if (t) return t("dates.consultation", momentValues(moment))
-  switch (moment.moment) {
-    case "today":
-      return `Hoy, ${moment.time}` // i18n-ignore: respaldo es-AR sin traductor (ver arriba)
-    case "yesterday":
-      return "Ayer" // i18n-ignore: respaldo es-AR sin traductor (ver arriba)
-    case "unknown":
-      return "Fecha no registrada" // i18n-ignore: respaldo es-AR sin traductor (ver arriba)
-    default:
-      return moment.date
-  }
+  return t("dates.consultation", momentValues(consultationMoment(value, today, timeZone, locale)))
 }
 export const PENDING_STATUSES = ["draft"]
 export function consultationHref(id: string) {

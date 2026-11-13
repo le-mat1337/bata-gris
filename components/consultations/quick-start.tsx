@@ -18,21 +18,13 @@ import {
 import { useWorkProtection } from "./work-protection"
 
 const START: Registration = { ...initialRegistration, documentCountry: "AR" }
-// El contrato del alta breve (lib/voice/identity.ts, tramo de pacientes) no siempre indica el campo: se ubica cada
-// mensaje junto al control que lo resuelve. Con `path` en el aviso, el mapa deja de hacer falta.
-const FIELD_OF: Record<string, string> = {
-  "Completá apellido o elegí Sin apellido": "lastName",
-  "Fecha de nacimiento inválida": "birthDate",
-  "Ingresá documento o fecha de nacimiento": "birthDate",
-}
-function briefErrors(identity: QuickIdentity, firstNameMessage: string, message: (text: string) => string) {
+// Cada aviso del alta breve (lib/voice/identity.ts) trae el campo que lo resuelve en `path` y su texto como clave
+// de patients.validation; sin campo (no debería pasar), se muestra junto al nombre.
+function briefErrors(identity: QuickIdentity, message: (text: string) => string) {
   const parsed = quickIdentitySchema.safeParse(identity)
   if (parsed.success) return {}
   const errors: Record<string, string> = {}
-  for (const issue of parsed.error.issues) {
-    const key = String(issue.path[0] ?? FIELD_OF[issue.message] ?? "firstName")
-    errors[key] ||= key === "firstName" && issue.path[0] === "firstName" ? firstNameMessage : message(issue.message)
-  }
+  for (const issue of parsed.error.issues) errors[String(issue.path[0] ?? "firstName")] ||= message(issue.message)
   return errors
 }
 
@@ -84,7 +76,7 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
   async function start() {
     if (lock.current) return
     if (!uncertain) {
-      const found = briefErrors(identity(), t("firstName"), message)
+      const found = briefErrors(identity(), message)
       setErrors(found)
       setSubmitted(true)
       if (Object.keys(found).length) {

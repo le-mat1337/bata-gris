@@ -1,10 +1,12 @@
+import type { AppLocale } from "@/lib/i18n/config"
 import type { Translator } from "@/lib/i18n/types"
+import { specialtyText } from "./specialties"
 
 /**
  * Presentación de los rótulos que arma la base en español (metrics_block, metrics_cohort; ADR-042). La base
  * los usa a la vez como clave y como rótulo, así que se guardan y se comparan tal cual; solo se traducen al
- * mostrarlos. Lo que no está acá (diagnósticos escritos, especialidades del catálogo, textos históricos) se
- * muestra como llegó.
+ * mostrarlos. Las especialidades del catálogo se muestran con su mapa por idioma (specialties.ts). Lo que no está
+ * en ninguno de los dos (diagnósticos escritos, textos históricos) se muestra como llegó.
  */
 const FIXED = {
   Indicado: "followUpIndicated",
@@ -29,7 +31,7 @@ const FIXED = {
 } as const
 
 /** Rótulo de una fila de cualquier bloque salvo diagnósticos: categorías fijas, rangos de edad y especialidades. */
-export function storedLabel(label: string, t: Translator<"metrics">) {
+export function storedLabel(label: string, t: Translator<"metrics">, locale: AppLocale) {
   if (Object.hasOwn(FIXED, label)) return t(`labels.${FIXED[label as keyof typeof FIXED]}`)
   const range = /^(\d+)–(\d+) años$/.exec(label)
   if (range) return t("labels.ageRange", { from: range[1], to: range[2] })
@@ -37,7 +39,7 @@ export function storedLabel(label: string, t: Translator<"metrics">) {
   if (from) return t("labels.ageFrom", { from: from[1] })
   const historical = /^(.*) \(histórica, pendiente de normalización\)$/s.exec(label)
   if (historical) return t("labels.historicalSpecialty", { name: historical[1] })
-  return label
+  return specialtyText(label, locale)
 }
 
 /** Rótulo de un diagnóstico («descripción · Verificado: …»): la descripción queda como se escribió. */

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { PatientDialog, deviceDay } from "@/components/patients/patient-form"
 import { QuickStart } from "./quick-start"
 import { PatientAvatar } from "@/components/patients/patient-avatar"
+import { usePatientText } from "@/components/patients/use-patient-text"
 import type { ExtendedPatient } from "@/lib/patients/presentation"
 import { patientAge } from "@/lib/patients/directory"
 import { patientDocument } from "@/lib/ui-patient"
@@ -38,6 +39,7 @@ export function PatientSelection({
   const t = useTranslations("consultations.selection")
   const tc = useTranslations("common.ui")
   const { locale } = useFormat()
+  const text = usePatientText()
   const router = useRouter()
   const [query, setQuery] = useState("")
   const [rows, setRows] = useState<PatientIdentity[]>([])
@@ -127,8 +129,8 @@ export function PatientSelection({
   const today = deviceDay()
   const describe = (p: PatientIdentity) =>
     [
-      patientDocument(p),
-      p.birth_date ? patientAge({ birth_date: p.birth_date, age: null }, today) : null,
+      patientDocument(p, text),
+      p.birth_date ? patientAge({ birth_date: p.birth_date, age: null }, today, text.t) : null,
       p.birth_date ? t("born", { date: dayText(locale, p.birth_date) }) : t("birthMissing"),
     ]
       .filter(Boolean)
