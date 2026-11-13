@@ -86,4 +86,5 @@ Bienestar no entra en asistencia CU-05, prompts `voice.v1`, resúmenes v1/v2, se
 - **Borrador inicial.** En una sesión en inglés, el fundamento por defecto se guarda como «Insufficient information» (`202611130004`).
 - **Evaluación.**
   - Hay fixtures ficticios en inglés para `eval:voice` (`--language en --dry-run`, sin llamadas).
-  - Antes del lanzamiento faltan, con autorización específica, porque son pagas: la corrida real del análisis (`npm run eval:voice -- --language en`, ~USD 0,38) con revisión manual de las salidas, una transcripción con audio en inglés y casos en inglés en `check-care-voz-live` y `check-care-assistance-live`.
+  - La corrida real del análisis se hizo el 13/11/2026 con autorización del usuario: 9/9 casos y salidas revisadas a mano ([evidencia](ux/evidence/voice-analysis-en/README.md)).
+  - Faltan, porque son pagas: una transcripción con audio en inglés y casos en inglés en `check-care-voz-live` y `check-care-assistance-live`.
