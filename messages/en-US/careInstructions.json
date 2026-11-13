@@ -423,41 +423,5 @@
     "loadFailed": "We couldn't load this. Please try again.",
     "choosePerson": "Choose the person you care for.",
     "saveFailed": "We couldn't save. Please try again."
-  },
-  "itemCatalogs": {
-    "frequency": {
-      "once": "Once",
-      "weekly": "Weekly",
-      "monthly": "Monthly",
-      "every2Months": "Every 2 months",
-      "every6Months": "Every 6 months",
-      "yearly": "Yearly"
-    },
-    "studies": {
-      "bloodTest": "Blood test",
-      "urineTest": "Urine test",
-      "echocardiogram": "Echocardiogram",
-      "electrocardiogram": "Electrocardiogram (ECG)",
-      "xRay": "X-ray",
-      "ctScan": "CT scan",
-      "mri": "MRI",
-      "abdominalUltrasound": "Abdominal ultrasound",
-      "pelvicUltrasound": "Pelvic ultrasound",
-      "thyroidUltrasound": "Thyroid ultrasound",
-      "boneDensity": "Bone density scan",
-      "colonoscopy": "Colonoscopy",
-      "endoscopy": "Endoscopy",
-      "mammogram": "Mammogram",
-      "pap": "Pap smear",
-      "other": "Other"
-    },
-    "indications": {
-      "fast6": "Fast for 6 hours",
-      "fast8": "Fast for 8 hours",
-      "fast12": "Fast for 12 hours",
-      "noMedicationBefore": "No medication beforehand",
-      "fullBladder": "Full bladder",
-      "other": "Other"
-    }
   }
 }

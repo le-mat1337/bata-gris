@@ -423,41 +423,5 @@
     "loadFailed": "No pudimos consultar. Reintentá.",
     "choosePerson": "Elegí a la persona que cuidás.",
     "saveFailed": "No pudimos guardar. Reintentá."
-  },
-  "itemCatalogs": {
-    "frequency": {
-      "once": "Una vez",
-      "weekly": "Semanal",
-      "monthly": "Mensual",
-      "every2Months": "Cada 2 meses",
-      "every6Months": "Cada 6 meses",
-      "yearly": "Anual"
-    },
-    "studies": {
-      "bloodTest": "Análisis de sangre",
-      "urineTest": "Análisis de orina",
-      "echocardiogram": "Ecocardiograma",
-      "electrocardiogram": "Electrocardiograma",
-      "xRay": "Radiografía",
-      "ctScan": "Tomografía",
-      "mri": "Resonancia magnética",
-      "abdominalUltrasound": "Ecografía abdominal",
-      "pelvicUltrasound": "Ecografía pelviana",
-      "thyroidUltrasound": "Ecografía tiroidea",
-      "boneDensity": "Densitometría ósea",
-      "colonoscopy": "Colonoscopía",
-      "endoscopy": "Endoscopía",
-      "mammogram": "Mamografía",
-      "pap": "PAP",
-      "other": "Otro"
-    },
-    "indications": {
-      "fast6": "Ayuno de 6 horas",
-      "fast8": "Ayuno de 8 horas",
-      "fast12": "Ayuno de 12 horas",
-      "noMedicationBefore": "Sin medicación previa",
-      "fullBladder": "Vejiga llena",
-      "other": "Otra"
-    }
   }
 }
