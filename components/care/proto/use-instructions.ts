@@ -1,5 +1,6 @@
 "use client"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import {
   instructionDetailSchema,
@@ -11,6 +12,8 @@ import {
 
 // Carga de indicaciones del círculo (lógica de CU-02, antes en el panel de indicaciones retirado en L6).
 export function useInstructions(patient: CarePatientSummary, enabled: boolean, onDenied: () => void) {
+  const t = useTranslations("careInstructions.hooks")
+  const tc = useTranslations("common.errors")
   const [records, setRecords] = useState<CareInstruction[] | null>(null)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
@@ -45,12 +48,12 @@ export function useInstructions(patient: CarePatientSummary, enabled: boolean, o
     } catch {
       if (alive.current && seq === sequence.current) {
         setRecords(null)
-        setError("No pudimos cargar las indicaciones. Reintentá; esto no significa que no haya registros.")
+        setError(t("loadFailed"))
       }
     } finally {
       if (alive.current && seq === sequence.current) setLoading(false)
     }
-  }, [base, onDenied])
+  }, [base, onDenied, t])
   useEffect(() => {
     if (!enabled) return
     const timer = setTimeout(() => void reload(), 0)
@@ -61,12 +64,12 @@ export function useInstructions(patient: CarePatientSummary, enabled: boolean, o
       const res = await fetch(`${base}/${id}`, { cache: "no-store", signal: AbortSignal.timeout(12000) })
       if (res.status === 401 || res.status === 404) {
         onDenied()
-        throw Error("Acceso no disponible")
+        throw Error(tc("accessUnavailable"))
       }
-      if (!res.ok) throw Error("No pudimos cargar el detalle. Volvé a abrirlo para reintentar.")
+      if (!res.ok) throw Error(t("detailFailed"))
       return instructionDetailSchema.parse(await res.json())
     },
-    [base, onDenied],
+    [base, onDenied, t, tc],
   )
   const download = useCallback(
     async (revision: InstructionRevision) => {
@@ -76,7 +79,7 @@ export function useInstructions(patient: CarePatientSummary, enabled: boolean, o
         onDenied()
         return
       }
-      if (!res.ok) throw Error("No pudimos descargar el respaldo. Reintentá cuando tengas conexión.")
+      if (!res.ok) throw Error(t("downloadFailed"))
       const blob = await res.blob()
       const url = URL.createObjectURL(blob),
         link = document.createElement("a")
@@ -85,7 +88,7 @@ export function useInstructions(patient: CarePatientSummary, enabled: boolean, o
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     },
-    [base, onDenied],
+    [base, onDenied, t],
   )
   return { records, error, loading, reload, readDetail, download }
 }

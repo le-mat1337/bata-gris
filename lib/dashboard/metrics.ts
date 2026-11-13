@@ -1,4 +1,5 @@
 import { z } from "zod"
+import type { MessageKey } from "@/lib/i18n/server"
 
 /**
  * Dominio cerrado de métricas configurables del dashboard del médico (Sesión 16).
@@ -62,30 +63,31 @@ export const MAX_ENABLED_METRICS = 12
 /** Forma de presentación de la métrica en la UI. */
 export type DashboardMetricKind = "card" | "chart"
 
-/** Metadata de presentación de cada métrica (label amigable + tipo de widget). */
+/** Metadata de presentación de cada métrica (clave del texto + tipo de widget). */
 export interface DashboardMetricMeta {
   key: DashboardMetricKey
-  label: string
+  /** Clave de messages/* (ADR-042): la pantalla la traduce con su idioma. */
+  label: MessageKey
   kind: DashboardMetricKind
 }
 
 /**
- * Catálogo presentacional: orden canónico + label en español + tipo de widget.
+ * Catálogo presentacional: orden canónico + clave del texto + tipo de widget.
  * La UI itera este catálogo para ofrecer los checkboxes y para renderizar cards
  * y gráficos en un orden estable.
  */
 export const DASHBOARD_METRIC_CATALOG: DashboardMetricMeta[] = [
-  { key: "total_consultations", label: "Total de consultas", kind: "card" },
-  { key: "validated_consultations", label: "Consultas confirmadas", kind: "card" },
-  { key: "recording_hours", label: "Horas registradas", kind: "card" },
-  { key: "average_recording_duration", label: "Promedio de grabación", kind: "card" },
-  { key: "pdf_downloads", label: "PDFs descargados", kind: "card" },
-  { key: "last_activity", label: "Última actividad", kind: "card" },
-  { key: "daily_activity", label: "Actividad diaria", kind: "chart" },
-  { key: "input_mode_distribution", label: "Modalidad de carga", kind: "chart" },
-  { key: "status_distribution", label: "Estados de consultas", kind: "chart" },
-  { key: "gender_distribution", label: "Distribución por género", kind: "chart" },
-  { key: "age_distribution", label: "Distribución por edad", kind: "chart" },
+  { key: "total_consultations", label: "staffShell.dashboard.metrics.totalConsultations", kind: "card" },
+  { key: "validated_consultations", label: "staffShell.dashboard.metrics.validatedConsultations", kind: "card" },
+  { key: "recording_hours", label: "staffShell.dashboard.metrics.recordingHours", kind: "card" },
+  { key: "average_recording_duration", label: "staffShell.dashboard.metrics.averageRecordingDuration", kind: "card" },
+  { key: "pdf_downloads", label: "staffShell.dashboard.metrics.pdfDownloads", kind: "card" },
+  { key: "last_activity", label: "staffShell.dashboard.metrics.lastActivity", kind: "card" },
+  { key: "daily_activity", label: "staffShell.dashboard.metrics.dailyActivity", kind: "chart" },
+  { key: "input_mode_distribution", label: "staffShell.dashboard.metrics.inputModeDistribution", kind: "chart" },
+  { key: "status_distribution", label: "staffShell.dashboard.metrics.statusDistribution", kind: "chart" },
+  { key: "gender_distribution", label: "staffShell.dashboard.metrics.genderDistribution", kind: "chart" },
+  { key: "age_distribution", label: "staffShell.dashboard.metrics.ageDistribution", kind: "chart" },
 ]
 
 /**
@@ -118,6 +120,7 @@ export const updateDashboardPreferencesSchema = z
       .array(z.enum(DASHBOARD_METRIC_KEYS))
       .max(MAX_ENABLED_METRICS)
       .refine((arr) => new Set(arr).size === arr.length, {
+        // i18n-ignore: detalle técnico; la ruta responde staffShell.dashboard.errors.invalidPreferences
         message: "enabledMetrics no admite duplicados",
       }),
   })

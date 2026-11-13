@@ -1,1 +1,15 @@
-{}
+{
+  "documentTitle": "Medical consultation",
+  "title": "BataGris · Medical consultation",
+  "document": "ID {number}",
+  "documentMissing": "ID not recorded",
+  "license": "License no. {number}",
+  "licenseMissing": "Not recorded",
+  "version": "Version {revision} · {date}",
+  "aiIncomplete": "AI analysis not completed; reviewed manually.",
+  "sourcesTitle": "History reviewed",
+  "source": "{date} · {reason} · version {revision} · {id}",
+  "previousConsultation": "Previous consultation",
+  "disclaimer": "Five-level suggested priority inspired by the Manchester triage system. It does not constitute an application of the validated protocol.",
+  "footer": "Document confirmed by the clinician · {page} / {total}"
+}

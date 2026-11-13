@@ -9,6 +9,7 @@ import type { Viewport } from "next"
 import { CreateAccountToggle } from "@/components/care/proto/landing"
 import { CareLoginForm, InviteReturnLink } from "@/components/care/access/login-form"
 import { GoogleSignIn } from "@/components/auth/google-button"
+import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 import { loginErrorKey, loginMessageKey } from "@/lib/auth/login-notice"
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ care?: string; next?: string }> }) {
@@ -58,6 +59,7 @@ export default async function LoginPage({
             {t("privacyPolicy")}
           </a>
         </p>
+        <LanguageSwitcher signedIn={false} tone="care" className="flex justify-center" />
       </CareAccessFrame>
     )
 
@@ -82,6 +84,7 @@ export default async function LoginPage({
             {t("privacyPolicy")}
           </a>
         </p>
+        <LanguageSwitcher signedIn={false} />
       </div>
     </AuthCard>
   )

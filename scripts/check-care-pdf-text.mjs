@@ -30,7 +30,17 @@ console.log("HAL-19 PDF text: Twemoji assets, safe placeholders and embedded emo
 // "unsupported number" errors. It failed with lineHeight on Page plus the fixed footer.
 const { careSummaryPdf } = load("lib/reports/care-summary-pdf.tsx")
 const { readFileSync } = await import("node:fs")
-const long = await careSummaryPdf(JSON.parse(readFileSync("scripts/fixtures/care-summary-long.json", "utf8")))
+const fixture = JSON.parse(readFileSync("scripts/fixtures/care-summary-long.json", "utf8"))
+const long = await careSummaryPdf(fixture, "es-AR")
 const pages = long.toString("latin1").match(/\/Type \/Page\b/g)?.length ?? 0
 assert(pages > 3, `Long summary renders on several pages (${pages})`)
 console.log(`HAL-C01 long summary PDF: ${pages} pages, ${long.length} bytes PASS`)
+// ADR-042: the PDF is generated on request in the request locale, with the same projection as screen and copy.
+const english = await careSummaryPdf(fixture, "en-US")
+const enPages = english.toString("latin1").match(/\/Type \/Page\b/g)?.length ?? 0
+assert(enPages > 3, `English long summary renders on several pages (${enPages})`)
+// The document title is stored as UTF-16BE: compare it in that encoding.
+const utf16 = (text) => Buffer.from(text, "utf16le").swap16().toString("latin1")
+assert(english.toString("latin1").includes(utf16("Care summary · contributions from the care circle")), "English PDF document title")
+assert(long.toString("latin1").includes(utf16("Resumen del cuidado · aportes del círculo")), "Spanish PDF document title unchanged")
+console.log(`ADR-042 English long summary PDF: ${enPages} pages, ${english.length} bytes PASS`)

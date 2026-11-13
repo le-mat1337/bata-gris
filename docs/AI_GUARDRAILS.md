@@ -78,4 +78,12 @@ Bienestar no entra en asistencia CU-05, prompts `voice.v1`, resúmenes v1/v2, se
   - Con la interfaz en español se mantiene la variante vos/tú.
   - No se traduce texto recibido.
 - **Lectura en voz alta.** Usa solo voces locales del idioma efectivo, sin respaldo remoto.
-- **Evaluación.** Hay fixtures ficticios en inglés para `eval:voice`. La corrida paga exige autorización específica antes del lanzamiento.
+- **Perfiles nuevos.**
+  - Consulta: `voice-consultation.en.v1`, para análisis (mismo esquema, herramientas y dominios oficiales que v2) y para transcripción (`gpt-4o-transcribe`, `language: "en"`).
+  - Cuidado: `care-assist.en.v1`, `care-voz-gasto.en.v1` y `care-voz-turno.en.v1`.
+  - Los prompts del cuidado en inglés enumeran los códigos internos en español (`hoy`, `mañana`, días, categorías, monedas) y rechazan uno traducido.
+  - Una fecha numérica con mes ambiguo («3/10») queda en null con advertencia.
+- **Borrador inicial.** En una sesión en inglés, el fundamento por defecto se guarda como «Insufficient information» (`202611130004`).
+- **Evaluación.**
+  - Hay fixtures ficticios en inglés para `eval:voice` (`--language en --dry-run`, sin llamadas).
+  - Antes del lanzamiento faltan, con autorización específica, porque son pagas: la corrida real del análisis (`npm run eval:voice -- --language en`, ~USD 0,38) con revisión manual de las salidas, una transcripción con audio en inglés y casos en inglés en `check-care-voz-live` y `check-care-assistance-live`.

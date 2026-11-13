@@ -19,6 +19,9 @@ export const AREA_NAMESPACES = {
     "careSummaries",
     "careDeliveries",
     "careInstructions",
+    // El visor de resúmenes del médico monta el lector (careAssist) y useCareIO (careShell).
+    "careShell",
+    "careAssist",
   ],
   care: [
     "common",
@@ -37,6 +40,6 @@ export const AREA_NAMESPACES = {
     "careAppointments",
     "careNetwork",
   ],
-  admin: ["common", "admin", "staffShell", "careNetwork"],
+  admin: ["common", "admin", "staffShell", "careNetwork", "patients"],
 } satisfies Record<string, Namespace[]>
 export type Area = keyof typeof AREA_NAMESPACES

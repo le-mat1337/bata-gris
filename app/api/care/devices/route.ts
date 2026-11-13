@@ -7,10 +7,10 @@ import { reminderRegisterSchema, allowedPushEndpoint } from "@/lib/care/reminder
 import { browserBinding, pushConfiguration, reminderReply, subscriptionKeyValid, unbindBrowser } from "@/lib/care/reminder-server"
 async function actor() {
   const client=await createClient(),{data:{user}}=await client.auth.getUser()
-  if(!user)throw new CareError(401,"Volvé a ingresar.")
+  if(!user)throw new CareError(401,"careReminders.errors.signIn")
   const {data,error}=await client.rpc("care_session_read")
-  if(error)throw new CareError(503,"No pudimos comprobar la cuenta.")
-  if(!data?.profile)throw new CareError(404,"Acceso no disponible")
+  if(error)throw new CareError(503,"careReminders.errors.account")
+  if(!data?.profile)throw new CareError(404,"common.errors.accessUnavailable")
   return user.id
 }
 // Prepare cookie before asking browser permission; no provider traffic here.
@@ -21,9 +21,9 @@ export async function PUT(request:Request) {
 export async function POST(request:Request) {
   try {
     const id=await actor(),input=await careParse(request,reminderRegisterSchema),binding=await browserBinding()
-    if(!pushConfiguration().keys)throw new CareError(503,"El canal de avisos no está configurado.")
-    if(!binding || !allowedPushEndpoint(input.subscription.endpoint) || !subscriptionKeyValid(input.subscription.keys.p256dh))throw new CareError(400,"Suscripción no disponible. Volvé a activar este dispositivo.")
+    if(!pushConfiguration().keys)throw new CareError(503,"careReminders.errors.channelOff")
+    if(!binding || !allowedPushEndpoint(input.subscription.endpoint) || !subscriptionKeyValid(input.subscription.keys.p256dh))throw new CareError(400,"careReminders.errors.subscription")
     const r=await createAdminClient().rpc("care_reminder_device",{p_actor:id,p_binding:binding,p_command:input})
-    return reminderReply(r.data,r.error)
+    return await reminderReply(r.data,r.error)
   }catch(e){return careFailure(e)}
 }

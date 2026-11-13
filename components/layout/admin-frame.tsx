@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import { createClient } from "@/lib/supabase/server"
 import { staffSession } from "@/lib/scheduling/session"
 import { AdminHeader } from "@/components/layout/admin-header"
@@ -15,15 +16,17 @@ export async function AdminFrame({ children }: { children: React.ReactNode }) {
     },
     auth,
     care,
+    t,
   ] = await Promise.all([
     supabase.auth.getUser(),
     staffSession(),
     supabase.from("care_profiles").select("user_id").maybeSingle(),
+    getTranslations("staffShell.account"),
   ])
   return (
     <>
       <AdminHeader
-        name={auth.staff?.name ?? user?.email ?? "Administración"}
+        name={auth.staff?.name ?? user?.email ?? t("admin")}
         clinical={Boolean(auth.staff)}
         hasCare={!care.error && Boolean(care.data)}
       />

@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useLocale, useTranslations } from "next-intl"
 import { Check, ChevronDown, Clock3 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { NativeSelect } from "@/components/ui/native-select"
@@ -11,18 +12,16 @@ import { usePatientWorkspace } from "./list-memory"
 import { initialHistoryFilters, type HistoryCard, type HistoryFilters } from "@/lib/patients/history"
 import { consultationHref } from "@/lib/home/dates"
 import { withReturnTo } from "@/lib/ui-back"
+import { clockOptions } from "@/lib/ui-patient"
+import { formatDateTime } from "@/lib/i18n/format"
+import type { AppLocale } from "@/lib/i18n/config"
 import { cn } from "@/lib/utils"
 
-const STATUS = [
-  ["all", "Todas"],
-  ["pending", "Por terminar"],
-  ["validated", "Confirmadas"],
-] as const
+const STATUS = ["all", "pending", "validated"] as const
 
-function moment(value: string, timeZone?: string) {
-  const date = new Date(value)
-  const day = new Intl.DateTimeFormat("es-AR", { timeZone, day: "numeric", month: "long", year: "numeric" }).format(date)
-  const time = new Intl.DateTimeFormat("es-AR", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(date)
+function moment(value: string, locale: AppLocale, timeZone?: string) {
+  const day = formatDateTime(locale, value, { timeZone, day: "numeric", month: "long", year: "numeric" })
+  const time = formatDateTime(locale, value, { timeZone, ...clockOptions(locale, { hour: "2-digit", minute: "2-digit", hour12: false }) })
   return `${day} · ${time}`
 }
 // Período en días del dispositivo, como en el historial anterior.
@@ -39,15 +38,18 @@ function period(filters: HistoryFilters) {
 }
 
 export function StatusOfConsultation({ status }: { status: HistoryCard["status"] }) {
+  const t = useTranslations("patients.history.status")
   return status === "validated" ? (
-    <StatusTag tone="success" icon={<Check aria-hidden="true" />}>Confirmada</StatusTag>
+    <StatusTag tone="success" icon={<Check aria-hidden="true" />}>{t("validated")}</StatusTag>
   ) : (
-    <StatusTag tone="warning" icon={<Clock3 aria-hidden="true" />}>Por terminar</StatusTag>
+    <StatusTag tone="warning" icon={<Clock3 aria-hidden="true" />}>{t("pending")}</StatusTag>
   )
 }
 
 /** Historial de la ficha (mockup 06): filtros, estado en palabras y cada consulta desplegable con su resumen. */
 export function ClinicalHistory({ patientId, timeZone }: { patientId: string; timeZone?: string }) {
+  const t = useTranslations("patients")
+  const locale = useLocale()
   const workspace = usePatientWorkspace()
   const [saved] = useState(() => workspace?.get(patientId)?.history)
   const [filters, setFilters] = useState<HistoryFilters>(saved?.filters || initialHistoryFilters)
@@ -100,14 +102,12 @@ export function ClinicalHistory({ patientId, timeZone }: { patientId: string; ti
   return (
     <section id="historial" aria-labelledby="historial-titulo" className="scroll-mt-24 space-y-4 rounded-card border border-line bg-surface p-5 shadow-card">
       <div className="space-y-0.5">
-        <h2 id="historial-titulo" className="text-section">Historial</h2>
-        <p className="text-body-sm text-ink-muted">
-          Consultas confirmadas y por terminar, {filters.sort === "oldest" ? "de la más antigua a la más reciente" : "de la más reciente a la más antigua"}
-        </p>
+        <h2 id="historial-titulo" className="text-section">{t("history.title")}</h2>
+        <p className="text-body-sm text-ink-muted">{t("history.subtitle", { sort: filters.sort })}</p>
       </div>
       <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
-        <div role="group" aria-label="Filtrar historial" className="flex flex-wrap gap-2">
-          {STATUS.map(([value, label]) => (
+        <div role="group" aria-label={t("history.filterLabel")} className="flex flex-wrap gap-2">
+          {STATUS.map((value) => (
             <button
               key={value}
               type="button"
@@ -119,24 +119,24 @@ export function ClinicalHistory({ patientId, timeZone }: { patientId: string; ti
               onClick={() => change({ status: value })}
             >
               {filters.status === value && <Check className="size-4" aria-hidden="true" />}
-              {label}
+              {t(`history.filters.${value}`)}
             </button>
           ))}
         </div>
         <div className="grid gap-3 min-[420px]:grid-cols-2 xl:flex">
           <label className="min-w-0 space-y-1 text-body-sm">
-            <span className="block text-ink-muted">Período</span>
+            <span className="block text-ink-muted">{t("history.period")}</span>
             <NativeSelect value={filters.period} onChange={(e) => change({ period: e.target.value as HistoryFilters["period"] })}>
-              <option value="all">Todo el historial</option>
-              <option value="month">Este mes</option>
-              <option value="year">Este año</option>
+              <option value="all">{t("history.periods.all")}</option>
+              <option value="month">{t("history.periods.month")}</option>
+              <option value="year">{t("history.periods.year")}</option>
             </NativeSelect>
           </label>
           <label className="min-w-0 space-y-1 text-body-sm">
-            <span className="block text-ink-muted">Orden</span>
+            <span className="block text-ink-muted">{t("history.sort")}</span>
             <NativeSelect value={filters.sort} onChange={(e) => change({ sort: e.target.value as HistoryFilters["sort"] })}>
-              <option value="latest">Más recientes primero</option>
-              <option value="oldest">Más antiguas primero</option>
+              <option value="latest">{t("history.sorts.latest")}</option>
+              <option value="oldest">{t("history.sorts.oldest")}</option>
             </NativeSelect>
           </label>
         </div>
@@ -144,7 +144,7 @@ export function ClinicalHistory({ patientId, timeZone }: { patientId: string; ti
       <div aria-busy={busy} className="space-y-3">
         {busy && !error ? (
           <div className="space-y-3">
-            <p className="sr-only" role="status">Cargando historial</p>
+            <p className="sr-only" role="status">{t("history.loadingSr")}</p>
             {[0, 1].map((i) => (
               <div key={i} aria-hidden="true" className="space-y-2 rounded-control border border-line p-4">
                 <Skeleton className="h-3 w-1/3" />
@@ -155,15 +155,17 @@ export function ClinicalHistory({ patientId, timeZone }: { patientId: string; ti
           </div>
         ) : error ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-control border border-danger-border bg-danger-soft px-4 py-3 text-body-sm text-danger-ink">
-            <p className="min-w-0 flex-1 font-medium">No se pudo cargar el historial. Los filtros se conservan.</p>
+            <p className="min-w-0 flex-1 font-medium">{t("history.loadFailed")}</p>
             <Button variant="outline" onClick={() => { setBusy(true); setRetry((n) => n + 1) }}>
-              Reintentar
+              {t("shared.retry")}
             </Button>
           </div>
         ) : !data?.rows.length ? (
           <EmptyState
-            title={filters.status === "all" && filters.period === "all" ? "Todavía no hay consultas" : "No hay consultas con estos filtros"}
-            description={filters.status === "all" && filters.period === "all" ? "Cuando inicies una consulta con este paciente, aparece acá." : "Probá con otro estado o período."}
+            title={filters.status === "all" && filters.period === "all" ? t("history.emptyTitle") : t("history.emptyFilteredTitle")}
+            description={
+              filters.status === "all" && filters.period === "all" ? t("history.emptyDescription") : t("history.emptyFilteredDescription")
+            }
           />
         ) : (
           <ul className="space-y-3">
@@ -180,8 +182,8 @@ export function ClinicalHistory({ patientId, timeZone }: { patientId: string; ti
                     onClick={() => setExpanded(open ? null : c.id)}
                   >
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="text-body-sm tabular-nums text-ink-muted">{moment(c.created_at, timeZone)}</p>
-                      <p className="break-words text-body font-semibold">{c.reason || "Motivo no registrado"}</p>
+                      <p className="text-body-sm tabular-nums text-ink-muted">{moment(c.created_at, locale, timeZone)}</p>
+                      <p className="break-words text-body font-semibold">{c.reason || t("history.reasonNotRecorded")}</p>
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusOfConsultation status={c.status} />
                         <span className="text-body-sm text-ink-muted">{c.source}</span>
@@ -202,7 +204,7 @@ export function ClinicalHistory({ patientId, timeZone }: { patientId: string; ti
                         </dl>
                       ) : (
                         <p className="text-body-sm text-ink-muted">
-                          {c.status === "validated" ? "La versión confirmada no tiene secciones con texto." : "Borrador sin finalizar. Se puede continuar desde la consulta."}
+                          {c.status === "validated" ? t("history.noSections") : t("history.draftNote")}
                         </p>
                       )}
                       <Button asChild variant="secondary" tone="brand">
@@ -215,7 +217,7 @@ export function ClinicalHistory({ patientId, timeZone }: { patientId: string; ti
                             })
                           }
                         >
-                          {c.status === "validated" ? "Abrir consulta" : "Continuar consulta"}
+                          {t("history.open", { status: c.status === "validated" ? "validated" : "draft" })}
                         </Link>
                       </Button>
                     </div>
@@ -229,15 +231,15 @@ export function ClinicalHistory({ patientId, timeZone }: { patientId: string; ti
       {data && !error && data.total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           <p className="text-body-sm text-ink-muted" role="status">
-            {data.total === 1 ? "1 consulta" : `${data.total} consultas`}
-            {pages > 1 && ` · página ${filters.page} de ${pages}`}
+            {t("history.count", { count: data.total })}
+            {pages > 1 && ` · ${t("history.page", { page: filters.page, pages })}`}
           </p>
           <div className="flex gap-2">
             <Button variant="outline" disabled={busy || filters.page === 1} onClick={() => change({ page: filters.page - 1 })}>
-              Anterior
+              {t("shared.previous")}
             </Button>
             <Button variant="outline" disabled={busy || filters.page >= pages} onClick={() => change({ page: filters.page + 1 })}>
-              Siguiente
+              {t("shared.next")}
             </Button>
           </div>
         </div>

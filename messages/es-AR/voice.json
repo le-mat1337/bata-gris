@@ -1,1 +1,57 @@
-{}
+{
+  "priority": {
+    "title": "Prioridad orientativa",
+    "levels": {
+      "level1": "Inmediata",
+      "level2": "Muy urgente",
+      "level3": "Urgente",
+      "level4": "Menos urgente",
+      "level5": "No urgente"
+    },
+    "none": "Información insuficiente",
+    "colors": {
+      "level1": "Rojo",
+      "level2": "Naranja",
+      "level3": "Amarillo",
+      "level4": "Verde",
+      "level5": "Azul"
+    },
+    "references": {
+      "level1": "Inmediato",
+      "level2": "10 minutos",
+      "level3": "60 minutos",
+      "level4": "120 minutos",
+      "level5": "240 minutos"
+    },
+    "srLevel": "Prioridad {level}:",
+    "srNone": "Prioridad:"
+  },
+  "sections": {
+    "reason": "Motivo de consulta",
+    "summary": "Resumen clínico",
+    "findings": "Hallazgos",
+    "diagnoses": "Diagnósticos",
+    "recommendations": "Recomendaciones sugeridas",
+    "doctorTreatment": "Tratamiento indicado por el médico",
+    "medicationOptions": "Opciones farmacológicas sin posología",
+    "alarms": "Pautas de alarma",
+    "followUp": "Seguimiento",
+    "triage": "Prioridad orientativa",
+    "limitations": "Limitaciones"
+  },
+  "diagnosis": {
+    "status": {
+      "provisional": "Presuntivo",
+      "confirmado": "Confirmado",
+      "descartado": "Descartado"
+    },
+    "inline": {
+      "provisional": "presuntivo",
+      "confirmado": "confirmado",
+      "descartado": "descartado"
+    }
+  },
+  "document": {
+    "missing": "Datos faltantes: {items}"
+  }
+}

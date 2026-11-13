@@ -1,1 +1,154 @@
-{}
+{
+  "nav": {
+    "home": "Inicio",
+    "schedule": "Agenda",
+    "patients": "Pacientes",
+    "consultations": "Consultas",
+    "metrics": "Métricas",
+    "more": "Más",
+    "main": "Principal",
+    "mainMobile": "Principal móvil",
+    "skipToContent": "Saltar al contenido",
+    "homeLink": "BataGris, inicio",
+    "newConsultation": "Nueva consulta"
+  },
+  "account": {
+    "menu": "{name}, Mi cuenta",
+    "license": "Matrícula {number}",
+    "receptionist": "Secretaría",
+    "profile": "Mi perfil",
+    "care": "Mi cuidado",
+    "admin": "Administración",
+    "install": "Instalar BataGris",
+    "signOut": "Salir"
+  },
+  "disclaimer": "Versión de prueba. Toda salida de IA es orientativa y requiere validación médica.",
+  "unavailable": {
+    "unverifiedTitle": "No pudimos comprobar tu cuenta",
+    "noProfileTitle": "Tu cuenta no tiene un perfil profesional",
+    "unverifiedBody": "Revisá la conexión y recargá la página. Si sigue igual, avisá a administración.",
+    "careBody": "Pedile a administración que te habilite. Mientras tanto podés entrar al portal de cuidado.",
+    "body": "Pedile a administración que te habilite.",
+    "goToCare": "Ir al portal de cuidado"
+  },
+  "adminHeader": {
+    "homeLink": "BataGris, administración",
+    "clinicalApp": "Ir a la app clínica"
+  },
+  "home": {
+    "title": "Tu día",
+    "loading": "Cargando Inicio",
+    "unidentifiedPatient": "Paciente sin identificar",
+    "blockError": "No se pudo cargar este bloque.",
+    "retry": "Reintentar",
+    "startedWhen": "{moment, select, today {Iniciada hoy, {time}} yesterday {Iniciada ayer} unknown {Fecha no registrada} other {Iniciada el {date}}}",
+    "confirmedWhen": "{moment, select, today {Confirmada hoy, {time}} yesterday {Confirmada ayer} unknown {Fecha no registrada} other {Confirmada el {date}}}",
+    "viewConsultation": "Ver<sr> la consulta de {name}</sr>",
+    "continueConsultation": "Continuar<sr> la consulta de {name}</sr>",
+    "search": {
+      "region": "Buscar pacientes",
+      "label": "Buscar paciente por nombre o DNI",
+      "error": "<b>No pudimos buscar pacientes.</b> Revisá la conexión; lo que escribiste se conserva.",
+      "results": "Resultados de la búsqueda",
+      "searching": "Buscando pacientes…",
+      "noMatch": "Ningún paciente coincide con «{query}».",
+      "found": "{more, select, yes {{count} o más pacientes encontrados} other {{count, plural, one {# paciente encontrado} other {# pacientes encontrados}}}}",
+      "updating": "Actualizando…",
+      "nameMissing": "Nombre no informado",
+      "born": "Nació el {date}",
+      "birthMissing": "Nacimiento no informado",
+      "viewRecord": "Ver ficha<sr> de {name}</sr>",
+      "startConsultation": "Iniciar consulta<sr> con {name}</sr>",
+      "thisPatient": "este paciente",
+      "more": "Más resultados"
+    },
+    "followUps": {
+      "title": "Seguimientos previstos",
+      "today": "Hoy",
+      "upcoming": "Próximos días",
+      "noneToday": "Ninguno para hoy.",
+      "noneUpcoming": "Ninguno en los próximos días.",
+      "noNote": "Sin nota guardada",
+      "view": "Ver<sr> el seguimiento de {name}</sr>",
+      "loadMore": "{kind, select, today {Cargar más de hoy} other {Cargar más de próximos días}}",
+      "empty": "Cuando guardes una fecha de seguimiento en una consulta, aparece acá.",
+      "notAppointments": "Son fechas sugeridas en consultas anteriores, no turnos confirmados.",
+      "sheetDescription": "Seguimiento previsto · {document}",
+      "plannedDate": "Fecha prevista",
+      "todayDate": "Hoy, {date}",
+      "savedNote": "Nota guardada",
+      "origin": "Consulta de origen",
+      "originDetail": "{status, select, validated {Confirmada} other {Por terminar}} · iniciada el {date}",
+      "notAppointment": "Es una fecha sugerida en la consulta, no un turno confirmado.",
+      "viewOrigin": "Ver consulta de origen"
+    },
+    "welcomeTitle": "Empezá tu primera consulta",
+    "welcomeBody": "Elegí o creá la ficha del paciente, grabá la consulta y revisá el documento antes de finalizar.",
+    "pendingTitle": "Por terminar",
+    "pendingDescription": "Consultas que todavía no finalizaste",
+    "pendingEmpty": "No tenés consultas por terminar.",
+    "pendingLink": "{count, plural, one {Ver en Consultas} other {Ver las # en Consultas}}",
+    "recentTitle": "Confirmadas recientemente",
+    "recentLink": "Ver todas las consultas",
+    "recentEmpty": "Todavía no confirmaste consultas.",
+    "errors": {
+      "invalidFilters": "Filtros inválidos",
+      "blockFailed": "No se pudo cargar este bloque"
+    }
+  },
+  "dates": {
+    "consultation": "{moment, select, today {Hoy, {time}} yesterday {Ayer} unknown {Fecha no registrada} other {{date}}}"
+  },
+  "back": {
+    "consultations": "Consultas",
+    "metrics": "Métricas",
+    "patient": "Ficha del paciente",
+    "patients": "Pacientes",
+    "schedule": "Agenda",
+    "home": "Inicio"
+  },
+  "dashboard": {
+    "metrics": {
+      "totalConsultations": "Total de consultas",
+      "validatedConsultations": "Consultas confirmadas",
+      "recordingHours": "Horas registradas",
+      "averageRecordingDuration": "Promedio de grabación",
+      "pdfDownloads": "PDFs descargados",
+      "lastActivity": "Última actividad",
+      "dailyActivity": "Actividad diaria",
+      "inputModeDistribution": "Modalidad de carga",
+      "statusDistribution": "Estados de consultas",
+      "genderDistribution": "Distribución por género",
+      "ageDistribution": "Distribución por edad"
+    },
+    "inputModes": {
+      "audio": "Audio",
+      "manual": "Manual",
+      "mixed": "Mixta",
+      "unknown": "Sin especificar"
+    },
+    "statuses": {
+      "draft": "Por terminar",
+      "validated": "Confirmada"
+    },
+    "genders": {
+      "female": "Femenino",
+      "male": "Masculino",
+      "nonBinary": "No binario",
+      "other": "Otro",
+      "unknown": "No informado"
+    },
+    "ageUnknown": "No informada",
+    "errors": {
+      "notAuthenticated": "No autenticado",
+      "internal": "Error interno",
+      "invalidJson": "JSON inválido",
+      "invalidPreferences": "Preferencias inválidas"
+    }
+  },
+  "errors": {
+    "sessionRequired": "Sesión requerida",
+    "accountUnverified": "No se pudo comprobar la cuenta",
+    "accountDisabled": "Cuenta no habilitada"
+  }
+}

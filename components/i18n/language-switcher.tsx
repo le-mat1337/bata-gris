@@ -91,3 +91,18 @@ export function LanguageSwitcher({
     </div>
   )
 }
+
+/** Tarjeta «Idioma» para los perfiles: título, ayuda y el selector. No se muestra mientras el selector esté oculto. */
+export function LanguageSection({ tone = "neutral", className }: { tone?: "neutral" | "care"; className?: string }) {
+  const t = useTranslations("common.language")
+  if (!languageSelectorEnabled) return null
+  return (
+    <section aria-labelledby="perfil-idioma" className={className}>
+      <h2 id="perfil-idioma" className={tone === "care" ? "text-[1.0625rem] font-semibold" : "text-block"}>
+        {t("label")}
+      </h2>
+      <p className={tone === "care" ? "text-[0.9375rem] text-care-muted" : "text-body-sm text-ink-muted"}>{t("hint")}</p>
+      <LanguageSwitcher signedIn tone={tone} />
+    </section>
+  )
+}

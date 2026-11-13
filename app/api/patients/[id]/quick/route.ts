@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { apiError } from "@/lib/care/server"
 import { getAuthenticatedDoctor, privateJson } from "@/lib/patients/server"
 import { isCalendarDay } from "@/lib/home/dates"
 const schema = z
@@ -15,10 +16,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const auth = await getAuthenticatedDoctor()
     if (auth.doctorId === null) return auth.response
     const { id } = await params
-    if (!z.string().uuid().safeParse(id).success)
-      return privateJson({ error: "Paciente no disponible" }, 404)
+    if (!z.string().uuid().safeParse(id).success) return apiError(404, "patients.errors.unavailable")
     const parsed = schema.safeParse(await request.json().catch(() => null))
-    if (!parsed.success) return privateJson({ error: "Filtros inválidos" }, 400)
+    if (!parsed.success) return apiError(400, "patients.errors.invalidFilters")
     const { day, cursor } = parsed.data
     const { data: patient, error } = await auth.supabase
       .from("patients")
@@ -27,8 +27,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       )
       .eq("id", id)
       .maybeSingle()
-    if (error) return privateJson({ error: "No se pudo cargar la ficha" }, 500)
-    if (!patient) return privateJson({ error: "Paciente no disponible" }, 404)
+    if (error) return apiError(500, "patients.errors.loadFailed")
+    if (!patient) return apiError(404, "patients.errors.unavailable")
     let following = auth.supabase
       .from("consultations")
       .select("id,status,created_at,follow_up_date", { count: "exact" })
@@ -59,6 +59,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           : null,
     })
   } catch {
-    return privateJson({ error: "No se pudo cargar la ficha" }, 500)
+    return apiError(500, "patients.errors.loadFailed")
   }
 }

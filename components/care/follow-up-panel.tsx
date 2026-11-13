@@ -1,9 +1,11 @@
 "use client"
-import { careDate, sentence } from "@/lib/care/datetime"
+import { careDateTime, sentence } from "@/lib/care/datetime"
 import { CareCoordination } from "./coordination-panel"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { regimen, type CareInstruction } from "@/lib/care/instructions"
+import { capitalize, formatDateTime, formatDay, weekdayNames } from "@/lib/i18n/format"
 import {
   configProblem,
   dayInZone,
@@ -13,7 +15,10 @@ import {
   followReceiptSchema,
   closureReason,
   occasionCounts,
+  occasionLabel,
   occasionState,
+  occasionStatus,
+  slotLabel,
   type FollowCommand,
   type ScheduleConfig,
   type Schedule,
@@ -25,13 +30,8 @@ import { CareFieldGuide, type GuidedField } from "./field-guide"
 import { useCareAssistance } from "./assistance-provider"
 import type { AssistReference } from "@/lib/care/assistance"
 import { CareProvenance } from "./provenance"
+import { ZONES, zoneLabel } from "./proto/habit-confirm"
 import { lugarDe } from "@/lib/care/personal"
-const followTimestamp = (value: string, zone: string) =>
-  new Date(value).toLocaleString("es-AR", {
-    timeZone: zone,
-    dateStyle: "short",
-    timeStyle: "short",
-  })
 const emptyCommand = (): FollowCommand => ({
   action: "activate",
   operationId: crypto.randomUUID(),
@@ -53,24 +53,23 @@ const initialConfig = (): ScheduleConfig => ({
   start: "",
   end: null,
   mode: "daily",
-  slots: [{ label: "Ocasión 1", time: null }],
+  slots: [{ label: slotLabel(1), time: null }],
   weekdays: [],
   hours: null,
   anchor: null,
 })
-const errors: Record<string, string> = {
-  source_frequency:
-    "La organización no coincide con la frecuencia estructurada de origen. Revisá la indicación recibida antes de cambiarla.",
-  duration_incomplete:
-    "La duración está expresada en días pero falta su inicio o fin. Conservá la indicación como referencia hasta conocerlo; no inventes una fecha.",
-  restart_tomorrow:
-    "Para reemplazar o reanudar, elegí un inicio posterior a hoy y al inicio de las organizaciones anteriores.",
-  treatment_end:
-    "El seguimiento debe respetar la fecha de fin del tratamiento. Completá ese fin o uno anterior.",
-  zone_conflict: "Conservá la zona horaria de la organización anterior de esta indicación.",
-  cancelled: "La ocasión fue cancelada. Actualizá el seguimiento para ver el cambio.",
-  future_or_invalid: "Revisá cuándo ocurrió: no puede ser una fecha u hora futura.",
-}
+// Códigos de care_follow_command → clave de careFollowUp.codes.
+const errors = {
+  source_frequency: "sourceFrequency",
+  duration_incomplete: "durationIncomplete",
+  restart_tomorrow: "restartTomorrow",
+  treatment_end: "treatmentEnd",
+  zone_conflict: "zoneConflict",
+  cancelled: "cancelled",
+  future_or_invalid: "futureOrInvalid",
+} as const
+// Días ISO 1 (lunes) a 7 (domingo), como los guarda la organización semanal.
+const ISO_DAYS = [1, 2, 3, 4, 5, 6, 7]
 export function CareFollowUp({
   patient,
   enabled,
@@ -82,6 +81,17 @@ export function CareFollowUp({
   onDenied: () => void
   instructions: CareInstruction[]
 }) {
+  const t = useTranslations("careFollowUp.panel")
+  const tf = useTranslations("careFollowUp")
+  const ti = useTranslations("careInstructions")
+  const tc = useTranslations("common.errors")
+  const locale = useLocale()
+  const followTimestamp = (value: string, zone: string) => careDateTime(value, zone, locale)
+  const careDate = (day: string | null | undefined) => formatDay(locale, day)
+  // Día corto de la tira de siete días: «04/03» en español (como hasta ahora), «Mar 4» en inglés.
+  const shortDay = (day: string) =>
+    locale === "es-AR" ? careDate(day).slice(0, 5) : formatDateTime(locale, `${day}T12:00:00Z`, { month: "short", day: "numeric", timeZone: "UTC" })
+  const weekdays = weekdayNames(locale, "short")
   const assistance=useCareAssistance()
   const [evidence,setEvidence]=useState<AssistReference[]>([]),[organizeId,setOrganizeId]=useState(()=>crypto.randomUUID())
   const [schedules, setSchedules] = useState<Schedule[]>([]),
@@ -133,7 +143,7 @@ export function CareFollowUp({
   const source = instructions.find((i) => i.id === instruction)
   const request = useCallback(
     async (url: string, command?: FollowCommand) => {
-      if (!allowed.current) throw Error("Esperá la comprobación de acceso.")
+      if (!allowed.current) throw Error(t("waitAccess"))
       const response = await fetch(url, {
         cache: "no-store",
         signal: AbortSignal.timeout(15000),
@@ -145,20 +155,25 @@ export function CareFollowUp({
             }
           : {}),
       })
-      if (!alive.current) throw Error("Contexto anterior")
+      // Interno: el panel ya no está montado y nadie muestra este error.
+      if (!alive.current) throw Error("stale-context")
       if (response.status === 401 || response.status === 404) {
         onDenied()
-        throw Error("Acceso no disponible")
+        throw Error(tc("accessUnavailable"))
       }
       const data = await response.json()
       if (!response.ok)
         throw Object.assign(
-          Error(errors[data.code] || data.error || "No pudimos comprobar el resultado."),
+          Error(
+            (Object.hasOwn(errors, data.code ?? "") ? tf(`codes.${errors[data.code as keyof typeof errors]}`) : "") ||
+              data.error ||
+              t("resultUnverified"),
+          ),
           { status: response.status },
         )
       return data
     },
-    [onDenied],
+    [onDenied, t, tf, tc],
   )
   const refresh = useCallback(async () => {
     if (!allowed.current) return
@@ -268,11 +283,7 @@ export function CareFollowUp({
       setPending(null)
       reset()
       setSelected(command.scheduleId)
-      setNotice(
-        command.action === "activate"
-          ? "Seguimiento organizado y compartido con el círculo."
-          : "Declaración guardada y compartida con el círculo.",
-      )
+      setNotice(command.action === "activate" ? t("organizedNotice") : t("reportSavedNotice"))
       await refresh()
     } catch (e) {
       if (alive.current) {
@@ -291,14 +302,14 @@ export function CareFollowUp({
     // The alert sits at the top of the panel, far from this button: also focus the field it refers to.
     const focus = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus())
     if (!modeChosen) {
-      setError("Elegí explícitamente cómo organizar el seguimiento.")
+      setError(t("chooseMode"))
       focus("follow-mode")
       return
     }
     const problem = configProblem(config)
     if (problem) {
-      setError(problem)
-      if (problem === "Diferenciá cada ocasión.") focus("follow-slot-0")
+      setError(tf(`configProblems.${problem}`))
+      if (problem === "distinctSlots") focus("follow-slot-0")
       return
     }
     const command = {
@@ -346,7 +357,7 @@ export function CareFollowUp({
     setError("")
   }
   const pendingCount = schedule
-    ? items.filter((o) => occasionState(o, schedule.config.zone, now) === "Pendiente").length
+    ? items.filter((o) => occasionStatus(o, schedule.config.zone, now) === "pending").length
     : 0
   const ready = loadedRange?.schedule === selected && loadedRange?.day === date
   const counts = occasionCounts(items),
@@ -359,42 +370,39 @@ export function CareFollowUp({
   }
   function selectMode(value:string) {
     const mode=value as ScheduleConfig["mode"]
-    setModeChosen(true);setConfig(c=>({...c,mode,slots:["interval","conditional"].includes(mode)?[]:[{label:"Ocasión 1",time:null}],weekdays:[],hours:mode==="interval"?8:null,anchor:null}))
+    setModeChosen(true);setConfig(c=>({...c,mode,slots:["interval","conditional"].includes(mode)?[]:[{label:slotLabel(1),time:null}],weekdays:[],hours:mode==="interval"?8:null,anchor:null}))
   }
   const allowedModes = source?.current.professionalSource?.field === "alarms" ? ["conditional"] : source?.current.professionalSource?.field === "followUp" ? ["once", "conditional"] : ["once", "daily", "weekly", "interval", "conditional"]
   const organizationFields:GuidedField[]=[
-    {id:"instruction",label:"Indicación revisada",value:instruction,set:selectInstruction,required:true,options:instructions.filter(i=>i.current.state==="active" && (!i.deliveryStatus || i.deliveryStatus.state==="available")).map(i=>({value:i.id,label:`${instructionLabel(i.current.content, i.current.professionalSource)} · versión ${i.current.version}`}))},
+    {id:"instruction",label:t("reviewedInstruction"),value:instruction,set:selectInstruction,required:true,options:instructions.filter(i=>i.current.state==="active" && (!i.deliveryStatus || i.deliveryStatus.state==="available")).map(i=>({value:i.id,label:t("fields.instructionOption",{label:instructionLabel(i.current.content, i.current.professionalSource, ti),version:i.current.version})}))},
     ...(source?[
-      {id:"zone",label:"Zona horaria de organización",value:config.zone,set:(v:string)=>setConfig({...config,zone:v}),required:true,options:[{value:"America/Argentina/Tucuman",label:"Argentina · Tucumán"},{value:"America/Mexico_City",label:"México · Ciudad de México"},{value:"Europe/Madrid",label:"España · Madrid"},{value:"UTC",label:"UTC"}]},
-      {id:"start",label:"Inicio del seguimiento",value:config.start,set:(v:string)=>setConfig({...config,start:v}),type:"date" as const,required:true,help:"Elegí explícitamente cuándo comienza esta organización. No reemplaza un inicio de tratamiento desconocido."},
-      {id:"end",label:"Finalización inclusiva",value:config.end || "",set:(v:string)=>setConfig({...config,end:v || null}),type:"date" as const},
-      {id:"mode",label:"Cómo organizar la pauta",value:modeChosen?config.mode:"",set:selectMode,required:true,options:[{value:"once",label:"Una ocasión puntual"},{value:"daily",label:"Ocasiones por día"},{value:"weekly",label:"Días de la semana"},{value:"interval",label:"Intervalo de horas"},{value:"conditional",label:"Cuando ocurre una condición"}].filter(o=>allowedModes.includes(o.value)),help:"Los horarios elegidos son organización familiar; no cambian la pauta recibida."},
-      ...(["daily","weekly"].includes(config.mode)?[{id:"slots",label:"Cantidad de ocasiones por día",value:String(config.slots.length),set:(v:string)=>setConfig({...config,slots:Array.from({length:Number(v)},(_,i)=>config.slots[i] || {label:`Ocasión ${i+1}`,time:null})}),required:true,options:[1,2,3].map(n=>({value:String(n),label:`${n} por día`}))}]:[]),
+      {id:"zone",label:t("fields.zone"),value:config.zone,set:(v:string)=>setConfig({...config,zone:v}),required:true,options:ZONES.map(([value])=>({value,label:zoneLabel(value,ti)}))},
+      {id:"start",label:t("start"),value:config.start,set:(v:string)=>setConfig({...config,start:v}),type:"date" as const,required:true,help:t("fields.startHelp")},
+      {id:"end",label:t("fields.end"),value:config.end || "",set:(v:string)=>setConfig({...config,end:v || null}),type:"date" as const},
+      {id:"mode",label:t("fields.mode"),value:modeChosen?config.mode:"",set:selectMode,required:true,options:(["once","daily","weekly","interval","conditional"] as const).map(value=>({value,label:t(`fields.modes.${value}`)})).filter(o=>allowedModes.includes(o.value)),help:t("fields.modeHelp")},
+      ...(["daily","weekly"].includes(config.mode)?[{id:"slots",label:t("fields.slots"),value:String(config.slots.length),set:(v:string)=>setConfig({...config,slots:Array.from({length:Number(v)},(_,i)=>config.slots[i] || {label:slotLabel(i+1),time:null})}),required:true,options:[1,2,3].map(n=>({value:String(n),label:t("perDay",{n})}))}]:[]),
       ...config.slots.flatMap((s,i)=>[
-        {id:`slot.${i}.label`,label:`Momento u orden ${i+1}`,value:s.label,set:(v:string)=>setConfig({...config,slots:config.slots.map((slot,j)=>j===i?{...slot,label:v}:slot)}),max:80,required:true},
-        {id:`slot.${i}.time`,label:`Hora de la ocasión ${i+1}`,value:s.time || "",set:(v:string)=>setConfig({...config,slots:config.slots.map((slot,j)=>j===i?{...slot,time:v || null}:slot)}),type:"time" as const,help:"Si solo se conoce mañana o noche, dejá la hora vacía. Podés dictar ocho dos puntos treinta como 08:30."},
+        {id:`slot.${i}.label`,label:t("slotLabel",{n:i+1}),value:occasionLabel(s.label,ti),set:(v:string)=>setConfig({...config,slots:config.slots.map((slot,j)=>j===i?{...slot,label:v}:slot)}),max:80,required:true},
+        {id:`slot.${i}.time`,label:t("fields.slotTime",{n:i+1}),value:s.time || "",set:(v:string)=>setConfig({...config,slots:config.slots.map((slot,j)=>j===i?{...slot,time:v || null}:slot)}),type:"time" as const,help:t("fields.slotTimeHelp")},
       ]),
       ...(config.mode==="interval"?[
-        {id:"hours",label:"Intervalo en horas",value:String(config.hours || ""),set:(v:string)=>setConfig({...config,hours:v?Number(v):null}),type:"number" as const,required:true},
-        {id:"anchor",label:"Ancla con offset explícito",value:config.anchor || "",set:(v:string)=>setConfig({...config,anchor:v || null}),help:"Usá fecha y hora ISO con offset. No se asigna una hora por la cantidad de tomas."},
+        {id:"hours",label:t("fields.hours"),value:String(config.hours || ""),set:(v:string)=>setConfig({...config,hours:v?Number(v):null}),type:"number" as const,required:true},
+        {id:"anchor",label:t("anchor"),value:config.anchor || "",set:(v:string)=>setConfig({...config,anchor:v || null}),help:t("fields.anchorHelp")},
       ]:[]),
     ]:[]),
   ]
   const resultFields:GuidedField[]=draft && !organize ? [
-    {id:"outcome",label:"Resultado declarado",value:draft.outcome || "withdraw",required:true,set:v=>{setConfirmed(false);setDraft({...draft,outcome:v==="withdraw"?null:v as "done"|"not_done",precision:v==="withdraw"?null:"day",date:v==="withdraw"?null:draft.date || date,at:null})},options:[{value:"done",label:"Realizada, según declaración"},{value:"not_done",label:"No realizada, según declaración"},...(draft.expectedVersion>0?[{value:"withdraw",label:"Retirar marca y conservar historia"}]:[])],help:"No se decide a partir de una nota. Elegí una declaración para esta única ocasión."},
-    ...(draft.outcome?[{id:"date",label:"Día declarado",value:draft.date || "",set:(v:string)=>{setConfirmed(false);setDraft({...draft,date:v || null,precision:"day",at:null})},type:"date" as const,required:true}]:[]),
-    {id:"note",label:"Motivo o nota de esta ocasión",value:draft.note || "",set:v=>{setConfirmed(false);setDraft({...draft,note:v || null})},max:1000},
+    {id:"outcome",label:t("fields.outcome"),value:draft.outcome || "withdraw",required:true,set:v=>{setConfirmed(false);setDraft({...draft,outcome:v==="withdraw"?null:v as "done"|"not_done",precision:v==="withdraw"?null:"day",date:v==="withdraw"?null:draft.date || date,at:null})},options:[{value:"done",label:t("outcomes.done")},{value:"not_done",label:t("outcomes.notDone")},...(draft.expectedVersion>0?[{value:"withdraw",label:t("outcomes.withdrawAndKeep")}]:[])],help:t("fields.outcomeHelp")},
+    ...(draft.outcome?[{id:"date",label:t("reportedDay"),value:draft.date || "",set:(v:string)=>{setConfirmed(false);setDraft({...draft,date:v || null,precision:"day",at:null})},type:"date" as const,required:true}]:[]),
+    {id:"note",label:t("fields.note"),value:draft.note || "",set:v=>{setConfirmed(false);setDraft({...draft,note:v || null})},max:1000},
   ]:[]
   return (
-    <section className="care-follow" id="seguimiento" aria-label="Seguimiento cotidiano">
-      <a className="care-back" href={`/cuidado/${patient.circleId}/avisos`}>Configurar mis recordatorios personales</a>
+    <section className="care-follow" id="seguimiento" aria-label={t("sectionLabel")}>
+      <a className="care-back" href={`/cuidado/${patient.circleId}/avisos`}>{t("myReminders")}</a>
       <h2 ref={sectionHeading} tabIndex={-1} className="care-label">
-        Hábitos de seguimiento
+        {t("title")}
       </h2>
-      <p className="care-note">
-        Organización y resultados declarados por pacientes y cuidadores. No comprueban cumplimiento
-        clínico.
-      </p>
+      <p className="care-note">{t("intro")}</p>
       <CareMessageAudio text={error || notice}/>
       {error && (
         <p className="care-alert" role="alert">
@@ -407,14 +415,13 @@ export function CareFollowUp({
               void load()
             }}
           >
-            Actualizar
+            {t("refresh")}
           </button>
         </p>
       )}
       {conflict && (
         <p className="care-alert" role="alert">
-          Hay un conflicto. Cerrá esta revisión, actualizá y volvé a revisar el estado compartido
-          antes de guardar.
+          {t("conflict")}
         </p>
       )}
       {notice && (
@@ -424,15 +431,13 @@ export function CareFollowUp({
       )}
       {pending && (
         <div className="care-alert" role="status">
-          <p>
-            Resultado pendiente de comprobar. Conservamos la misma operación para evitar duplicados.
-          </p>
+          <p>{t("pendingResult")}</p>
           <button
             className="care-btn"
             disabled={!enabled || busy}
             onClick={() => void submit(pending, true)}
           >
-            Comprobar resultado
+            {t("checkResult")}
           </button>
         </div>
       )}
@@ -449,13 +454,13 @@ export function CareFollowUp({
               setNotice("")
             }}
           >
-            Organizar una indicación revisada
+            {t("organizeReviewed")}
           </button>
         )}
         {organize && (
           <div className="care-instruction-form">
             <h3 ref={editorHeading} tabIndex={-1}>
-              Organizar seguimiento
+              {t("organizeTitle")}
             </h3>
             <p>
               {patient.name} · {lugarDe(patient)}
@@ -464,7 +469,7 @@ export function CareFollowUp({
               <>
                 <CareFieldGuide form="follow" draftId={organizeId} fields={organizationFields} revisionKey={JSON.stringify({instruction,config})} zone={config.zone} disabled={locked} onEvidence={r=>setEvidence(v=>[...v.filter(x=>x.operationId!==r.operationId),r])}/>
                 <label>
-                  Indicación revisada
+                  {t("reviewedInstruction")}
                   <select
                     value={instruction}
                     onChange={(e) => {
@@ -477,12 +482,12 @@ export function CareFollowUp({
                       })
                     }}
                   >
-                    <option value="">Elegí una indicación</option>
+                    <option value="">{t("chooseInstruction")}</option>
                     {instructions
                       .filter((i) => i.current.state === "active" && (!i.deliveryStatus || i.deliveryStatus.state === "available"))
                       .map((i) => (
                         <option key={i.id} value={i.id}>
-                          {instructionLabel(i.current.content, i.current.professionalSource)} · v{i.current.version}
+                          {instructionLabel(i.current.content, i.current.professionalSource, ti)} · v{i.current.version}
                         </option>
                       ))}
                   </select>
@@ -493,13 +498,9 @@ export function CareFollowUp({
                       content={source.current.content}
                       revision={source.current}
                     />
-                    <p className="care-alert">
-                      Los horarios de abajo son organización familiar. No modifican la pauta
-                      recibida: {regimen(source.current.content)}. Si no conocés una pauta
-                      apropiada, conservá la indicación como referencia sin activarla.
-                    </p>
+                    <p className="care-alert">{t("familyPlanAlert", { regimen: regimen(source.current.content, ti) })}</p>
                     <label>
-                      Zona horaria compartida (IANA)
+                      {t("zoneIana")}
                       <input
                         value={config.zone}
                         onChange={(e) => setConfig({ ...config, zone: e.target.value })}
@@ -507,7 +508,7 @@ export function CareFollowUp({
                     </label>
                     <div className="care-form-grid">
                       <label>
-                        Inicio del seguimiento
+                        {t("start")}
                         <input
                           type="date"
                           value={config.start}
@@ -515,7 +516,7 @@ export function CareFollowUp({
                         />
                       </label>
                       <label>
-                        Fin inclusivo (vacío: desconocido)
+                        {t("endInclusive")}
                         <input
                           type="date"
                           value={config.end || ""}
@@ -529,7 +530,7 @@ export function CareFollowUp({
                       </label>
                     </div>
                     <label>
-                      Organización declarada
+                      {t("declaredPlan")}
                       <select
                         id="follow-mode"
                         value={modeChosen ? config.mode : ""}
@@ -541,7 +542,7 @@ export function CareFollowUp({
                             mode,
                             slots: ["interval", "conditional"].includes(mode)
                               ? []
-                              : [{ label: "Ocasión 1", time: null }],
+                              : [{ label: slotLabel(1), time: null }],
                             weekdays: [],
                             hours: mode === "interval" ? 8 : null,
                             anchor: null,
@@ -549,19 +550,19 @@ export function CareFollowUp({
                         }}
                       >
                         <option value="" disabled>
-                          Elegí cómo organizarla
+                          {t("chooseHow")}
                         </option>
-                        <option value="once" disabled={!allowedModes.includes("once")}>Una ocasión puntual</option>
-                        <option value="daily" disabled={!allowedModes.includes("daily")}>Una, dos o tres ocasiones por día</option>
-                        <option value="weekly" disabled={!allowedModes.includes("weekly")}>Días específicos de la semana</option>
-                        <option value="interval" disabled={!allowedModes.includes("interval")}>Intervalo de horas transcurridas</option>
-                        <option value="conditional">Cuando ocurre una condición</option>
+                        <option value="once" disabled={!allowedModes.includes("once")}>{t("modes.once")}</option>
+                        <option value="daily" disabled={!allowedModes.includes("daily")}>{t("modes.daily")}</option>
+                        <option value="weekly" disabled={!allowedModes.includes("weekly")}>{t("modes.weekly")}</option>
+                        <option value="interval" disabled={!allowedModes.includes("interval")}>{t("modes.interval")}</option>
+                        <option value="conditional">{t("modes.conditional")}</option>
                       </select>
                     </label>
                     {config.mode === "interval" && (
                       <>
                         <label>
-                          Cada cuántas horas
+                          {t("everyHours")}
                           <input
                             type="number"
                             min="1"
@@ -576,7 +577,7 @@ export function CareFollowUp({
                           />
                         </label>
                         <label>
-                          Ancla con offset explícito
+                          {t("anchor")}
                           <input
                             placeholder="2026-10-14T08:00:00-03:00"
                             value={config.anchor || ""}
@@ -588,35 +589,29 @@ export function CareFollowUp({
                             }
                           />
                         </label>
-                        <p className="care-note">
-                          El día local del ancla debe coincidir con el inicio. Cada 12 horas es
-                          distinto de dos veces al día.
-                        </p>
+                        <p className="care-note">{t("anchorNote")}</p>
                       </>
                     )}
                     {config.mode === "conditional" && (
-                      <p className="care-note">
-                        No se generan obligaciones diarias. Vas a declarar cada ocasión cuando
-                        informes que ocurrió la condición.
-                      </p>
+                      <p className="care-note">{t("conditionalNote")}</p>
                     )}
                     {config.mode === "weekly" && (
                       <div className="care-card-actions">
-                        {["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map((d, i) => (
-                          <label key={d}>
+                        {ISO_DAYS.map((n) => (
+                          <label key={n}>
                             <input
                               type="checkbox"
-                              checked={config.weekdays.includes(i + 1)}
+                              checked={config.weekdays.includes(n)}
                               onChange={(e) =>
                                 setConfig({
                                   ...config,
                                   weekdays: e.target.checked
-                                    ? [...config.weekdays, i + 1]
-                                    : config.weekdays.filter((n) => n !== i + 1),
+                                    ? [...config.weekdays, n]
+                                    : config.weekdays.filter((d) => d !== n),
                                 })
                               }
                             />
-                            {d}
+                            {capitalize(locale, weekdays[n % 7])}
                           </label>
                         ))}
                       </div>
@@ -624,10 +619,10 @@ export function CareFollowUp({
                     {config.slots.map((slot, i) => (
                       <div className="care-form-grid" key={i}>
                         <label>
-                          Momento u orden {i + 1}
+                          {t("slotLabel", { n: i + 1 })}
                           <input
                             id={`follow-slot-${i}`}
-                            value={slot.label}
+                            value={occasionLabel(slot.label, ti)}
                             onChange={(e) =>
                               setConfig({
                                 ...config,
@@ -639,7 +634,7 @@ export function CareFollowUp({
                           />
                         </label>
                         <label>
-                          Hora conocida (opcional)
+                          {t("knownTime")}
                           <input
                             type="time"
                             value={slot.time || ""}
@@ -670,20 +665,20 @@ export function CareFollowUp({
                                   { length: n },
                                   (_, i) =>
                                     config.slots[i] || {
-                                      label: `Ocasión ${i + 1}`,
+                                      label: slotLabel(i + 1),
                                       time: null,
                                     },
                                 ),
                               })
                             }
                           >
-                            {n} por día
+                            {t("perDay", { n })}
                           </button>
                         ))}
                       </div>
                     )}
                     <button className="care-btn" onClick={() => void review()}>
-                      Revisar próximas ocasiones
+                      {t("reviewUpcoming")}
                     </button>
                     {/* Visible next to the button too; the alert at the top already announces it (HAL-C06). */}
                     {error && <p aria-hidden="true" className="care-alert">{error}</p>}
@@ -693,30 +688,26 @@ export function CareFollowUp({
             )}
             {preview && draft && (
               <>
-                <CareReader label="Escuchar organización y vista previa" enabled={!locked} sections={[{title:"Organización familiar a confirmar",lines:[`${patient.name}. ${lugarDe(patient)}. Indicación versión ${draft.sourceVersion}.`,`Pauta recibida: ${source ? regimen(source.current.content):"No informada"}`,`Inicio de seguimiento: ${config.start}. Fin inclusivo: ${config.end || "Desconocido"}. Zona: ${config.zone}.`,"Los momentos y horas son elecciones para organizarse. No cambian la pauta recibida."]},{title:"Próximas ocasiones calculadas por el servidor",lines:preview.length?preview.map(o=>`${o.date}. ${o.label}. ${o.at || "Sin hora"}. ${o.anomaly?"Cancelada por hora ambigua o inexistente":""}`):["Sin ocasiones periódicas en estos siete días."]}]}/>
-                <h4>Revisión antes de activar · versión {draft.sourceVersion}</h4>
+                <CareReader label={t("reader.previewLabel")} enabled={!locked} sections={[{title:t("reader.planTitle"),lines:[t("reader.planPatient",{name:patient.name,place:lugarDe(patient),version:draft.sourceVersion}),t("reader.received",{regimen:source ? regimen(source.current.content,ti):ti("summary.notInformedF")}),t("reader.range",{start:config.start,end:config.end || t("unknown"),zone:config.zone}),t("reader.choices")]},{title:t("reader.upcomingTitle"),lines:preview.length?preview.map(o=>t("reader.upcomingLine",{date:o.date,label:occasionLabel(o.label,ti),time:o.at || t("noTime"),anomaly:o.anomaly?"yes":"no"})):[t("noPeriodic")]}]}/>
+                <h4>{t("reviewBeforeActivate", { version: draft.sourceVersion })}</h4>
                 {source && (
                   <InstructionSummary content={source.current.content} revision={source.current} />
                 )}
                 <p>
-                  {config.zone} · {config.start} → {config.end || "sin fin conocido"}
+                  {config.zone} · {config.start} → {config.end || t("noKnownEnd")}
                 </p>
-                <p className="care-note">
-                  Vista previa de siete días desde el inicio. Horas ambiguas o inexistentes se
-                  cancelan, sin moverlas. Un reemplazo retira el seguimiento anterior desde el nuevo
-                  inicio.
-                </p>
+                <p className="care-note">{t("previewNote")}</p>
                 {preview.length ? (
                   <ul>
                     {preview.map((o, i) => (
                       <li key={i}>
-                        {o.date} · {o.label}
-                        {o.anomaly ? " · Cancelada: hora ambigua/inexistente" : ""}
+                        {o.date} · {occasionLabel(o.label, ti)}
+                        {o.anomaly ? ` · ${t("anomalyShort")}` : ""}
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p>Sin ocasiones periódicas en estos siete días.</p>
+                  <p>{t("noPeriodic")}</p>
                 )}
                 <label>
                   <input
@@ -724,14 +715,14 @@ export function CareFollowUp({
                     checked={confirmed}
                     onChange={(e) => setConfirmed(e.target.checked)}
                   />
-                  Revisé paciente, pauta y organización familiar.
+                  {t("reviewedCheck")}
                 </label>
                 <button
                   className="care-btn"
                   disabled={!confirmed || conflict}
                   onClick={() => void submit(draft)}
                 >
-                  Confirmar seguimiento
+                  {t("confirmFollow")}
                 </button>
                 <button
                   className="care-small-button"
@@ -741,19 +732,19 @@ export function CareFollowUp({
                     setConflict(false)
                   }}
                 >
-                  Volver a organizar
+                  {t("reorganize")}
                 </button>
               </>
             )}
             <button className="care-small-button" onClick={reset}>
-              Cancelar organización
+              {t("cancelOrganize")}
             </button>
           </div>
         )}
         {schedules.length > 0 && (
           <>
             <label>
-              Seguimiento de la indicación
+              {t("scheduleSelect")}
               <select
                 value={selected}
                 disabled={!!draft || organize}
@@ -766,9 +757,7 @@ export function CareFollowUp({
               >
                 {schedules.map((s) => (
                   <option value={s.id} key={s.id}>
-                    {instructionLabel(s.source.content, s.source.professionalSource)} · v{s.sourceVersion} · desde{" "}
-                    {careDate(s.config.start)}
-                    {s.closedAt ? " · cerrado" : ""}
+                    {t("scheduleOption", { label: instructionLabel(s.source.content, s.source.professionalSource, ti), version: s.sourceVersion, start: careDate(s.config.start), closed: s.closedAt ? "yes" : "no" })}
                   </option>
                 ))}
               </select>
@@ -777,12 +766,12 @@ export function CareFollowUp({
               <>
                 <CareCoordination key={schedule.id} patient={patient} enabled={enabled} onDenied={onDenied} schedule={schedule}/>
                 <p className="care-note">
-                  {schedule.config.zone} · Organización de {schedule.name}.{" "}
+                  {schedule.config.zone} · {t("planBy", { name: schedule.name })}{" "}
                   {schedule.closedAt &&
-                    `${closureReason(schedule.reason)}. Efecto: ${sentence(followTimestamp(schedule.closedAt, schedule.config.zone))} Revisá un nuevo seguimiento para reiniciar.`}
+                    t("closedNote", { reason: closureReason(schedule.reason, ti), effect: sentence(followTimestamp(schedule.closedAt, schedule.config.zone)) })}
                 </p>
                 <details className="care-history">
-                  <summary>Pauta de origen · versión {schedule.sourceVersion}</summary>
+                  <summary>{t("originalDirections", { version: schedule.sourceVersion })}</summary>
                   <InstructionSummary
                     content={schedule.source.content}
                     revision={schedule.source}
@@ -796,7 +785,7 @@ export function CareFollowUp({
                       setDate(shiftDay(date, -1))
                     }}
                   >
-                    ← Día anterior
+                    {t("prevDay")}
                   </button>
                   <button
                     className="care-small-button"
@@ -805,7 +794,7 @@ export function CareFollowUp({
                       setDate(dayInZone(schedule.config.zone))
                     }}
                   >
-                    Hoy
+                    {t("today")}
                   </button>
                   <button
                     className="care-small-button"
@@ -814,11 +803,11 @@ export function CareFollowUp({
                       setDate(shiftDay(date, 1))
                     }}
                   >
-                    Día siguiente →
+                    {t("nextDay")}
                   </button>
                 </div>
                 <label>
-                  Fecha en la zona del seguimiento
+                  {t("dateInZone")}
                   <input
                     type="date"
                     value={date}
@@ -832,30 +821,38 @@ export function CareFollowUp({
                 </label>
                 {!ready && !error && (
                   <p role="status" className="care-note">
-                    Comprobando ocasiones…
+                    {t("checking")}
                   </p>
                 )}
                 <div hidden={!ready}>
                   <div className="care-card care-follow-summary">
-                    <h3>Cobertura de registro</h3>
-                    <p className="care-note">Para la indicación seleccionada</p>
+                    <h3>{t("coverage")}</h3>
+                    <p className="care-note">{t("forSelected")}</p>
                     <p>
-                      {date ? careDate(shiftDay(date, -6)) : ""} al {careDate(date)} ·{" "}
-                      {counts.coverage === null ? "Sin ocasiones" : `${counts.coverage}%`}
+                      {t("coverageRange", {
+                        from: date ? careDate(shiftDay(date, -6)) : "",
+                        to: careDate(date),
+                        coverage: counts.coverage === null ? t("noOccasions") : `${counts.coverage}%`,
+                      })}
                     </p>
                     <progress
-                      aria-label="Cobertura del registro de siete días"
+                      aria-label={t("coverageBar")}
                       max="100"
                       value={counts.coverage || 0}
                     />
                     <p className="care-note">
-                      {counts.done + counts.notDone} declaraciones / {counts.applicable} ocasiones
-                      aplicables. {counts.done} realizadas · {counts.notDone} no realizadas ·{" "}
-                      {counts.missing - pendingCount} sin registro · {pendingCount} pendientes ·{" "}
-                      {counts.cancelled} canceladas.
+                      {t("countsNote", {
+                        declared: counts.done + counts.notDone,
+                        applicable: counts.applicable,
+                        done: counts.done,
+                        notDone: counts.notDone,
+                        notLogged: counts.missing - pendingCount,
+                        pending: pendingCount,
+                        cancelled: counts.cancelled,
+                      })}
                     </p>
                   </div>
-                  <div className="care-seven-days" aria-label="Historial de siete días">
+                  <div className="care-seven-days" aria-label={t("sevenDays")}>
                     {date &&
                       Array.from({ length: 7 }, (_, i) => shiftDay(date, i - 6)).map((d) => {
                         const c = occasionCounts(items.filter((o) => o.date === d))
@@ -868,9 +865,9 @@ export function CareFollowUp({
                               setTodayMode(false)
                               setDate(d)
                             }}
-                            aria-label={`${d}: ${c.done + c.notDone} registros de ${c.applicable}`}
+                            aria-label={t("dayButton", { day: d, declared: c.done + c.notDone, applicable: c.applicable })}
                           >
-                            <span>{careDate(d).slice(0, 5)}</span>
+                            <span>{shortDay(d)}</span>
                             <strong>
                               {c.applicable ? `${c.done + c.notDone}/${c.applicable}` : "—"}
                             </strong>
@@ -879,13 +876,11 @@ export function CareFollowUp({
                       })}
                   </div>
                   {!dayItems.length && (
-                    <p className="care-note">
-                      Sin ocasiones para esta fecha. Esto no indica cumplimiento ni incumplimiento.
-                    </p>
+                    <p className="care-note">{t("noOccasionsDay")}</p>
                   )}
                   {dayItems.map((o) => (
                     <article className="care-card care-follow-occasion" key={o.key}>
-                      <CareReader label="Escuchar ocasión y resultado" enabled={enabled && ready} sections={[{title:"Ocasión del paciente",lines:[`${patient.name}. ${instructionTitle(schedule.source.content)}. Pauta: ${regimen(schedule.source.content)}.`,`Fecha prevista ${careDate(o.date)}. ${o.label}. Zona ${schedule.config.zone}. ${o.at ? followTimestamp(o.at, schedule.config.zone) : "Sin hora conocida"}.`,occasionState(o,schedule.config.zone,now),...(o.coordination?.map(p=>`Coordinación aceptada por ${p.name}, desde ${followTimestamp(p.since, schedule.config.zone)} hasta ${sentence(followTimestamp(p.until, schedule.config.zone))} Sin hora prevista no se atribuye el día completo.`)||[]),...o.history.map(h=>`Versión ${h.version}. ${h.outcome===null?"Marca retirada":h.outcome==="done"?"Realizada declarada":"No realizada declarada"}. Día declarado ${careDate(h.date) || "No informado"}. ${h.at ? followTimestamp(h.at, schedule.config.zone) : "Sin hora declarada"}. ${h.note || "Sin nota"}. Registró ${h.name} el ${sentence(followTimestamp(h.recordedAt, schedule.config.zone))}`)]}]}/>
+                      <CareReader label={t("reader.occasionLabel")} enabled={enabled && ready} sections={[{title:t("reader.occasionTitle"),lines:[t("reader.occasionPatient",{name:patient.name,title:instructionTitle(schedule.source.content,ti),regimen:regimen(schedule.source.content,ti)}),t("reader.occasionWhen",{date:careDate(o.date),label:occasionLabel(o.label,ti),zone:schedule.config.zone,time:o.at ? followTimestamp(o.at, schedule.config.zone) : t("noKnownTime")}),occasionState(o,schedule.config.zone,now,ti),...(o.coordination?.map(p=>t("reader.coordination",{name:p.name,since:followTimestamp(p.since, schedule.config.zone),until:sentence(followTimestamp(p.until, schedule.config.zone))}))||[]),...o.history.map(h=>t("reader.history",{version:h.version,outcome:h.outcome===null?"withdrawn":h.outcome==="done"?"done":"notDone",day:careDate(h.date) || ti("summary.notInformedM"),time:h.at ? followTimestamp(h.at, schedule.config.zone) : t("noReportedTime"),note:h.note || t("noNote"),name:h.name,at:sentence(followTimestamp(h.recordedAt, schedule.config.zone))}))]}]}/>
                       <div className="care-follow-head">
                         <span className="care-occasion-mark" aria-hidden="true">
                           {o.cancelled
@@ -897,31 +892,34 @@ export function CareFollowUp({
                                 : "○"}
                         </span>
                         <div>
-                          <h3>{o.label}</h3>
-                          <p>{occasionState(o, schedule.config.zone, now)}</p>
+                          <h3>{occasionLabel(o.label, ti)}</h3>
+                          <p>{occasionState(o, schedule.config.zone, now, ti)}</p>
                         </div>
                       </div>
                       {o.coordination && <div className="care-note">
-                        <strong>Coordinación de esta ocasión</strong>
-                        {!o.coordination.length ? <p>Sin responsabilidad aceptada para ese momento. No implica incumplimiento.</p> : <>
-                          {!o.at && <p>Sin hora prevista: estos tramos se superponen con parte del día, no atribuyen el día completo.</p>}
-                          {o.coordination.map(p=><p key={p.member+p.since}>Se ocupa: {p.name} · vínculo {p.member.slice(0,8)}. Desde {followTimestamp(p.since,schedule.config.zone)} hasta {followTimestamp(p.until,schedule.config.zone)} (fin exclusivo).</p>)}
+                        <strong>{t("coordinationTitle")}</strong>
+                        {!o.coordination.length ? <p>{t("noResponsibility")}</p> : <>
+                          {!o.at && <p>{t("noTimeOverlap")}</p>}
+                          {o.coordination.map(p=><p key={p.member+p.since}>{t("holderLine",{name:p.name,link:p.member.slice(0,8),since:followTimestamp(p.since,schedule.config.zone),until:followTimestamp(p.until,schedule.config.zone)})}</p>)}
                         </>}
-                        <p>La persona que registra puede ser otra. Esto no demuestra quién realizó físicamente la acción.</p>
+                        <p>{t("recorderNote")}</p>
                       </div>}
                       {o.anomaly && (
-                        <p className="care-alert">
-                          Hora local ambigua o inexistente. Se requiere organización explícita; no
-                          se movió la ocasión.
-                        </p>
+                        <p className="care-alert">{t("anomalyNote")}</p>
                       )}
                       {o.history[0] && (
                         <p className="care-note">
-                          Registró {o.history[0].name} · cargó{" "}
-                          {followTimestamp(o.history[0].recordedAt, schedule.config.zone)} ·{" "}
-                          {o.history[0].outcome
-                            ? `declaró ${careDate(o.history[0].date)}${o.history[0].at ? ` · ${followTimestamp(o.history[0].at, schedule.config.zone)}` : " (solo día)"}`
-                            : "retiró la marca"}
+                          {t("lastRecord", {
+                            name: o.history[0].name,
+                            at: followTimestamp(o.history[0].recordedAt, schedule.config.zone),
+                            detail: o.history[0].outcome
+                              ? t("declared", {
+                                  date: careDate(o.history[0].date),
+                                  known: o.history[0].at ? "yes" : "no",
+                                  time: o.history[0].at ? followTimestamp(o.history[0].at, schedule.config.zone) : "",
+                                })
+                              : t("withdrewMark"),
+                          })}
                         </p>
                       )}
                       {o.history[0]?.note && <p className="care-literal">{o.history[0].note}</p>}
@@ -931,22 +929,22 @@ export function CareFollowUp({
                           disabled={!!draft || organize}
                           onClick={() => record(o)}
                         >
-                          {o.version ? "Consultar / corregir registro" : "Registrar lo ocurrido"}
+                          {o.version ? t("viewCorrect") : t("logWhatHappened")}
                         </button>
                       )}
                       {o.history.length > 0 && (
                         <details className="care-history">
-                          <summary>Historia de declaraciones ({o.history.length})</summary>
+                          <summary>{t("historyCount", { count: o.history.length })}</summary>
                           {o.history.map((h) => (
                             <p key={h.version} className="care-literal">
                               v{h.version} · {h.name} ·{" "}
                               {followTimestamp(h.recordedAt, schedule.config.zone)} ·{" "}
                               {h.outcome === "done"
-                                ? "Realizada"
+                                ? t("outcomeShort.done")
                                 : h.outcome === "not_done"
-                                  ? "No realizada"
-                                  : "Retirada"}{" "}
-                              · {h.date || ""} {h.at || ""} · {h.note || "Sin nota"}
+                                  ? t("outcomeShort.notDone")
+                                  : t("outcomeShort.withdrawn")}{" "}
+                              · {h.date || ""} {h.at || ""} · {h.note || t("noNote")}
                             </p>
                           ))}
                         </details>
@@ -960,7 +958,7 @@ export function CareFollowUp({
                     disabled={!!draft || organize}
                     onClick={() => record(null)}
                   >
-                    Informar que ocurrió la condición
+                    {t("reportCondition")}
                   </button>
                 )}
               </>
@@ -968,28 +966,22 @@ export function CareFollowUp({
           </>
         )}
         {!schedules.length && !organize && (
-          <p className="care-note">
-            No hay seguimiento organizado. Las indicaciones se conservan como referencia hasta que
-            revises una organización.
-          </p>
+          <p className="care-note">{t("noSchedules")}</p>
         )}
         {draft && !organize && schedule && (
-          <div className="care-instruction-form" role="region" aria-label="Declarar lo ocurrido">
+          <div className="care-instruction-form" role="region" aria-label={t("reportRegion")}>
             <CareFieldGuide form="follow" draftId={schedule.id} fields={resultFields} revisionKey={JSON.stringify(draft)} zone={schedule.config.zone} disabled={locked} onEvidence={r=>setEvidence(v=>[...v.filter(x=>x.operationId!==r.operationId),r])}/>
-            <CareReader label="Escuchar declaración antes de guardar" enabled={!locked} sections={[{title:"Declaración a confirmar",lines:[`${patient.name}. ${instructionTitle(schedule.source.content)}. Pauta: ${regimen(schedule.source.content)}.`,`Ocasión: ${items.find(o=>o.key===draft.key)?.label || "Condición declarada"}. Fecha prevista: ${items.find(o=>o.key===draft.key)?.date || draft.date}. Zona: ${schedule.config.zone}.`,`Resultado: ${draft.outcome===null?"Retirar marca":draft.outcome==="done"?"Realizada, según declaración":"No realizada, según declaración"}. Fecha declarada: ${draft.date || "No informada"}. ${draft.at || "No se informa hora"}.`,draft.note || "Sin nota.","Confirmar guarda solo esta ocasión. Una nota no declara cumplimiento."]}]}/>
+            <CareReader label={t("reader.reportLabel")} enabled={!locked} sections={[{title:t("reader.reportTitle"),lines:[t("reader.occasionPatient",{name:patient.name,title:instructionTitle(schedule.source.content,ti),regimen:regimen(schedule.source.content,ti)}),t("reader.reportOccasion",{label:(()=>{const l=items.find(o=>o.key===draft.key)?.label;return l ? occasionLabel(l,ti) : t("declaredCondition")})(),date:items.find(o=>o.key===draft.key)?.date || draft.date || "",zone:schedule.config.zone}),t("reader.reportResult",{outcome:draft.outcome===null?"withdraw":draft.outcome==="done"?"done":"notDone",date:draft.date || ti("summary.notInformedF"),time:draft.at || t("noTimeGiven")}),draft.note || t("noNoteDot"),t("reader.reportOnly")]}]}/>
             {draft.expectedVersion>0 && <CareProvenance target="follow" id={schedule.id} occasionKey={draft.key}/>}
             <h3 ref={editorHeading} tabIndex={-1}>
-              {draft.expectedVersion ? "Corregir o retirar declaración" : "Registrar lo ocurrido"}
+              {draft.expectedVersion ? t("correctReport") : t("logWhatHappened")}
             </h3>
             <p>
-              {patient.name} · {instructionTitle(schedule.source.content)} · {draft.key}
+              {patient.name} · {instructionTitle(schedule.source.content, ti)} · {draft.key}
             </p>
-            <p className="care-note">
-              Versión esperada del resultado: {draft.expectedVersion}. Se conserva toda la historia.
-              La nota queda en el círculo y no se envía a un médico.
-            </p>
+            <p className="care-note">{t("expectedVersion", { version: draft.expectedVersion })}</p>
             <label>
-              Resultado
+              {t("result")}
               <select
                 value={draft.outcome || "withdraw"}
                 onChange={(e) => {
@@ -1004,10 +996,10 @@ export function CareFollowUp({
                   })
                 }}
               >
-                <option value="done">Realizada, según declaración</option>
-                <option value="not_done">No realizada, según declaración</option>
+                <option value="done">{t("outcomes.done")}</option>
+                <option value="not_done">{t("outcomes.notDone")}</option>
                 {draft.expectedVersion > 0 && (
-                  <option value="withdraw">Retirar marca (conservar historia)</option>
+                  <option value="withdraw">{t("outcomes.withdrawKeep")}</option>
                 )}
               </select>
             </label>
@@ -1027,10 +1019,10 @@ export function CareFollowUp({
                     setConfirmed(false)
                   }}
                 >
-                  Realizada ahora
+                  {t("doneNow")}
                 </button>
                 <label>
-                  Precisión conocida
+                  {t("precision")}
                   <select
                     value={draft.precision || "day"}
                     onChange={(e) => {
@@ -1042,12 +1034,12 @@ export function CareFollowUp({
                       setConfirmed(false)
                     }}
                   >
-                    <option value="day">Solo conozco el día</option>
-                    <option value="instant">Conozco fecha y hora con offset</option>
+                    <option value="day">{t("precisionDay")}</option>
+                    <option value="instant">{t("precisionInstant")}</option>
                   </select>
                 </label>
                 <label>
-                  Día declarado
+                  {t("reportedDay")}
                   <input
                     type="date"
                     value={draft.date || ""}
@@ -1059,7 +1051,7 @@ export function CareFollowUp({
                 </label>
                 {draft.precision === "instant" && (
                   <label>
-                    Instante declarado (con offset)
+                    {t("reportedInstant")}
                     <input
                       placeholder="2026-10-14T08:00:00-03:00"
                       value={draft.at || ""}
@@ -1073,7 +1065,7 @@ export function CareFollowUp({
               </>
             )}
             <label>
-              Motivo o nota de esta ocasión (opcional)
+              {t("noteOptional")}
               <textarea
                 maxLength={1000}
                 value={draft.note || ""}
@@ -1089,24 +1081,21 @@ export function CareFollowUp({
                 checked={confirmed}
                 onChange={(e) => setConfirmed(e.target.checked)}
               />
-              Confirmo esta declaración y su fecha; no reemplaza una revisión médica.
+              {t("confirmReport")}
             </label>
             <button
               className="care-btn"
               disabled={!confirmed || conflict}
               onClick={() => void submit(draft)}
             >
-              Guardar declaración
+              {t("saveReport")}
             </button>
             {error && <p aria-hidden="true" className="care-alert">{error}</p>}
             {conflict && (
-              <p className="care-alert">
-                Otra persona o un cambio de pauta modificó el resultado. Cerrá esta revisión,
-                actualizá y volvé a abrir la ocasión para comparar antes de confirmar.
-              </p>
+              <p className="care-alert">{t("resultConflict")}</p>
             )}
             <button className="care-small-button" onClick={reset}>
-              Cerrar sin guardar
+              {t("closeWithoutSaving")}
             </button>
           </div>
         )}

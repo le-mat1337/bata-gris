@@ -1,17 +1,13 @@
 import { isCalendarDay, PENDING_STATUSES } from "@/lib/home/dates"
 import type { ConsultationStatus } from "./types"
-export const PERIODS = {
-  month: "Este mes",
-  previous: "Mes anterior",
-  today: "Hoy",
-  week: "Últimos 7 días",
-  custom: "Elegir fechas",
-  all: "Cualquier fecha",
-} as const
+// Períodos del listado, en el orden del selector; la etiqueta sale de consultations.periods.<código> (ADR-042).
+export const PERIODS = ["month", "previous", "today", "week", "custom", "all"] as const
+export type Period = (typeof PERIODS)[number]
+const isPeriod = (value: string): value is Period => (PERIODS as readonly string[]).includes(value)
 export type ConsultationFilters = {
   query: string
   status?: string
-  period: keyof typeof PERIODS
+  period: Period
   from?: string
   to?: string
   sort: "latest" | "oldest"
@@ -71,8 +67,8 @@ export function initialConsultationFilters(
   const from = params.from && isCalendarDay(params.from) ? params.from : undefined
   const to = params.to && isCalendarDay(params.to) ? params.to : undefined
   const period =
-    params.period && Object.hasOwn(PERIODS, params.period)
-      ? (params.period as keyof typeof PERIODS)
+    params.period && isPeriod(params.period)
+      ? params.period
       : from || to
         ? "custom"
         : status === "pending"
@@ -88,11 +84,6 @@ export function initialConsultationFilters(
     page: 1,
   }
 }
-export const DIRECTORY_LABELS: Record<ConsultationStatus, string> = {
-  draft: "Por terminar",
-  validated: "Confirmada",
-}
-
 export type DirectoryRequest = {
   query: string
   status?: string

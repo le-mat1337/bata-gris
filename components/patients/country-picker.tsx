@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useState } from "react"
-import { COUNTRIES, countryName, fold } from "@/lib/patients/countries"
+import { useLocale, useTranslations } from "next-intl"
+import { countryName, countryOptions, fold } from "@/lib/patients/countries"
 export function CountryPicker({
   id,
   value,
@@ -20,10 +21,13 @@ export function CountryPicker({
   disabled?: boolean
   describedBy?: string
 }) {
+  const t = useTranslations("patients.countryPicker")
+  const locale = useLocale()
+  const name = (code: string) => countryName(code, locale)
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
-  const choices = [...COUNTRIES]
+  const choices = [...countryOptions(locale)]
     .sort((a, b) => (a.code === "AR" ? -1 : b.code === "AR" ? 1 : 0))
     .filter((c) => !value.includes(c.code) && fold(c.name + " " + c.code).includes(fold(query)))
   useEffect(() => {
@@ -57,10 +61,10 @@ export function CountryPicker({
               key={code}
               disabled={disabled}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-surface-muted px-3 text-body-sm font-semibold hover:bg-brand-soft"
-              aria-label={`Quitar ${countryName(code)}`}
+              aria-label={t("remove", { country: name(code) })}
               onClick={() => onChange(value.filter((v) => v !== code))}
             >
-              {countryName(code)}
+              {name(code)}
               <span aria-hidden="true">×</span>
             </button>
           ))}
@@ -80,8 +84,8 @@ export function CountryPicker({
         aria-invalid={invalid}
         aria-describedby={[invalid && `${id}-error`, describedBy].filter(Boolean).join(" ") || undefined}
         disabled={disabled}
-        value={open ? query : multiple ? "" : value.map(countryName).join("")}
-        placeholder={multiple && value.length ? "Agregar otro país" : "Buscar país"}
+        value={open ? query : multiple ? "" : value.map(name).join("")}
+        placeholder={multiple && value.length ? t("addAnother") : t("search")}
         onFocus={() => setOpen(true)}
         onChange={(e) => {
           setQuery(e.target.value)
@@ -112,7 +116,7 @@ export function CountryPicker({
           type="button"
           disabled={disabled}
           className="absolute right-0 top-0 flex size-11 items-center justify-center rounded-control text-lg text-ink-muted hover:bg-surface-muted"
-          aria-label="Quitar país seleccionado"
+          aria-label={t("removeSelected")}
           onClick={() => onChange([])}
         >
           ×
@@ -135,10 +139,10 @@ export function CountryPicker({
               onClick={() => choose(c.code)}
             >
               {c.name}
-              {!query && c.code === "AR" ? " · Frecuente" : ""}
+              {!query && c.code === "AR" ? ` · ${t("frequent")}` : ""}
             </li>
           ))}
-          {!choices.length && <li className="px-3 py-2 text-body-sm text-ink-muted">Ningún país coincide</li>}
+          {!choices.length && <li className="px-3 py-2 text-body-sm text-ink-muted">{t("noMatch")}</li>}
         </ul>
       )}
     </div>

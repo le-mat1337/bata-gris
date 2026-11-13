@@ -1,5 +1,6 @@
 "use client"
 import { useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { confirmAction } from "@/components/ui/confirm-dialog"
@@ -17,26 +18,31 @@ import {
 import { useWorkProtection } from "./work-protection"
 
 const START: Registration = { ...initialRegistration, documentCountry: "AR" }
-// El contrato del alta breve no siempre indica el campo: se ubica cada mensaje junto al control que lo resuelve.
+// El contrato del alta breve (lib/voice/identity.ts, tramo de pacientes) no siempre indica el campo: se ubica cada
+// mensaje junto al control que lo resuelve. Con `path` en el aviso, el mapa deja de hacer falta.
 const FIELD_OF: Record<string, string> = {
   "Completá apellido o elegí Sin apellido": "lastName",
   "Fecha de nacimiento inválida": "birthDate",
   "Ingresá documento o fecha de nacimiento": "birthDate",
 }
-function briefErrors(identity: QuickIdentity) {
+function briefErrors(identity: QuickIdentity, firstNameMessage: string, message: (text: string) => string) {
   const parsed = quickIdentitySchema.safeParse(identity)
   if (parsed.success) return {}
   const errors: Record<string, string> = {}
   for (const issue of parsed.error.issues) {
     const key = String(issue.path[0] ?? FIELD_OF[issue.message] ?? "firstName")
-    const message = key === "firstName" && issue.path[0] === "firstName" ? "Ingresá el nombre" : issue.message
-    errors[key] ||= message
+    errors[key] ||= key === "firstName" && issue.path[0] === "firstName" ? firstNameMessage : message(issue.message)
   }
   return errors
 }
 
 /** Alta breve al iniciar una consulta: el mismo formulario, reducido a la identificación (mockup 07). */
 export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStarted: (id: string) => void }) {
+  const t = useTranslations("consultations.quickStart")
+  const ts = useTranslations("consultations.selection")
+  // Un aviso del contrato que ya sea clave de messages/* se traduce; el texto heredado se muestra tal cual.
+  const all = useTranslations()
+  const message = (text: string) => (all.has(text as never) ? all(text as never) : text)
   const [value, setValue] = useState<Registration>(START)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submitted, setSubmitted] = useState(false)
@@ -78,7 +84,7 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
   async function start() {
     if (lock.current) return
     if (!uncertain) {
-      const found = briefErrors(identity())
+      const found = briefErrors(identity(), t("firstName"), message)
       setErrors(found)
       setSubmitted(true)
       if (Object.keys(found).length) {
@@ -107,13 +113,13 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
           attempt.current = null
           setUncertain(false)
         } else setUncertain(true)
-        throw Error(d.error || "No se pudo iniciar la consulta.")
+        throw Error(d.error || t("startFailed"))
       }
       setUncertain(false)
       onStarted(d.consultationId)
     } catch (e) {
       if (attempt.current) setUncertain(true)
-      setError(e instanceof Error && e.name !== "TypeError" && e.name !== "TimeoutError" ? e.message : "No se pudo confirmar el inicio.")
+      setError(e instanceof Error && e.name !== "TypeError" && e.name !== "TimeoutError" ? e.message : t("startUnconfirmed"))
     } finally {
       setBusy(false)
       lock.current = false
@@ -131,7 +137,7 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
       if (!r.ok || typeof d.consultationId !== "string") throw new Error()
       onStarted(d.consultationId)
     } catch {
-      setError("No se pudo comprobar el inicio con esa ficha. Reintentá: se comprueba el mismo intento sin duplicar la consulta.")
+      setError(t("existingFailed"))
     } finally {
       setBusy(false)
       lock.current = false
@@ -141,8 +147,8 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
   return (
     <PatientDialog
       busy={busy}
-      title="Nuevo paciente"
-      description="Para iniciar la consulta"
+      title={t("title")}
+      description={t("description")}
       bodyRef={body}
       onRequestClose={() => {
         if (!busy && !uncertain) onClose()
@@ -155,22 +161,20 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
         <>
           <Button type="button" variant="outline" disabled={busy || uncertain} onClick={onClose} className="mr-auto">
             <ArrowLeft aria-hidden="true" />
-            Volver a buscar
+            {t("backToSearch")}
           </Button>
           <Button type="button" disabled={busy || blocked} onClick={() => void start()}>
-            {busy ? "Iniciando consulta…" : uncertain ? "Comprobar inicio" : "Crear ficha e iniciar consulta"}
+            {busy ? ts("starting") : uncertain ? t("checkStart") : t("create")}
           </Button>
         </>
       }
     >
-      <p className="mb-5 text-body-sm text-ink-muted">
-        Solo lo necesario para empezar. Contacto, domicilio y cobertura se completan después en la ficha.
-      </p>
+      <p className="mb-5 text-body-sm text-ink-muted">{t("intro")}</p>
       {submitted && <ErrorSummary prefix="brief" errors={errors} summaryRef={summary} />}
       {error && (
         <p role="alert" className="mb-5 rounded-control border border-danger-border bg-danger-soft p-4 text-body-sm font-medium text-danger-ink">
           {error}
-          {uncertain && " Comprobá el inicio con el mismo intento antes de cambiar los datos."}
+          {uncertain && ` ${t("uncertainHint")}`}
         </p>
       )}
       <PatientFields
@@ -188,18 +192,17 @@ export function QuickStart({ onClose, onStarted }: { onClose: () => void; onStar
               matches={match.matches}
               value={value}
               today={today}
-              useLabel="Usar esta ficha"
+              useLabel={t("useRecord")}
               disabled={busy || uncertain}
               separate={!match.unresolved}
               onUse={(id) => void startWithExisting(id)}
               onSeparate={async () => {
                 if (
                   await confirmAction({
-                    title: "¿Crear una ficha separada?",
-                    description:
-                      "Confirmá que verificaste las identidades mostradas. Se creará otra ficha con el mismo documento; no se fusionarán registros ni historiales.",
-                    confirmLabel: "Confirmar ficha separada",
-                    cancelLabel: "Volver a revisar",
+                    title: t("separateTitle"),
+                    description: t("separateDescription"),
+                    confirmLabel: t("separateConfirm"),
+                    cancelLabel: t("separateCancel"),
                   })
                 )
                   match.confirmAll()

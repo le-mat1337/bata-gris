@@ -3,6 +3,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFStream } from "pdf-lib"
 import { createHash } from "node:crypto"
 import { MAX_ATTACHMENT_BYTES, attachmentTypes } from "./instructions"
 
+// El mensaje es una clave de careInstructions.errors: la ruta la pasa a CareError y se traduce en el borde.
 export class AttachmentInvalid extends Error {}
 // Decode/parse, not merely trust extension, browser MIME or a leading signature.
 export async function validateAttachment(bytes: Uint8Array, mime: string) {
@@ -11,7 +12,7 @@ export async function validateAttachment(bytes: Uint8Array, mime: string) {
     bytes.length > MAX_ATTACHMENT_BYTES ||
     !attachmentTypes.includes(mime as (typeof attachmentTypes)[number])
   )
-    throw new AttachmentInvalid("Usá una foto JPEG/PNG o PDF de hasta 3 MB.")
+    throw new AttachmentInvalid("careInstructions.errors.attachmentType")
   const buffer = Buffer.from(bytes)
   try {
     if (mime === "application/pdf") {
@@ -71,9 +72,7 @@ export async function validateAttachment(bytes: Uint8Array, mime: string) {
       await decoder.raw().toBuffer()
     }
   } catch {
-    throw new AttachmentInvalid(
-      "El archivo no es una foto JPEG/PNG o PDF válido. Usá una imagen de hasta 24 megapíxeles o PDF de hasta 100 páginas, sin contraseña ni contenido activo.",
-    )
+    throw new AttachmentInvalid("careInstructions.errors.attachmentInvalid")
   }
   return createHash("sha256").update(bytes).digest("hex")
 }

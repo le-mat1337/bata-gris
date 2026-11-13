@@ -1,5 +1,6 @@
 "use client"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import type { CareInstruction } from "@/lib/care/instructions"
 import { z } from "zod"
@@ -91,6 +92,8 @@ function summarize(schedule: Schedule, occasions: Occasion[]): Habit {
 }
 
 export function useFollow(patient: CarePatientSummary, enabled: boolean, onDenied: () => void) {
+  const t = useTranslations("careFollowUp")
+  const tc = useTranslations("common.errors")
   const [habits, setHabits] = useState<Habit[] | null>(null)
   const [schedules, setSchedules] = useState<Schedule[]>([])
   const [error, setError] = useState("")
@@ -112,12 +115,12 @@ export function useFollow(patient: CarePatientSummary, enabled: boolean, onDenie
       const res = await fetch(base + query, { cache: "no-store", signal: AbortSignal.timeout(15000) })
       if (res.status === 401 || res.status === 404) {
         onDenied()
-        throw Error("Acceso no disponible")
+        throw Error(tc("accessUnavailable"))
       }
-      if (!res.ok) throw Error("No pudimos consultar el seguimiento.")
+      if (!res.ok) throw Error(t("errors.readFailed"))
       return res.json()
     },
-    [base, onDenied],
+    [base, onDenied, t, tc],
   )
   const reload = useCallback(async (): Promise<Habit[] | null> => {
     if (!allowed.current) return null
@@ -145,10 +148,10 @@ export function useFollow(patient: CarePatientSummary, enabled: boolean, onDenie
       }
       return read
     } catch (e) {
-      if (alive.current && seq === sequence.current) setError((e as Error).message || "No pudimos consultar el seguimiento.")
+      if (alive.current && seq === sequence.current) setError((e as Error).message || t("errors.readFailed"))
       return null
     }
-  }, [get])
+  }, [get, t])
   useEffect(() => {
     if (!enabled) return
     const timer = setTimeout(() => void reload(), 0)
@@ -156,7 +159,7 @@ export function useFollow(patient: CarePatientSummary, enabled: boolean, onDenie
   }, [reload, enabled])
   const post = useCallback(
     async (command: FollowCommand) => {
-      if (!allowed.current) throw Error("Esperá a que se compruebe el acceso.")
+      if (!allowed.current) throw Error(t("hook.waitAccess"))
       const res = await fetch(base, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -166,13 +169,13 @@ export function useFollow(patient: CarePatientSummary, enabled: boolean, onDenie
       })
       if (res.status === 401 || res.status === 404) {
         onDenied()
-        throw Error("Acceso no disponible")
+        throw Error(tc("accessUnavailable"))
       }
       const data = await res.json()
-      if (!res.ok) throw Error(data.error || "No pudimos guardar. Reintentá.")
+      if (!res.ok) throw Error(data.error || t("hook.saveFailed"))
       return followReceiptSchema.parse(data)
     },
-    [base, onDenied],
+    [base, onDenied, t, tc],
   )
   // Declaración explícita de la ocasión de hoy (precisión «día»), con su versión esperada.
   const declare = useCallback(
@@ -205,6 +208,7 @@ export function useFollow(patient: CarePatientSummary, enabled: boolean, onDenie
         start: dayInZone(zone),
         end: instruction.current.content.medication?.endDate ?? null,
         mode: "daily",
+        // Rótulo guardado en español; se muestra con occasionLabel() en el idioma de cada pantalla.
         slots: [{ label: "Diaria", time: null }],
         weekdays: [],
         hours: null,
@@ -215,7 +219,7 @@ export function useFollow(patient: CarePatientSummary, enabled: boolean, onDenie
   )
   const previewDaily = useCallback(
     async (instruction: CareInstruction, zone: string) => {
-      if (!allowed.current) throw Error("Esperá a que se compruebe el acceso.")
+      if (!allowed.current) throw Error(t("hook.waitAccess"))
       const res = await fetch(base, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -225,13 +229,13 @@ export function useFollow(patient: CarePatientSummary, enabled: boolean, onDenie
       })
       if (res.status === 401 || res.status === 404) {
         onDenied()
-        throw Error("Acceso no disponible")
+        throw Error(tc("accessUnavailable"))
       }
       const data = await res.json()
-      if (!res.ok) throw Error(data.error || "No pudimos preparar la vista previa.")
+      if (!res.ok) throw Error(data.error || t("hook.previewFailed"))
       return previewSchema.parse(data.occasions)
     },
-    [base, daily, onDenied],
+    [base, daily, onDenied, t, tc],
   )
   const activateDaily = useCallback((instruction: CareInstruction, zone: string) => post(daily(instruction, zone)), [post, daily])
   return { habits, schedules, error, reload, declare, previewDaily, activateDaily }

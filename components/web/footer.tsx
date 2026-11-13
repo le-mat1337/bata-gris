@@ -2,6 +2,7 @@ import Link from "next/link"
 import type { Contenido } from "@/lib/web/contenido"
 import { LogoGrande } from "./imagenes"
 import { MailProtegido } from "./mail-protegido"
+import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 
 export function FooterWeb({ c }: { c: Contenido }) {
   const { PIE, MARCA } = c
@@ -19,6 +20,7 @@ export function FooterWeb({ c }: { c: Contenido }) {
         <p>
           <Link href="/privacidad">{PIE.privacidad}</Link>
         </p>
+        <LanguageSwitcher signedIn={false} tone="web" />
       </div>
     </footer>
   )

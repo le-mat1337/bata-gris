@@ -1,4 +1,5 @@
 "use client"
+import { useTranslations } from "next-intl"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { CareAssistanceProvider, CareAssistanceSettings } from "../assistance-provider"
 import { CareSummariesPanel } from "../summaries-panel"
@@ -9,12 +10,13 @@ import { esPersonal, lugarDe } from "@/lib/care/personal"
 
 // Resumen para el médico (mockup 19) en su pantalla: período, qué incluir y compartir (CU-04).
 export function ResumenScreen({ patient, enabled, onDenied }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void }) {
+  const t = useTranslations("careSummaries.resumen")
   return (
     <CareAssistanceProvider circle={patient.circleId} enabled={enabled} onDenied={onDenied} settings={false}>
       <ScreenBody>
-        <PageHead title="Resumen para el médico" sub={`${patient.name} · ${lugarDe(patient)}`} back={{ href: `${circleBase(patient)}/diario`, label: "Diario" }} />
+        <PageHead title={t("title")} sub={`${patient.name} · ${lugarDe(patient)}`} back={{ href: `${circleBase(patient)}/diario`, label: t("back") }} />
         {esPersonal(patient) ? (
-          <Note icon={Info}>El resumen para el médico se comparte con su hospital, y {patient.name} no tiene un hospital vinculado en Bata Gris. En el Diario podés copiar o compartir lo registrado.</Note>
+          <Note icon={Info}>{t("noHospital", { name: patient.name })}</Note>
         ) : (
           <CareSummariesPanel patient={patient} enabled={enabled} onDenied={onDenied} />
         )}

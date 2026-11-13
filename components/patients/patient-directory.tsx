@@ -1,6 +1,7 @@
 "use client"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { Check, ChevronLeft, ChevronRight, Clock3, Eye, Plus, Search, Users, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { NativeSelect } from "@/components/ui/native-select"
@@ -12,8 +13,7 @@ import { useDeviceCalendar } from "@/components/home/use-device-calendar"
 import type { PatientDetails } from "@/lib/patients/details"
 import { patientAge, patientCoverage, type DirectoryCursor, type DirectoryPatient } from "@/lib/patients/directory"
 import { peekView, readView } from "@/lib/view-cache"
-import { consultationDate } from "@/lib/home/dates"
-import { patientDocument, searchQuery } from "@/lib/ui-patient"
+import { consultationWhen, patientDocument, searchQuery } from "@/lib/ui-patient"
 import { cn } from "@/lib/utils"
 import { useDirectoryMemory, usePatientWorkspace, useViewCache, type DirectoryMemory } from "./list-memory"
 import { NewPatientModal } from "./new-patient-modal"
@@ -21,12 +21,10 @@ import { PatientAvatar } from "./patient-avatar"
 import { PatientDataModal } from "./patient-data-modal"
 import { QuickPatient } from "./quick-patient"
 import { StartPatientConsultation } from "./start-consultation"
+import { usePatientText } from "./use-patient-text"
 
-const chips = [
-  ["all", "Todos"],
-  ["pending", "Con consultas por terminar"],
-  ["followup", "Con seguimiento previsto"],
-] as const
+const chips = ["all", "pending", "followup"] as const
+const sr = (chunks: ReactNode) => <span className="sr-only">{chunks}</span>
 type Result = {
   patients: DirectoryPatient[]
   total: number
@@ -38,6 +36,8 @@ const ghost = "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-contro
 
 /** Pacientes del médico (mockup 05): listado a todo el ancho y vista rápida en un panel que se abre y se cierra. */
 export function PatientDirectory({ initiallyCreating = false }: { initiallyCreating?: boolean }) {
+  const text = usePatientText()
+  const { t } = text
   const [creatingPatient, setCreatingPatient] = useState(initiallyCreating)
   const [createdId, setCreatedId] = useState<string | null>(null)
   const calendar = useDeviceCalendar()
@@ -211,7 +211,6 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
   const filtered = filters.query.trim() || filters.filter !== "all"
   const from = result?.filtered ? (pages.length - 1) * 10 + 1 : 0
   const to = result ? (pages.length - 1) * 10 + result.patients.length : 0
-  const activeChip = chips.find(([value]) => value === filters.filter)![1].toLowerCase()
   return (
     <div className="mx-auto max-w-page space-y-6 px-4 py-6 sm:px-6 lg:py-8">
       {editing && selected && day && (
@@ -247,9 +246,9 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
       )}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-title-sm sm:text-title">Pacientes</h1>
+          <h1 className="text-title-sm sm:text-title">{t("directory.title")}</h1>
           <p className="text-body text-ink-muted">
-            {result && !error ? `${result.total} ${result.total === 1 ? "paciente" : "pacientes"} con ficha en tu hospital` : "Pacientes con ficha en tu hospital"}
+            {result && !error ? t("directory.total", { count: result.total }) : t("directory.subtitle")}
           </p>
         </div>
         <Button
@@ -261,30 +260,32 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
           }}
         >
           <Plus aria-hidden="true" />
-          Nuevo paciente
+          {t("shared.newPatient")}
         </Button>
       </header>
       {createdId && (
         <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border border-ok-border bg-ok-soft px-4 py-3 text-body-sm">
           <p className="min-w-0 flex-1 font-medium">
             <Check className="mr-1.5 inline size-4 text-ok-ink" aria-hidden="true" />
-            Ficha disponible. Tus filtros se conservaron.
+            {t("directory.created")}
           </p>
           <button type="button" className={ghost} onClick={(e) => open(createdId, e.currentTarget)}>
-            Vista rápida
+            {t("shared.quickView")}
           </button>
           <Link className={ghost} href={`/patients/${createdId}`}>
-            Ver ficha
+            {t("directory.viewRecord")}
           </Link>
         </div>
       )}
       {creationUncertain && (
         <p role="alert" className="rounded-control border border-caution-border bg-caution-soft px-4 py-3 text-body-sm">
-          No se pudo confirmar el inicio de la consulta.{" "}
-          <Link className="font-semibold text-brand-ink underline" href="/consultations">
-            Revisá Consultas
-          </Link>{" "}
-          antes de iniciar otra para evitar duplicados.
+          {t.rich("directory.startUncertain", {
+            link: (chunks) => (
+              <Link className="font-semibold text-brand-ink underline" href="/consultations">
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       )}
       <div className="space-y-3">
@@ -297,14 +298,14 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
         >
           <div className="relative min-w-0 flex-1">
             <label className="sr-only" htmlFor="directory-query">
-              Buscar por nombre, apellido o documento
+              {t("directory.search")}
             </label>
             <Search aria-hidden="true" className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
             <input
               id="directory-query"
               disabled={starting}
               className="field-input pl-11 pr-12"
-              placeholder="Buscar por nombre, apellido o documento"
+              placeholder={t("directory.search")}
               autoComplete="off"
               maxLength={150}
               value={query}
@@ -316,7 +317,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                 variant="ghost"
                 size="icon"
                 className="absolute right-0 top-0"
-                aria-label="Limpiar búsqueda"
+                aria-label={t("directory.clearSearch")}
                 onClick={() => {
                   setQuery("")
                   change({ ...filters, query: "" })
@@ -328,7 +329,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
             )}
           </div>
           <label htmlFor="directory-sort" className="flex items-center gap-2 text-body-sm">
-            <span className="shrink-0 text-ink-muted">Ordenar por</span>
+            <span className="shrink-0 text-ink-muted">{t("directory.sortBy")}</span>
             <NativeSelect
               id="directory-sort"
               disabled={starting}
@@ -336,14 +337,14 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
               value={filters.sort}
               onChange={(e) => change({ ...filters, query, sort: e.target.value as DirectoryMemory["sort"] })}
             >
-              <option value="latest">Última consulta</option>
-              <option value="name">Nombre A–Z</option>
-              <option value="recent">Incorporados recientemente</option>
+              <option value="latest">{t("directory.sorts.latest")}</option>
+              <option value="name">{t("directory.sorts.name")}</option>
+              <option value="recent">{t("directory.sorts.recent")}</option>
             </NativeSelect>
           </label>
         </form>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar pacientes">
-          {chips.map(([value, label]) => (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("directory.filterLabel")}>
+          {chips.map((value) => (
             <button
               key={value}
               type="button"
@@ -356,17 +357,23 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
               onClick={() => change({ ...filters, query, filter: value })}
             >
               {filters.filter === value && <Check className="size-4" aria-hidden="true" />}
-              {label}
+              {t(`directory.filters.${value}`)}
             </button>
           ))}
         </div>
       </div>
       <p className="sr-only" role="status" aria-live="polite">
-        {loading && !result ? "Buscando pacientes" : error ? "No se pudo cargar el listado" : result ? `Mostrando ${from} a ${to} de ${result.filtered} pacientes` : ""}
+        {loading && !result
+          ? t("directory.searching")
+          : error
+            ? t("directory.listFailed")
+            : result
+              ? t("directory.showingSr", { from, to, total: result.filtered })
+              : ""}
       </p>
       {error ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-control border border-danger-border bg-danger-soft px-4 py-3 text-body-sm text-danger-ink">
-          <p className="min-w-0 flex-1 font-medium">No se pudieron cargar los pacientes. Tus filtros se conservan.</p>
+          <p className="min-w-0 flex-1 font-medium">{t("directory.loadFailed")}</p>
           <Button
             variant="outline"
             onClick={() => {
@@ -374,7 +381,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
               setRevision((n) => n + 1)
             }}
           >
-            Reintentar
+            {t("shared.retry")}
           </Button>
         </div>
       ) : loading && !result ? (
@@ -394,8 +401,8 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
         result?.total === 0 && !filtered ? (
           <EmptyState
             icon={<Users />}
-            title="Todavía no hay pacientes"
-            description="Creá la primera ficha. También podés crearla al iniciar una consulta."
+            title={t("directory.emptyTitle")}
+            description={t("directory.emptyDescription")}
             action={
               <Button
                 onClick={() => {
@@ -404,18 +411,18 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                 }}
               >
                 <Plus aria-hidden="true" />
-                Nuevo paciente
+                {t("shared.newPatient")}
               </Button>
             }
           />
         ) : (
           <EmptyState
             icon={<Search />}
-            title="Ningún paciente coincide"
+            title={t("directory.noMatchTitle")}
             description={
               filters.query.trim()
-                ? `No hay pacientes${filters.filter === "all" ? "" : ` ${activeChip}`} que coincidan con «${filters.query.trim()}».`
-                : `No hay pacientes ${activeChip}.`
+                ? t("directory.noMatchQuery", { filter: filters.filter, query: filters.query.trim() })
+                : t("directory.noMatch", { filter: filters.filter })
             }
             action={
               <div className="flex flex-wrap justify-center gap-2">
@@ -427,7 +434,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                   }}
                 >
                   <X aria-hidden="true" />
-                  Quitar filtros
+                  {t("directory.clearFilters")}
                 </Button>
                 <Button
                   variant="secondary" tone="brand"
@@ -437,7 +444,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                   }}
                 >
                   <Plus aria-hidden="true" />
-                  Nuevo paciente
+                  {t("shared.newPatient")}
                 </Button>
               </div>
             }
@@ -447,15 +454,15 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
         <>
           <div className="hidden overflow-hidden rounded-card border border-line bg-surface md:block">
             <table className="w-full table-fixed text-left">
-              <caption className="sr-only">Pacientes y última consulta</caption>
+              <caption className="sr-only">{t("directory.caption")}</caption>
               <thead className="bg-surface-muted">
                 <tr className="text-meta uppercase tracking-wide text-ink-muted">
-                  <th className="w-[30%] px-4 py-3 font-medium">Paciente</th>
-                  <th className="hidden w-[9%] px-4 py-3 font-medium lg:table-cell">Edad</th>
-                  <th className="hidden w-[15%] px-4 py-3 font-medium lg:table-cell">Cobertura</th>
-                  <th className="w-[17%] px-4 py-3 font-medium">Última consulta</th>
+                  <th className="w-[30%] px-4 py-3 font-medium">{t("directory.columns.patient")}</th>
+                  <th className="hidden w-[9%] px-4 py-3 font-medium lg:table-cell">{t("directory.columns.age")}</th>
+                  <th className="hidden w-[15%] px-4 py-3 font-medium lg:table-cell">{t("directory.columns.coverage")}</th>
+                  <th className="w-[17%] px-4 py-3 font-medium">{t("directory.columns.lastConsultation")}</th>
                   <th className="px-4 py-3">
-                    <span className="sr-only">Acciones</span>
+                    <span className="sr-only">{t("directory.columns.actions")}</span>
                   </th>
                 </tr>
               </thead>
@@ -472,15 +479,15 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                             className="break-words font-semibold text-ink underline-offset-4 hover:underline"
                             onClick={() => remember(`patient-${p.id}`)}
                           >
-                            {p.full_name || "Nombre no informado"}
+                            {p.full_name || t("shared.nameNotRecorded")}
                           </Link>
-                          <p className="text-body-sm tabular-nums text-ink-muted">{patientDocument(p)}</p>
-                          <p className="text-body-sm tabular-nums text-ink-muted lg:hidden">{day ? patientAge(p, day) : ""}</p>
+                          <p className="text-body-sm tabular-nums text-ink-muted">{patientDocument(p, text)}</p>
+                          <p className="text-body-sm tabular-nums text-ink-muted lg:hidden">{day ? patientAge(p, day, t) : ""}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="hidden px-4 py-3 text-body-sm tabular-nums lg:table-cell">{day ? patientAge(p, day) : "—"}</td>
-                    <td className="hidden break-words px-4 py-3 text-body-sm lg:table-cell">{patientCoverage(p)}</td>
+                    <td className="hidden px-4 py-3 text-body-sm tabular-nums lg:table-cell">{day ? patientAge(p, day, t) : "—"}</td>
+                    <td className="hidden break-words px-4 py-3 text-body-sm lg:table-cell">{patientCoverage(p, t)}</td>
                     <td className="px-4 py-3 text-body-sm">
                       <LastConsultation patient={p} day={day} timeZone={timeZone} />
                     </td>
@@ -496,7 +503,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                           onPendingChange={handleStarting}
                         >
                           <Plus aria-hidden="true" />
-                          Nueva consulta<span className="sr-only"> con {p.full_name || "este paciente"}</span>
+                          {t.rich("directory.newConsultationWith", { name: p.full_name || t("shared.thisPatient"), sr })}
                         </StartPatientConsultation>
                       </div>
                     </td>
@@ -517,14 +524,14 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                       className="break-words text-body font-semibold text-ink"
                       onClick={() => remember(`patient-m-${p.id}`)}
                     >
-                      {p.full_name || "Nombre no informado"}
+                      {p.full_name || t("shared.nameNotRecorded")}
                     </Link>
                     <p className="text-body-sm tabular-nums text-ink-muted">
-                      {patientDocument(p)}
-                      {day ? ` · ${patientAge(p, day)}` : ""}
+                      {patientDocument(p, text)}
+                      {day ? ` · ${patientAge(p, day, t)}` : ""}
                     </p>
                     <div className="text-body-sm text-ink-muted">
-                      <LastConsultation patient={p} day={day} timeZone={timeZone} prefix="Última consulta: " />
+                      <LastConsultation patient={p} day={day} timeZone={timeZone} labelled />
                     </div>
                   </div>
                 </div>
@@ -537,7 +544,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                     onPendingChange={handleStarting}
                   >
                     <Plus aria-hidden="true" />
-                    Nueva consulta<span className="sr-only"> con {p.full_name || "este paciente"}</span>
+                    {t.rich("directory.newConsultationWith", { name: p.full_name || t("shared.thisPatient"), sr })}
                   </StartPatientConsultation>
                 </div>
               </li>
@@ -545,8 +552,8 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
           </ul>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-body-sm text-ink-muted">
-              Mostrando {from}–{to} de {result.filtered}
-              {loading && <span className="ml-2">· Actualizando…</span>}
+              {t("directory.range", { from, to, total: result.filtered })}
+              {loading && <span className="ml-2">· {t("directory.updating")}</span>}
             </p>
             <div className="flex gap-2">
               <Button
@@ -558,7 +565,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                 }}
               >
                 <ChevronLeft aria-hidden="true" />
-                Anterior
+                {t("shared.previous")}
               </Button>
               <Button
                 variant="outline"
@@ -570,7 +577,7 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
                   }
                 }}
               >
-                Siguiente
+                {t("shared.next")}
                 <ChevronRight aria-hidden="true" />
               </Button>
             </div>
@@ -619,16 +626,16 @@ export function PatientDirectory({ initiallyCreating = false }: { initiallyCreat
   )
 }
 
-function LastConsultation({ patient: p, day, timeZone, prefix = "" }: { patient: DirectoryPatient; day?: string; timeZone?: string; prefix?: string }) {
+function LastConsultation({ patient: p, day, timeZone, labelled = false }: { patient: DirectoryPatient; day?: string; timeZone?: string; labelled?: boolean }) {
+  const text = usePatientText()
+  const { t } = text
+  const when = p.latest && day && timeZone ? consultationWhen(p.latest.created_at, day, timeZone, text) : t("directory.noConsultations")
   return (
     <div className="space-y-1">
-      <p className="tabular-nums">
-        {prefix}
-        {p.latest && day && timeZone ? consultationDate(p.latest.created_at, day, timeZone) : "Sin consultas"}
-      </p>
+      <p className="tabular-nums">{labelled ? t("directory.lastConsultationLabel", { when }) : when}</p>
       {p.pending_count > 0 && (
         <StatusTag tone="warning" icon={<Clock3 aria-hidden="true" />}>
-          {p.pending_count} por terminar
+          {t("directory.pending", { count: p.pending_count })}
         </StatusTag>
       )}
     </div>
@@ -648,6 +655,7 @@ function QuickButton({
   onOpen: (id: string, element: HTMLElement) => void
   mobile?: boolean
 }) {
+  const t = useTranslations("patients")
   return (
     <Button
       id={`quick-${mobile ? "m-" : ""}${p.id}`}
@@ -660,7 +668,7 @@ function QuickButton({
       onClick={(e) => onOpen(p.id, e.currentTarget)}
     >
       <Eye aria-hidden="true" />
-      Vista rápida<span className="sr-only"> de {p.full_name || "este paciente"}</span>
+      {t.rich("directory.quickViewOf", { name: p.full_name || t("shared.thisPatient"), sr })}
     </Button>
   )
 }

@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { CalendarPlus, Plus, Search, Users, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -10,10 +11,11 @@ import { PatientDataModal } from "@/components/patients/patient-data-modal"
 import { PatientAvatar } from "@/components/patients/patient-avatar"
 import { patientDocument, searchQuery } from "@/lib/ui-patient"
 import type { ExtendedPatient } from "@/lib/patients/presentation"
+import { useFormat } from "@/lib/i18n/use-format"
 
 type Patient = ExtendedPatient & { id: string; full_name: string | null; dni: string | null; created_at: string }
-const incorporated = (value: string) =>
-  `Ficha creada el ${new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(value))}`
+// Marca interna del error sin texto del servidor: se traduce al mostrar (no depende del idioma dentro del efecto).
+const LOAD_FAILED = "load_failed"
 
 /** Pacientes para la secretaría (mockup 05): datos administrativos y turnos; no ve consultas ni seguimientos. */
 export function SecretaryPatients({
@@ -23,6 +25,11 @@ export function SecretaryPatients({
   initiallyCreating?: boolean
   initialId?: string
 }) {
+  const t = useTranslations("schedule.secretaryPatients")
+  const format = useFormat()
+  const sr = { sr: (chunks: React.ReactNode) => <span className="sr-only">{chunks}</span> }
+  const incorporated = (value: string) =>
+    t("created", { date: format.dateTime(value, { day: "numeric", month: "long", year: "numeric" }) })
   const [query, setQuery] = useState("")
   const [rows, setRows] = useState<Patient[]>([])
   const [loading, setLoading] = useState(true)
@@ -50,7 +57,7 @@ export function SecretaryPatients({
           setError("")
         })
         .catch((e) => {
-          if (!controller.signal.aborted) setError(e.message || "No se pudieron cargar los pacientes")
+          if (!controller.signal.aborted) setError(e.message || LOAD_FAILED)
         })
         .finally(() => {
           if (!controller.signal.aborted) setLoading(false)
@@ -65,8 +72,8 @@ export function SecretaryPatients({
     <div className="mx-auto max-w-page space-y-6 px-4 py-6 sm:px-6 lg:py-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-title-sm sm:text-title">Pacientes</h1>
-          <p className="text-body text-ink-muted">Fichas administrativas del hospital y turnos</p>
+          <h1 className="text-title-sm sm:text-title">{t("title")}</h1>
+          <p className="text-body text-ink-muted">{t("subtitle")}</p>
         </div>
         <Button
           id="new-patient"
@@ -76,18 +83,18 @@ export function SecretaryPatients({
           }}
         >
           <Plus aria-hidden="true" />
-          Nuevo paciente
+          {t("new")}
         </Button>
       </header>
       <div className="relative">
         <label className="sr-only" htmlFor="secretary-query">
-          Buscar por nombre o documento
+          {t("search")}
         </label>
         <Search aria-hidden="true" className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
         <input
           id="secretary-query"
           className="field-input pl-11 pr-12"
-          placeholder="Buscar por nombre o documento"
+          placeholder={t("search")}
           autoComplete="off"
           maxLength={150}
           value={query}
@@ -103,7 +110,7 @@ export function SecretaryPatients({
             variant="ghost"
             size="icon"
             className="absolute right-0 top-0"
-            aria-label="Limpiar búsqueda"
+            aria-label={t("clear")}
             onClick={() => {
               setQuery("")
               setCursor(null)
@@ -116,9 +123,9 @@ export function SecretaryPatients({
       </div>
       {error ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-control border border-danger-border bg-danger-soft px-4 py-3 text-body-sm text-danger-ink">
-          <p className="min-w-0 flex-1 font-medium">{error}. Lo que escribiste se conserva.</p>
+          <p className="min-w-0 flex-1 font-medium">{t("errorKept", { error: error === LOAD_FAILED ? t("loadFailed") : error })}</p>
           <Button variant="outline" onClick={() => setRevision((r) => r + 1)}>
-            Reintentar
+            {t("retry")}
           </Button>
         </div>
       ) : loading && !rows.length ? (
@@ -136,8 +143,8 @@ export function SecretaryPatients({
       ) : !rows.length ? (
         <EmptyState
           icon={query.trim() ? <Search /> : <Users />}
-          title={query.trim() ? "Ningún paciente coincide" : "Todavía no hay pacientes"}
-          description={query.trim() ? `No hay fichas que coincidan con «${query.trim()}».` : "Creá la primera ficha para agendar turnos."}
+          title={query.trim() ? t("noMatchTitle") : t("emptyTitle")}
+          description={query.trim() ? t("noMatch", { query: query.trim() }) : t("emptyBody")}
         />
       ) : (
         <ul className="divide-y divide-line rounded-card border border-line bg-surface">
@@ -145,7 +152,7 @@ export function SecretaryPatients({
             <li key={p.id} className="flex flex-wrap items-center gap-3 p-4">
               <PatientAvatar name={p.full_name} size="sm" />
               <div className="min-w-0 flex-1">
-                <p className="break-words text-body font-semibold">{p.full_name || "Nombre no informado"}</p>
+                <p className="break-words text-body font-semibold">{p.full_name || t("nameMissing")}</p>
                 <p className="text-body-sm text-ink-muted">
                   <span className="tabular-nums">{patientDocument(p)}</span>
                   <span className="hidden sm:inline"> · </span>
@@ -162,12 +169,12 @@ export function SecretaryPatients({
                     setSelected(p.id)
                   }}
                 >
-                  Ver datos<span className="sr-only"> de {p.full_name || "este paciente"}</span>
+                  {t.rich("viewData", { name: p.full_name || t("thisPatient"), ...sr })}
                 </Button>
                 <Button asChild variant="secondary" tone="brand" className="flex-1 sm:flex-none">
                   <Link href={`/schedule?patient=${p.id}`}>
                     <CalendarPlus aria-hidden="true" />
-                    Agendar turno<span className="sr-only"> para {p.full_name || "este paciente"}</span>
+                    {t.rich("book", { name: p.full_name || t("thisPatient"), ...sr })}
                   </Link>
                 </Button>
               </div>
@@ -178,10 +185,10 @@ export function SecretaryPatients({
       {(cursor || next) && (
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="outline" disabled={!cursor} onClick={() => setCursor(null)}>
-            Primera página
+            {t("firstPage")}
           </Button>
           <Button variant="outline" disabled={!next} onClick={() => setCursor(next)}>
-            Siguiente
+            {t("nextPage")}
           </Button>
         </div>
       )}

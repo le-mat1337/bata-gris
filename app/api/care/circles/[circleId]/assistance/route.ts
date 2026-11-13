@@ -12,18 +12,18 @@ export async function GET(request: Request, { params }: Context) {
     queryKeys(q, ["operation", "target", "entity"])
     if (q.has("operation")) {
       const { data, error } = await client.rpc("care_assist_read", { p_circle: circleId, p_id: uuid(q.get("operation")!) })
-      return assistanceReply(data, error)
+      return await assistanceReply(data, error)
     }
     if (q.has("entity")) {
       const target = q.get("target")
-      if (!["instruction", "news", "follow"].includes(target || "")) throw new CareError(400, "Revisá la consulta.")
+      if (!["instruction", "news", "follow"].includes(target || "")) throw new CareError(400, "careAssist.errors.badQuery")
       const { data, error } = await client.rpc("care_assist_history", { p_circle: circleId, p_target: target, p_id: uuid(q.get("entity")!) })
-      if (error) throw new CareError(503, "No pudimos consultar la procedencia.")
-      if (!data) throw new CareError(404, "Acceso no disponible")
+      if (error) throw new CareError(503, "careAssist.errors.provenance")
+      if (!data) throw new CareError(404, "common.errors.accessUnavailable")
       return privateJson({ history: data })
     }
     const { data, error } = await client.rpc("care_assist_preference")
-    if (error || !data) throw new CareError(503, "No pudimos comprobar la asistencia.")
+    if (error || !data) throw new CareError(503, "careAssist.errors.unverified")
     return privateJson({ ...data, ...assistanceConfiguration() })
   } catch (e) { return careFailure(e) }
 }
@@ -35,7 +35,7 @@ export async function DELETE(request: Request, { params }: Context) {
     const { circleId } = await params, client = await instructionClient(circleId)
     const { operationId } = await careParse(request, z.object({ operationId: z.string().uuid() }).strict())
     const { data, error } = await client.rpc("care_assist_cancel", { p_circle: circleId, p_id: operationId })
-    return assistanceReply(data, error)
+    return await assistanceReply(data, error)
   } catch (e) { return careFailure(e) }
 }
 export async function PUT(request: Request, { params }: Context) {
@@ -43,6 +43,6 @@ export async function PUT(request: Request, { params }: Context) {
     const { circleId } = await params, client = await instructionClient(circleId)
     const input = await careParse(request, assistedCommandSchema)
     const { data, error } = await client.rpc("care_assist_command", { p_circle: circleId, p_input: input })
-    return assistanceReply(data, error)
+    return await assistanceReply(data, error)
   } catch (e) { return careFailure(e) }
 }

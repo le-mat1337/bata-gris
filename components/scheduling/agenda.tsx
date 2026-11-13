@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react"
 import dynamic from "next/dynamic"
 import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Plus, RefreshCw, SlidersHorizontal, Users } from "lucide-react"
-import { es } from "react-day-picker/locale"
+import { useLocale, useTranslations } from "next-intl"
+import { enUS, es } from "react-day-picker/locale"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { DayInput, isCompleteDay } from "@/components/ui/day-input"
@@ -11,6 +12,8 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { type ScheduleData, type Appointment, type FollowupRequest } from "@/lib/scheduling/contracts"
 import { zoneCity } from "@/lib/ui-zones"
+import { capitalize } from "@/lib/i18n/format"
+import type { AppLocale } from "@/lib/i18n/config"
 import { cn } from "@/lib/utils"
 import { Booking, RequestCard, Availability } from "./schedule-forms"
 import { AppointmentDetail } from "./appointment-detail"
@@ -20,11 +23,12 @@ import { useSchedule } from "./use-schedule"
 import {
   dateLabel,
   dayInZone,
-  localTime,
+  displayTime,
   nextDay,
   nextMonth,
   rangeFor,
   shortDayLabel,
+  weekRangeParts,
   type CalendarView,
   type ScheduleTab,
 } from "./schedule-utils"
@@ -32,14 +36,20 @@ import "react-big-calendar/lib/css/react-big-calendar.css"
 import "./schedule.css"
 import { confirmAction } from "@/components/ui/confirm-dialog"
 export { dayInZone } from "./schedule-utils"
+function CalendarLoading() {
+  const t = useTranslations("schedule.agenda")
+  return (
+    <div className="schedule-empty" role="status">
+      {t("loadingCalendar")}
+    </div>
+  )
+}
 const CalendarGrid = dynamic(() => import("./calendar-grid"), {
   ssr: false,
-  loading: () => (
-    <div className="schedule-empty" role="status">
-      Cargando calendario…
-    </div>
-  ),
+  loading: () => <CalendarLoading />,
 })
+// El selector de fecha empieza la semana el lunes en los dos idiomas: coincide con la vista semanal y el mes.
+const DAY_PICKER_LOCALE: Record<AppLocale, typeof es> = { "es-AR": es, "en-US": enUS }
 type BookingState = {
   patientId?: string
   appointment?: Appointment
@@ -55,13 +65,9 @@ export type AgendaLocation = {
   tab: ScheduleTab
   doctors: string[]
 }
-const TABS: [ScheduleTab, string, string][] = [
-  ["calendar", "Calendario", "Calendario"],
-  ["reception", "Recepción", "Recepción"],
-  ["requests", "Controles pendientes", "Controles"],
-]
+// Etiquetas en schedule.agenda.tabs (larga y corta para el celular).
+const TABS: ScheduleTab[] = ["calendar", "reception", "requests"]
 const LEGEND = ["scheduled", "waiting", "in_progress", "attended", "absent"] as const
-const LEGEND_LABEL: Record<string, string> = { scheduled: "Programado", waiting: "En espera", in_progress: "En atención", attended: "Atendido", absent: "Ausente" }
 export function Agenda({
   initial,
   initialDay,
@@ -75,6 +81,8 @@ export function Agenda({
   sourceConsultationId?: string
   initialLocation?: AgendaLocation
 }) {
+  const t = useTranslations("schedule")
+  const locale = useLocale()
   const [location, setLocation] = useState<AgendaLocation>(
     initialLocation ?? {
       day: initialDay,
@@ -199,7 +207,7 @@ export function Agenda({
     if (
       configure &&
       availabilityDirty.current &&
-      !(await confirmAction({ title: "Tenés cambios sin guardar. ¿Querés descartarlos?", confirmLabel: "Descartar cambios", tone: "danger" }))
+      !(await confirmAction({ title: t("discard.title"), confirmLabel: t("discard.confirm"), tone: "danger" }))
     )
       return
     if (!disabled) {
@@ -227,12 +235,14 @@ export function Agenda({
           ? nextMonth(location.day, amount)
           : nextDay(location.day, effectiveView === "week" && location.tab === "calendar" ? 7 * amount : amount),
     })
-  const unit = location.tab === "calendar" && effectiveView === "week" ? "Semana" : location.tab === "calendar" && effectiveView === "month" ? "Mes" : "Día"
+  const unit = location.tab === "calendar" && effectiveView === "week" ? "week" : location.tab === "calendar" && effectiveView === "month" ? "month" : "day"
   const title =
     location.tab === "calendar" && effectiveView === "week"
-      ? weekTitle(location.day)
-      : dateLabel(location.day, location.tab === "calendar" && effectiveView === "month")
-  const mobileTitle = location.tab === "calendar" && effectiveView !== "day" ? title : shortDayLabel(location.day, today)
+      ? t("agenda.weekRange", weekRangeParts(location.day, locale))
+      : dateLabel(location.day, locale, location.tab === "calendar" && effectiveView === "month")
+  const shortDay = shortDayLabel(location.day, locale)
+  const mobileTitle =
+    location.tab === "calendar" && effectiveView !== "day" ? title : location.day === today ? t("todayDate", { date: shortDay }) : shortDay
   const feedback = (
     <>
       {schedule.error && (
@@ -242,7 +252,7 @@ export function Agenda({
       )}
       {uncertain && (
         <Button disabled={busy} onClick={() => void schedule.retry()}>
-          Comprobar / reintentar la misma operación
+          {t("agenda.retrySame")}
         </Button>
       )}
     </>
@@ -256,12 +266,12 @@ export function Agenda({
       onChange={(e) => update({ doctors: [e.target.value] })}
     >
       <option value="" disabled>
-        Elegir médico
+        {t("agenda.chooseDoctor")}
       </option>
       {data.doctors.map((d) => (
         <option key={d.id} value={d.id}>
           {d.name}
-          {!d.active ? " · Inactivo" : ""}
+          {!d.active ? ` · ${t("inactive")}` : ""}
         </option>
       ))}
     </NativeSelect>
@@ -269,7 +279,7 @@ export function Agenda({
   const picker = (
     <Calendar
       mode="single"
-      locale={es}
+      locale={DAY_PICKER_LOCALE[locale]}
       weekStartsOn={1}
       selected={new Date(`${location.day}T12:00:00`)}
       month={new Date(`${location.day}T12:00:00`)}
@@ -305,11 +315,11 @@ export function Agenda({
       }}
     >
       <fieldset className="space-y-1.5">
-        <legend className="text-body-sm font-semibold">Ir a una fecha</legend>
+        <legend className="text-body-sm font-semibold">{t("agenda.goToDate")}</legend>
         <DayInput id="agenda-ir" value={goTo} onChange={setGoTo} disabled={disabled} />
       </fieldset>
       <Button type="submit" variant="outline" className="w-full" disabled={disabled || !isCompleteDay(goTo)}>
-        Ir
+        {t("agenda.go")}
       </Button>
     </form>
   )
@@ -317,7 +327,7 @@ export function Agenda({
     const next = e.key === "ArrowRight" ? index + 1 : e.key === "ArrowLeft" ? index - 1 : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : null
     if (next === null) return
     e.preventDefault()
-    const tab = TABS[(next + TABS.length) % TABS.length][0]
+    const tab = TABS[(next + TABS.length) % TABS.length]
     update({ tab })
     tabRefs.current[tab]?.focus()
   }
@@ -326,18 +336,16 @@ export function Agenda({
     <div className="mx-auto max-w-page space-y-5 px-4 py-6 sm:px-6 lg:py-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-title-sm sm:text-title">Agenda</h1>
-          <p className="text-body text-ink-muted">
-            {data.hospital.name} · horarios en hora del hospital ({zoneCity(zone)})
-          </p>
+          <h1 className="text-title-sm sm:text-title">{t("agenda.title")}</h1>
+          <p className="text-body text-ink-muted">{t("agenda.subtitle", { hospital: data.hospital.name, city: zoneCity(zone) })}</p>
         </div>
         <Button ref={newButton} disabled={disabled} onClick={() => openBooking()}>
           <Plus aria-hidden="true" />
-          Nuevo turno
+          {t("newAppointment")}
         </Button>
       </header>
-      <div role="tablist" aria-label="Secciones de la agenda" className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0">
-        {TABS.map(([tab, label, short], index) => {
+      <div role="tablist" aria-label={t("agenda.sections")} className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0">
+        {TABS.map((tab, index) => {
           const on = location.tab === tab
           const count = counts[tab]
           return (
@@ -360,8 +368,8 @@ export function Agenda({
                 on ? "border-brand text-brand-ink" : "border-transparent text-ink-muted hover:text-ink",
               )}
             >
-              <span className="sm:hidden">{short}</span>
-              <span className="hidden sm:inline">{label}</span>
+              <span className="sm:hidden">{t(`agenda.tabs.${tab}.short`)}</span>
+              <span className="hidden sm:inline">{t(`agenda.tabs.${tab}.label`)}</span>
               {count !== null && (
                 <span className={cn("rounded-full px-2 text-meta font-bold tabular-nums", on ? "bg-brand text-white" : "bg-surface-muted text-ink-muted")}>
                   {count}
@@ -372,20 +380,20 @@ export function Agenda({
         })}
       </div>
       <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)]">
-        <aside className="hidden space-y-4 lg:block" aria-label="Fecha y médicos">
-          <section aria-label="Elegir día" className="rounded-card border border-line bg-surface">
+        <aside className="hidden space-y-4 lg:block" aria-label={t("agenda.dateAndDoctors")}>
+          <section aria-label={t("agenda.chooseDay")} className="rounded-card border border-line bg-surface">
             {picker}
           </section>
           <details className="rounded-card border border-line bg-surface">
             <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-body-sm font-semibold">
               <CalendarDays className="size-4 text-ink-muted" aria-hidden="true" />
-              Ir a una fecha
+              {t("agenda.goToDate")}
             </summary>
             <div className="border-t border-line p-3">{goToForm}</div>
           </details>
           {multiple && (
             <fieldset className="space-y-1">
-              <legend className="mb-1 text-meta font-semibold uppercase tracking-wide text-ink-muted">Médicos</legend>
+              <legend className="mb-1 text-meta font-semibold uppercase tracking-wide text-ink-muted">{t("agenda.doctors")}</legend>
               {data.doctors.map((d) => (
                 <label className="flex min-h-11 items-center gap-3" key={d.id}>
                   <input
@@ -401,7 +409,7 @@ export function Agenda({
                   />
                   <span className="text-body-sm">
                     {d.name}
-                    {!d.active && <span className="block text-meta text-ink-muted">Inactivo</span>}
+                    {!d.active && <span className="block text-meta text-ink-muted">{t("inactive")}</span>}
                   </span>
                 </label>
               ))}
@@ -409,11 +417,11 @@ export function Agenda({
           )}
           <Button variant="outline" className="w-full" disabled={disabled} onClick={openHours}>
             <SlidersHorizontal aria-hidden="true" />
-            Horarios y ausencias
+            {t("agenda.hoursAndTimeOff")}
           </Button>
           <p className="flex items-center gap-2 text-body-sm text-ink-muted" role="status">
             <span className={cn("size-2 rounded-full", schedule.offline ? "bg-caution" : "bg-ok")} aria-hidden="true" />
-            {schedule.offline ? "Sin conexión" : "Al día · se actualiza sola"}
+            {schedule.offline ? t("agenda.offline") : t("agenda.upToDate")}
           </p>
         </aside>
         <section id="agenda-panel" role="tabpanel" aria-labelledby={`agenda-tab-${location.tab}`} className="min-w-0 space-y-4">
@@ -422,12 +430,12 @@ export function Agenda({
               <div className="hidden flex-wrap items-center justify-between gap-3 lg:flex">
                 <div className="flex flex-wrap items-center gap-1">
                   <Button variant="outline" disabled={disabled} onClick={() => update({ day: today })}>
-                    Hoy
+                    {t("today")}
                   </Button>
-                  <Button variant="ghost" size="icon" aria-label={`${unit} anterior`} disabled={disabled} onClick={() => step(-1)}>
+                  <Button variant="ghost" size="icon" aria-label={t("agenda.previous", { unit })} disabled={disabled} onClick={() => step(-1)}>
                     <ChevronLeft aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="icon" aria-label={`${unit} siguiente`} disabled={disabled} onClick={() => step(1)}>
+                  <Button variant="ghost" size="icon" aria-label={t("agenda.next", { unit })} disabled={disabled} onClick={() => step(1)}>
                     <ChevronRight aria-hidden="true" />
                   </Button>
                   <h2 className="ml-2 text-section first-letter:uppercase">{title}</h2>
@@ -436,7 +444,7 @@ export function Agenda({
               </div>
               <div className="space-y-3 lg:hidden">
                 <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" aria-label={`${unit} anterior`} disabled={disabled} onClick={() => step(-1)}>
+                  <Button variant="ghost" size="icon" aria-label={t("agenda.previous", { unit })} disabled={disabled} onClick={() => step(-1)}>
                     <ChevronLeft aria-hidden="true" />
                   </Button>
                   <Button
@@ -444,13 +452,13 @@ export function Agenda({
                     className="min-w-0 flex-1"
                     aria-expanded={chooseDate}
                     aria-controls="agenda-elegir-fecha"
-                    aria-label={`Elegir fecha: ${mobileTitle}`}
+                    aria-label={t("agenda.chooseDate", { date: mobileTitle })}
                     onClick={() => setChooseDate(!chooseDate)}
                   >
                     <CalendarDays className="text-brand-ink" aria-hidden="true" />
                     <span className="truncate first-letter:uppercase">{mobileTitle}</span>
                   </Button>
-                  <Button variant="ghost" size="icon" aria-label={`${unit} siguiente`} disabled={disabled} onClick={() => step(1)}>
+                  <Button variant="ghost" size="icon" aria-label={t("agenda.next", { unit })} disabled={disabled} onClick={() => step(1)}>
                     <ChevronRight aria-hidden="true" />
                   </Button>
                 </div>
@@ -462,19 +470,19 @@ export function Agenda({
                 )}
                 <div className="flex flex-wrap items-center gap-2">
                   <Button variant="outline" disabled={disabled} onClick={() => update({ day: today })}>
-                    Hoy
+                    {t("today")}
                   </Button>
                   {location.tab === "calendar" && <ViewSwitch view={location.view} disabled={disabled} onChange={(view) => update({ view })} className="hidden md:inline-flex" />}
                   <span className="min-w-0 flex-1" />
                   <Button variant="outline" disabled={disabled} onClick={openHours}>
                     <SlidersHorizontal aria-hidden="true" />
-                    Horarios
+                    {t("agenda.hours")}
                   </Button>
                 </div>
                 {multiple && (location.tab === "calendar" || mobile) && (
                   <label className="block space-y-1.5">
-                    <span className="block text-body-sm font-semibold">Médico</span>
-                    {doctorSelect("Médico de la agenda", "w-full")}
+                    <span className="block text-body-sm font-semibold">{t("doctor")}</span>
+                    {doctorSelect(t("agenda.scheduleDoctor"), "w-full")}
                   </label>
                 )}
               </div>
@@ -482,10 +490,10 @@ export function Agenda({
           )}
           {schedule.offline && (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-caution-border bg-caution-soft p-3 text-body-sm text-caution-ink">
-              No se pudo actualizar. Los datos pueden estar desactualizados.
+              {t("agenda.refreshFailed")}
               <Button variant="outline" size="sm" onClick={() => void schedule.reload()}>
                 <RefreshCw aria-hidden="true" />
-                Reintentar
+                {t("retry")}
               </Button>
             </div>
           )}
@@ -500,48 +508,46 @@ export function Agenda({
               {effectiveView === "week" && !mobile && (
                 <div className="hidden flex-wrap items-center gap-3 lg:flex">
                   <label className="flex items-center gap-2 text-body-sm">
-                    <span className="shrink-0 font-semibold">Agenda de</span>
-                    {doctorSelect("Médico de la agenda")}
+                    <span className="shrink-0 font-semibold">{t("agenda.scheduleOf")}</span>
+                    {doctorSelect(t("agenda.scheduleDoctor"))}
                   </label>
-                  <p className="text-body-sm text-ink-muted">La semana muestra un médico por vez.</p>
+                  <p className="text-body-sm text-ink-muted">{t("agenda.weekOneDoctor")}</p>
                 </div>
               )}
               {targetRequest && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-brand-border bg-brand-soft p-3 text-body-sm">
-                  <p>
-                    Elegí un horario para <strong>{targetRequest.patient_name}</strong>
-                  </p>
+                  <p>{t.rich("agenda.chooseTimeFor", { name: targetRequest.patient_name, b: (chunks) => <strong>{chunks}</strong> })}</p>
                   <Button variant="ghost" size="sm" onClick={() => setTargetRequest(null)}>
-                    Cancelar selección
+                    {t("agenda.cancelSelection")}
                   </Button>
                 </div>
               )}
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                <p className="text-body-sm text-ink-muted">{loaded ? "Tocá un horario libre para reservar." : "Actualizando calendario…"}</p>
+                <p className="text-body-sm text-ink-muted">{loaded ? t("agenda.tapToBook") : t("agenda.updatingCalendar")}</p>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <ul className="hidden flex-wrap gap-x-3 gap-y-1 text-meta text-ink-muted xl:flex" aria-label="Referencias">
+                  <ul className="hidden flex-wrap gap-x-3 gap-y-1 text-meta text-ink-muted xl:flex" aria-label={t("agenda.legend")}>
                     {LEGEND.map((state) => {
                       const { Icon } = APPOINTMENT_STATE[state]
                       return (
                         <li key={state} className="inline-flex items-center gap-1.5">
                           <Icon className="size-3.5" aria-hidden="true" />
-                          {LEGEND_LABEL[state]}
+                          {t("appointmentState", { state })}
                         </li>
                       )
                     })}
                     <li className="inline-flex items-center gap-1.5">
                       <span className="schedule-hatch inline-block h-3.5 w-5 rounded-sm border border-line" aria-hidden="true" />
-                      Sin atención
+                      {t("agenda.closed")}
                     </li>
                   </ul>
                   <label className="inline-flex min-h-11 items-center gap-2 text-body-sm">
                     <input type="checkbox" className="size-5 accent-[var(--brand)]" checked={cancelled} onChange={(e) => setCancelled(e.target.checked)} />
-                    Mostrar cancelados
+                    {t("agenda.showCancelled")}
                   </label>
                 </div>
               </div>
               {!doctors.length ? (
-                <EmptyState icon={<Users />} title="Elegí un médico para ver su agenda." />
+                <EmptyState icon={<Users />} title={t("agenda.chooseDoctorEmpty")} />
               ) : (
                 <CalendarGrid
                   data={data}
@@ -581,10 +587,8 @@ export function Agenda({
           )}
           {location.tab === "requests" && (
             <>
-              <h2 className="sr-only">Controles pendientes</h2>
-              <p className="text-body text-ink-muted">
-                Controles que pidieron los médicos al confirmar una consulta. No dependen del día del calendario; se ordenan por fecha límite.
-              </p>
+              <h2 className="sr-only">{t("agenda.tabs.requests.label")}</h2>
+              <p className="text-body text-ink-muted">{t("agenda.requestsIntro")}</p>
               {requests.length ? (
                 <div className="grid items-start gap-4 xl:grid-cols-2">
                   {[...requests]
@@ -604,12 +608,10 @@ export function Agenda({
                     ))}
                 </div>
               ) : (
-                <EmptyState icon={<CheckCircle2 />} title="No hay controles pendientes." />
+                <EmptyState icon={<CheckCircle2 />} title={t("agenda.noRequests")} />
               )}
               {requests.length > 0 && (
-                <p className="text-body-sm text-ink-muted">
-                  «Guardar nota» marca la solicitud como «En gestión». «Asignar turno» abre el calendario del médico para elegir el horario.
-                </p>
+                <p className="text-body-sm text-ink-muted">{t("agenda.requestsHelp")}</p>
               )}
             </>
           )}
@@ -638,25 +640,25 @@ export function Agenda({
           <div className="shrink-0 border-b border-line px-5 py-4 pr-14">
             <SheetTitle className="break-words text-section leading-tight">
               {configure
-                ? "Horarios y ausencias"
+                ? t("agenda.hoursAndTimeOff")
                 : booking
                   ? booking.walkin
-                    ? "Registrar llegada sin turno"
+                    ? t("agenda.panel.walkIn")
                     : booking.appointment
-                      ? "Reprogramar turno"
-                      : "Nuevo turno"
+                      ? t("agenda.panel.reschedule")
+                      : t("newAppointment")
                   : active?.patient_name}
             </SheetTitle>
             <SheetDescription className="text-body-sm text-ink-muted">
               {configure
-                ? "Lo que cambies se aplica desde hoy."
+                ? t("agenda.panel.hoursHint")
                 : booking
                   ? booking.walkin
-                    ? "Se registra la llegada de hoy, sin ocupar un horario."
-                    : "Elegí paciente y horario."
+                    ? t("agenda.panel.walkInHint")
+                    : t("agenda.panel.bookingHint")
                   : active
-                    ? `${dateLabel(active.service_day).replace(/^./, (c) => c.toUpperCase())} · ${active.starts_at ? localTime(active.starts_at, zone) : "Sin turno"}`
-                    : "Detalle del turno"}
+                    ? `${capitalize(locale, dateLabel(active.service_day, locale))} · ${active.starts_at ? displayTime(active.starts_at, zone, locale) : t("noAppointment")}`
+                    : t("agenda.panel.details")}
             </SheetDescription>
           </div>
           {booking ? (
@@ -704,15 +706,10 @@ export function Agenda({
   )
 }
 function ViewSwitch({ view, disabled, onChange, className }: { view: CalendarView; disabled: boolean; onChange: (view: CalendarView) => void; className?: string }) {
+  const t = useTranslations("schedule.agenda.views")
   return (
-    <div role="group" aria-label="Vista" className={cn("inline-flex rounded-control border border-line bg-surface-muted p-1", className)}>
-      {(
-        [
-          ["day", "Día"],
-          ["week", "Semana"],
-          ["month", "Mes"],
-        ] as const
-      ).map(([value, label]) => (
+    <div role="group" aria-label={t("label")} className={cn("inline-flex rounded-control border border-line bg-surface-muted p-1", className)}>
+      {(["day", "week", "month"] as const).map((value) => (
         <button
           key={value}
           type="button"
@@ -724,19 +721,9 @@ function ViewSwitch({ view, disabled, onChange, className }: { view: CalendarVie
             view === value ? "bg-surface text-ink shadow-card" : "text-ink-muted hover:text-ink",
           )}
         >
-          {label}
+          {t(value)}
         </button>
       ))}
     </div>
   )
-}
-/** «19 al 25 de octubre de 2026». */
-function weekTitle(day: string) {
-  const start = rangeFor(day, "week").start
-  const end = nextDay(start, 6)
-  const fmt = (d: string, opts: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("es-AR", { timeZone: "UTC", ...opts }).format(new Date(`${d}T12:00:00Z`))
-  return start.slice(0, 7) === end.slice(0, 7)
-    ? `${fmt(start, { day: "numeric" })} al ${fmt(end, { day: "numeric", month: "long", year: "numeric" })}`
-    : `${fmt(start, { day: "numeric", month: "long" })} al ${fmt(end, { day: "numeric", month: "long", year: "numeric" })}`
 }

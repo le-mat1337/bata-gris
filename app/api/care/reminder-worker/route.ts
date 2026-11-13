@@ -4,15 +4,16 @@ import { limitedBody } from "@/lib/care/instruction-server"
 import { pushConfiguration, workerAuthorized } from "@/lib/care/reminder-server"
 import { dispatchReminder, noticePayload, type NoticeWork } from "@/lib/care/reminder-dispatch"
 import { pendientesDelDia } from "@/lib/care/hoy"
+// Respuestas solo para el cron con el secreto del worker: no las lee una persona ni llevan contenido (ADR-042).
 export const runtime="nodejs"
 export const maxDuration=60
 export async function POST(request:Request) {
-  if(!workerAuthorized(request))return privateJson({error:"No disponible"},401)
+  if(!workerAuthorized(request))return privateJson({error:"No disponible"},401) // i18n-ignore: respuesta técnica al cron del worker
   const config=pushConfiguration()
-  if(!config.keys)return privateJson({error:"Canal deshabilitado"},503)
+  if(!config.keys)return privateJson({error:"Canal deshabilitado"},503) // i18n-ignore: respuesta técnica al cron del worker
   try {
     const body=JSON.parse((await limitedBody(request,32)).toString("utf8"))
-    if(!body || typeof body!=="object" || Array.isArray(body) || Object.keys(body).length)return privateJson({error:"Pedido inválido"},400)
+    if(!body || typeof body!=="object" || Array.isArray(body) || Object.keys(body).length)return privateJson({error:"Pedido inválido"},400) // i18n-ignore: respuesta técnica al cron del worker
     const client=createAdminClient(),claim=await client.rpc("care_reminder_claim",{p_public_key:config.keys.publicKey})
     if(claim.error || !Array.isArray(claim.data))throw Error()
     let processed=0
@@ -43,8 +44,8 @@ export async function POST(request:Request) {
     }
     return privateJson({processed})
   }catch(e){
-    if(e instanceof CareError && e.status<500)return privateJson({error:"Pedido inválido"},e.status)
-    if(e instanceof SyntaxError)return privateJson({error:"Pedido inválido"},400)
-    return privateJson({error:"No se pudo completar el ciclo; se conserva el estado durable."},503)
+    if(e instanceof CareError && e.status<500)return privateJson({error:"Pedido inválido"},e.status) // i18n-ignore: respuesta técnica al cron del worker
+    if(e instanceof SyntaxError)return privateJson({error:"Pedido inválido"},400) // i18n-ignore: respuesta técnica al cron del worker
+    return privateJson({error:"No se pudo completar el ciclo; se conserva el estado durable."},503) // i18n-ignore: respuesta técnica al cron del worker
   }
 }

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { voiceDocumentText, type VoiceLanguage } from "./i18n.ts"
 
 export const VOICE_VERSION = "voice.v1"
 export const TRIAGE = {
@@ -26,7 +27,8 @@ export const documentSchema = z.object({
   limitations: z.array(line).max(20),
 }).strict()
 export type ConsultationDocument = z.infer<typeof documentSchema>
-export const emptyDocument = (): ConsultationDocument => ({ reason: "", summary: "", findings: "", diagnoses: [], recommendations: "", doctorTreatment: "", medicationOptions: [], alarms: "", followUp: "", triage: { level: null, rationale: "Información insuficiente", missing: [] }, limitations: [] })
+// Same document as SQL voice_empty() for Spanish. ADR-042: an English consultation gets its default rationale in English.
+export const emptyDocument = (language: VoiceLanguage = "es"): ConsultationDocument => ({ reason: "", summary: "", findings: "", diagnoses: [], recommendations: "", doctorTreatment: "", medicationOptions: [], alarms: "", followUp: "", triage: { level: null, rationale: voiceDocumentText(language).insufficientInformation, missing: [] }, limitations: [] })
 export const sourceReferenceSchema = z.object({ id: z.string().uuid(), revision: z.number().int().positive() }).strict()
 export type SourceReference = z.infer<typeof sourceReferenceSchema>
 const token = { operationId: z.string().uuid(), version: z.number().int().nonnegative() }

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { apiError } from "@/lib/care/server"
 import { getAuthenticatedStaff, privateJson } from "@/lib/patients/server"
 import {
   isCalendarDay,
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
     const auth = await getAuthenticatedStaff()
     if (auth.doctorId === null) return auth.response
     const parsed = schema.safeParse(await request.json().catch(() => null))
-    if (!parsed.success) return privateJson({ error: "Filtros inválidos" }, 400)
+    if (!parsed.success) return apiError(400, "patients.errors.invalidFilters")
     const f = parsed.data
     const before = f.before ?? new Date().toISOString()
     const { data, error } = await auth.supabase.rpc("patient_directory", {
@@ -41,8 +42,7 @@ export async function POST(request: Request) {
       p_pending: PENDING_STATUSES,
       p_cursor: f.cursor ?? null,
     })
-    if (error || !data)
-      return privateJson({ error: "No se pudo cargar el directorio" }, 500)
+    if (error || !data) return apiError(500, "patients.errors.directoryFailed")
     const patients = data.patients.slice(0, 10)
     const last = patients.at(-1)
     return privateJson({
@@ -55,6 +55,6 @@ export async function POST(request: Request) {
           : null,
     })
   } catch {
-    return privateJson({ error: "No se pudo cargar el directorio" }, 500)
+    return apiError(500, "patients.errors.directoryFailed")
   }
 }

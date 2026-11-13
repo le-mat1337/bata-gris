@@ -2,7 +2,8 @@
 // - account_locale: lee/fija el idioma propio, copia a app_metadata, rechaza idiomas no admitidos y anónimos;
 // - la voz del cuidado sigue el idioma efectivo y conserva la variante vos/tú;
 // - account_locale_init: solo service_role y solo si la cuenta no eligió idioma;
-// - voice_sessions.language: lo fija el trigger al crear la sesión y no cambia después.
+// - voice_sessions.language: lo fija el trigger al crear la sesión y no cambia después; el borrador inicial de una
+//   sesión en inglés guarda «Insufficient information» y el de español no cambia.
 import { spawnSync } from "node:child_process"
 import assert from "node:assert/strict"
 
@@ -57,10 +58,13 @@ end $$;
 -- La consulta nueva del médico queda en inglés y no cambia después.
 insert into public.consultations(id,doctor_id,hospital_id) select (select v::uuid from r where k='consultation'),(select v::uuid from r where k='doctor'),(select v::uuid from r where k='hospital');
 insert into public.voice_sessions(consultation_id,doctor_id,document,language)
- select (select v::uuid from r where k='consultation'),(select v::uuid from r where k='doctor'),'{}'::jsonb,'es';
+ select (select v::uuid from r where k='consultation'),(select v::uuid from r where k='doctor'),public.voice_empty(),'es';
 do $$ begin
  if (select language from public.voice_sessions where consultation_id=(select v::uuid from r where k='consultation')) <> 'en'
   then raise exception 'la sesión no tomó el idioma del médico'; end if;
+ if (select document#>>'{triage,rationale}' from public.voice_sessions where consultation_id=(select v::uuid from r where k='consultation')) <> 'Insufficient information'
+  then raise exception 'el borrador inicial en inglés quedó con el fundamento en español'; end if;
+ if public.voice_empty()#>>'{triage,rationale}' <> 'Información insuficiente' then raise exception 'cambió el borrador en español'; end if;
  update public.voice_sessions set language='es' where consultation_id=(select v::uuid from r where k='consultation');
  if (select language from public.voice_sessions where consultation_id=(select v::uuid from r where k='consultation')) <> 'en'
   then raise exception 'el idioma de la sesión cambió'; end if;

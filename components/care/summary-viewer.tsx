@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
 import type { SummaryRecord } from "@/lib/care/summaries"
 import { summarySections, summaryText } from "@/lib/care/summary-presentation"
 import { CareReader, CareMessageAudio } from "./care-reader"
@@ -19,6 +20,10 @@ export function CareSummaryViewer({
   // «cuidado»: aspecto del portal de cuidado (rework L8); el lado médico conserva el suyo.
   look?: "legacy" | "cuidado"
 }) {
+  const t = useTranslations("careSummaries"),
+    locale = useLocale()
+  // Misma proyección que la copia y el PDF del servidor, con los rótulos del idioma de quien mira.
+  const sections = summarySections(record, t, locale)
   const [message, setMessage] = useState(""),
     [fallback, setFallback] = useState(false),
     [busy, setBusy] = useState(false)
@@ -55,7 +60,7 @@ export function CareSummaryViewer({
         return
       if (!response.ok) {
         if ([401, 403, 404].includes(response.status)) onDenied()
-        throw Error("No pudimos exportar. Volvé a comprobar el acceso.")
+        throw Error(t("viewer.exportDenied"))
       }
       if (format === "text") {
         const text = await response.text()
@@ -63,12 +68,10 @@ export function CareSummaryViewer({
           return
         try {
           await navigator.clipboard.writeText(text)
-          setMessage("Resumen copiado.")
+          setMessage(t("viewer.copied"))
         } catch {
           setFallback(true)
-          setMessage(
-            "No se pudo copiar. Seleccioná el texto y copialo manualmente.",
-          )
+          setMessage(t("viewer.copyFailed"))
         }
       } else {
         const blob = await response.blob()
@@ -77,14 +80,14 @@ export function CareSummaryViewer({
         const url = URL.createObjectURL(blob),
           a = document.createElement("a")
         a.href = url
-        a.download = `resumen-cuidado-v${record.version}.pdf`
+        a.download = t("files.pdf", { version: record.version })
         a.click()
         setTimeout(() => URL.revokeObjectURL(url), 1000)
-        setMessage("PDF preparado para descargar.")
+        setMessage(t("viewer.pdfReady"))
       }
     } catch {
       if (alive.current && current === context.current)
-        setMessage("No pudimos exportar. Comprobá el acceso y reintentá.")
+        setMessage(t("viewer.exportFailed"))
     } finally {
       if (alive.current) setBusy(false)
     }
@@ -92,13 +95,13 @@ export function CareSummaryViewer({
   if (look === "cuidado")
     return (
       <div className="space-y-3">
-        <CareReader label="Escuchar resumen por secciones" sections={summarySections(record)} enabled={enabled}/>
+        <CareReader label={t("viewer.listen")} sections={sections} enabled={enabled}/>
         {record.hasChanges && (
           <p className="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem]" role="status">
-            Hay cambios posteriores en el círculo. Esta versión conserva el corte mostrado; podés preparar otra versión.
+            {t("viewer.laterChanges")}
           </p>
         )}
-        {summarySections(record).map((s, i) => (
+        {sections.map((s, i) => (
           <details key={s.title} open={i < 2} className="rounded-2xl border border-care-line bg-care-surface px-4">
             <summary className="flex min-h-11 cursor-pointer items-center font-medium">{s.title}</summary>
             <div className="space-y-1 pb-3 text-[0.9375rem]">
@@ -111,31 +114,29 @@ export function CareSummaryViewer({
         {exportUrl && (
           <div className="flex flex-wrap gap-2">
             <button type="button" className="cuidado-btn-outline min-h-11 px-4 text-[0.9375rem]" disabled={!enabled || busy} onClick={() => void exportFile("text")}>
-              Copiar resumen
+              {t("viewer.copy")}
             </button>
             <button type="button" className="cuidado-btn min-h-11 px-4 text-[0.9375rem]" disabled={!enabled || busy} onClick={() => void exportFile("pdf")}>
-              Descargar PDF
+              {t("viewer.downloadPdf")}
             </button>
           </div>
         )}
         {message && <p role="status" className="text-[0.9375rem]">{message}</p>}
         <CareMessageAudio text={message}/>
         {fallback && (
-          <textarea className="cuidado-field" aria-label="Resumen para copiar manualmente" readOnly value={summaryText(record)} onFocus={(e) => e.currentTarget.select()} rows={12} />
+          <textarea className="cuidado-field" aria-label={t("viewer.manualCopy")} readOnly value={summaryText(record, t, locale)} onFocus={(e) => e.currentTarget.select()} rows={12} />
         )}
       </div>
     )
   return (
     <div className="care-summary-document">
-      <CareReader label="Escuchar resumen por secciones" sections={summarySections(record)} enabled={enabled}/>
+      <CareReader label={t("viewer.listen")} sections={sections} enabled={enabled}/>
       {record.hasChanges && (
         <p className="care-alert" role="status">
-          {medical
-            ? "Hay cambios posteriores en las fuentes incorporadas. Esta publicación conserva el corte mostrado."
-            : "Hay cambios posteriores en el círculo. Esta versión conserva el corte mostrado; podés preparar otra versión."}
+          {medical ? t("viewer.laterSourceChanges") : t("viewer.laterChanges")}
         </p>
       )}
-      {summarySections(record).map((s, i) => (
+      {sections.map((s, i) => (
         <details key={s.title} open={i < 2} className="care-summary-section">
           <summary>{s.title}</summary>
           <div>
@@ -152,14 +153,14 @@ export function CareSummaryViewer({
             disabled={!enabled || busy}
             onClick={() => void exportFile("text")}
           >
-            Copiar resumen
+            {t("viewer.copy")}
           </button>
           <button
             className="care-btn"
             disabled={!enabled || busy}
             onClick={() => void exportFile("pdf")}
           >
-            Descargar PDF
+            {t("viewer.downloadPdf")}
           </button>
         </div>
       )}
@@ -167,9 +168,9 @@ export function CareSummaryViewer({
       <CareMessageAudio text={message}/>
       {fallback && (
         <textarea
-          aria-label="Resumen para copiar manualmente"
+          aria-label={t("viewer.manualCopy")}
           readOnly
-          value={summaryText(record)}
+          value={summaryText(record, t, locale)}
           onFocus={(e) => e.currentTarget.select()}
           rows={12}
         />

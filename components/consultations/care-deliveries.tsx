@@ -1,6 +1,7 @@
 "use client"
 import { careDateTime } from "@/lib/care/datetime"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
 import { createClient } from "@/lib/supabase/client"
 import Link from "next/link"
 import { ArrowLeft, Check, Info, RefreshCw, Users, X } from "lucide-react"
@@ -17,22 +18,16 @@ import {
   type Delivery,
 } from "@/lib/care/deliveries"
 import { useCareIO } from "@/components/care/use-care-io"
-// Rótulos de esta pantalla (rework L3); el portal de cuidado conserva los suyos.
-const FIELD_LABELS: Record<string, string> = {
-  doctorTreatment: "Tratamiento indicado por el médico",
-  recommendations: "Recomendaciones",
-  alarms: "Pautas de alarma",
-  followUp: "Seguimiento",
-}
-const FIELD_HINTS: Record<string, string> = {
-  alarms: "El círculo ve las condiciones tal como están escritas.",
-  followUp: "No es una reserva de turno.",
-}
-const longDate = (value: string) =>
-  new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Tucuman", day: "numeric", month: "long", year: "numeric" }).format(
-    new Date(value),
-  )
+import { formatDateTime } from "@/lib/i18n/format"
+// Rótulos de esta pantalla (rework L3, careDeliveries.medical.fields); el portal de cuidado conserva los suyos.
 export function MedicalDeliveriesPanel({ id }: { id: string }) {
+  const t = useTranslations("careDeliveries.medical"),
+    locale = useLocale()
+  const fieldLabel = (field: Delivery["items"][number]["field"]) => t(`fields.${field}`)
+  const fieldHint = (field: Delivery["items"][number]["field"]) =>
+    field === "alarms" || field === "followUp" ? t(`hints.${field}`) : null
+  const longDate = (value: string) =>
+    formatDateTime(locale, value, { timeZone: "America/Argentina/Tucuman", day: "numeric", month: "long", year: "numeric" })
   const base = `/api/consultations/${id}/care-deliveries`
   const [data, setData] = useState<MedicalDeliveries | null>(null),
     [verified, setVerified] = useState(false),
@@ -71,7 +66,7 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
       controller?.abort()
       controller = new AbortController()
       const c = controller,
-        t = setTimeout(() => c.abort(), 8000)
+        deadline = setTimeout(() => c.abort(), 8000)
       if (!background) setVerified(false)
       try {
         const r = await fetch(base, { cache: "no-store", signal: c.signal })
@@ -92,10 +87,10 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
       } catch {
         if (alive && token === generation.current) {
           setVerified(false)
-          setError("No pudimos comprobar el permiso del autor. Volvé a verificar.")
+          setError(t("permissionUnverified"))
         }
       } finally {
-        clearTimeout(t)
+        clearTimeout(deadline)
       }
     }
     const foreground = () => void load(),
@@ -127,7 +122,7 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
       for (const e of ["offline", "pagehide"]) window.removeEventListener(e, hide)
       document.removeEventListener("visibilitychange", visibility)
     }
-  }, [base, retry])
+  }, [base, retry, t])
   async function send(command: MedicalDeliveryCommand, check = false) {
     setBusy(true)
     setPending(command)
@@ -138,7 +133,7 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
       if (raw.pending) raw = await io("", command)
       const r = deliveryReceiptSchema.parse(raw)
       // Sin referencias internas a la vista (OBS-12/16): la trazabilidad queda en el servidor.
-      setMessage(`${command.action === "publish" ? "Entrega confirmada" : "Retirada confirmada"}.${r.already ? " Ya estaba registrada." : ""}`)
+      setMessage(t("done", { action: command.action, already: r.already ? "yes" : "no" }))
       setPending(null)
       setDraft(null)
       setReview(false)
@@ -146,14 +141,14 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
       setSelected([])
       setRetry((n) => n + 1)
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos comprobar el resultado.")
+      setError(e instanceof Error ? e.message : t("resultUnverified"))
     } finally {
       setBusy(false)
     }
   }
   const active = (d: MedicalDeliveries, field: string) =>
     d.deliveries.flatMap((x) => x.items).find((i) => i.field === field && i.status.state === "available")
-  const name = data?.patient.name ?? "el paciente"
+  const name = data?.patient.name ?? t("thePatient")
   const publishedThisRevision = !!data?.deliveries.some((d) => d.revision === data.revision)
   const canPrepare = !!data && data.destination && data.closed && data.fields.length > 0 && !publishedThisRevision
   const selectedFields = draft?.fields.filter((f) => selected.includes(f.field)) ?? []
@@ -162,14 +157,13 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
       <header className="space-y-3">
         <Link href={`/consultations/${id}`} className="inline-flex min-h-11 items-center gap-2 text-body-sm font-semibold text-brand-ink hover:underline">
           <ArrowLeft aria-hidden="true" className="size-4" />
-          Volver a la consulta
+          {t("back")}
         </Link>
         <div className="space-y-1">
-          <h1 className="text-title-sm sm:text-title">Entregar al cuidado</h1>
+          <h1 className="text-title-sm sm:text-title">{t("title")}</h1>
           {data && (
             <p className="text-body tabular-nums text-ink-muted">
-              {data.patient.name} · consulta del {longDate(data.encounterAt)}
-              {data.revision ? ` · versión ${data.revision}` : ""}
+              {t("subtitle", { name: data.patient.name, date: longDate(data.encounterAt), hasRevision: data.revision ? "yes" : "no", revision: data.revision ?? "" })}
             </p>
           )}
         </div>
@@ -177,21 +171,21 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
       <details className="rounded-control border border-line bg-surface p-4 text-body-sm">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold">
           <Info aria-hidden="true" className="size-4 text-brand-ink" />
-          Qué recibe el círculo de cuidado
+          {t("receives.title")}
         </summary>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-muted">
-          <li>Solo los textos que elijas, completos y sin el resto del documento.</li>
-          <li>Las opciones farmacológicas sugeridas por IA nunca se entregan.</li>
-          <li>No crea horarios ni recordatorios, y no confirma que alguien lo haya leído ni permite ver el diario.</li>
-          <li>Entregar es opcional; la consulta y el PDF siguen disponibles igual.</li>
+          <li>{t("receives.chosenOnly")}</li>
+          <li>{t("receives.noAiOptions")}</li>
+          <li>{t("receives.noSchedules")}</li>
+          <li>{t("receives.optional")}</li>
         </ul>
       </details>
       {!verified && (
         <div role="alert" className="space-y-3 rounded-card border border-line bg-surface p-5">
-          <p className="text-body">{error || "Comprobando permiso del autor…"}</p>
+          <p className="text-body">{error || t("checkingPermission")}</p>
           <Button variant="outline" onClick={() => setRetry((n) => n + 1)}>
             <RefreshCw aria-hidden="true" />
-            Verificar acceso
+            {t("verifyAccess")}
           </Button>
         </div>
       )}
@@ -203,36 +197,24 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
                 <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-surface-muted text-ink-muted">
                   <Users className="size-5" />
                 </span>
-                <h2 className="text-section">{name} no tiene un círculo de cuidado habilitado</h2>
-                <p className="text-body text-ink-muted">
-                  Administración tiene que habilitar el acceso del paciente o de un cuidador a esta ficha. La consulta y el PDF
-                  siguen disponibles.
-                </p>
+                <h2 className="text-section">{t("noCircle.title", { name })}</h2>
+                <p className="text-body text-ink-muted">{t("noCircle.body")}</p>
               </section>
             )}
             {data.destination && !data.closed && (
-              <p className="rounded-control border border-caution-border bg-caution-soft p-4 text-body-sm">
-                La consulta está en borrador o en corrección. Confirmá la revisión antes de preparar otra entrega. Las entregas
-                anteriores se conservan.
-              </p>
+              <p className="rounded-control border border-caution-border bg-caution-soft p-4 text-body-sm">{t("notClosed")}</p>
             )}
             {data.destination && data.closed && !data.fields.length && (
-              <p className="rounded-control bg-surface-muted p-4 text-body-sm">
-                Esta consulta no tiene textos para entregar: tratamiento, recomendaciones, alarmas y seguimiento están vacíos.
-              </p>
+              <p className="rounded-control bg-surface-muted p-4 text-body-sm">{t("noFields")}</p>
             )}
             {publishedThisRevision && (
-              <p className="text-body-sm text-ink-muted">
-                Esta versión ya se entregó. Para cambiar los textos, corregí la consulta y entregá la versión nueva.
-              </p>
+              <p className="text-body-sm text-ink-muted">{t("alreadyDelivered")}</p>
             )}
             {canPrepare && !draft && (
               <section className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface p-5 shadow-card">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <h2 className="text-section">Círculo de cuidado de {name}</h2>
-                  <p className="text-body-sm text-ink-muted">
-                    Habilitado por administración. Elegí qué textos de esta consulta ven el paciente y su familia.
-                  </p>
+                  <h2 className="text-section">{t("circle.title", { name })}</h2>
+                  <p className="text-body-sm text-ink-muted">{t("circle.body")}</p>
                 </div>
                 <Button
                   disabled={!!pending || busy}
@@ -243,7 +225,7 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
                     setError("")
                   }}
                 >
-                  Elegir textos para entregar
+                  {t("circle.choose")}
                 </Button>
               </section>
             )}
@@ -262,22 +244,21 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
         )}
         {pending && !draft && !withdraw && (
           <Button variant="outline" disabled={busy} onClick={() => void send(pending, true)}>
-            Comprobar operación pendiente
+            {t("checkPending")}
           </Button>
         )}
         {draft && (
           <section aria-labelledby="elegir-titulo" className="space-y-4 rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
             <div className="space-y-1">
               <h2 id="elegir-titulo" className="text-section">
-                Elegí qué entregar
+                {t("pick.title")}
               </h2>
               <p className="text-body-sm text-ink-muted">
-                Cada texto se entrega completo, tal como quedó en la versión confirmada
-                {draft.confirmedAt ? ` el ${longDate(draft.confirmedAt)}` : ""}.
+                {t("pick.body", { hasDate: draft.confirmedAt ? "yes" : "no", date: draft.confirmedAt ? longDate(draft.confirmedAt) : "" })}
               </p>
             </div>
             <fieldset>
-              <legend className="sr-only">Textos para entregar</legend>
+              <legend className="sr-only">{t("pick.legend")}</legend>
               <ul className="space-y-2">
                 {draft.fields.map((f) => {
                   const checked = selected.includes(f.field)
@@ -300,9 +281,9 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
                           }}
                         />
                         <span className="min-w-0 space-y-1">
-                          <span className="block text-body-sm font-semibold">{FIELD_LABELS[f.field]}</span>
+                          <span className="block text-body-sm font-semibold">{fieldLabel(f.field)}</span>
                           <span className="block whitespace-pre-wrap break-words text-body-sm text-ink-muted">{f.text}</span>
-                          {FIELD_HINTS[f.field] && <span className="block text-meta text-ink-muted">{FIELD_HINTS[f.field]}</span>}
+                          {fieldHint(f.field) && <span className="block text-meta text-ink-muted">{fieldHint(f.field)}</span>}
                         </span>
                       </label>
                     </li>
@@ -312,11 +293,7 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
             </fieldset>
             <div className="flex flex-wrap gap-2">
               <Button disabled={!selected.length || busy || !!pending} onClick={() => setReview(true)}>
-                {selected.length === 1
-                  ? "Revisar y entregar 1 texto"
-                  : selected.length
-                    ? `Revisar y entregar ${selected.length} textos`
-                    : "Revisar y entregar"}
+                {t("pick.review", { count: selected.length })}
               </Button>
               <Button
                 variant="outline"
@@ -326,26 +303,26 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
                   setReview(false)
                 }}
               >
-                Cancelar
+                {t("cancel")}
               </Button>
             </div>
           </section>
         )}
         <section aria-labelledby="entregas-titulo" className="space-y-3">
           <h2 id="entregas-titulo" className="text-section">
-            {data?.deliveries.length ? "Entregas" : "Entregas anteriores"}
+            {t(data?.deliveries.length ? "list.title" : "list.titleEmpty")}
           </h2>
           {data?.deliveries.length === 0 && (
-            <p className="text-body-sm text-ink-muted">Todavía no entregaste textos de esta consulta.</p>
+            <p className="text-body-sm text-ink-muted">{t("list.empty")}</p>
           )}
           {data?.deliveries.map((d) => (
             <article key={d.id} className="space-y-3 rounded-card border border-line bg-surface p-5 shadow-card">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="text-body font-semibold">
-                    Versión {d.revision} · entregada el {careDateTime(d.publishedAt)}
+                    {t("list.version", { revision: d.revision, at: careDateTime(d.publishedAt, undefined, locale) })}
                   </p>
-                  <p className="text-body-sm text-ink-muted">Por {d.professional.name}</p>
+                  <p className="text-body-sm text-ink-muted">{t("list.by", { name: d.professional.name })}</p>
                 </div>
                 {d.items.some((i) => i.status.state === "available") && (
                   <Button
@@ -358,7 +335,7 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
                     }}
                   >
                     <X aria-hidden="true" />
-                    Retirar entrega
+                    {t("withdraw.button")}
                   </Button>
                 )}
               </div>
@@ -366,13 +343,13 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
                 {d.items.map((i) => (
                   <li key={i.id} className="space-y-1 border-t border-line pt-3 first:border-t-0 first:pt-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-body-sm font-semibold">{FIELD_LABELS[i.field]}</p>
+                      <p className="text-body-sm font-semibold">{fieldLabel(i.field)}</p>
                       <StatusTag tone={i.status.state === "available" ? "success" : "neutral"}>
-                        {i.status.state === "available" ? "Compartida" : i.status.state === "withdrawn" ? "Retirada" : "Reemplazada"}
+                        {t("list.state", { state: i.status.state })}
                       </StatusTag>
                     </div>
                     {i.text && <p className="whitespace-pre-wrap break-words text-body-sm text-ink-muted">{i.text}</p>}
-                    {i.replacesItemId && <p className="text-meta text-ink-muted">Reemplaza el texto entregado antes.</p>}
+                    {i.replacesItemId && <p className="text-meta text-ink-muted">{t("list.replaces")}</p>}
                   </li>
                 ))}
               </ul>
@@ -392,10 +369,10 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
         <DialogContent className="flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden p-0">
           <div className="border-b border-line px-5 py-4 pr-14 sm:px-6">
             <DialogTitle className="text-section leading-tight tracking-normal">
-              {withdraw ? "Retirar la entrega" : selectedFields.length === 1 ? "Entregar 1 texto" : `Entregar ${selectedFields.length} textos`}
+              {withdraw ? t("withdraw.title") : t("confirm.title", { count: selectedFields.length })}
             </DialogTitle>
             <DialogDescription className="mt-1 text-body-sm text-ink-muted">
-              {data?.patient.name} · {data?.patient.hospitalName}. Confirmar registra esta acción.
+              {t("confirm.description", { name: data?.patient.name ?? "", hospital: data?.patient.hospitalName ?? "" })}
             </DialogDescription>
           </div>
           {/* Con textos largos el cuerpo se desplaza: enfocable para recorrerlo con teclado (WCAG 2.1.1). */}
@@ -403,17 +380,14 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
             className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-6"
             tabIndex={0}
             role="region"
-            aria-label={withdraw ? "Detalle del retiro" : "Textos que vas a entregar"}
+            aria-label={withdraw ? t("withdraw.region") : t("confirm.region")}
           >
             {withdraw ? (
               <>
-                <p className="text-body-sm">
-                  Retirar evita que el círculo vuelva a incorporar estos textos y detiene lo que se organice a partir de ellos.
-                  Lo que ya incorporaron se conserva.
-                </p>
-                <p className="text-body-sm text-ink-muted">No indica suspender un tratamiento ni recupera mensajes ya enviados.</p>
+                <p className="text-body-sm">{t("withdraw.effect")}</p>
+                <p className="text-body-sm text-ink-muted">{t("withdraw.notClinical")}</p>
                 <label className="block space-y-1.5">
-                  <span className="block text-body-sm font-semibold">Motivo</span>
+                  <span className="block text-body-sm font-semibold">{t("withdraw.reason")}</span>
                   <Textarea
                     className="field-input"
                     maxLength={1000}
@@ -428,28 +402,24 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
                 <>
                   {selectedFields.map((f) => (
                     <section key={f.field} className="space-y-1 border-t border-line pt-3 first:border-t-0 first:pt-0">
-                      <h3 className="text-body-sm font-semibold">{FIELD_LABELS[f.field]}</h3>
+                      <h3 className="text-body-sm font-semibold">{fieldLabel(f.field)}</h3>
                       <p className="whitespace-pre-wrap break-words text-body-sm">{f.text}</p>
                       <p className="text-meta text-ink-muted">
-                        {active(draft, f.field)
-                          ? "Reemplaza el texto entregado antes y detiene lo que se organizó con él."
-                          : "Se agrega como texto nuevo."}
+                        {active(draft, f.field) ? t("confirm.replaces") : t("confirm.added")}
                       </p>
                     </section>
                   ))}
                   <p className="text-body-sm text-ink-muted">
-                    Siguen vigentes los textos que no elegiste:{" "}
-                    {draft.deliveries
-                      .flatMap((d) => d.items)
-                      .filter((i) => i.status.state === "available" && !selected.includes(i.field))
-                      .map((i) => FIELD_LABELS[i.field])
-                      .join(", ") || "ninguno"}
-                    .
+                    {t("confirm.kept", {
+                      list:
+                        draft.deliveries
+                          .flatMap((d) => d.items)
+                          .filter((i) => i.status.state === "available" && !selected.includes(i.field))
+                          .map((i) => fieldLabel(i.field))
+                          .join(", ") || t("confirm.none"),
+                    })}
                   </p>
-                  <p className="rounded-control bg-surface-muted p-3 text-body-sm">
-                    El círculo de {name} recibe exactamente estos textos. No se crean horarios, recordatorios ni resultados. Cada
-                    versión admite una sola entrega.
-                  </p>
+                  <p className="rounded-control bg-surface-muted p-3 text-body-sm">{t("confirm.exact", { name })}</p>
                 </>
               )
             )}
@@ -463,7 +433,7 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
             {pending ? (
               <>
                 <Button variant="outline" disabled={busy} onClick={() => void send(pending, true)}>
-                  Comprobar / reintentar la misma operación
+                  {t("retry")}
                 </Button>
                 <Button
                   variant="outline"
@@ -476,7 +446,7 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
                     setRetry((n) => n + 1)
                   }}
                 >
-                  Descartar preparación y consultar estado guardado
+                  {t("discard")}
                 </Button>
               </>
             ) : (
@@ -489,7 +459,7 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
                     setWithdraw(null)
                   }}
                 >
-                  Volver
+                  {t("backButton")}
                 </Button>
                 <Button
                   tone={withdraw ? "danger" : undefined}
@@ -517,7 +487,7 @@ export function MedicalDeliveriesPanel({ id }: { id: string }) {
                   }}
                 >
                   {withdraw ? <X aria-hidden="true" /> : <Check aria-hidden="true" />}
-                  {withdraw ? "Retirar entrega" : "Entregar"}
+                  {withdraw ? t("withdraw.button") : t("confirm.button")}
                 </Button>
               </>
             )}

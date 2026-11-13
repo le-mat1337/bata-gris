@@ -3,6 +3,7 @@ import { createHash, createECDH, ECDH, randomBytes, timingSafeEqual } from "node
 import { cookies } from "next/headers"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { CareError, privateJson } from "./server"
+import { translateMessage, type MessageKey } from "@/lib/i18n/server"
 import type { PushKeys } from "./reminder-dispatch"
 export const REMINDER_COOKIE = "bg-care-browser"
 export function pushConfiguration(): { keys: PushKeys | null; simulation: boolean } {
@@ -38,18 +39,23 @@ export async function unbindBrowser(actor: string | null = null) {
   const binding = await browserBinding()
   if (!binding) return
   const {data,error} = await createAdminClient().rpc("care_reminder_device",{ p_actor: actor, p_binding: binding, p_command: { action: actor ? "switch" : "logout" } })
-  if (error || data?.status !== 200) throw new CareError(503,"No pudimos comprobar la baja remota de los avisos de este navegador. Reintentá con conexión.")
+  if (error || data?.status !== 200) throw new CareError(503,"careReminders.errors.unbind")
 }
-export function reminderReply(data: {status: number; code?: string} | null, error: unknown) {
-  if (error || !data) throw new CareError(503,"No pudimos comprobar el resultado. Reintentá el mismo pedido.")
+// Códigos de las RPC de recordatorios y avisos → mensaje traducido con el idioma del pedido (ADR-042).
+const REPLY: Record<string, MessageKey> = {
+  version_conflict: "careReminders.errors.version_conflict",
+  operation_conflict: "careReminders.errors.operation_conflict",
+  missing_time: "careReminders.errors.missing_time",
+  subscription_conflict: "careReminders.errors.subscription_conflict",
+  device_limit: "careReminders.errors.device_limit",
+  selection_limit: "careReminders.errors.selection_limit",
+  source_invalidated: "careReminders.errors.source_invalidated",
+  instruction_closed: "careReminders.errors.instruction_closed",
+  dispatch_disabled: "careReminders.errors.dispatch_disabled",
+}
+export async function reminderReply(data: {status: number; code?: string} | null, error: unknown) {
+  if (error || !data) throw new CareError(503,"careReminders.errors.resultRetry")
   if (data.status === 200) return privateJson(data)
-  const messages: Record<string,string> = {
-    version_conflict: "La configuración cambió en otra pestaña. Volvé a consultarla y revisá los cambios.",
-    operation_conflict: "Este pedido ya se usó con otros datos.", missing_time: "Elegí los dispositivos y una hora de aviso para cada momento sin hora.",
-    subscription_conflict: "Esta suscripción no se puede vincular. Quitá la suscripción del navegador y activá una nueva.",
-    device_limit: "Podés vincular hasta cinco dispositivos. Quitá uno para agregar otro.", selection_limit: "Se alcanzó el límite de doscientas organizaciones por cuenta.",
-    source_invalidated: "La fuente profesional fue retirada o reemplazada. Revisá una nueva organización antes de elegir avisos.",
-    instruction_closed: "La organización ya no está vigente. Revisá el seguimiento.", dispatch_disabled: "El canal de avisos no está disponible en este entorno.",
-  }
-  return privateJson({code:data.code,error:data.status===404?"Acceso no disponible":messages[data.code||""]||"Revisá los datos del pedido."},data.status)
+  const key = data.status===404 ? "common.errors.accessUnavailable" : Object.hasOwn(REPLY,data.code||"") ? REPLY[data.code!] : "careReminders.errors.reviewData"
+  return privateJson({code:data.code,error:await translateMessage(key)},data.status)
 }
