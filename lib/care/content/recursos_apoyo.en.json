@@ -1,0 +1,57 @@
+{
+  "nota": "Textos en inglés de recursos_apoyo.json (ADR-042): mismas claves de país y una entrada por línea, en el mismo orden. Acá no van números, fuentes ni el estado de verificación: salen solo del archivo en español. El nombre del país sale de nombrePais (lib/care/location.ts). Los recursos dependen del país, no del idioma: no se suman líneas desde este archivo.",
+  "paises": {
+    "Argentina": {
+      "emergencia": {
+        "nombre": "Emergency services"
+      },
+      "lineas": [
+        {
+          "nombre": "Centro de Asistencia al Suicida (suicide prevention helpline)",
+          "detalle": "Free from the City of Buenos Aires and Greater Buenos Aires."
+        },
+        {
+          "nombre": "Centro de Asistencia al Suicida, from anywhere in the country",
+          "detalle": "From any province."
+        },
+        {
+          "nombre": "National mental health crisis support line",
+          "detalle": "Free, 24 hours a day."
+        }
+      ]
+    },
+    "Costa Rica": {
+      "emergencia": {
+        "nombre": "Emergency services (with psychological support 24 hours a day)"
+      },
+      "lineas": [
+        {
+          "nombre": "Aquí Estoy, Colegio de Profesionales en Psicología (Costa Rica's association of psychologists)",
+          "detalle": "Emotional support and guidance."
+        }
+      ]
+    },
+    "México": {
+      "emergencia": {
+        "nombre": "Emergency services"
+      },
+      "lineas": [
+        {
+          "nombre": "Línea de la Vida (national helpline)",
+          "detalle": "Free, 24 hours a day, every day."
+        }
+      ]
+    },
+    "España": {
+      "emergencia": {
+        "nombre": "Emergency services"
+      },
+      "lineas": [
+        {
+          "nombre": "Línea 024 (suicide prevention line)",
+          "detalle": "Free and confidential, 24 hours a day. Also for family members and loved ones."
+        }
+      ]
+    }
+  }
+}

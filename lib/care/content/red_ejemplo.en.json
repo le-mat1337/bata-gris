@@ -1,0 +1,27 @@
+{
+  "nota": "Textos en inglés del contenido de ejemplo de red_ejemplo.json (ADR-042), por lista y por `id`. Solo lo que se lee: nombres, ciudades, países, tonos y «me gusta» salen del archivo en español.",
+  "publicaciones": {
+    "marcela": { "sub": "Caring for her mom · Alzheimer's · 2 h ago", "texto": "“Today she ate on her own for the first time in weeks. A small win that feels huge to me 🥹”" },
+    "silvina": { "sub": "Caring for her husband · COPD · 5 h ago", "texto": "“Does anyone know how to get the disability certificate for transportation? I can't make sense of that paperwork 😩”" },
+    "ana": { "sub": "Caring for her dad · stroke · 8 h ago", "texto": "“Reminder for everyone: today is a good day to have a coffee on your own, even if it's just for 10 minutes ☕”" },
+    "lupita": { "sub": "Caring for her grandmother · Parkinson's · 3 h ago", "texto": "“I found a Saturday support group in Coyoacán and finally felt like someone understood me 💛”" },
+    "rocio": { "sub": "Caring for her mom · diabetes · 6 h ago", "texto": "“How do you split the caregiving shifts with your siblings? I feel like everything falls on me.”" },
+    "maria": { "sub": "Caring for her husband · stroke · 4 h ago", "texto": "“Today we went for a ten-minute walk in the park. It may not sound like much, but for us it's a lot.”" },
+    "carmen": { "sub": "Caring for her father · dementia · 7 h ago", "texto": "“I applied for the dependency assessment, and it really helped to talk with the social worker at the health center first.”" }
+  },
+  "encuentros": {
+    "palermo": { "titulo": "Caregivers' circle — Palermo", "cuando": "Wednesday, Jun 11 · 6:30 PM · Community center", "cupo": "5 spots" },
+    "santelmo": { "titulo": "Workshop: breaks for caregivers", "cuando": "Saturday, Jun 14 · 10:00 AM · San Telmo", "cupo": "Free" },
+    "cordoba": { "titulo": "Caregivers' gathering — Nueva Córdoba", "cuando": "Tuesday, Jun 10 · 7:00 PM · Neighborhood library", "cupo": "8 spots" },
+    "coyoacan": { "titulo": "Caregiver support group — Coyoacán", "cuando": "Saturday, Jun 14 · 11:00 AM · Cultural center", "cupo": "Free" },
+    "sanjose": { "titulo": "Caregivers' walk — La Sabana Park", "cuando": "Sunday, Jun 15 · 8:00 AM · Main entrance", "cupo": "Open to all" },
+    "madrid": { "titulo": "Caregiving families meetup — Chamberí", "cuando": "Thursday, Jun 12 · 6:00 PM · Senior center", "cupo": "10 spots" },
+    "online": { "titulo": "Listening group · online", "cuando": "Thursday, Jun 12 · 8:00 PM · Zoom", "cupo": "Open to all" }
+  },
+  "eventos": {
+    "palermo": { "tipo": "In person · free", "cuando": "Thursday 7 PM", "titulo": "Caregiver group · Palermo", "sub": "12 people · led by a psychologist" },
+    "coyoacan": { "tipo": "In person · free", "cuando": "Saturday 11 AM", "titulo": "Support group · Coyoacán", "sub": "15 people · led by a social worker" },
+    "sanjose": { "tipo": "In person · free", "cuando": "Sunday 8 AM", "titulo": "Caregivers' walk · La Sabana", "sub": "Open · no sign-up needed" },
+    "escritura": { "tipo": "Online · free", "cuando": "Saturday 10 AM", "titulo": "Therapeutic writing workshop", "sub": "ACUAM · 1 hour · 8 spots" }
+  }
+}

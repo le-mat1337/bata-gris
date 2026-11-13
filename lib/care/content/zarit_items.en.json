@@ -1,0 +1,7 @@
+{
+  "nota": "Versión oficial en inglés de la Zarit Burden Interview. Se carga acá cuando la CEO entregue el texto licenciado: `licencia`, `fuente`, las cinco `opciones` (valor 0 a 4) y los 22 `items` con el mismo `id` y `area` que zarit_items.es.json. Mientras falte algo, la pantalla en inglés muestra los ítems y las opciones en español, tal como están licenciados.",
+  "licencia": null,
+  "fuente": null,
+  "opciones": [],
+  "items": []
+}
