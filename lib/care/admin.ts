@@ -6,6 +6,8 @@ import { careCommandSchema, careSearchSchema, type CareAdminDetail, type CareCom
 import { appUrl } from "@/lib/auth/app-url"
 import { sendMail } from "@/lib/mail/send"
 import { careAccountInviteMail, careInviteMail, careResetMail } from "@/lib/mail/templates"
+import { getLocale } from "next-intl/server"
+import { accountLocaleOf } from "@/lib/auth/account-locale"
 import { CareError } from "./server"
 import type { MessageKey } from "@/lib/i18n/server"
 import type { Translator } from "@/lib/i18n/types"
@@ -161,7 +163,7 @@ async function accountCommand(
   const path = `/invite/care/${token}`
   let mailSent = false
   try {
-    const mail = careAccountInviteMail({ name: command.name, link: await appUrl(path), expiresAt: data.expiresAt })
+    const mail = careAccountInviteMail({ name: command.name, link: await appUrl(path), expiresAt: data.expiresAt, locale: await getLocale() })
     mailSent = (await sendMail(command.email, mail)).ok
   } catch {
     /* El enlace se muestra igual para compartirlo. */
@@ -178,7 +180,7 @@ async function mailCareLink(client: ReturnType<typeof createAdminClient>, comman
     if (command.kind === "invite") {
       const row = await client.from("care_invitations").select("expires_at").eq("token_hash", hash).single()
       if (row.error) return false
-      const mail = careInviteMail({ name: command.input.name, link, expiresAt: row.data.expires_at, inviter: null })
+      const mail = careInviteMail({ name: command.input.name, link, expiresAt: row.data.expires_at, inviter: null, locale: await getLocale() })
       return (await sendMail(command.input.email, mail)).ok
     }
     if (command.kind !== "create_reset") return false
@@ -189,7 +191,7 @@ async function mailCareLink(client: ReturnType<typeof createAdminClient>, comman
     ])
     const email = account.data.user?.email
     if (row.error || profile.error || !email) return false
-    return (await sendMail(email, careResetMail({ name: profile.data.name, link, expiresAt: row.data.expires_at }))).ok
+    return (await sendMail(email, careResetMail({ name: profile.data.name, link, expiresAt: row.data.expires_at, locale: await accountLocaleOf(command.userId) }))).ok
   } catch {
     return false
   }

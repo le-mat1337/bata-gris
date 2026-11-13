@@ -241,7 +241,7 @@ export async function getInvitationByRawToken(rawToken: string): Promise<ValidIn
   }
 }
 
-export type AcceptResult = { ok: true } | { ok: false }
+export type AcceptResult = { ok: true; userId: string } | { ok: false }
 
 /**
  * Acepta una invitación: crea el usuario en Supabase Auth (service role) y, vía la
@@ -310,5 +310,5 @@ export async function acceptInvitation(rawToken: string, password: string): Prom
     return { ok: false }
   }
 
-  return { ok: true }
+  return { ok: true, userId }
 }

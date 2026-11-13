@@ -2,6 +2,7 @@ import "server-only"
 
 import { getLocale } from "next-intl/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { DEFAULT_LOCALE, toLocale, type AppLocale } from "@/lib/i18n/config"
 
 /**
  * Idioma inicial de una cuenta nueva (ADR-042): el del pedido en que se crea o entra por primera vez (aceptar la
@@ -15,5 +16,18 @@ export async function initAccountLocale(userId: string) {
     if (error) console.error("[auth] account locale init failed", { code: error.code })
   } catch {
     console.error("[auth] account locale init failed", { code: "exception" })
+  }
+}
+
+/**
+ * Idioma de una cuenta existente para un correo que inicia otra persona (recuperación desde administración):
+ * la preferencia guardada; sin preferencia, español. Un error de lectura no frena el correo.
+ */
+export async function accountLocaleOf(userId: string): Promise<AppLocale> {
+  try {
+    const { data } = await createAdminClient().from("account_preferences").select("ui_locale").eq("user_id", userId).maybeSingle()
+    return toLocale(data?.ui_locale) ?? DEFAULT_LOCALE
+  } catch {
+    return DEFAULT_LOCALE
   }
 }

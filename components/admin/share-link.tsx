@@ -1,17 +1,17 @@
 "use client"
 import { useState } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { Copy, Mail, MessageCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { expiryDay, firstName } from "@/lib/mail/templates"
+import { expiryDay, firstName } from "@/lib/mail/format"
 
 /**
  * Enlace de un solo uso listo para mandar: copiar, WhatsApp (sin número: elige el chat quien
  * comparte) o el cliente de mail del equipo con destinatario, asunto y texto. Mismo patrón que
  * las invitaciones del portal de cuidado (components/care/sections/invite-family.tsx).
- * El mensaje sale en el idioma de quien comparte. `expiryDay` (lib/mail/templates, tramo web-auth) todavía
- * formatea la fecha en es-AR: cuando reciba idioma, hay que pasarle el de la pantalla.
+ * El mensaje y la fecha salen en el idioma de quien comparte. `lib/mail/format` no carga mensajes: así este
+ * componente cliente no arrastra el catálogo de los correos.
  */
 export function ShareLink({
   id,
@@ -31,7 +31,8 @@ export function ShareLink({
   const t = useTranslations("admin")
   const [copied, setCopied] = useState("")
   const variant = kind === "care-invite" ? "careInvite" : kind
-  const until = expiresAt ? t("share.expires", { day: expiryDay(expiresAt) }) : ""
+  const locale = useLocale()
+  const until = expiresAt ? t("share.expires", { day: expiryDay(expiresAt, locale) }) : ""
   const subject = t(`share.subjects.${variant}`)
   const message = t(`share.messages.${variant}`, { name: firstName(name), link, expires: until })
   return (

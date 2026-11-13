@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
-import { getTranslations } from "next-intl/server"
+import { getLocale, getTranslations } from "next-intl/server"
+import { accountLocaleOf } from "@/lib/auth/account-locale"
 import { getCurrentUser, isCurrentUserAdmin } from "@/lib/admin/auth"
 import { createInvitationSchema, updateDoctorProfileSchema } from "@/lib/schemas/admin"
 import { createInvitation, renewInvitation, revokeInvitation } from "@/lib/admin/invitations"
@@ -79,7 +80,7 @@ async function invitationCreated(
   invitation: { name: string; email: string; expires_at: string },
 ): Promise<InviteFormState> {
   const inviteLink = await appUrl(`/invite/${rawToken}`)
-  const mail = await sendMail(invitation.email, staffInviteMail({ name: invitation.name, link: inviteLink, expiresAt: invitation.expires_at }))
+  const mail = await sendMail(invitation.email, staffInviteMail({ name: invitation.name, link: inviteLink, expiresAt: invitation.expires_at, locale: await getLocale() }))
   return {
     status: "success",
     message: sentMessage(t, mail, invitation.email, "invitation"),
@@ -162,7 +163,7 @@ export async function createPasswordResetAction(
 
   revalidatePath("/admin")
   const resetLink = await appUrl(`/reset-password/${result.rawToken}`)
-  const mail = await sendMail(result.doctor.email, staffResetMail({ name: result.doctor.name, link: resetLink, expiresAt: result.reset.expires_at }))
+  const mail = await sendMail(result.doctor.email, staffResetMail({ name: result.doctor.name, link: resetLink, expiresAt: result.reset.expires_at, locale: await accountLocaleOf(doctorId as string) }))
   return {
     status: "success",
     message: sentMessage(t, mail, result.doctor.email, "reset"),
