@@ -27,5 +27,22 @@
       "signIn": "Volvé a ingresar para cambiar el idioma.",
       "invalid": "Idioma no disponible."
     }
+  },
+  "install": {
+    "button": "Instalar {name}",
+    "iosTitle": "Instalar {name} en tu iPhone o iPad",
+    "iosDescription": "Se abre desde su ícono, como cualquier otra.",
+    "iosDescriptionNotifications": "Se abre desde su ícono, como cualquier otra, y te pueden llegar avisos.",
+    "iosShare": "Tocá Compartir, el cuadrado con una flecha, en la barra de Safari.",
+    "iosAdd": "Elegí «Agregar a inicio».",
+    "iosOpen": "Tocá «Agregar» y abrí {name} desde el ícono nuevo.",
+    "iosVersion": "Para recibir avisos hace falta iOS o iPadOS 16.4 o posterior."
+  },
+  "logout": {
+    "title": "No pudimos cerrar la sesión",
+    "localStopped": "Ya se detuvieron los avisos en este navegador, pero no pudimos comprobar el cierre de la sesión. Revisá la conexión y volvé a intentar.",
+    "connection": "Revisá la conexión y volvé a intentar. Hasta que se cierre, los avisos de este navegador pueden seguir apareciendo.",
+    "retry": "Volver a intentar",
+    "back": "Volver a BataGris"
   }
 }

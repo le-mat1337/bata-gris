@@ -16,6 +16,7 @@ import type { Mail } from "./templates"
  */
 export type MailResult = { ok: true } | { ok: false; reason: "disabled" | "error" }
 
+// i18n-ignore: remitente (marca y dirección), no se traduce
 const DEFAULT_FROM = "BataGris <no-reply@labatagris.com>"
 
 /** Hay envío configurado: sin él, «¿Olvidaste tu contraseña?» no puede prometer un mail. */

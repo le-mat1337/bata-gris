@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState } from "react"
+import { useTranslations } from "next-intl"
 import { AuthAlert } from "@/components/auth/auth-card"
 import { NewPasswordFields } from "@/components/auth/new-password-fields"
 import { resetPasswordAction } from "./actions"
@@ -11,6 +12,7 @@ import { resetPasswordFormInitialState, type ResetPasswordFormState } from "./fo
  * re-valida y consume.
  */
 export function ResetPasswordForm({ token }: { token: string }) {
+  const t = useTranslations("auth.reset")
   const [state, formAction] = useActionState<ResetPasswordFormState, FormData>(
     resetPasswordAction,
     resetPasswordFormInitialState,
@@ -24,7 +26,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           <p>{state.message}</p>
         </AuthAlert>
       )}
-      <NewPasswordFields submitLabel="Guardar contraseña" pendingLabel="Guardando contraseña…" />
+      <NewPasswordFields submitLabel={t("submit")} pendingLabel={t("submitting")} />
     </form>
   )
 }

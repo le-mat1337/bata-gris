@@ -1,5 +1,6 @@
 "use client"
 import { useFormStatus } from "react-dom"
+import { useTranslations } from "next-intl"
 import { signInWithGoogle } from "@/app/(auth)/login/actions"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -17,8 +18,9 @@ function GoogleMark() {
 }
 
 function Submit({ care }: { care: boolean }) {
+  const t = useTranslations("auth.google")
   const { pending } = useFormStatus()
-  const label = pending ? "Abriendo Google…" : "Continuar con Google"
+  const label = pending ? t("opening") : t("continue")
   return care ? (
     <button type="submit" disabled={pending} aria-busy={pending || undefined} className="cuidado-btn-outline w-full justify-center">
       <GoogleMark />
@@ -37,10 +39,12 @@ function Submit({ care }: { care: boolean }) {
  * cuando el proveedor está configurado en Supabase (GOOGLE_AUTH_ENABLED=1).
  */
 export function GoogleSignIn({ care = false, next = null }: { care?: boolean; next?: string | null }) {
+  const t = useTranslations("auth.google")
   return (
     <div className="space-y-3">
       <div className={cn("flex items-center gap-3 text-body-sm", care ? "text-care-muted" : "text-ink-muted")}>
-        <span className={cn("h-px flex-1", care ? "bg-care-line" : "bg-line")} aria-hidden="true" />o
+        <span className={cn("h-px flex-1", care ? "bg-care-line" : "bg-line")} aria-hidden="true" />
+        {t("or")}
         <span className={cn("h-px flex-1", care ? "bg-care-line" : "bg-line")} aria-hidden="true" />
       </div>
       <form action={signInWithGoogle}>

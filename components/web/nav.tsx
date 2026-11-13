@@ -1,17 +1,18 @@
-import { CONTENIDO } from "@/lib/web/contenido"
+import { getTranslations } from "next-intl/server"
+import type { Contenido } from "@/lib/web/contenido"
 import { Figura } from "./imagenes"
 
-const { NAV, MARCA } = CONTENIDO
-
-export function NavWeb() {
+export async function NavWeb({ c }: { c: Contenido }) {
+  const { NAV, MARCA } = c
+  const t = await getTranslations("web.nav")
   return (
     <header className="web-nav">
       <div className="web-wrap">
-        <a href="#inicio" className="web-brand" aria-label={`${MARCA}, inicio de la página`}>
+        <a href="#inicio" className="web-brand" aria-label={t("home", { brand: MARCA })}>
           <Figura size={40} />
           <span aria-hidden="true">{MARCA}</span>
         </a>
-        <nav aria-label="Principal" className="web-links">
+        <nav aria-label={t("main")} className="web-links">
           {NAV.enlaces.map((e) => (
             <a key={e.href} href={e.href} className="web-seccion">
               {e.texto}

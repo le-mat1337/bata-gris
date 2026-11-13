@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState, useSyncExternalStore } from "react"
 import { Download } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { currentIsIos, currentIsStandalone, installMode, type InstallMode } from "@/lib/pwa/platform"
 import { cn } from "@/lib/utils"
@@ -33,7 +34,8 @@ export function useInstall(): { mode: InstallMode; start: () => void; iosOpen: b
 
 /**
  * Pasos para agregar a inicio desde Safari, en iPhone o iPad. Sin `DialogTrigger`, Radix no sabe a dónde volver:
- * `returnFocus` devuelve el foco a quien abrió el diálogo, como en `LogoutDialog`.
+ * `returnFocus` devuelve el foco a quien abrió el diálogo, como en `LogoutDialog`. Se monta en el médico y en el
+ * cuidado: sus textos van en «common.install», que reciben todas las áreas (ADR-042).
  */
 export function InstallIosDialog({
   name,
@@ -51,6 +53,7 @@ export function InstallIosDialog({
   /** Solo el cuidado tiene notificaciones: el médico no promete avisos. */
   avisos?: boolean
 }) {
+  const t = useTranslations("common.install")
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -63,15 +66,15 @@ export function InstallIosDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle className="pr-10">Instalar {name} en tu iPhone o iPad</DialogTitle>
-          <DialogDescription>Se abre desde su ícono, como cualquier otra{avisos ? ", y te pueden llegar avisos" : ""}.</DialogDescription>
+          <DialogTitle className="pr-10">{t("iosTitle", { name })}</DialogTitle>
+          <DialogDescription>{avisos ? t("iosDescriptionNotifications") : t("iosDescription")}</DialogDescription>
         </DialogHeader>
         <ol className="list-decimal space-y-2 pl-6 text-base">
-          <li>Tocá Compartir, el cuadrado con una flecha, en la barra de Safari.</li>
-          <li>Elegí «Agregar a inicio».</li>
-          <li>Tocá «Agregar» y abrí {name} desde el ícono nuevo.</li>
+          <li>{t("iosShare")}</li>
+          <li>{t("iosAdd")}</li>
+          <li>{t("iosOpen", { name })}</li>
         </ol>
-        {avisos && <p className="text-sm opacity-80">Para recibir avisos hace falta iOS o iPadOS 16.4 o posterior.</p>}
+        {avisos && <p className="text-sm opacity-80">{t("iosVersion")}</p>}
       </DialogContent>
     </Dialog>
   )
@@ -79,6 +82,7 @@ export function InstallIosDialog({
 
 /** Botón «Instalar …» con su diálogo de iPhone o iPad. No se muestra si no hay forma de instalar. */
 export function InstallButton({ name, className, dialogClassName, avisos = false }: { name: string; className?: string; dialogClassName?: string; avisos?: boolean }) {
+  const t = useTranslations("common.install")
   const { mode, start, iosOpen, setIosOpen } = useInstall()
   const button = useRef<HTMLButtonElement>(null)
   if (mode === "none") return null
@@ -86,7 +90,7 @@ export function InstallButton({ name, className, dialogClassName, avisos = false
     <>
       <button ref={button} type="button" className={className} onClick={start}>
         <Download className="h-5 w-5" aria-hidden="true" />
-        Instalar {name}
+        {t("button", { name })}
       </button>
       <InstallIosDialog name={name} open={iosOpen} onOpenChange={setIosOpen} className={dialogClassName} returnFocus={() => button.current} avisos={avisos} />
     </>

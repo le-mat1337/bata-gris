@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import { AuthCard, AuthHeading } from "@/components/auth/auth-card"
 import { getPasswordResetByRawToken } from "@/lib/admin/password-resets"
 import { InvalidLink } from "@/components/auth/invalid-link"
@@ -20,19 +21,18 @@ export default async function ResetPasswordPage({
 }) {
   const { token } = await params
   const reset = await getPasswordResetByRawToken(token)
+  const t = await getTranslations("auth")
 
-  if (!reset)
-    return (
-      <InvalidLink>
-        Puede haber vencido o ya haberse usado. Pedí uno nuevo desde «¿Olvidaste tu contraseña?», en el ingreso.
-      </InvalidLink>
-    )
+  if (!reset) return <InvalidLink>{t("invalidLink.reset")}</InvalidLink>
 
   return (
     <AuthCard>
       <div className="space-y-6">
-        <AuthHeading title="Elegí una contraseña nueva">
-          Para la cuenta <strong className="break-all font-semibold text-ink">{reset.email}</strong>.
+        <AuthHeading title={t("reset.title")}>
+          {t.rich("reset.forAccount", {
+            email: reset.email,
+            b: (chunks) => <strong className="break-all font-semibold text-ink">{chunks}</strong>,
+          })}
         </AuthHeading>
         <ResetPasswordForm token={token} />
       </div>

@@ -2,13 +2,16 @@
 
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
 import { CircleAlert, LogOut } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { BrandMark } from "@/components/layout/brand-mark"
 
 /**
  * Error al salir del lado médico (mockup 02): con marca, explicación y reintento. Nunca se
  * muestra como éxito (C-11). «Volver a BataGris» cierra el aviso y deja la página como estaba.
+ * Lo monta ReminderSession en la capa raíz (área «root»): sus textos van en «common.logout» (ADR-042).
  */
 export function LogoutError({ localStopped, onClose }: { localStopped: boolean; onClose: () => void }) {
+  const t = useTranslations("common.logout")
   return (
     <AlertDialogPrimitive.Root open onOpenChange={(open) => !open && onClose()}>
       <AlertDialogPrimitive.Portal>
@@ -21,11 +24,9 @@ export function LogoutError({ localStopped, onClose }: { localStopped: boolean; 
                 <CircleAlert className="size-[1.125rem]" aria-hidden="true" />
               </span>
               <div className="space-y-2">
-                <AlertDialogPrimitive.Title className="text-title-sm">No pudimos cerrar la sesión</AlertDialogPrimitive.Title>
+                <AlertDialogPrimitive.Title className="text-title-sm">{t("title")}</AlertDialogPrimitive.Title>
                 <AlertDialogPrimitive.Description className="text-body text-ink-muted">
-                  {localStopped
-                    ? "Ya se detuvieron los avisos en este navegador, pero no pudimos comprobar el cierre de la sesión. Revisá la conexión y volvé a intentar."
-                    : "Revisá la conexión y volvé a intentar. Hasta que se cierre, los avisos de este navegador pueden seguir apareciendo."}
+                  {localStopped ? t("localStopped") : t("connection")}
                 </AlertDialogPrimitive.Description>
               </div>
               {/* Botón común (no Action): cerrar el diálogo antes de enviar desconectaría el formulario. */}
@@ -35,11 +36,11 @@ export function LogoutError({ localStopped, onClose }: { localStopped: boolean; 
                   className="ui-button button-solid tone-brand inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-control px-4 text-body font-semibold"
                 >
                   <LogOut className="size-[1.125rem]" aria-hidden="true" />
-                  Volver a intentar
+                  {t("retry")}
                 </button>
               </form>
               <AlertDialogPrimitive.Cancel className="inline-flex min-h-11 items-center rounded-control text-body-sm font-semibold text-brand-ink hover:underline">
-                Volver a BataGris
+                {t("back")}
               </AlertDialogPrimitive.Cancel>
             </div>
           </div>

@@ -2,17 +2,21 @@
 
 import { useActionState, useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { enviarConsulta, type EstadoConsulta } from "@/app/(web)/actions"
-import { CONTENIDO } from "@/lib/web/contenido"
+import type { Contenido } from "@/lib/web/contenido"
 import { PERFILES, type Perfil } from "@/lib/web/consulta"
 import { MascotaWeb } from "./imagenes"
 
-const { FORMULARIO } = CONTENIDO
 const ORDEN: Perfil[] = ["profesional", "familiar", "empresa"]
 const INICIAL: EstadoConsulta = { ok: false }
 
-/** Formulario «Soy…» (brief, sección 5). Los errores llegan del servidor; sin validación nativa del navegador. */
-export function ConsultaForm() {
+/**
+ * Formulario «Soy…» (brief, sección 5). Los errores llegan del servidor, ya traducidos; sin validación nativa del
+ * navegador. Los textos del brief llegan por props (FORMULARIO del idioma del pedido); los rótulos, de «web.form».
+ */
+export function ConsultaForm({ textos: FORMULARIO }: { textos: Contenido["FORMULARIO"] }) {
+  const t = useTranslations("web.form")
   const [estado, accion, pendiente] = useActionState(enviarConsulta, INICIAL)
   const [perfil, setPerfil] = useState<Perfil>("profesional")
   const marca = useRef<HTMLInputElement>(null)
@@ -49,7 +53,7 @@ export function ConsultaForm() {
       </div>
     )
 
-  const describir = (name: string, ayuda?: string) => [errores[name] && `web-${name}-error`, ayuda && `web-${name}-ayuda`].filter(Boolean).join(" ") || undefined
+  const describir = (name: string, ayuda?: boolean) => [errores[name] && `web-${name}-error`, ayuda && `web-${name}-ayuda`].filter(Boolean).join(" ") || undefined
   return (
     <form
       action={accion}
@@ -71,7 +75,7 @@ export function ConsultaForm() {
           {ORDEN.map((p) => (
             <label key={p}>
               <input type="radio" name="perfil" value={p} checked={perfil === p} onChange={() => setPerfil(p)} />
-              <span>{PERFILES[p].etiqueta}</span>
+              <span>{t(`profiles.${p}`)}</span>
             </label>
           ))}
         </div>
@@ -79,7 +83,7 @@ export function ConsultaForm() {
       <div className="web-grid2">
         {PERFILES[perfil].campos.map((c) => (
           <div key={c.name} className="web-campo">
-            <label htmlFor={`web-${c.name}`}>{c.label}</label>
+            <label htmlFor={`web-${c.name}`}>{t(`fields.${c.name}`)}</label>
             <input
               id={`web-${c.name}`}
               name={c.name}
@@ -94,7 +98,7 @@ export function ConsultaForm() {
             />
             {c.ayuda && (
               <p id={`web-${c.name}-ayuda`} className="web-ayuda">
-                {c.ayuda}
+                {FORMULARIO.sinSalud}
               </p>
             )}
             {errores[c.name] && (
@@ -116,7 +120,7 @@ export function ConsultaForm() {
       </div>
       {/* Campo trampa: invisible para las personas; los bots lo completan. */}
       <div className="web-trampa" aria-hidden="true">
-        <label htmlFor="web-sitio">Sitio web</label>
+        <label htmlFor="web-sitio">{t("honeypot")}</label>
         <input id="web-sitio" name="sitio" type="text" tabIndex={-1} autoComplete="off" />
       </div>
       <input ref={marca} type="hidden" name="t" defaultValue="" />

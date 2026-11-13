@@ -1,11 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CONTENIDO } from "@/lib/web/contenido"
+import { useTranslations } from "next-intl"
 import { MascotaWeb } from "./imagenes"
 
 /** Botón fijo del celular (brief): se oculta cuando el formulario está a la vista, así no lo tapa. */
-export function FabWeb() {
+export function FabWeb({ texto }: { texto: string }) {
+  const t = useTranslations("web")
   const [oculto, setOculto] = useState(false)
   useEffect(() => {
     const demo = document.getElementById("demo")
@@ -15,10 +16,10 @@ export function FabWeb() {
     return () => observer.disconnect()
   }, [])
   return (
-    <aside className="web-fab" aria-label="Solicitar una demo" data-oculto={oculto} aria-hidden={oculto || undefined}>
+    <aside className="web-fab" aria-label={t("fab")} data-oculto={oculto} aria-hidden={oculto || undefined}>
       <MascotaWeb />
       <a href="#demo" className="web-btn" tabIndex={oculto ? -1 : undefined}>
-        {CONTENIDO.NAV.demo}
+        {texto}
       </a>
     </aside>
   )
