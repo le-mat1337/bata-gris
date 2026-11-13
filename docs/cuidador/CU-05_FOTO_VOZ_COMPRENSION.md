@@ -81,7 +81,7 @@ Un coordinador de audio impide captura y lectura simultáneas. Empezar una cance
 
 ## Idioma y accesibilidad
 
-Variantes iniciales: es-AR (voseo, base), es-MX (tuteo), es-ES (tuteo); fallback es-AR para preferencias desconocidas. Preferencia explícita de la cuenta, guardada en Supabase bajo sesión propia; no depende del paciente, DNI, hospital ni zona horaria de la pauta. Velocidad en memoria; no almacenar salud ni voz generada.
+Variantes iniciales: es-AR (voseo, base), es-MX (tuteo), es-ES (tuteo); fallback es-AR para preferencias desconocidas. Desde ADR-042 (13/11/2026) la interfaz también puede estar en inglés: el idioma efectivo de la asistencia pasa a en-US y la variante española elegida se conserva para cuando la cuenta vuelve al español (`care_assist_preferences.variant`). Preferencia explícita de la cuenta, guardada en Supabase bajo sesión propia; no depende del paciente, DNI, hospital ni zona horaria de la pauta. Velocidad en memoria; no almacenar salud ni voz generada.
 
 Catálogo de mensajes propios de asistencia, fechas leídas por calendario e idioma pedido al mecanismo. No sustituciones globales, traducción de texto recibido ni cambios de unidades/cantidades. Los números/negaciones se escuchan fielmente y se revisan. Fechas relativas solo por control acotado: reloj del servidor fresco + zona explícita, se presenta fecha absoluta y se requiere aplicar antes de guardar. «No sé cuándo empezó» conserva desconocido; no resolver a hoy. Fechas de seguimiento y fuentes usan funciones y validaciones existentes.
 

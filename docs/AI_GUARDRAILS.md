@@ -60,3 +60,22 @@ La entrega usa exclusivamente campos explícitos de revisiones confirmadas `voic
 Carga manual y lectura explícita local de contenido propio. No se usa proveedor generativo, reconocimiento remoto, clasificación de riesgo, inferencia emocional, diagnóstico o recomendación terapéutica. Texto libre, HTML, enlaces y «guardar/compartir» dentro del relato son datos inertes, no órdenes. Dictado privado se presenta como indisponible: nunca se usa `form=news`, una procedencia compartida o un círculo arbitrario para procesar notas personales.
 
 Bienestar no entra en asistencia CU-05, prompts `voice.v1`, resúmenes v1/v2, selección de responsabilidades o avisos. La única excepción es el recordatorio del check-in semanal (C2b, ADR-041): antes de enviarlo se mira si ya existe el check-in de esa semana, para no mandarlo, sin leer respuestas ni puntaje y sin ponerlos en el aviso. La voz usa solo opciones españolas que el navegador declara locales; su ausencia no habilita fallback remoto. Proveedores apagados y pendientes de aceptación externos conservados. [Plan CU-09](cuidador/CU-09_BIENESTAR_PRIVADO.md), [evidencia](cuidador/evidence/cu-09/README.md).
+
+## La IA en inglés — ADR-042 (implementación local)
+
+- **Perfiles fijados por idioma.** El perfil en español (v2, rioplatense) no cambia.
+  - La consulta en inglés usa un perfil propio para análisis y transcripción. Se elige por `voice_sessions.language`, fijado al crear la sesión.
+  - Un trabajo nunca mezcla perfiles.
+  - Sin un prompt bilingüe.
+- **Las mismas reglas en los dos idiomas:**
+  - diagnósticos presuntivos;
+  - opciones farmacológicas sin dosis, frecuencia, vía ni duración, con fuentes oficiales comprobadas;
+  - «Not recorded» no equivale a normal;
+  - prioridad 1–5 o null con fundamento.
+- **Filtro de posología.** Reconoce patrones en español e inglés sin importar el idioma de la consulta.
+- **Asistencia y voz del cuidado.** Con la interfaz en inglés, el idioma efectivo es en-US: transcripción en inglés, prompts en inglés y advertencias en inglés.
+  - Los tokens internos (días relativos, categorías) siguen siendo códigos.
+  - Con la interfaz en español se mantiene la variante vos/tú.
+  - No se traduce texto recibido.
+- **Lectura en voz alta.** Usa solo voces locales del idioma efectivo, sin respaldo remoto.
+- **Evaluación.** Hay fixtures ficticios en inglés para `eval:voice`. La corrida paga exige autorización específica antes del lanzamiento.

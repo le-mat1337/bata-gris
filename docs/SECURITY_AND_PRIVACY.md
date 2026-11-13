@@ -384,3 +384,19 @@ Eventos, recibos y pérdidas de acceso tienen RLS, historia inmutable y ausencia
 - Antispam: campo trampa, tiempo mínimo de 3 s cuando hay JavaScript y casilla «No soy un robot»; un bot recibe el mismo «¡Gracias!» sin guardar nada.
 - `/privacidad` declara este tratamiento y usa info@labatagris.com como contacto.
 
+
+## Idioma de la interfaz (ADR-042) — implementación local
+
+- **Datos guardados.** `account_preferences(user_id, ui_locale)` guarda solo `es-AR` o `en-US`, sin datos de salud.
+  - Tiene RLS y no la puede leer ni escribir el cliente.
+  - Se cambia con `account_locale()` bajo la sesión propia.
+  - `account_locale_init()` lo puede usar solo `service_role`, y solo si la cuenta no eligió idioma.
+  - El valor se copia a `auth.users.raw_app_meta_data.ui_locale`, que el cliente no puede escribir. Así el proxy lo lee del `getUser()` que ya hace, sin otra consulta.
+- **Cookie `bg-locale`:**
+  - Guarda solo el idioma (un año, `SameSite=Lax`, `Secure` en https).
+  - Con sesión, manda la preferencia de la cuenta.
+  - `?lang=` solo cambia el idioma de quien no tiene sesión.
+- **Cabecera interna `x-bg-locale`.** La fija el proxy en cada pedido y pisa la que mande el cliente.
+- **Rutas sin cambios.** Siguen intactos los encabezados de privacidad del cuidado (`no-store`, `no-referrer`, `noindex`), las rutas permitidas de Supabase y los destinos de las push.
+- **Avisos push.** El payload sigue con códigos y número, sin nombres ni salud. El teléfono arma el texto en el idioma efectivo de la cuenta.
+- **`/privacidad` en inglés.** Es una traducción de cortesía y prevalece la versión en español. Necesita revisión legal antes del lanzamiento.
