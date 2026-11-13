@@ -5,7 +5,7 @@
   "copyLink": "If the button doesn't work, copy this link into your browser:",
   "inviteSubject": "Your invitation to {brand}",
   "staffInvite": {
-    "body": "You've been invited to try BataGris, the assistant for medical consultations. To activate your account, choose a password using this link.",
+    "body": "You've been invited to try BataGris, an assistant for medical consultations. To activate your account, use this link to choose a password.",
     "action": "Activate my account"
   },
   "reset": {
@@ -20,7 +20,7 @@
     "action": "Accept the invitation"
   },
   "careAccountInvite": {
-    "intro": "You've been invited to try Bata Gris, a space to organize the care of a family member: medications, care instructions, appointments, expenses, and a journal.",
+    "intro": "You've been invited to try Bata Gris, a space for organizing a family member's care: medications, care instructions, appointments, expenses, and a journal.",
     "next": "Use this link to create your account with this email address. Then you can add the person you care for.",
     "action": "Create my account"
   },
