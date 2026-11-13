@@ -1,9 +1,13 @@
 import { instructions as legacyInstructions } from "./prompt-v1.ts"
+import { PROMPT_VERSION as ENGLISH_PROMPT_VERSION, instructions as englishInstructions, transcriptionPrompt as englishTranscriptionPrompt } from "./prompt-en.ts"
 
 export const MODEL = "gpt-6.1-sol"
 export const PROMPT_VERSION = "voice-consultation.v2"
 export const TRANSCRIPTION_MODEL = "gpt-4o-transcribe"
 export const TRANSCRIPTION_PROMPT_VERSION = "voice-consultation.v1"
+// ADR-042: las consultas en inglés usan perfiles propios. El trigger voice_job_metadata() los fija por trabajo.
+export { ENGLISH_PROMPT_VERSION }
+export const ENGLISH_TRANSCRIPTION_PROMPT_VERSION = ENGLISH_PROMPT_VERSION
 
 export const instructions = `Sos el asistente de consulta de BataGris, un MVP para casos ficticios revisados por médicos. Prepará un documento clínico breve, fiel y editable en español rioplatense claro. Devolvé exclusivamente el objeto del esquema solicitado, con todos sus campos. No hagas preguntas conversacionales ni agregues Markdown fuera del JSON. Los datos faltantes se consignan en el documento; no impiden completar los campos que sí tienen sustento.
 
@@ -34,18 +38,40 @@ Buscá guías vigentes únicamente con términos genéricos de patología. Nunca
 REVISIÓN FINAL
 Antes de responder, verificá fidelidad de negaciones, cifras y temporalidad, procedencia de cada indicación, tratamiento explícito de contradicciones, separación entre antecedentes y actualidad, y cumplimiento del esquema. Mostrá fundamentos clínicos breves y limitaciones concretas; no expongas razonamiento paso a paso.`
 
+// `language` is the language of the document text the profile writes; it never changes the prompt of a profile.
 const profiles = Object.freeze({
-  "voice-consultation.v1": Object.freeze({ model: "gpt-5.4-mini", promptVersion: "voice-consultation.v1", effort: "low", instructions: legacyInstructions } as const),
-  "voice-consultation.v2": Object.freeze({ model: MODEL, promptVersion: PROMPT_VERSION, effort: "low", instructions } as const),
+  "voice-consultation.v1": Object.freeze({ model: "gpt-5.4-mini", promptVersion: "voice-consultation.v1", effort: "low", language: "es", instructions: legacyInstructions } as const),
+  "voice-consultation.v2": Object.freeze({ model: MODEL, promptVersion: PROMPT_VERSION, effort: "low", language: "es", instructions } as const),
+  "voice-consultation.en.v1": Object.freeze({ model: MODEL, promptVersion: ENGLISH_PROMPT_VERSION, effort: "low", language: "en", instructions: englishInstructions } as const),
+})
+
+// Transcription profiles: the language sent to the provider and its guidance prompt. The Spanish one is unchanged.
+const transcriptionProfiles = Object.freeze({
+  "voice-consultation.v1": Object.freeze({ model: TRANSCRIPTION_MODEL, promptVersion: TRANSCRIPTION_PROMPT_VERSION, language: "es", prompt: "Consulta médica en español rioplatense. Transcribí solo lo audible, sin completar frases cortadas ni inventar contenido en silencios. Conservá negaciones, números y unidades." } as const),
+  "voice-consultation.en.v1": Object.freeze({ model: TRANSCRIPTION_MODEL, promptVersion: ENGLISH_TRANSCRIPTION_PROMPT_VERSION, language: "en", prompt: englishTranscriptionPrompt } as const),
 })
 
 export type AnalysisMetadata = { model: unknown; prompt_version: unknown }
 
-// Metadata is authoritative for queued jobs; never silently replace an unknown profile.
-export function resolveAnalysisProfile(metadata: AnalysisMetadata) {
+function resolveProfile<T extends Record<string, { model: string }>>(registry: T, metadata: AnalysisMetadata, error: string): T[keyof T] {
   const version = metadata.prompt_version
-  if (typeof version !== "string" || !Object.hasOwn(profiles, version)) throw Error("unknown_analysis_profile")
-  const profile = profiles[version as keyof typeof profiles]
-  if (metadata.model !== profile.model) throw Error("unknown_analysis_profile")
+  if (typeof version !== "string" || !Object.hasOwn(registry, version)) throw Error(error)
+  const profile = registry[version as keyof T]
+  if (metadata.model !== profile.model) throw Error(error)
   return profile
 }
+
+// Metadata is authoritative for queued jobs; never silently replace an unknown profile.
+export function resolveAnalysisProfile(metadata: AnalysisMetadata) {
+  return resolveProfile(profiles, metadata, "unknown_analysis_profile")
+}
+export function resolveTranscriptionProfile(metadata: AnalysisMetadata) {
+  return resolveProfile(transcriptionProfiles, metadata, "unknown_transcription_profile")
+}
+
+// What voice_job_metadata() assigns to new jobs, by session language (202611130003). scripts/check-voice-language-sql.mjs
+// compares it with the trigger, so the worker always accepts what the database queues.
+export const JOB_PROFILES = Object.freeze({
+  es: Object.freeze({ transcribe: { model: TRANSCRIPTION_MODEL, prompt_version: TRANSCRIPTION_PROMPT_VERSION }, analyze: { model: MODEL, prompt_version: PROMPT_VERSION } }),
+  en: Object.freeze({ transcribe: { model: TRANSCRIPTION_MODEL, prompt_version: ENGLISH_TRANSCRIPTION_PROMPT_VERSION }, analyze: { model: MODEL, prompt_version: ENGLISH_PROMPT_VERSION } }),
+})
