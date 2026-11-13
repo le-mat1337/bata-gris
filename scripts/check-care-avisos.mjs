@@ -121,7 +121,7 @@ await check(async () => {
     // ADR-042: con la interfaz en inglés el idioma efectivo es en-US.
     [v2({ locale: "en-US" }), "You have 4 things for today."],
     [v2({ locale: "en-US", n: 1 }), "You have 1 thing for today."],
-    [v2({ kind: "semana", n: undefined, locale: "en-US" }), "How was your week? Do your check-in in BataGris."],
+    [v2({ kind: "semana", n: undefined, locale: "en-US" }), "How was your week? Open BataGris for your weekly check-in."],
   ]
   for (const [payload, texto] of casos) {
     const sw = serviceWorker()

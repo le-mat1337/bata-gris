@@ -43,7 +43,7 @@ const COPY = {
   },
   en: {
     day: n => `You have ${n} ${n === 1 ? "thing" : "things"} for today.`,
-    week: "How was your week? Do your check-in in BataGris.",
+    week: "How was your week? Open BataGris for your weekly check-in.",
     reminder: "You have a reminder in BataGris. Open the app to see it.",
   },
 }
