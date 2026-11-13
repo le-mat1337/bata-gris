@@ -1,7 +1,7 @@
 {
   "document": {
     "noticeV1": "Information provided by patients/caregivers. It is not a confirmed clinical document, nor a diagnosis, physical exam, or clinical finding.",
-    "noticeV2": "Summary prepared by patients/caregivers. It distinguishes text published by clinicians, family contributions, reviewed scheduling, and reported outcomes. It is not a confirmed clinical document.",
+    "noticeV2": "Summary prepared by patients/caregivers. It distinguishes text published by clinicians, family contributions, reviewed plans, and reported results. It is not a confirmed clinical document.",
     "notRecorded": {
       "masculine": "Not recorded",
       "feminine": "Not recorded",
@@ -15,16 +15,16 @@
     },
     "stored": {
       "professionalDelivery": "Shared by a clinician in BataGris",
-      "replacedExplicitly": "Source explicitly replaced by a newer share. Review the scheduling; this is not an order to discontinue.",
-      "sourceWithdrawn": "Clinician source withdrawn: review the scheduling. This does not mean the treatment should be stopped.",
-      "sourceReplaced": "Clinician source replaced: review the scheduling. This does not mean the treatment should be stopped.",
+      "replacedExplicitly": "Source explicitly replaced by a newer share. Review the plan; this is not an order to discontinue.",
+      "sourceWithdrawn": "Clinician's source withdrawn: review the plan. This does not mean stopping the treatment.",
+      "sourceReplaced": "Clinician's source replaced: review the plan. This does not mean stopping the treatment.",
       "reportedCondition": "Reported condition"
     },
     "professional": {
       "verified": "Verified clinician source: {name} · {field}",
-      "consultation": "Consultation {consultation} · confirmed revision {revision} · encounter recorded {encounter} · confirmed {confirmed}",
+      "consultation": "Doctor's visit {consultation} · confirmed revision {revision} · encounter recorded {encounter} · confirmed {confirmed}",
       "publication": "Publication {publication} · item {item} · published {published}",
-      "incorporated": "Added to care by {name} on {at}; scheduling and outcomes are as reported by the care circle."
+      "incorporated": "Added to care by {name} on {at}; the plan and results are as reported by the care circle."
     },
     "instructionStates": {
       "active": "Recorded as active",
@@ -69,7 +69,7 @@
       "instructionLate": "Care instruction {id} · entered after the period"
     },
     "instructions": {
-      "title": "Recorded care instructions and versions for the period",
+      "title": "Recorded directions and versions for the period",
       "header": "Care instruction {id} · Original author: {author} · Entered: {at}",
       "headerRetrospective": "Care instruction {id} · Original author: {author} · Entered: {at} · Information entered retroactively",
       "neverOrganized": "Follow-up was never set up: scheduled times cannot be assessed, and nonadherence cannot be inferred.",
@@ -90,7 +90,7 @@
       "resolvedByCircle": "The care circle reported this as resolved; it is not a verified medical answer."
     },
     "schedules": {
-      "title": "Scheduling, scheduled times, and provenance",
+      "title": "Plans, scheduled times, and provenance",
       "header": "Schedule {id} · Care instruction {instruction}, version {version} · {zone}",
       "range": "Start: {start} · Inclusive end: {end} · Scheduled by: {name} · Recorded: {at}",
       "noEnd": "Not set",
@@ -104,7 +104,7 @@
       "title": "Scope and missing information",
       "noNewsNoSymptoms": "Having no logged updates does not mean there were no symptoms. Accounts and check marks are reported statements; if they differ, both sources are kept without clinical interpretation.",
       "dates": "The logging date, the event date, and the correction date are different. Medication active at cutoff describes the record, not a confirmation that it is clinically current.",
-      "sources": "Only the sources in this version are included. Original supporting files, other notes from the care circle, and private well-being entries are not part of this document.",
+      "sources": "Only the sources in this version are included. Original attachments, other notes from the care circle, and private well-being entries are not part of this document.",
       "sharing": "Preparing or copying does not automatically share anything in BataGris. Withdrawing a publication prevents new views; it does not remove copies already downloaded."
     },
     "emptyNews": "No updates logged in this selection.",
@@ -202,7 +202,7 @@
     "reloadFailed": "We couldn't check the versions and recipients.",
     "done": {
       "publish": "Version shared in BataGris with the selected doctor. No messages were sent, and this doesn't confirm it was read.",
-      "save": "Version saved to prepare for the appointment. It isn't shared with a doctor yet.",
+      "save": "Version saved to prepare for the doctor's visit. It isn't shared with a doctor yet.",
       "withdraw": "Publication withdrawn. Copies already downloaded can't be withdrawn.",
       "preview": "Preview ready. Review the dates and content."
     },
@@ -230,7 +230,7 @@
       "include": "What to include",
       "share": "Share"
     },
-    "prepare": "Prepare for the appointment",
+    "prepare": "Prepare for the doctor's visit",
     "stepOf": "Step {step} of {total}",
     "stepDone": " (done)",
     "stepCurrent": " (current step)",
@@ -320,11 +320,11 @@
   "diario": {
     "range": "{sameMonth, select, yes {{toMonth} {fromDay}–{toDay}} other {{fromMonth} {fromDay} – {toMonth} {toDay}}}",
     "copy": {
-      "mineTitle": "My summary before {name}'s appointment",
+      "mineTitle": "My summary before {name}'s doctor's visit",
       "questionsHeading": "TO ASK THE DOCTOR:",
       "noQuestions": "You haven't marked any note as a “question” yet. When you add something to the journal, mark it as a question so it shows up here.",
       "daysHeading": "HOW THE PAST FEW DAYS WENT (your notes):",
-      "mineFooter": "This is just for you, to have on hand at the appointment.",
+      "mineFooter": "This is just for you, to have on hand at the doctor's visit.",
       "familyTitle": "*Weekly summary for {name}*",
       "preparedBy": "Prepared by {name} · {date}",
       "someoneCaring": "the caregiver",
@@ -390,15 +390,15 @@
     "noWeekObservations": "No observations this week.",
     "earlierWeeks": "Show earlier weeks",
     "pendingCount": "{count, plural, one {# open} other {# open}}",
-    "nextAppointment": "For the next appointment",
+    "nextAppointment": "For the next doctor's visit",
     "noQuestions": "No open questions. Add one with the “Question” type.",
     "resolveHint": "Mark it resolved once you've asked. It isn't a medical answer.",
     "prepareSummary": "Prepare summary for the doctor",
     "share": {
       "title": "To keep on hand or share",
-      "mineTitle": "My summary for the appointment",
+      "mineTitle": "My summary for the doctor's visit",
       "mineBody": "Just for you: open questions and how the past few days went. It isn't sent.",
-      "mineAria": "View and copy my summary for the appointment",
+      "mineAria": "View and copy my summary for the doctor's visit",
       "viewCopy": "View and copy",
       "familyTitle": "Weekly summary for a family member",
       "familyBody": "Text to paste into a chat from your phone.",
@@ -476,7 +476,7 @@
       "conflict": "Someone else changed this observation. Go back to the Journal, refresh the list, and correct it again.",
       "uncertain": "The result is uncertain. Check before saving again.",
       "categoryLegend": "What do you want to note?",
-      "categoryHint": "“Question” saves it for the next appointment; “Note” is something to tell the doctor.",
+      "categoryHint": "“Question” saves it for the next doctor's visit; “Note” is something to tell the doctor.",
       "questionLabel": "What do you want to ask?",
       "textLabel": "What did you notice?",
       "placeholder": "Write what you noticed…",
@@ -496,7 +496,7 @@
     "review": {
       "title": "Confirm before saving",
       "titleCorrection": "Confirm the correction",
-      "when": "{when, select, question {Question for the appointment} unknown {Happened on an unknown date} today {Happened today, {date} (day only)} yesterday {Happened yesterday, {date} (day only)} other {Happened on {date} (day only)}}{linked, select, yes { · related to “{name}”} other {}}.",
+      "when": "{when, select, question {Question for the doctor's visit} unknown {Happened on an unknown date} today {Happened today, {date} (day only)} yesterday {Happened yesterday, {date} (day only)} other {Happened on {date} (day only)}}{linked, select, yes { · related to “{name}”} other {}}.",
       "reason": "Reason: {reason}. The previous version stays in the history.",
       "shared": "It's shared with the people caring for this person. It doesn't notify the doctor; that's what the summary for the doctor is for.",
       "linkNote": "Linking it to a care instruction doesn't change any follow-up record.",

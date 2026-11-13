@@ -74,7 +74,7 @@ export async function summaryExport(
     t = translator(locale, "careSummaries")
   const body =
     format === "text"
-      ? summaryText(record, t, locale)
+      ? summaryText(record, { summaries: t, instructions: translator(locale, "careInstructions") }, locale)
       : new Uint8Array(await careSummaryPdf(record, locale))
   // PDF rendering can take time: deny delivery if revocation committed meanwhile.
   await read()

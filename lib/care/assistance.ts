@@ -1,9 +1,6 @@
 import { z } from "zod"
-import { createTranslator } from "use-intl/core"
 import type { Messages } from "@/messages"
 import type { Translator } from "@/lib/i18n/types"
-import { DEFAULT_TIME_ZONE, intlFallback, onIntlError } from "@/lib/i18n/messages-core"
-import spanishAssist from "@/messages/es-AR/careAssist.json"
 import { instructionContentSchema, instructionCommandSchema, validDate } from "./instructions"
 import { newsCommandSchema } from "./news"
 import { followCommandSchema, dayInZone, shiftDay } from "./follow-up"
@@ -139,20 +136,11 @@ export const careVariant = (locale: CareLocale | null | undefined): CareVoice =>
 export const effectiveCareLocale = (uiLocale: string, variant: CareVariant): CareLocale =>
   uiLocale === "en-US" ? "en-US" : variant
 
+// Traductor de careAssist en el idioma de la interfaz (ADR-042); la variante vos/tú sale del idioma efectivo.
 export type AssistT = Translator<"careAssist">
-// Migración (ADR-042): las pantallas de otros tramos que todavía llaman sin `t` reciben el español del mismo archivo de
-// mensajes (no hay una segunda copia). Quitar el valor por defecto cuando todas las llamadas pasen su traductor.
-export const assistSpanish: AssistT = createTranslator({
-  locale: "es-AR",
-  messages: { careAssist: spanishAssist } as unknown as Messages,
-  namespace: "careAssist",
-  timeZone: DEFAULT_TIME_ZONE,
-  onError: onIntlError,
-  getMessageFallback: intlFallback,
-})
 // Only application-owned copy. Never pass received clinical text to this function.
-export type AssistCopyKey = keyof typeof spanishAssist.copy
-export function assistCopy(key: AssistCopyKey, locale: CareLocale, t: AssistT = assistSpanish) {
+export type AssistCopyKey = keyof Messages["careAssist"]["copy"]
+export function assistCopy(key: AssistCopyKey, locale: CareLocale, t: AssistT) {
   return t(`copy.${key}`, { variant: careVariant(locale) })
 }
 export function spokenDay(day: string, locale: CareLocale) {

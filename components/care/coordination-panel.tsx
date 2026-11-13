@@ -15,7 +15,7 @@ import { lugarDe } from "@/lib/care/personal"
 import { useFormat } from "@/lib/i18n/use-format"
 type Props={patient:CarePatientSummary;enabled:boolean;onDenied:()=>void;schedule?:Schedule;title?:string}
 export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props) {
- const t=useTranslations("careNetwork"), tc=useTranslations("common"), locale=useLocale(), f=useFormat()
+ const t=useTranslations("careNetwork"), ti=useTranslations("careInstructions"), tw=useTranslations("careWellbeing"), tc=useTranslations("common"), locale=useLocale(), f=useFormat()
  const stamp=(s:string,zone?:string)=>new Date(s).toLocaleString(locale,{timeZone:zone,dateStyle:"short",timeStyle:"short"})
  // Etiqueta de un evento de la historia: solo un código conocido se traduce (antes, uno desconocido no mostraba nada).
  const eventLabel=(a:string)=>isCoordinationAction(a)?t(`coordination.events.${a}`):""
@@ -46,7 +46,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
  const before=history.find((e,i)=>e.version>1&&history[i+1]?.version!==e.version-1)?.version??null
  // Nombre y rol, sin identificadores internos (OBS-17).
  const memberLabel=(id:string)=>{const m=data?.members.find(m=>m.id===id);return m?`${m.name} · ${t(`coordination.roles.${m.role}`)}`:t("coordination.member")}
- const scope=state?coordinationText({t,locale},state,schedule?.config.zone):""
+ const scope=state?coordinationText({t,ti,locale},state,schedule?.config.zone):""
  const open=(a:CoordinationCommand["action"])=>{opener.current=document.activeElement as HTMLElement;setAction(a);setTarget("");setThrough("");setReview(null);setPending(null);setConflict(false);setNotice("")}
  const lastDay=schedule?[shiftDay(dayInZone(schedule.config.zone),30),schedule.config.end].filter((d):d is string=>Boolean(d)).sort()[0]:""
  async function prepare(){
@@ -78,7 +78,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
   finally{if(live.current)setBusy(false)}
  }
  if(!enabled)return null
- const reviewLines=review&&schedule?[patient.name+" · "+lugarDe(patient),t(`coordination.actions.${review.action}`),t("coordination.review.source",{version:String(schedule.sourceVersion),zone:zoneLabel(schedule.config.zone)}),review.target?t("coordination.review.recipient",{member:memberLabel(review.target)}):t("coordination.review.ownAccount"),`${schedule.config.end?t("coordination.review.periodRange",{start:f.day(schedule.config.start),end:f.day(schedule.config.end)}):t("coordination.review.periodOpen",{start:f.day(schedule.config.start)})} ${schedule.closedAt?t("coordination.review.closing",{when:sentence(stamp(schedule.closedAt,schedule.config.zone))}):""}`,
+ const reviewLines=review&&schedule?[patient.name+" · "+lugarDe(patient,tw),t(`coordination.actions.${review.action}`),t("coordination.review.source",{version:String(schedule.sourceVersion),zone:zoneLabel(schedule.config.zone,ti)}),review.target?t("coordination.review.recipient",{member:memberLabel(review.target)}):t("coordination.review.ownAccount"),`${schedule.config.end?t("coordination.review.periodRange",{start:f.day(schedule.config.start),end:f.day(schedule.config.end)}):t("coordination.review.periodOpen",{start:f.day(schedule.config.start)})} ${schedule.closedAt?t("coordination.review.closing",{when:sentence(stamp(schedule.closedAt,schedule.config.zone))}):""}`,
     review.through?t("coordination.review.through",{date:throughDay(review.through)}):
     review.action==="resign"?t("coordination.review.resign"):
     ["reject","cancel"].includes(review.action)?t("coordination.review.endProposal"):
@@ -95,7 +95,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
   {data&&<>
    {!schedule&&<>
     <ul className="divide-y divide-care-line">{data.members.map(m=><li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3"><p className="font-medium">{m.name}{m.self&&<span className="font-normal text-care-muted"> · {t("coordination.you")}</span>}{!m.enabled&&<span className="font-normal text-care-muted"> · {t("coordination.unavailable")}</span>}</p><span className={`cuidado-tag ${m.role==="patient"?"bg-care-purple-soft text-care-purple-ink":"bg-care-rose-soft text-care-rose-ink"}`}>{t(`coordination.roles.${m.role}`)}</span></li>)}</ul>
-    <p className={note}>{t("coordination.membersNote",{name:patient.name,place:lugarDe(patient)})}</p>
+    <p className={note}>{t("coordination.membersNote",{name:patient.name,place:lugarDe(patient,tw)})}</p>
     <h3 className="font-medium">{t("coordination.proposalsForYou")}</h3>
     {data.schedules.filter(s=>s.state.proposal?.target===self?.id).map(s=><p key={s.scheduleId}><a className={`cuidado-btn-outline ${btn}`} href={`#org-${s.scheduleId}`}>{t("coordination.reviewProposal")}</a></p>)}
     {!data.schedules.some(s=>s.state.proposal?.target===self?.id)&&<p className="text-care-muted">{t("coordination.noProposals")}</p>}
@@ -104,7 +104,7 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
     <p>{holder?t("coordination.holderUntil",{name:holder.name,date:until(holder.until)}):t("coordination.nobody")}</p>
     {holder&&<p className={note}>{t("coordination.holderDetail",{accepted:sentence(stamp(holder.acceptedAt,schedule.config.zone)),since:stamp(holder.since,schedule.config.zone),until:stamp(holder.until,schedule.config.zone)})}</p>}
     {proposal&&<p className={alert}>{[t("coordination.proposalTo",{handover:proposal.handover?"yes":"no",member:memberLabel(proposal.target)}),proposal.target===self?.id?t("coordination.pendingYours"):t("coordination.notYetAccepted"),holder?t("coordination.holderWaits",{name:holder.name}):t("coordination.nobodyAccepted"),t("coordination.proposalEnds",{until:stamp(proposal.until,schedule.config.zone),expires:sentence(stamp(proposal.expires,schedule.config.zone))})].join(" ")}</p>}
-    {state.reason&&<p className={alert}>{closureReason(state.reason)}</p>}
+    {state.reason&&<p className={alert}>{closureReason(state.reason,ti)}</p>}
     <div className="flex flex-wrap gap-2">
      {state.available&&!holder&&!proposal&&<><button type="button" className={`cuidado-btn-outline ${btn}`} onClick={()=>open("assume")}>{t("coordination.buttons.assume")}</button><button type="button" className={`cuidado-btn-ghost ${btn}`} disabled={!data.members.some(m=>m.enabled&&!m.self)} onClick={()=>open("propose")}>{t("coordination.buttons.propose")}</button></>}
      {holder?.member===self?.id&&<><button type="button" className={`cuidado-btn-outline ${btn}`} disabled={!!proposal||!data.members.some(m=>m.enabled&&!m.self)} onClick={()=>open("handover")}>{t("coordination.buttons.handover")}</button><button type="button" className={`cuidado-btn-ghost ${btn}`} onClick={()=>open("resign")}>{t("coordination.buttons.resign")}</button></>}
@@ -126,14 +126,14 @@ export function CareCoordination({patient,enabled,onDenied,schedule,title}:Props
   <Dialog.Root open={!!action} onOpenChange={open=>{if(!open&&!busy&&!pending){setAction(null);setReview(null);setConflict(false)}}}>
    <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-[#2a214866]"/><Dialog.Content onCloseAutoFocus={e=>{e.preventDefault();opener.current?.focus()}} className="cuidado-dialog fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[480px] -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto p-6" aria-describedby="coordination-description">
     <Dialog.Title className="text-[1.375rem]">{action?(title?t("coordination.dialog.titleWith",{action:t(`coordination.actions.${action}`),title}):t(`coordination.actions.${action}`)):t("coordination.dialog.title")}</Dialog.Title>
-    <Dialog.Description id="coordination-description" className="text-care-muted">{t("coordination.dialog.description",{name:patient.name,place:lugarDe(patient)})}</Dialog.Description>
+    <Dialog.Description id="coordination-description" className="text-care-muted">{t("coordination.dialog.description",{name:patient.name,place:lugarDe(patient,tw)})}</Dialog.Description>
     {data&&schedule&&<details><summary className="flex min-h-11 cursor-pointer items-center text-[0.9375rem]">{t("coordination.dialog.instruction")}</summary><InstructionSummary content={schedule.source.content} revision={schedule.source}/></details>}
     {error&&<p role="alert" className="rounded-2xl bg-care-danger-soft p-3 text-[0.9375rem]">{error}</p>}
     {notice&&<p role="status">{notice}</p>}
     {!data?<p>{t("coordination.dialog.wait")}</p>:<>
     {review?<div className="space-y-2 rounded-2xl bg-care-bg2 p-4 text-[0.9375rem]"><CareReader sections={[{title:t("coordination.dialog.reviewTitle"),lines:reviewLines}]} label={t("coordination.dialog.listen")} enabled={enabled}/>{reviewLines.map((line,i)=><p key={i}>{line}</p>)}</div>:<div className="space-y-4">
      {action&&["propose","handover"].includes(action)&&<div><label className="cuidado-label" htmlFor="coord-target">{t("coordination.dialog.target")}</label><select id="coord-target" className="cuidado-field" value={target} onChange={e=>setTarget(e.target.value)}><option value="">{t("coordination.dialog.chooseTarget")}</option>{data.members.filter(m=>!m.self&&(m.enabled||m.id===target)).map(m=><option key={m.id} value={m.id} disabled={!m.enabled}>{memberLabel(m.id)}{!m.enabled?` · ${t("coordination.dialog.targetUnavailable")}`:""}</option>)}</select></div>}
-     {action&&["assume","propose"].includes(action)&&schedule&&<div><label className="cuidado-label" htmlFor="coord-through">{t("coordination.dialog.lastDay")}</label><input id="coord-through" className="cuidado-field num" style={{maxWidth:"12rem"}} type="date" value={through} min={dayInZone(schedule.config.zone)} max={lastDay} aria-describedby="coord-through-ayuda" onChange={e=>setThrough(e.target.value)}/><p id="coord-through-ayuda" className="cuidado-hint mt-1.5">{t("coordination.dialog.lastDayHint",{zone:zoneLabel(schedule.config.zone)})}</p></div>}
+     {action&&["assume","propose"].includes(action)&&schedule&&<div><label className="cuidado-label" htmlFor="coord-through">{t("coordination.dialog.lastDay")}</label><input id="coord-through" className="cuidado-field num" style={{maxWidth:"12rem"}} type="date" value={through} min={dayInZone(schedule.config.zone)} max={lastDay} aria-describedby="coord-through-ayuda" onChange={e=>setThrough(e.target.value)}/><p id="coord-through-ayuda" className="cuidado-hint mt-1.5">{t("coordination.dialog.lastDayHint",{zone:zoneLabel(schedule.config.zone,ti)})}</p></div>}
      <p className="text-[0.9375rem]">{scope}</p>{action==="resign"&&<p className={alert}>{t("coordination.dialog.resignAlert")}</p>}
     </div>}
     <div className="flex flex-col gap-2">

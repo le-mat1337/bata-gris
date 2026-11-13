@@ -15,12 +15,15 @@ import { lugarDe } from "@/lib/care/personal"
 // desde CU-10, invitar a otro familiar a compartir el cuidado.
 export function MembersScreen({ patient, enabled, onDenied, startInvite = false }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void; startInvite?: boolean }) {
   const t = useTranslations("careNetwork")
+  const ti = useTranslations("careInstructions")
+  const td = useTranslations("careDeliveries")
+  const tw = useTranslations("careWellbeing")
   const follow = useFollow(patient, enabled, onDenied)
   const open = follow.schedules.filter((s) => !s.closedAt)
   const base = circleBase(patient)
   return (
     <ScreenBody>
-      <PageHead title={t("members.title")} sub={`${patient.name} · ${lugarDe(patient)}`} />
+      <PageHead title={t("members.title")} sub={`${patient.name} · ${lugarDe(patient, tw)}`} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
         <div className="min-w-0 space-y-5">
           <CareCoordination patient={patient} enabled={enabled} onDenied={onDenied} />
@@ -43,7 +46,7 @@ export function MembersScreen({ patient, enabled, onDenied, startInvite = false 
           )}
           <div className="mt-1 divide-y divide-care-line">
             {open.map((s) => (
-              <CareCoordination key={s.id} patient={patient} enabled={enabled} onDenied={onDenied} schedule={s} title={instructionLabel(s.source.content, s.source.professionalSource)} />
+              <CareCoordination key={s.id} patient={patient} enabled={enabled} onDenied={onDenied} schedule={s} title={instructionLabel(s.source.content, s.source.professionalSource, ti, td)} />
             ))}
           </div>
         </Card>

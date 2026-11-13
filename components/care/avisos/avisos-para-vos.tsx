@@ -26,7 +26,7 @@ export function EnlaceAvisos({ children }: { children: string }) {
 }
 
 export function AvisosParaVos() {
-  const t = useTranslations("careReminders"), locale = useLocale()
+  const t = useTranslations("careReminders"), ti = useTranslations("careInstructions"), locale = useLocale()
   // 0 = domingo, como semanaDia y Date.getDay; con mayúscula inicial («Miércoles»).
   const dias = weekdayNames(locale).map((d) => capitalize(locale, d))
   const failure = (e: unknown) => (e as Error).message || t("forYou.resultUnverified")
@@ -66,7 +66,7 @@ export function AvisosParaVos() {
       await pedir("/api/care/notices", { action: "preferences", operationId: crypto.randomUUID(), expectedVersion: version ?? 0, ...form, zona })
       const d = await load()
       // Con la cuenta en pausa no sale nada: no decir «Te avisamos».
-      setAviso(!(form.dia || form.semana) ? t("forYou.savedOff") : d && !d.account.enabled ? t("forYou.savedPaused") : t("forYou.saved", { zone: zoneLabel(zona) }))
+      setAviso(!(form.dia || form.semana) ? t("forYou.savedOff") : d && !d.account.enabled ? t("forYou.savedPaused") : t("forYou.saved", { zone: zoneLabel(zona, ti) }))
     } catch (e) { setAviso(failure(e)) } finally { setSaving(false) }
   }
   async function reanudar() {

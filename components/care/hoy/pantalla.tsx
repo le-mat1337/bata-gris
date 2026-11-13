@@ -3,6 +3,7 @@ import { CalendarDays, CheckCircle2, CircleHelp, FileClock, FlaskConical } from 
 import { useLocale, useTranslations } from "next-intl"
 import type { AppLocale } from "@/lib/i18n/config"
 import type { Translator } from "@/lib/i18n/types"
+import type { InstructionsT } from "@/lib/care/instructions"
 import type { CarePerson } from "../proto/people"
 import { Mascota } from "../frame/pieces"
 import { CareReader } from "../care-reader"
@@ -18,6 +19,8 @@ import { Punto, queTurno, TramiteFila, TurnoFila } from "./filas"
 
 type People = { yo: CarePerson | null; familiares: CarePerson[] }
 type T = Translator<"careToday">
+// Rótulos de las ocasiones y nombres de los hábitos, como en «Hábitos» y el seguimiento.
+type Labels = { ti: InstructionsT; td: Translator<"careDeliveries"> }
 // Ids de las tarjetas (aria-labelledby).
 const ID = { sinConfirmar: "hoy-sin-confirmar", medicacion: "hoy-medicacion", turnos: "hoy-turnos", vence: "hoy-vence", pendientes: "hoy-pendientes" }
 
@@ -34,13 +37,13 @@ export function HoyScreen({ people, enabled, onDenied }: { people: People; enabl
 
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 /** Lo que se lee con «Escuchar mi día»: el conteo y cada grupo con sus filas, en el orden de la pantalla. */
-function lecturaDelDia(d: ReturnType<typeof useDia>, t: T, locale: AppLocale) {
+function lecturaDelDia(d: ReturnType<typeof useDia>, t: T, locale: AppLocale, { ti, td }: Labels) {
   // Revisión final: con una persona sin consultar, nunca «nada para tildar»; primero se avisa que puede faltar algo.
   const aviso = d.fallo ? [t("day.incomplete")] : []
   if (!d.conteo.total && !d.fallo) return [{ title: t("day.title"), lines: [t("day.nothing")] }]
   const grupos = [
     { title: t("day.unconfirmedTitle"), lines: d.sinConfirmar.map((f) => t("day.line", { what: queTurno(f, locale), who: f.persona.nombre, when: cuandoTurno(str(f.data.fecha), str(f.data.hora) || null, d.hoy, t, locale) })) },
-    { title: t("day.medicationTitle"), lines: d.ocasiones.flatMap((o) => o.lista.map(({ habit, occasion }) => t("day.line", { what: o.seguimiento ? habitName(habit, o.seguimiento.records) : "", who: o.persona.nombre, when: slotLabel(occasion.label, t) }))) },
+    { title: t("day.medicationTitle"), lines: d.ocasiones.flatMap((o) => o.lista.map(({ habit, occasion }) => t("day.line", { what: o.seguimiento ? habitName(habit, o.seguimiento.records, ti, td) : "", who: o.persona.nombre, when: slotLabel(occasion.label, t, ti) }))) },
     { title: t("day.todayAppointments"), lines: d.turnosHoy.map((f) => (f.data.hora ? t("day.lineAt", { what: queTurno(f, locale), who: f.persona.nombre, time: horaTexto(locale, str(f.data.hora), false) }) : t("day.lineShort", { what: queTurno(f, locale), who: f.persona.nombre }))) },
     { title: t("day.dueSoon"), lines: d.vence.map((f) => t("day.line", { what: str(f.data.nombre), who: f.persona.nombre, when: etiquetaVence(f.faltan, t) })) },
     { title: t("day.pendingPaperwork"), lines: d.pendientes.map((f) => t("day.lineShort", { what: str(f.data.nombre), who: f.persona.nombre })) },
@@ -51,6 +54,8 @@ function lecturaDelDia(d: ReturnType<typeof useDia>, t: T, locale: AppLocale) {
 
 function Hoy({ enabled }: { enabled: boolean }) {
   const t = useTranslations("careToday")
+  const ti = useTranslations("careInstructions")
+  const td = useTranslations("careDeliveries")
   const locale = useLocale()
   const d = useDia()
   const conOcasiones = d.ocasiones.filter((o) => o.lista.length > 0 || o.seguimiento?.follow.error)
@@ -59,7 +64,7 @@ function Hoy({ enabled }: { enabled: boolean }) {
     <ScreenBody>
       <PageHead title={t("day.title")} sub={d.cargando ? t("day.loading") : textoConteo(d.conteo, t)} />
       {/* C3 (ADR-039): la lista del día en voz alta, con la voz del dispositivo (sin IA). */}
-      {!d.cargando && <CareReader label={t("day.listen")} sections={lecturaDelDia(d, t, locale)} />}
+      {!d.cargando && <CareReader label={t("day.listen")} sections={lecturaDelDia(d, t, locale, { ti, td })} />}
       {d.errores.map((p) => (
         <ErrorBox key={p.id} onRetry={() => d.reintentar(p)}>
           {t("home.itemsErrorToday", { name: p.nombre })}
@@ -115,7 +120,7 @@ function Hoy({ enabled }: { enabled: boolean }) {
                 {seguimiento && lista.length > 0 && (
                   <ul className="divide-y divide-care-line">
                     {lista.map(({ habit, occasion }) => (
-                      <OccasionRow key={`${habit.schedule.id}:${occasion.key}`} habit={habit} occasion={occasion} name={habitName(habit, seguimiento.records)} follow={seguimiento.follow} enabled={enabled} />
+                      <OccasionRow key={`${habit.schedule.id}:${occasion.key}`} habit={habit} occasion={occasion} name={habitName(habit, seguimiento.records, ti, td)} follow={seguimiento.follow} enabled={enabled} />
                     ))}
                   </ul>
                 )}

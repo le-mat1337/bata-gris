@@ -70,21 +70,21 @@
   },
   "occasionStates": {
     "cancelled": "Canceled",
-    "done": "Reported as done",
-    "notDone": "Reported as not done",
+    "done": "Reported done",
+    "notDone": "Reported not done",
     "notLogged": "Not logged",
     "pending": "Pending"
   },
   "occasionLabels": {
-    "condition": "Condition reported",
+    "condition": "Reported condition",
     "daily": "Daily",
-    "numbered": "Occasion {n}"
+    "numbered": "Time {n}"
   },
   "closures": {
     "regimenCorrected": "Directions corrected: review the follow-up.",
     "planReplaced": "Plan replaced.",
-    "sourceWithdrawn": "Clinician's source withdrawn: review the plan. This doesn't mean stopping the treatment.",
-    "sourceReplaced": "Clinician's source replaced: review the plan. This doesn't mean stopping the treatment.",
+    "sourceWithdrawn": "Clinician's source withdrawn: review the plan. This does not mean stopping the treatment.",
+    "sourceReplaced": "Clinician's source replaced: review the plan. This does not mean stopping the treatment.",
     "coordinationClosed": "Not available because the plan closed or the source changed.",
     "coordinationProposalExpired": "The proposal expired or is no longer available because access changed.",
     "coordinationNoHolder": "No one in charge: the period ended or access changed.",
@@ -127,7 +127,7 @@
   "provenance": {
     "error": "We couldn't check where the assisted entry came from.",
     "summary": "Where this family entry came from",
-    "manual": "Entered by family by hand · no assistance recorded in these revisions.",
+    "manual": "Added by family by hand · no assistance recorded in these revisions.",
     "assisted": "Version {version} · Family entry assisted by {channels}",
     "channels": {
       "photo": "photo",
@@ -156,7 +156,7 @@
     "reviewFields": "Check the fields you entered.",
     "protectedSource": "The clinician's text is protected. You can add a separate family note.",
     "sourceInvalidated": "The source was withdrawn or replaced. Review what the clinician shared most recently before planning. This doesn't mean stopping the treatment.",
-    "conditionalSource": "Warning signs need a condition-based plan. Follow-up allows a single occasion or a condition-based plan, without booking an appointment.",
+    "conditionalSource": "Warning signs need a condition-based plan. Follow-up allows a single scheduled time or a condition-based plan, without booking an appointment.",
     "versionConflict": "Someone else saved changes. Compare the versions before you continue.",
     "operationConflict": "This operation was already used for another entry.",
     "archived": "This record was archived. You can still see its history.",
@@ -261,7 +261,7 @@
     "generalTextPlaceholder": "e.g., Low-salt diet, rest, exercise",
     "indicationDateOptional": "Instruction date (optional)",
     "checklist": "Set up as a daily checklist",
-    "checklistHelp": "After saving, you'll confirm the time zone and the upcoming occasions.",
+    "checklistHelp": "After saving, you'll confirm the time zone and the upcoming scheduled times.",
     "attachment": "Photo or PDF of the prescription or test (optional)",
     "removeAttachment": "Remove attachment",
     "more": "More details (optional)",
@@ -277,7 +277,7 @@
     "archiveReason": "Why are you removing it?",
     "changeReason": "What were you told?",
     "archiveReasonPlaceholder": "e.g., the treatment ended",
-    "changeReasonPlaceholder": "e.g., the doctor said so at the appointment",
+    "changeReasonPlaceholder": "e.g., the doctor said so at the visit",
     "backToEdit": "Back to editing",
     "saving": "Saving…",
     "confirmSave": "Confirm and save",
@@ -379,7 +379,7 @@
     "reviewed": "Reviewed by",
     "reviewedValue": "{name} · version {version}",
     "sourceChanged": "{state, select, withdrawn {Source withdrawn} other {Source replaced}}. This doesn't mean stopping the treatment. Check “Latest from the doctor.”",
-    "fromConsultation": "It comes from a consultation in Bata Gris.",
+    "fromConsultation": "It comes from a doctor's visit in Bata Gris.",
     "familyEntry": "It's a reviewed family entry: it doesn't replace the doctor's instructions.",
     "notes": "Notes",
     "noNotes": "No notes. You can add them when you correct the entry.",
@@ -410,7 +410,7 @@
     "show": "Show",
     "emptyMedication": "No medications added yet. Use “Add medication” or add them from a photo, an audio recording, or a text.",
     "emptyGeneral": "No care instructions added yet. Use “Add care instruction” or add them from a photo, an audio recording, or a text.",
-    "originNote": "“From the doctor” comes from a consultation in Bata Gris. “Added by …” is a reviewed family entry: it isn't a medical confirmation.",
+    "originNote": "“From the doctor” comes from a doctor's visit in Bata Gris. “Added by …” is a reviewed family entry: it isn't a medical confirmation.",
     "checklistNote": "Log today's items from Home or from Habits and notifications. Setting up a checklist is the family's own planning: it doesn't change the directions you received.",
     "share": "Share doctors and medication with a family member"
   },

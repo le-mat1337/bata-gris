@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
-import { legacySpanish, type CareInstruction, type InstructionsT } from "@/lib/care/instructions"
+import type { CareInstruction, InstructionsT } from "@/lib/care/instructions"
 import { occasionLabel } from "@/lib/care/follow-up"
 import { formatDay } from "@/lib/i18n/format"
 import { useToast } from "./shell"
@@ -18,9 +18,8 @@ export const ZONES = [
   ["UTC", null],
 ] as const
 
-/** Zona legible: la de la lista, o «País · Ciudad» a partir del identificador IANA. `t` es opcional solo
- *  mientras reminder-opening y reminders-panel no lo pasen. */
-export function zoneLabel(zone: string, t: InstructionsT = legacySpanish) {
+/** Zona legible en el idioma de la pantalla: la de la lista, o «País · Ciudad» a partir del identificador IANA. */
+export function zoneLabel(zone: string, t: InstructionsT) {
   const known = ZONES.find(([value]) => value === zone)
   if (known) return known[1] ? t(`zones.${known[1]}`) : known[0]
   const parts = zone.split("/").slice(1).map((p) => p.replace(/_/g, " "))

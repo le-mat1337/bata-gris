@@ -1,24 +1,11 @@
 import { z } from "zod"
-import { createTranslator } from "use-intl/core"
-import type { Messages } from "@/messages"
 import type { Translator } from "@/lib/i18n/types"
-import { DEFAULT_TIME_ZONE, intlFallback, onIntlError } from "@/lib/i18n/messages-core"
-import spanishCopy from "@/messages/es-AR/careInstructions.json"
 import { professionalSourceSchema, deliveryStateSchema } from "./deliveries"
 
 // Textos de indicaciones (ADR-042). careInstructions llega a las dos áreas (cuidado y médico): acá viven también
-// los rótulos que usan otros tramos (pauta, faltantes, estados de ocasión, cierres, zonas).
+// los rótulos que usan otros tramos (pauta, faltantes, estados de ocasión, cierres, zonas). Cada llamada pasa el
+// traductor del idioma de quien mira: useTranslations en el navegador, translator() en el servidor y el PDF.
 export type InstructionsT = Translator<"careInstructions">
-// Migración: los tramos que todavía llaman sin `t` reciben el español del mismo archivo de mensajes (no hay una
-// segunda copia). Quitar el valor por defecto de cada función cuando todas las llamadas pasen el traductor.
-export const legacySpanish: InstructionsT = createTranslator({
-  locale: "es-AR",
-  messages: { careInstructions: spanishCopy } as unknown as Messages,
-  namespace: "careInstructions",
-  timeZone: DEFAULT_TIME_ZONE,
-  onError: onIntlError,
-  getMessageFallback: intlFallback,
-})
 
 export const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024
 export const attachmentTypes = ["image/jpeg", "image/png", "application/pdf"] as const
@@ -32,9 +19,7 @@ export const frequencyKeys = [
 ] as const
 export type FrequencyKey = (typeof frequencyKeys)[number]
 // Rótulo de la frecuencia guardada («2 veces por día» nunca es «cada 12 horas», C-09).
-export const frequencyLabel = (key: FrequencyKey, t: InstructionsT = legacySpanish) => t(`frequencies.${key}`)
-// Mapa en español para lib/care/assistance-presentation.ts mientras no reciba `t`; usar frequencyLabel().
-export const frequencies: Record<FrequencyKey, string> = spanishCopy.frequencies
+export const frequencyLabel = (key: FrequencyKey, t: InstructionsT) => t(`frequencies.${key}`)
 // Momentos que ofrece el formulario: se guardan en español y se muestran con momentText(). Un momento escrito a
 // mano se muestra tal cual.
 export const MOMENT_KEYS = {
@@ -45,7 +30,7 @@ export const MOMENT_KEYS = {
   "con comida": "withMeals",
   "en ayunas": "fasting",
 } as const
-export function momentText(value: string | null, t: InstructionsT = legacySpanish) {
+export function momentText(value: string | null, t: InstructionsT) {
   return value && Object.hasOwn(MOMENT_KEYS, value) ? t(`momentText.${MOMENT_KEYS[value as keyof typeof MOMENT_KEYS]}`) : value
 }
 // UTC is used only for arithmetic on calendar components, never local timestamps.
@@ -188,7 +173,7 @@ export function missingFields(c: InstructionContent): MissingField[] {
   ).filter((k): k is MissingField => Boolean(k))
 }
 // Nombres de los datos sin informar, en minúscula para unirlos en una oración.
-export function missingInformation(c: InstructionContent, t: InstructionsT = legacySpanish): string[] {
+export function missingInformation(c: InstructionContent, t: InstructionsT): string[] {
   return missingFields(c).map((k) => t(`missing.${k}`))
 }
 export function emptyContent(kind: InstructionContent["kind"]): InstructionContent {
@@ -216,7 +201,7 @@ export function emptyContent(kind: InstructionContent["kind"]): InstructionConte
         : null,
   }
 }
-export function regimen(c: InstructionContent, t: InstructionsT = legacySpanish): string {
+export function regimen(c: InstructionContent, t: InstructionsT): string {
   const m = c.medication
   return m
     ? [

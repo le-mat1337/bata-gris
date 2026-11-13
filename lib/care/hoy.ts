@@ -4,19 +4,12 @@
 // La medicación no está acá: sus ocasiones vienen del seguimiento CU-03 y no pasan al día siguiente.
 // ADR-042: los textos (fecha larga, plazos, cuándo es un turno) reciben el traductor de «careToday» y el idioma; el
 // worker de avisos usa solo las cuentas (pendientesDelDia), sin texto.
-import { createTranslator } from "use-intl/core"
-import { DEFAULT_LOCALE, type AppLocale } from "@/lib/i18n/config"
+import type { AppLocale } from "@/lib/i18n/config"
 import { capitalize, formatDateTime, monthNames, weekdayNames } from "@/lib/i18n/format"
 import type { Translator } from "@/lib/i18n/types"
-import careTodayEs from "@/messages/es-AR/careToday.json"
 
 export type Dia = string
 type T = Translator<"careToday">
-// Compatibilidad temporal (ADR-042): lib/care/voz.ts (tramo care-network) todavía llama a cuandoTurno sin traductor y
-// compara su texto en español. Sin `t`, se usa el español de messages/es-AR (solo este espacio, no todo el catálogo).
-// Al integrar los tramos, `t` y `locale` pasan a ser obligatorios y esto se quita.
-let esFijo: T | null = null
-const traductorEs = () => (esFijo ??= createTranslator({ locale: DEFAULT_LOCALE, messages: { careToday: careTodayEs }, namespace: "careToday" }) as unknown as T)
 type Datos = Record<string, unknown>
 type ConDatos = { data: Datos }
 
@@ -102,8 +95,7 @@ export const turnosSinConfirmar = <T extends ConDatos>(xs: T[], hoy: Dia, dias =
   entre(xs, sumarDias(hoy, -dias), sumarDias(hoy, -1)).filter((x) => x.data.realizado !== true && x.data.realizado !== false)
 
 /** «Hoy 10:00», «Mañana 9:30», «Lun 15:30»; desde una semana, con la fecha: «Mar 10/11 15:30» (en inglés, «Tue 11/10 3:30 PM»). */
-export function cuandoTurno(fecha: Dia, hora: string | null, hoy: Dia, tr?: T, locale: AppLocale = DEFAULT_LOCALE): string {
-  const t = tr ?? traductorEs()
+export function cuandoTurno(fecha: Dia, hora: string | null, hoy: Dia, t: T, locale: AppLocale): string {
   const faltan = diasEntre(hoy, fecha)
   const x = new Date(utc(fecha))
   const corto = capitalize(locale, weekdayNames(locale, "short")[x.getUTCDay()])

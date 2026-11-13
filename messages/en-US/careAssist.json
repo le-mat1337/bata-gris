@@ -30,7 +30,7 @@
       "label": "How you prefer to listen to and use assistance",
       "aria": "Assistance language",
       "followsApp": "Voice and dictation use English, like the rest of BataGris.",
-      "note": "This is an account preference. It doesn't change the patient, the instructions, or their time zone. Read-aloud uses voices the browser reports as local; availability depends on the device. Offline use isn't guaranteed.",
+      "note": "This is an account preference. It doesn't change the patient, the directions, or their time zone. Read-aloud uses voices the browser reports as local; availability depends on the device. Offline use isn't guaranteed.",
       "noRemote": "Photo and transcription aren't available in this environment. Manual entry and compatible read-aloud are still available."
     },
     "variants": {
@@ -124,7 +124,7 @@
       "name": "Name: {name}",
       "dose": "Dose or amount: {dose}",
       "unit": "Unit: {unit}",
-      "plan": "Instructions as received",
+      "plan": "Directions received",
       "frequency": "Frequency: {frequency}",
       "moment": "Timing or conditions: {moment}",
       "period": "Start: {start}. End: {end}. Days: {days}.",
@@ -139,7 +139,7 @@
       "reviewed": "Added by family and reviewed. This isn't clinician sign-off within BataGris. No follow-up is scheduled automatically."
     },
     "news": {
-      "questionPending": "Question pending",
+      "questionPending": "Open question",
       "questionResolved": "Resolved, as reported",
       "linked": "Linked to a care instruction, version {version}. The link doesn't change its result.",
       "unlinked": "Not linked to a care instruction.",

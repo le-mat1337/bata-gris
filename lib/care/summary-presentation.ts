@@ -1,21 +1,24 @@
-import { createTranslator } from "use-intl/core"
 import type { SummaryRecord } from "./summaries"
 import { newsCategoryLabel, newsWhenText } from "./news"
 import {
   missingInformation,
   regimen,
   type InstructionRevision,
+  type InstructionsT,
 } from "./instructions"
-import { closureReason, occasionState } from "./follow-up"
+import { closureReason, occasionLabel, occasionState } from "./follow-up"
 import type { ProfessionalSource } from "./deliveries"
 import { careDateTime } from "./datetime"
 import { formatDay } from "@/lib/i18n/format"
 import type { AppLocale } from "@/lib/i18n/config"
 import type { Translator } from "@/lib/i18n/types"
-import esSummaries from "@/messages/es-AR/careSummaries.json"
-// Rótulos en el idioma de quien mira (ADR-042): la pantalla pasa useTranslations("careSummaries") y la copia y
-// el PDF, translator() con el idioma del pedido. Lo escrito por personas y los datos guardados quedan tal cual.
+// Rótulos en el idioma de quien mira (ADR-042): la pantalla pasa useTranslations("careSummaries") y
+// useTranslations("careInstructions"), y la copia y el PDF, translator() de los dos espacios con el idioma del pedido.
+// Pantalla, copia y PDF salen de la misma proyección. Lo escrito por personas y los datos guardados quedan tal cual.
 export type SummaryTranslator = Translator<"careSummaries">
+/** Traductores del resumen: careSummaries para sus rótulos; careInstructions para pauta, faltantes, cierres y
+ *  estados de ocasión, que se ven igual en las pantallas de indicaciones y seguimiento. */
+export type SummaryTranslators = { summaries: SummaryTranslator; instructions: InstructionsT }
 export type SummarySection = { title: string; lines: string[] }
 // Rótulos que escribe el SQL y quedan guardados en español (ADR-042): se guardan igual y se muestran con su par
 // del idioma de quien mira. Se buscan por el valor exacto, nunca pasándolo por t() (tiene puntos).
@@ -59,19 +62,9 @@ export function professionalSourceLines(
     }),
   ]
 }
-// Transición (ADR-042): components/care/professional-source.tsx (otro tramo) todavía llama sin traductor.
-// Da el español desde messages/es-AR; al integrar pasa a professionalSourceLines y esto se borra.
-const spanish = createTranslator({
-  locale: "es-AR",
-  messages: { careSummaries: esSummaries },
-  namespace: "careSummaries",
-}) as unknown as SummaryTranslator
-/** @deprecated Usar professionalSourceLines(p, t, locale, zone). Solo español, para tramos sin migrar. */
-export const professionalLines = (p: ProfessionalSource, zone?: string) =>
-  professionalSourceLines(p, spanish, "es-AR", zone)
 function revision(
   r: InstructionRevision,
-  t: SummaryTranslator,
+  { summaries: t, instructions: ti }: SummaryTranslators,
   locale: AppLocale,
   zone: string,
 ): string[] {
@@ -89,7 +82,7 @@ function revision(
       reviewer: r.reviewer.name,
       at: careDateTime(r.reviewer.at, zone, locale),
     }),
-    m ? `${m.name} · ${regimen(c)}` : c.receivedText || t("document.instruction.textNotRecorded"),
+    m ? `${m.name} · ${regimen(c, ti)}` : c.receivedText || t("document.instruction.textNotRecorded"),
     ...(m
       ? [
           t("document.instruction.received", { text: c.receivedText ?? missing }),
@@ -118,21 +111,29 @@ function revision(
     ...(c.note ? [t("document.instruction.sharedNote", { note: c.note })] : []),
     ...(r.reason ? [t("document.instruction.reason", { reason: r.reason })] : []),
     t("document.instruction.missing", {
-      fields: missingInformation(c).join(", ") || t("document.instruction.noneMissing"),
+      fields: missingInformation(c, ti).join(", ") || t("document.instruction.noneMissing"),
     }),
   ]
 }
 // This is the only content projection for screen, clipboard and PDF. No recalculation at export time.
 export function summarySections(
   r: SummaryRecord,
-  t: SummaryTranslator,
+  tr: SummaryTranslators,
   locale: AppLocale,
 ): SummarySection[] {
-  const d = r.document,
+  const t = tr.summaries,
+    ti = tr.instructions,
+    d = r.document,
     c = d.counts,
     zone = d.period.zone,
     at = (v: string | null | undefined) => careDateTime(v, zone, locale),
-    day = (v: string | null | undefined) => formatDay(locale, v)
+    day = (v: string | null | undefined) => formatDay(locale, v),
+    // Rótulo de la ocasión como en el seguimiento: los guardados por el SQL, con su par; «Ocasión N» y «Diaria»,
+    // con occasionLabel; lo escrito por una persona, tal cual.
+    occasionText = (label: string) => {
+      const shown = stored(t, label)
+      return shown !== label ? shown : occasionLabel(label, ti)
+    }
   // Qué texto lleva una sección vacía: se decide por el tipo de sección, nunca por el título traducido.
   type Draft = SummarySection & { empty: "news" | "records" }
   const sections: Draft[] = [
@@ -198,7 +199,7 @@ export function summarySections(
           t(i.retrospective ? "document.medication.instructionLate" : "document.medication.instruction", {
             id: i.id,
           }),
-          ...revision(i.current, t, locale, zone),
+          ...revision(i.current, tr, locale, zone),
         ]),
     },
     {
@@ -211,7 +212,7 @@ export function summarySections(
           at: at(i.creator.at),
         }),
         ...(i.neverOrganized ? [t("document.instructions.neverOrganized")] : []),
-        ...i.revisions.flatMap((v) => revision(v, t, locale, zone)),
+        ...i.revisions.flatMap((v) => revision(v, tr, locale, zone)),
         ...(!i.revisions.length ? [t("document.instructions.noVersion")] : []),
       ]),
     },
@@ -297,16 +298,16 @@ export function summarySections(
         at: at(s.createdAt),
       }),
       ...(s.closedAt
-        ? [t("document.schedules.closed", { at: at(s.closedAt), reason: stored(t, closureReason(s.reason)) })]
+        ? [t("document.schedules.closed", { at: at(s.closedAt), reason: stored(t, closureReason(s.reason, ti)) })]
         : []),
-      ...revision(s.source, t, locale, s.config.zone),
+      ...revision(s.source, tr, locale, s.config.zone),
       ...s.occasions.flatMap((o) => [
         t("document.schedules.occasion", {
           date: day(o.date),
-          label: stored(t, o.label),
+          label: occasionText(o.label),
           zone: s.config.zone,
           time: o.at ? careDateTime(o.at, s.config.zone, locale) : t("document.schedules.noTime"),
-          state: occasionState(o, s.config.zone, new Date(d.cutoff)),
+          state: occasionState(o, s.config.zone, new Date(d.cutoff), ti),
           anomaly: o.anomaly ? "yes" : "no",
           key: o.key,
         }),
@@ -346,8 +347,8 @@ export function summarySections(
       : [t(empty === "news" ? "document.emptyNews" : "document.emptyRecords")],
   }))
 }
-export function summaryText(r: SummaryRecord, t: SummaryTranslator, locale: AppLocale) {
-  return summarySections(r, t, locale)
+export function summaryText(r: SummaryRecord, tr: SummaryTranslators, locale: AppLocale) {
+  return summarySections(r, tr, locale)
     .map((s) => s.title + "\n" + s.lines.join("\n"))
     .join("\n\n")
 }

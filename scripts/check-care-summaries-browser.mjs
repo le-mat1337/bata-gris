@@ -191,7 +191,10 @@ const { emptyNews } = load("lib/care/news.ts")
 const { emptyContent } = load("lib/care/instructions.ts")
 const { dayInZone, shiftDay } = load("lib/care/follow-up.ts")
 const { summaryRecordSchema } = load("lib/care/summaries.ts")
-const { summaryText } = load("lib/care/summary-presentation.ts")
+const { summaryText: summaryTextIn } = load("lib/care/summary-presentation.ts")
+const { translator } = load("lib/i18n/translator.ts")
+// La copia canónica en español: los mismos traductores que el servidor (careSummaries y careInstructions).
+const summaryText = (r) => summaryTextIn(r, { summaries: translator("es-AR", "careSummaries"), instructions: translator("es-AR", "careInstructions") }, "es-AR")
 const today = dayInZone("America/Argentina/Tucuman"),
   yesterday = shiftDay(today, -1)
 const care = (part, circle = f.circleA) =>

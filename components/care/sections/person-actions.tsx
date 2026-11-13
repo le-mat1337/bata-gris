@@ -22,6 +22,7 @@ const overlay = "fixed inset-0 z-50 bg-[#2a214866]"
 
 export function PersonActions({ patient, profile }: { patient: CarePatientSummary; profile: PersonalProfileState }) {
   const t = useTranslations("careOnboarding")
+  const tw = useTranslations("careWellbeing")
   const toast = useToast()
   const access = useCareAccess()
   const propia = esPersonal(patient)
@@ -135,7 +136,7 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
           <Dialog.Content className={dialog} onCloseAutoFocus={focusBack} aria-describedby="pa-edit-desc">
             <Dialog.Title className="text-[1.375rem]">{t("personActions.edit", { name: first })}</Dialog.Title>
             <Dialog.Description id="pa-edit-desc" className="mt-2 text-[0.9375rem] text-care-muted">
-              {propia ? t("personActions.editOwn") : t("personActions.editHospital", { place: lugarDe(patient) })}
+              {propia ? t("personActions.editOwn") : t("personActions.editHospital", { place: lugarDe(patient, tw) })}
             </Dialog.Description>
             <form
               className="mt-4 max-h-[60vh] space-y-4 overflow-y-auto pr-1"
@@ -202,7 +203,7 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
                   </>
                 ) : (
                   <>
-                    <p>{t("personActions.leaveKeptHospital", { place: lugarDe(patient) })}</p>
+                    <p>{t("personActions.leaveKeptHospital", { place: lugarDe(patient, tw) })}</p>
                     <p>{t("personActions.leaveReturnHospital")}</p>
                   </>
                 )}

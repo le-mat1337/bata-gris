@@ -1,6 +1,8 @@
 import { z } from "zod"
 import type { AppLocale } from "@/lib/i18n/config"
 import type { Translator } from "@/lib/i18n/types"
+import { closureReason } from "./follow-up"
+import type { InstructionsT } from "./instructions"
 const id = z.string().uuid()
 export const coordinationCommandSchema = z.object({
   operationId: id, scheduleId: id, instructionId: id, sourceVersion: z.number().int().positive(),
@@ -25,13 +27,14 @@ export type CoordinationState = z.infer<typeof state>
 // título); la historia trae `action` como texto libre, así que solo se traduce un código conocido.
 export const coordinationActions = coordinationCommandSchema.shape.action.options
 export const isCoordinationAction = (a: string): a is CoordinationCommand["action"] => (coordinationActions as readonly string[]).includes(a)
-export type CoordinationI18n = { t: Translator<"careNetwork">; locale: AppLocale }
-export function coordinationText({ t, locale }: CoordinationI18n, s: CoordinationState, zone?: string) {
+// `ti` traduce el motivo de cierre que guarda el SQL, igual que el seguimiento (closureReason).
+export type CoordinationI18n = { t: Translator<"careNetwork">; ti: InstructionsT; locale: AppLocale }
+export function coordinationText({ t, ti, locale }: CoordinationI18n, s: CoordinationState, zone?: string) {
   const time = (value: string) => new Date(value).toLocaleString(locale, { timeZone: zone, dateStyle: "short", timeStyle: "short" })
   return [
     s.holder ? t("coordination.text.holder", { name: s.holder.name, since: time(s.holder.since), until: time(s.holder.until) }) : t("coordination.text.noHolder"),
     s.proposal ? t("coordination.text.proposal", { handover: s.proposal.handover ? "yes" : "no", name: s.proposal.name, until: time(s.proposal.until), expires: time(s.proposal.expires) }) : "",
-    // El motivo de cierre llega como rótulo de SQL y se muestra tal cual (lo traduce closureReason, en follow-up).
-    s.reason || "",
+    // El motivo de cierre llega como rótulo de SQL: closureReason muestra su par del idioma; uno desconocido, tal cual.
+    closureReason(s.reason, ti),
   ].filter(Boolean).join(" ")
 }

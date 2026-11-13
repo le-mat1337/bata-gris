@@ -2,12 +2,12 @@
 import { useState } from "react"
 import { Check, CheckCircle2 } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
-import type { CareInstruction } from "@/lib/care/instructions"
-import type { Occasion } from "@/lib/care/follow-up"
+import type { CareInstruction, InstructionsT } from "@/lib/care/instructions"
+import { occasionLabel as followOccasionLabel, type Occasion } from "@/lib/care/follow-up"
 import { careDateTime } from "@/lib/care/datetime"
 import { formatDay } from "@/lib/i18n/format"
 import type { Translator } from "@/lib/i18n/types"
-import { deliveryLabels } from "@/lib/care/deliveries"
+import { deliveryLabel } from "@/lib/care/deliveries"
 import { instructionTitle } from "../instruction-summary"
 import { useToast } from "../proto/shell"
 import type { FollowState, Habit } from "../proto/use-follow"
@@ -18,29 +18,30 @@ import { btnSm } from "./ui"
 
 export const isDone = (o: Occasion) => !o.cancelled && o.history[0]?.outcome === "done"
 
-export function habitName(h: Habit, records: CareInstruction[] | null) {
+// Nombre del hábito en el idioma de la pantalla: una entrega profesional se nombra por su campo (careDeliveries).
+export function habitName(h: Habit, records: CareInstruction[] | null, ti: InstructionsT, td: Translator<"careDeliveries">) {
   const r = records?.find((x) => x.id === h.schedule.instructionId)
   if (!r) return h.schedule.name
-  if (r.current.professionalSource) return r.current.content.receivedText ?? deliveryLabels[r.current.professionalSource.field]
-  return r.current.content.kind === "general" ? (r.current.content.receivedText ?? instructionTitle(r.current.content)) : instructionTitle(r.current.content)
+  if (r.current.professionalSource) return r.current.content.receivedText ?? deliveryLabel(td, r.current.professionalSource.field)
+  return r.current.content.kind === "general" ? (r.current.content.receivedText ?? instructionTitle(r.current.content, ti)) : instructionTitle(r.current.content, ti)
 }
 
 // La organización diaria guarda su única ocasión con el rótulo «Diaria» (use-follow.ts): el valor guardado no cambia;
-// se muestra con el texto del idioma. Los demás rótulos los escribe la familia y se muestran tal cual.
-export const slotLabel = (label: string, t: Translator<"careToday">) => (label === "Diaria" ? t("occasion.daily") : label)
+// se muestra con el texto del idioma. «Ocasión N» y «Condición informada» se muestran como en el seguimiento
+// (occasionLabel de lib/care/follow-up); los rótulos que escribe la familia, tal cual.
+export const slotLabel = (label: string, t: Translator<"careToday">, ti: InstructionsT) =>
+  label === "Diaria" ? t("occasion.daily") : followOccasionLabel(label, ti)
 
 // La organización diaria sin hora tiene una sola ocasión, «Diaria»: se lee como «Todo el día».
-// ADR-042: `t` es opcional solo mientras reminder-opening.tsx (tramo care-assist) no lo pase; sin `t` queda el texto
-// en español de siempre. Al integrar los tramos, `t` pasa a ser obligatorio y se quita el texto fijo.
-export function occasionLabel(o: Pick<Occasion, "at" | "label">, t?: Translator<"careToday">) {
-  if (!t) return !o.at && o.label === "Diaria" ? "Todo el día" : o.label // i18n-ignore: compatibilidad temporal (ver arriba)
-  return !o.at && o.label === "Diaria" ? t("occasion.allDay") : slotLabel(o.label, t)
+export function occasionLabel(o: Pick<Occasion, "at" | "label">, t: Translator<"careToday">, ti: InstructionsT) {
+  return !o.at && o.label === "Diaria" ? t("occasion.allDay") : slotLabel(o.label, t, ti)
 }
 
 const time = (o: Occasion, zone: string, locale: string) => (o.at ? careDateTime(o.at, zone, locale).split(/,\s*/).pop() : null)
 
 export function OccasionRow({ habit, occasion, name, follow, enabled, big = false, named = true }: { habit: Habit; occasion: Occasion; name: string; follow: FollowState; enabled: boolean; big?: boolean; named?: boolean }) {
   const t = useTranslations("careToday")
+  const ti = useTranslations("careInstructions")
   const locale = useLocale()
   const toast = useToast()
   const [open, setOpen] = useState(false)
@@ -48,7 +49,7 @@ export function OccasionRow({ habit, occasion, name, follow, enabled, big = fals
   const done = isDone(occasion)
   const zone = habit.schedule.config.zone
   const last = occasion.history[0]
-  const label = occasionLabel(occasion, t)
+  const label = occasionLabel(occasion, t, ti)
   const when = [label, time(occasion, zone, locale)].filter(Boolean).join(" · ")
   async function run(outcome: "done" | null) {
     setBusy(true)

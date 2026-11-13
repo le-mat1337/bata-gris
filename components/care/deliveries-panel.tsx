@@ -16,7 +16,7 @@ const LOAD_FAILED = "panel.loadFailed"
 // «Lo último del médico» (mockup 16): la entrega más reciente, sus indicaciones con estado y la revisión
 // para incorporarlas al cuidado (CU-07). Sin entregas, la última consulta cargada como turno.
 export function CareDeliveries({patient,enabled,onDenied,onIncorporated,turnos,simple=false,summaryHref}:{patient:CarePatientSummary;enabled:boolean;onDenied:()=>void;onIncorporated:()=>void;turnos?:CircleItem[]|null;simple?:boolean;summaryHref?:string}) {
-  const t=useTranslations("careDeliveries"),locale=useLocale(),label=(field:Delivery["items"][number]["field"])=>deliveryLabel(t,field)
+  const t=useTranslations("careDeliveries"),tw=useTranslations("careWellbeing"),locale=useLocale(),label=(field:Delivery["items"][number]["field"])=>deliveryLabel(t,field)
   const io=useCareIO(`/api/care/circles/${patient.circleId}/deliveries`,enabled,onDenied)
   const [items,setItems]=useState<Delivery[]|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState("")
   const [review,setReview]=useState<Delivery|null>(null),[selected,setSelected]=useState<string[]>([]),[pending,setPending]=useState<CareDeliveryCommand|null>(null),[busy,setBusy]=useState(false),[rejected,setRejected]=useState(false)
@@ -36,16 +36,16 @@ export function CareDeliveries({patient,enabled,onDenied,onIncorporated,turnos,s
     finally{setBusy(false)}
   }
   const content=<div className="space-y-4">
-    <p className="text-[0.9375rem] text-care-muted">{patient.name} · {lugarDe(patient)}</p>
+    <p className="text-[0.9375rem] text-care-muted">{patient.name} · {lugarDe(patient,tw)}</p>
     {review&&<>
       <p>{t.rich("panel.publishedBy",{name:review.professional.name,revision:review.revision,strong:(c)=><strong className="font-medium">{c}</strong>})}</p>
-      <p className="text-[0.9375rem] text-care-muted">{t("panel.reviewDates",{confirmed:timestamp(review.confirmedAt),published:timestamp(review.publishedAt)})}</p>
+      <p className="text-[0.9375rem] text-care-muted">{t("panel.reviewDates",{confirmed:timestamp(review.confirmedAt,locale),published:timestamp(review.publishedAt,locale)})}</p>
       <p className="text-[0.9375rem] text-care-muted">{t("panel.reviewHint")}</p>
       <ul className="space-y-3">{review.items.map(item=><li key={item.id} className="rounded-2xl border border-care-line p-4">
         <label className="flex cursor-pointer items-start gap-3"><input type="checkbox" className="mt-1 h-5 w-5 accent-[#5446B5]" checked={selected.includes(item.id)} disabled={busy||!!pending||!!item.incorporation||item.status.state!=="available"} onChange={e=>setSelected(s=>e.target.checked?[...s,item.id]:s.filter(x=>x!==item.id))}/><span className="font-medium">{label(item.field)}</span></label>
         <p className="care-literal mt-2">{item.text??t("panel.withdrawnBeforeIncorporation")}</p>
         {item.text&&<CareReader label={t("panel.listen",{label:label(item.field)})} sections={[{title:label(item.field),lines:[item.text]}]}/>}
-        <p className="mt-2 text-[0.9375rem] text-care-muted">{item.incorporation?t("panel.alreadyBy",{name:item.incorporation.author.name,at:timestamp(item.incorporation.author.at)}):t("panel.itemState",{state:item.status.state})}</p>
+        <p className="mt-2 text-[0.9375rem] text-care-muted">{item.incorporation?t("panel.alreadyBy",{name:item.incorporation.author.name,at:timestamp(item.incorporation.author.at,locale)}):t("panel.itemState",{state:item.status.state})}</p>
       </li>)}</ul>
     </>}
     {error&&<p role="alert" className="rounded-2xl bg-care-danger-soft p-3 text-[0.9375rem]">{errorText}</p>}
@@ -82,7 +82,7 @@ export function CareDeliveries({patient,enabled,onDenied,onIncorporated,turnos,s
       <div className="mt-2 flex flex-wrap gap-2"><span className="cuidado-tag bg-care-purple-soft text-care-purple-ink"><Stethoscope className="h-3.5 w-3.5" aria-hidden="true"/>{t("panel.fromDoctor")}</span><span className="cuidado-tag bg-care-bg2 text-care-ink">{t("panel.instructionCount",{count:latest.items.length})}</span>{pendingItems(latest)&&<span className="cuidado-tag bg-care-amber-soft text-care-amber-ink">{t("panel.notIncorporated")}</span>}</div>
       <details className="mt-4"><summary className="cuidado-btn-outline min-h-11 w-fit list-none px-4 text-[0.9375rem]"><FileText className="h-5 w-5" aria-hidden="true"/>{t("panel.viewDelivery")}</summary>
         {latest.items.length?<ul className="mt-2 divide-y divide-care-line">{latest.items.map(itemRow)}</ul>:<p className="mt-2 text-care-muted">{t("panel.noInstructions")}</p>}
-        <p className="mt-2 text-[0.9375rem] text-care-muted">{t("panel.provenance",{name:latest.professional.name,revision:latest.revision,encounter:timestamp(latest.encounterAt),confirmed:timestamp(latest.confirmedAt),published:timestamp(latest.publishedAt)})}</p>
+        <p className="mt-2 text-[0.9375rem] text-care-muted">{t("panel.provenance",{name:latest.professional.name,revision:latest.revision,encounter:timestamp(latest.encounterAt,locale),confirmed:timestamp(latest.confirmedAt,locale),published:timestamp(latest.publishedAt,locale)})}</p>
       </details>
       <div className="mt-3 flex flex-wrap gap-2">{reviewButton(latest)}{summaryHref&&!simple&&<Link href={summaryHref} className="cuidado-btn-ghost text-[0.9375rem]"><ClipboardList className="h-5 w-5" aria-hidden="true"/>{t("panel.prepareSummary")}</Link>}</div>
     </>}

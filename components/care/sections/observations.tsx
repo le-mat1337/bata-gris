@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { AlertTriangle, Check, CircleHelp, Eye, FileText, History, Pencil, Sparkles, Thermometer, Trash2, type LucideIcon } from "lucide-react"
 import { emptyNews, type CareNews, type NewsCommand, type NewsContent, type NewsDetail } from "@/lib/care/news"
-import type { CareInstruction } from "@/lib/care/instructions"
+import type { CareInstruction, InstructionsT } from "@/lib/care/instructions"
 import { dayInZone, shiftDay } from "@/lib/care/follow-up"
 import { careDateTime } from "@/lib/care/datetime"
 import type { AppLocale } from "@/lib/i18n/config"
@@ -33,7 +33,7 @@ export const CATEGORIES: { key: Category; icon: LucideIcon; tone: "rose" | "ambe
 export const categoryLabel = (t: ObsT, key: Category) => t(`categories.${key}.label`)
 export const categoryPlural = (t: ObsT, key: Category) => t(`categories.${key}.plural`)
 /** Indicación por su texto: la recibida si es general, el título si es medicación. */
-export const instructionName = (i: CareInstruction) => (i.current.content.kind === "general" && i.current.content.receivedText ? i.current.content.receivedText : instructionTitle(i.current.content))
+export const instructionName = (i: CareInstruction, ti: InstructionsT) => (i.current.content.kind === "general" && i.current.content.receivedText ? i.current.content.receivedText : instructionTitle(i.current.content, ti))
 export const category = (key: Category) => CATEGORIES.find((c) => c.key === key) ?? CATEGORIES[CATEGORIES.length - 1]
 
 // Nivel de un síntoma (setNivel del prototipo): se guarda aparte, como complemento de la observación.
@@ -89,6 +89,7 @@ function whenOf(c: NewsContent | undefined, today: string): When {
 /** Nueva observación o corrección (con `initial`): completar, revisar y confirmar. */
 export function ObservationForm({ news, instructions, niveles, initial, fixed, onDone, onCancel }: { news: NewsState; instructions: CareInstruction[] | null; niveles?: CircleItemsState | null; initial?: CareNews; fixed?: Category; onDone: () => void; onCancel: () => void }) {
   const t = useTranslations("careSummaries.observations"),
+    ti = useTranslations("careInstructions"),
     locale = useLocale()
   const toast = useToast()
   const today = dayInZone(NEWS_ZONE)
@@ -188,7 +189,7 @@ export function ObservationForm({ news, instructions, niveles, initial, fixed, o
               when: isQuestion ? "question" : when === "unknown" || !day ? "unknown" : when,
               date: formatDay(locale, day),
               linked: link ? "yes" : "no",
-              name: link ? instructionName(link) : "",
+              name: link ? instructionName(link, ti) : "",
             })}
           </p>
           {initial && <p className="text-[0.9375rem]">{t("review.reason", { reason: reason.trim() })}</p>}
@@ -248,7 +249,7 @@ export function ObservationForm({ news, instructions, niveles, initial, fixed, o
           <Choices
             legend={t("form.relatedLegend")}
             name="obs-rel"
-            options={[["", t("none")] as const, ...active.map((i) => [i.id, instructionName(i).slice(0, 60)] as const)]}
+            options={[["", t("none")] as const, ...active.map((i) => [i.id, instructionName(i, ti).slice(0, 60)] as const)]}
             value={related}
             allowNone={false}
             onChange={(v) => setRelated(v ?? "")}
@@ -283,6 +284,7 @@ export function ObservationForm({ news, instructions, niveles, initial, fixed, o
 /** Detalle de una observación: datos, acciones e historia de versiones. */
 export function ObservationDetail({ n, news, instructions, niveles, onBack }: { n: CareNews; news: NewsState; instructions: CareInstruction[] | null; niveles: CircleItemsState | null; onBack: () => void }) {
   const t = useTranslations("careSummaries.observations"),
+    ti = useTranslations("careInstructions"),
     locale = useLocale()
   const toast = useToast()
   const [detail, setDetail] = useState<NewsDetail | null>(null)
@@ -339,7 +341,7 @@ export function ObservationDetail({ n, news, instructions, niveles, onBack }: { 
               [t("detail.factDate"), fact],
               [t("detail.addedBy"), `${n.creator.name} · ${careDateTime(n.creator.at, undefined, locale)}`],
               [t("detail.version"), String(n.current.version)],
-              [t("detail.related"), rel ? instructionName(rel) : c.instructionId ? t("detail.anInstruction") : t("none")],
+              [t("detail.related"), rel ? instructionName(rel, ti) : c.instructionId ? t("detail.anInstruction") : t("none")],
             ]}
           />
         </div>

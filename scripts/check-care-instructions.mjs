@@ -5,6 +5,7 @@ import { PDFDocument } from "pdf-lib"
 import { load } from "./lib/load-ts.mjs"
 const c = load("lib/care/instructions.ts"),
   a = load("lib/care/attachment-validation.ts")
+const esInstructions = load("lib/i18n/translator.ts").translator("es-AR", "careInstructions")
 const { careRequestOriginAllowed } = load("lib/care/request-origin.ts")
 assert(
   careRequestOriginAllowed(
@@ -43,7 +44,7 @@ const cmd = {
 }
 assert(c.instructionCommandSchema.safeParse(cmd).success)
 assert.equal(c.commandProblem(cmd), null)
-assert(c.missingInformation(content).includes("fecha de indicación"))
+assert(c.missingInformation(content, esInstructions).includes("fecha de indicación"))
 for (const extra of [
   { origin: "professional" },
   { consultationId: id },
@@ -75,8 +76,8 @@ content.medication = {
   frequency: "twice_daily",
 }
 assert.equal(c.commandProblem(cmd), null)
-assert(c.regimen(content).includes("2 veces por día"))
-assert(!c.regimen(content).includes("12"))
+assert(c.regimen(content, esInstructions).includes("2 veces por día"))
+assert(!c.regimen(content, esInstructions).includes("12"))
 content.medication.endDate = "2026-10-24"
 assert(c.commandProblem(cmd))
 content.medication = {

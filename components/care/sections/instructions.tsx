@@ -8,7 +8,8 @@ import type { CarePatientSummary } from "@/lib/care/contracts"
 import { frequencyLabel, momentText, type CareInstruction, type InstructionDetail, type InstructionsT } from "@/lib/care/instructions"
 import type { AppLocale } from "@/lib/i18n/config"
 import { capitalize, formatDateTime, formatDay } from "@/lib/i18n/format"
-import { deliveryLabels } from "@/lib/care/deliveries"
+import { deliveryLabel } from "@/lib/care/deliveries"
+import type { Translator } from "@/lib/i18n/types"
 import { InstructionEditor, type EditorSaved, type EditorTarget } from "../instruction-editor"
 import { CareInstructionIntake } from "../instruction-intake"
 import { InstructionSummary, instructionTitle, timestamp } from "../instruction-summary"
@@ -37,7 +38,7 @@ const shortDate = (locale: AppLocale, v: string | null) => (v ? formatDateTime(l
 export function professionalsOf(records: CareInstruction[] | null) {
   return [...new Set((records ?? []).map((r) => r.current.content.professional).filter((p): p is string => Boolean(p)))]
 }
-const titleOf = (r: CareInstruction, t: InstructionsT) => (r.current.professionalSource ? (r.current.content.kind === "general" ? (r.current.content.receivedText ?? deliveryLabels[r.current.professionalSource.field]) : deliveryLabels[r.current.professionalSource.field]) : r.current.content.kind === "general" ? (r.current.content.receivedText ?? instructionTitle(r.current.content, t)) : instructionTitle(r.current.content, t))
+const titleOf = (r: CareInstruction, t: InstructionsT, td: Translator<"careDeliveries">) => (r.current.professionalSource ? (r.current.content.kind === "general" ? (r.current.content.receivedText ?? deliveryLabel(td, r.current.professionalSource.field)) : deliveryLabel(td, r.current.professionalSource.field)) : r.current.content.kind === "general" ? (r.current.content.receivedText ?? instructionTitle(r.current.content, t)) : instructionTitle(r.current.content, t))
 function lineOf(r: CareInstruction, t: InstructionsT, locale: AppLocale) {
   const c = r.current.content,
     m = c.medication
@@ -71,6 +72,7 @@ function NoteList({ notes }: { notes: Notes }) {
 
 function ItemCard({ record, kind, follow, notas, patient, enabled, onEdit, onOrganize, organizing }: { record: CareInstruction; kind: Kind; follow: FollowState; notas: CircleItemsState; patient: CarePatientSummary; enabled: boolean; onEdit: (t: EditorTarget) => void; onOrganize: () => void; organizing: boolean }) {
   const t = useTranslations("careInstructions")
+  const td = useTranslations("careDeliveries")
   const locale = useLocale()
   const router = useRouter()
   const c = record.current
@@ -86,7 +88,7 @@ function ItemCard({ record, kind, follow, notas, patient, enabled, onEdit, onOrg
           <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="care-literal text-[1.0625rem] font-medium">{titleOf(record, t)}</h2>
+          <h2 className="care-literal text-[1.0625rem] font-medium">{titleOf(record, t, td)}</h2>
           {line && <p className="text-care-muted">{line}</p>}
           {record.current.professionalSource && kind === "medication" && c.content.receivedText && <p className="care-literal text-care-muted">{c.content.receivedText}</p>}
           <div className="mt-2 flex flex-wrap gap-2">
@@ -124,7 +126,7 @@ function ItemCard({ record, kind, follow, notas, patient, enabled, onEdit, onOrg
           </button>
         )}
         {c.state !== "archived" && (
-          <button type="button" className={`cuidado-btn-ghost ${btnSm} !text-care-danger-ink hover:!bg-care-danger-soft`} disabled={!enabled} onClick={() => onEdit({ kind, record, action: "archive" })} aria-label={t("screen.removeLabel", { title: titleOf(record, t) })}>
+          <button type="button" className={`cuidado-btn-ghost ${btnSm} !text-care-danger-ink hover:!bg-care-danger-soft`} disabled={!enabled} onClick={() => onEdit({ kind, record, action: "archive" })} aria-label={t("screen.removeLabel", { title: titleOf(record, t, td) })}>
             <Trash2 className="h-5 w-5" aria-hidden="true" />
             {t("screen.remove")}
           </button>
@@ -138,6 +140,7 @@ const FILTERS = ["active", "suspended", "all"] as const
 
 function Detail({ id, kind, patient, state, notas, doctors, enabled, onDenied, onEdit, back }: { id: string; kind: Kind; patient: CarePatientSummary; state: InstructionsState; notas: CircleItemsState; doctors: string[]; enabled: boolean; onDenied: () => void; onEdit: (t: EditorTarget) => void; back: string }) {
   const t = useTranslations("careInstructions")
+  const td = useTranslations("careDeliveries")
   const locale = useLocale()
   const record = state.records?.find((r) => r.id === id)
   const [detail, setDetail] = useState<InstructionDetail | null>(null)
@@ -164,7 +167,7 @@ function Detail({ id, kind, patient, state, notas, doctors, enabled, onDenied, o
   const notF = t("summary.notInformedF"),
     notM = t("summary.notInformedM")
   const day = (v: string | null) => formatDay(locale, v) || notF
-  const title = titleOf(record, t)
+  const title = titleOf(record, t, td)
   const pauta: [string, string][] = m
     ? [
         [t("screen.rows.frequency"), m.frequency === "custom" ? (m.customFrequency ?? notF) : m.frequency ? frequencyLabel(m.frequency, t) : notF],
@@ -305,6 +308,8 @@ function Detail({ id, kind, patient, state, notas, doctors, enabled, onDenied, o
 
 export function InstructionsScreen({ kind, patient, enabled, onDenied }: { kind: Kind; patient: CarePatientSummary; enabled: boolean; onDenied: () => void }) {
   const t = useTranslations("careInstructions")
+  const td = useTranslations("careDeliveries")
+  const tw = useTranslations("careWellbeing")
   const toast = useToast()
   const router = useRouter()
   const params = useSearchParams()
@@ -353,7 +358,7 @@ export function InstructionsScreen({ kind, patient, enabled, onDenied }: { kind:
     <>
       <PageHead
         title={editor.action === "create" ? (kind === "medication" ? t("screen.newMedication") : t("screen.newGeneral")) : t(`actions.${editor.action}`)}
-        sub={editor.action === "create" ? t("screen.editorSub") : editor.record ? titleOf(editor.record, t) : undefined}
+        sub={editor.action === "create" ? t("screen.editorSub") : editor.record ? titleOf(editor.record, t, td) : undefined}
         back={{ href: ver ? `${base}?ver=${ver}` : base, label: ver ? t("screen.detail") : label }}
       />
       <InstructionEditor
@@ -378,7 +383,7 @@ export function InstructionsScreen({ kind, patient, enabled, onDenied }: { kind:
             <Detail id={ver} kind={kind} patient={patient} state={state} notas={notas} doctors={doctors} enabled={enabled} onDenied={onDenied} onEdit={setEditor} back={base} />
           ) : intake ? (
             <>
-              <PageHead title={t("screen.intakeTitle")} sub={t("screen.forPlace", { name: patient.name, place: lugarDe(patient) })} back={{ href: base, label }} />
+              <PageHead title={t("screen.intakeTitle")} sub={t("screen.forPlace", { name: patient.name, place: lugarDe(patient, tw) })} back={{ href: base, label }} />
               <CareAssistanceSimulation />
               <Card>
                 <CareInstructionIntake patient={patient} enabled={enabled} onDenied={onDenied} onSaved={() => void state.reload()} onClose={() => setIntake(false)} />

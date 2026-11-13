@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { CalendarDays, Check, CheckCircle2, ClipboardList, FlaskConical, History, Mail, MessageCircle, Mic, Pencil, Phone, Pill, Plus, Send, Stethoscope, Trash2 } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import type { CircleItem } from "@/lib/care/quick-items"
-import { validDate, type CareInstruction } from "@/lib/care/instructions"
+import { validDate, type CareInstruction, type InstructionsT } from "@/lib/care/instructions"
 import { instructionTitle } from "../instruction-summary"
 import { indicacionesDe, mismoMedico, opcionesMedicos } from "@/lib/care/professional-match"
 import { useInstructions } from "../proto/use-instructions"
@@ -15,7 +15,7 @@ import { firstName } from "../proto/people"
 import { useCircleItems, proxFecha, type CircleItemsState } from "../proto/items"
 import { useOwnTurnos, usePersonalProfile } from "../proto/profile"
 import { Card, CardTitle, DateParts, Empty, ErrorBox, Especialidad, ModeToggle, Note, PageHead, ScreenBody, Tag, btnSm } from "./ui"
-import { circleBase, untilLabel } from "./hub"
+import { circleBase, untilText } from "./hub"
 import { CargarPorVoz } from "../voz/cargar-por-voz"
 import { horaTexto } from "@/lib/care/voz"
 import { textoCatalogo } from "@/lib/care/catalogos"
@@ -239,6 +239,7 @@ function PastTurno({ turno, state }: { turno: CircleItem; state: CircleItemsStat
 
 function TurnosCards({ state, patient, yo }: { state: CircleItemsState; patient: CarePatientSummary | null; yo: boolean }) {
   const t = useTranslations("careAppointments")
+  const tt = useTranslations("careToday")
   const locale = useLocale()
   const f = useFormat()
   const hoy = todayKey()
@@ -267,7 +268,7 @@ function TurnosCards({ state, patient, yo }: { state: CircleItemsState; patient:
                 <p className="num text-care-muted">{when(x)}</p>
                 {x.data.direccion ? <p className="text-[0.9375rem] text-care-muted">{str(x.data.direccion)}</p> : null}
               </div>
-              <Tag tone="amber">{untilLabel(str(x.data.fecha))}</Tag>
+              <Tag tone="amber">{untilText(str(x.data.fecha), tt)}</Tag>
             </li>
           ))}
         </ul>
@@ -357,10 +358,11 @@ function MedicoForm({ state, item, onDone }: { state: CircleItemsState; item?: C
 
 // CU-10: cada médico muestra lo que indicó (medicación e indicaciones que lo nombran) y los nombrados
 // en una indicación que todavía no están en la lista se pueden sumar con un toque.
-const indicacionTitulo = (r: CareInstruction) => (r.current.content.kind === "general" ? (r.current.content.receivedText ?? instructionTitle(r.current.content)) : instructionTitle(r.current.content))
+const indicacionTitulo = (r: CareInstruction, ti: InstructionsT) => (r.current.content.kind === "general" ? (r.current.content.receivedText ?? instructionTitle(r.current.content, ti)) : instructionTitle(r.current.content, ti))
 function Medicos({ state, who, records, circleId }: { state: CircleItemsState; who: string; records: CareInstruction[] | null; circleId: string | null }) {
   const toast = useToast()
   const t = useTranslations("careAppointments")
+  const ti = useTranslations("careInstructions")
   const locale = useLocale()
   const nombres = (state.items ?? []).map((m) => str(m.data.nombre))
   const activos = (records ?? []).filter((r) => r.current.state !== "archived")
@@ -414,7 +416,7 @@ function Medicos({ state, who, records, circleId }: { state: CircleItemsState; w
                       <li key={r.id}>
                         <Link href={`/cuidado/${circleId}/${r.current.content.kind === "medication" ? "medicacion" : "indicaciones"}?ver=${r.id}`} className="cuidado-chip border border-care-line-strong bg-care-surface">
                           {r.current.content.kind === "medication" ? <Pill className="h-4 w-4" aria-hidden="true" /> : <ClipboardList className="h-4 w-4" aria-hidden="true" />}
-                          {indicacionTitulo(r)}
+                          {indicacionTitulo(r, ti)}
                         </Link>
                       </li>
                     ))}

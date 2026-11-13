@@ -1,9 +1,7 @@
 import { z } from "zod"
-import { createTranslator } from "use-intl/core"
 import { careDateTime } from "./datetime"
 import type { AppLocale } from "@/lib/i18n/config"
 import type { Translator } from "@/lib/i18n/types"
-import esSummaries from "@/messages/es-AR/careSummaries.json"
 export const newsCategorySchema = z.enum([
   "symptom",
   "behavior",
@@ -99,15 +97,3 @@ export function newsWhenText(c: NewsContent, t: Translator<"careSummaries">, loc
         : t("news.when.day", { date: String(c.date) })
       : `${careDateTime(c.at, c.zone ?? undefined, locale)} · ${c.zone}`
 }
-// Transición (ADR-042): otros tramos todavía llaman a newsCategories/newsWhen sin traductor
-// (lib/care/assistance-presentation.ts). Dan el texto en español desde messages/es-AR, sin copiarlo;
-// al integrar se pasan a newsCategoryLabel/newsWhenText con el idioma del pedido y se borran.
-const spanish = createTranslator({
-  locale: "es-AR",
-  messages: { careSummaries: esSummaries },
-  namespace: "careSummaries",
-}) as unknown as Translator<"careSummaries">
-/** @deprecated Usar newsCategoryLabel(t, category). Solo español, para tramos sin migrar. */
-export const newsCategories: Record<NewsCategory, string> = esSummaries.news.categories
-/** @deprecated Usar newsWhenText(c, t, locale). Solo español, para tramos sin migrar. */
-export const newsWhen = (c: NewsContent) => newsWhenText(c, spanish, "es-AR")

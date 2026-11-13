@@ -70,6 +70,7 @@ export function InstructionEditor({
   onDenied,
 }: Props) {
   const t = useTranslations("careInstructions")
+  const tw = useTranslations("careWellbeing")
   const locale = useLocale()
   const [checklist, setChecklist] = useState(false)
   const [addDoctor, setAddDoctor] = useState(true)
@@ -659,7 +660,7 @@ export function InstructionEditor({
                   <input className={fieldClass} id={`${id}-fuente`} placeholder={t("editor.sourcePlaceholder")} maxLength={500} value={content.source ?? ""} onChange={(e) => field("source", e.target.value)} />
                 </div>
                 {m && <DateParts key={`ind-${version}`} id={`${id}-fecha`} legend={t("summary.indicationDate")} value={content.indicationDate} onChange={(v) => field("indicationDate", v)} />}
-                <CareReader label={t("editor.reader.label")} sections={[{ title: t("editor.reader.title"), lines: [t("editor.reader.for", { name: patient.name, place: lugarDe(patient) }), t(`actions.${target.action}`), t("editor.reader.shares")] }]} enabled={enabled} />
+                <CareReader label={t("editor.reader.label")} sections={[{ title: t("editor.reader.title"), lines: [t("editor.reader.for", { name: patient.name, place: lugarDe(patient, tw) }), t(`actions.${target.action}`), t("editor.reader.shares")] }]} enabled={enabled} />
                 <CareFieldGuide form="instruction" draftId={id} fields={fields} revisionKey={JSON.stringify({ content, reason, version })} disabled={locked} onEvidence={(r) => setEvidence((v) => [...v.filter((x) => x.operationId !== r.operationId), r])} />
               </div>
             </details>

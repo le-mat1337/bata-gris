@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
 export function careSummaryPdf(record: SummaryRecord, locale: AppLocale) {
   const t = translator(locale, "careSummaries")
   let replaced = false
-  const sections = summarySections(record, t, locale).map((s) => ({
+  const sections = summarySections(record, { summaries: t, instructions: translator(locale, "careInstructions") }, locale).map((s) => ({
     title: s.title,
     lines: s.lines.map((line) => {
       const safe = pdfSafeText(line)

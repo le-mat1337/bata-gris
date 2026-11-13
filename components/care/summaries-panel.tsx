@@ -51,6 +51,8 @@ export function CareSummariesPanel({
   onDenied: () => void
 }) {
   const t = useTranslations("careSummaries"),
+    ta = useTranslations("careAssist"),
+    tw = useTranslations("careWellbeing"),
     locale = useLocale(),
     day = (v: string | null | undefined) => formatDay(locale, v),
     at = (v: string | null | undefined) => careDateTime(v, undefined, locale)
@@ -212,7 +214,7 @@ export function CareSummariesPanel({
             }}
           >
             <p className="text-care-muted">
-              {t("panel.intro", { name: patient.name, place: lugarDe(patient) })}
+              {t("panel.intro", { name: patient.name, place: lugarDe(patient, tw) })}
             </p>
             <fieldset disabled={disabled} className="space-y-5">
               <CareFieldGuide form="summary" draftId={periodDraft} fields={periodFields} revisionKey={JSON.stringify(period)} zone={period.zone} disabled={disabled} />
@@ -232,7 +234,7 @@ export function CareSummariesPanel({
                 <span>{t("panel.olderCheckbox")}</span>
               </label>
               <p className="text-[0.9375rem] text-care-muted">{t("panel.limits")}</p>
-              <CareReader label={t("panel.reader.periodLabel")} enabled={!disabled} sections={[{title:t("panel.prepare"),lines:[`${patient.name}. ${lugarDe(patient)}.`,`${t("panel.reader.periodChosen", { label: String(periodFields[0].options?.find(o=>o.value===period.preset)?.label) })} ${period.preset==="custom"?t("panel.reader.customRange", { from: period.from || t("panel.reader.notChosen"), to: period.to || t("panel.reader.notChosen") }):t("panel.reader.serverRange")}`,t("panel.reader.zone", { zone: period.zone }),t("panel.reader.steps")]}]}/>
+              <CareReader label={t("panel.reader.periodLabel")} enabled={!disabled} sections={[{title:t("panel.prepare"),lines:[`${patient.name}. ${lugarDe(patient, tw)}.`,`${t("panel.reader.periodChosen", { label: String(periodFields[0].options?.find(o=>o.value===period.preset)?.label) })} ${period.preset==="custom"?t("panel.reader.customRange", { from: period.from || t("panel.reader.notChosen"), to: period.to || t("panel.reader.notChosen") }):t("panel.reader.serverRange")}`,t("panel.reader.zone", { zone: period.zone }),t("panel.reader.steps")]}]}/>
               <button className="cuidado-btn w-full sm:w-auto">{t("panel.preparePreview")}</button>
             </fieldset>
           </form>
@@ -250,7 +252,7 @@ export function CareSummariesPanel({
             <p className="text-[0.9375rem] text-care-muted">
               {t("panel.selectedCount", { selected: selected.length, total: record.document.news.length })}
             </p>
-            <CareReader label={t("panel.reader.newsLabel")} enabled={!disabled} sections={record.document.news.map(n=>({title:t("panel.reader.newsTitle", { included: selected.includes(n.id) ? "yes" : "no", category: newsCategoryLabel(t, n.current.content.category) }),lines:newsSpeech(n.current.content).flatMap(s=>s.lines)}))}/>
+            <CareReader label={t("panel.reader.newsLabel")} enabled={!disabled} sections={record.document.news.map(n=>({title:t("panel.reader.newsTitle", { included: selected.includes(n.id) ? "yes" : "no", category: newsCategoryLabel(t, n.current.content.category) }),lines:newsSpeech(n.current.content,{assist:ta,summaries:t},locale).flatMap(s=>s.lines)}))}/>
             <div className="space-y-2">
               {record.document.news.map((n) => {
                 const on = selected.includes(n.id)
@@ -405,10 +407,10 @@ export function CareSummariesPanel({
           <DialogHeader>
             <DialogTitle className="cuidado-title text-[1.375rem]">{t("panel.dialog.title")}</DialogTitle>
             <DialogDescription className="text-care-muted">
-              {t("panel.dialog.description", { name: patient.name, place: lugarDe(patient), from: day(record?.document.period.from), to: day(record?.document.period.to), recipient: chosen?.name ?? "", version: record?.version ?? "" })}
+              {t("panel.dialog.description", { name: patient.name, place: lugarDe(patient, tw), from: day(record?.document.period.from), to: day(record?.document.period.to), recipient: chosen?.name ?? "", version: record?.version ?? "" })}
             </DialogDescription>
           </DialogHeader>
-          <CareReader label={t("panel.reader.confirmLabel")} enabled={enabled && modal} sections={[{title:t("panel.reader.confirmTitle"),lines:[t("panel.reader.confirmVersion", { name: patient.name, place: lugarDe(patient), version: String(record?.version) }),t("panel.reader.confirmRange", { from: String(record?.document.period.from), to: String(record?.document.period.to), recipient: String(chosen?.name) }),t("panel.reader.confirmNote")]}]}/>
+          <CareReader label={t("panel.reader.confirmLabel")} enabled={enabled && modal} sections={[{title:t("panel.reader.confirmTitle"),lines:[t("panel.reader.confirmVersion", { name: patient.name, place: lugarDe(patient, tw), version: String(record?.version) }),t("panel.reader.confirmRange", { from: String(record?.document.period.from), to: String(record?.document.period.to), recipient: String(chosen?.name) }),t("panel.reader.confirmNote")]}]}/>
           <p className="text-[0.9375rem]">
             {t("panel.dialog.body", { cutoff: sentence(careDateTime(record?.document.cutoff, record?.document.period.zone, locale)) })}
           </p>

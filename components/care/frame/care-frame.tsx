@@ -12,6 +12,7 @@ import { CareAccessProvider, useCareAccess } from "./access"
 import { CloseButton, LogoutDialog } from "./pieces"
 import { LogoTile } from "@/components/brand/logo"
 import { lugarDe } from "@/lib/care/personal"
+import type { Translator } from "@/lib/i18n/types"
 import { SECCIONES, tonoDe, type Seccion } from "@/lib/care/secciones"
 import { tonoPersona } from "@/lib/care/personas"
 import { SECCIONES_PERSONA } from "./secciones-persona"
@@ -60,19 +61,20 @@ export const personTone = (p: CarePerson | null) => {
 }
 
 /** Nombre corto: el de pila, salvo que se repita; con el hospital si el nombre completo se repite. */
-function shortName(p: CarePerson, all: CarePerson[]) {
-  if (p.homonym) return `${p.name} · ${lugarDe(p)}`
+function shortName(p: CarePerson, all: CarePerson[], tw: Translator<"careWellbeing">) {
+  if (p.homonym) return `${p.name} · ${lugarDe(p, tw)}`
   const first = firstName(p.name)
   return all.filter((o) => firstName(o.name).toLowerCase() === first.toLowerCase()).length > 1 ? p.name : first
 }
 
 /** Nombre visible de una persona en el marco: su alias propio o el nombre corto. */
-export function personLabel(p: CarePerson, all: CarePerson[], aliases: Record<string, { alias: string }>) {
-  return aliases[p.circleId]?.alias.trim() || shortName(p, all)
+export function personLabel(p: CarePerson, all: CarePerson[], aliases: Record<string, { alias: string }>, tw: Translator<"careWellbeing">) {
+  return aliases[p.circleId]?.alias.trim() || shortName(p, all, tw)
 }
 
 function PersonChips({ people, current, screen, onPick, aliases }: { people: { yo: CarePerson | null; familiares: CarePerson[] }; current: string | null; screen: Screen; onPick: (name: string | null) => void; aliases: Record<string, { alias: string }> }) {
   const t = useTranslations("careShell.frame")
+  const tw = useTranslations("careWellbeing")
   const chip = (key: string, label: string, full: string, p: CarePerson | null) => {
     const on = current === key
     const tone = personTone(p)
@@ -97,8 +99,8 @@ function PersonChips({ people, current, screen, onPick, aliases }: { people: { y
       {people.familiares.map((p) => {
         // CU-10: el alias propio («Mamá») reemplaza al nombre corto; el nombre de la ficha queda para lectores de pantalla.
         const alias = aliases[p.circleId]?.alias.trim()
-        const full = p.homonym ? `${p.name}, ${lugarDe(p)}` : p.name
-        return chip(p.circleId, personLabel(p, people.familiares, aliases), alias ? `${alias}, ${full}` : full, p)
+        const full = p.homonym ? `${p.name}, ${lugarDe(p, tw)}` : p.name
+        return chip(p.circleId, personLabel(p, people.familiares, aliases, tw), alias ? `${alias}, ${full}` : full, p)
       })}
       <Link href="/cuidado/agregar" className="cuidado-chip shrink-0 border-dashed border-care-line-strong text-care-muted">
         <Plus className="h-4 w-4" aria-hidden="true" />
@@ -173,6 +175,7 @@ export function CareFrame({ work, children }: { work: string | null; children: R
 
 function Frame({ work, children }: { work: string | null; children: ReactNode }) {
   const t = useTranslations("careShell")
+  const tw = useTranslations("careWellbeing")
   const pathname = usePathname()
   const access = useCareAccess()
   const toast = useToast()
@@ -203,7 +206,7 @@ function Frame({ work, children }: { work: string | null; children: ReactNode })
   const own = ctx === "yo"
   const ctxPerson = own ? people.yo : (people.familiares.find((p) => p.circleId === ctx) ?? null)
   const ctxCircle = ctxPerson?.circleId ?? null
-  const ctxName = own ? t("frame.me") : ctxPerson && personLabel(ctxPerson, people.familiares, aliases)
+  const ctxName = own ? t("frame.me") : ctxPerson && personLabel(ctxPerson, people.familiares, aliases, tw)
   const home = own ? "/cuidado" : `/cuidado/${ctx}`
   const mine = person === ctx
   // C1: la banda del encabezado lleva el color de la persona de la que habla la página; si no es un familiar, el de vos.

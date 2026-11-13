@@ -20,7 +20,7 @@ for(const [key,c] of Object.entries(clients))if(key!=='owner'){
  assert.deepEqual(await detail(note.id,c),await detail(randomUUID(),c));assert.deepEqual(await receipt(note.operationId,c),await receipt(randomUUID(),c));assert(!JSON.stringify(await context(c)).includes(marker));assert(!JSON.stringify(await listing('note',null,c)).includes(marker))
 }
 const active=await projections();assert.deepEqual(active,before);assert.deepEqual(hashes(),beforeHashes)
-const text=presentation.summaryText(schema.summaryRecordSchema.parse(active.medicalSummary),translator('es-AR','careSummaries'),'es-AR');assert(!text.includes(marker))
+const text=presentation.summaryText(schema.summaryRecordSchema.parse(active.medicalSummary),{summaries:translator('es-AR','careSummaries'),instructions:translator('es-AR','careInstructions')},'es-AR');assert(!text.includes(marker))
 const allTables=sql("select tablename from pg_tables where schemaname='public' and tablename not like 'care_wellbeing_%' order by tablename").split('\n')
 for(const t of allTables)assert.equal(sql(`select count(*) from public.${t} t where to_jsonb(t)::text like ${q('%'+marker+'%')}`),'0',t)
 for(const t of ['operations','events','settings'])assert.equal(sql(`select count(*) from public.care_wellbeing_${t} t where to_jsonb(t)::text like ${q('%'+marker+'%')}`),'0',t)

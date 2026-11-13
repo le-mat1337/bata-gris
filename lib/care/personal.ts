@@ -2,7 +2,6 @@ import { z } from "zod"
 import type { CarePatientSummary, CarePerson } from "./contracts"
 import type { MessageKey } from "@/lib/i18n/server"
 import type { Translator } from "@/lib/i18n/types"
-import es from "@/messages/es-AR/careWellbeing.json"
 
 // CU-11 (feedback de la CEO, 26/10/2026): «agregar a una nueva persona si me toca cuidarla». La cuenta de
 // cuidado la carga sin pasar por un hospital y queda como cuidador/a; los integrantes activos corrigen sus datos.
@@ -44,10 +43,9 @@ export const personalMessages: Record<string, MessageKey> = {
 }
 
 export const esPersonal = (p: Pick<CarePatientSummary, "kind">) => p.kind === "personal"
-/** Dónde está la persona: el hospital, o que la cargó la familia. Con `t` sale en el idioma de la pantalla; sin `t`
- *  queda en español, para las pantallas de otros tramos que todavía no lo pasan (ADR-042). */
-export const lugarDe = (p: Pick<CarePatientSummary, "hospitalName" | "kind">, t?: Translator<"careWellbeing">) =>
-  p.hospitalName ?? (t ? t("personal.addedByFamily") : es.personal.addedByFamily)
+/** Dónde está la persona: el hospital, o que la cargó la familia, en el idioma de la pantalla (ADR-042). */
+export const lugarDe = (p: Pick<CarePatientSummary, "hospitalName" | "kind">, t: Translator<"careWellbeing">) =>
+  p.hospitalName ?? t("personal.addedByFamily")
 /** Diagnósticos para leer; «Enfermedad rara» y «otro» suman lo escrito. */
 export function diagnosticosTexto(person: CarePerson | null) {
   if (!person) return ""
