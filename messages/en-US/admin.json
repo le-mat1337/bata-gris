@@ -2,7 +2,7 @@
   "page": {
     "title": "Administration",
     "description": "Sign-ups by invitation, platform usage, and care access. No clinical data.",
-    "cleanupTitle": "Pending review cleanup."
+    "cleanupTitle": "Cleanup of pending reviews."
   },
   "cleanup": {
     "unavailable": "Automatic cleanup isn't available or hasn't been installed yet.",
@@ -37,7 +37,7 @@
       "accepted": "Accepted",
       "revoked": "Revoked",
       "expired": "Expired",
-      "processing": "In progress · result to be verified",
+      "processing": "Processing · result not yet verified",
       "failed": "Failed",
       "used": "Used"
     }
@@ -88,7 +88,7 @@
     "genericError": "We couldn't complete the action. Please try again.",
     "mailFailed": "We couldn't send the email. Share the link now: it's shown only once.",
     "shareNow": "Done. Send them the link now: it's shown only once.",
-    "invalidInvitation": "Some details aren't valid. Check the hospital, name, email, and the optional license number and expiration days.",
+    "invalidInvitation": "Some details aren't valid. Check the hospital, name, and email, and, if you entered them, the license number and days until expiration.",
     "duplicateInvitation": "There's already a pending invitation for that email.",
     "duplicateOtherInvitation": "There's already another pending invitation for that email.",
     "renewFailed": "We couldn't create the new link. The invitation may have been accepted, or the hospital may be inactive.",
@@ -237,7 +237,7 @@
         "days7": "Last 7 days",
         "days30": "Last 30 days",
         "days90": "Last 90 days",
-        "all": "All"
+        "all": "All time"
       },
       "short": {
         "days7": "7 days",
@@ -257,7 +257,7 @@
     "loadError": "We couldn't load the inquiries. Reload to try again.",
     "empty": "No unseen inquiries.",
     "profiles": {
-      "profesional": "Healthcare professional",
+      "profesional": "Professional",
       "familiar": "Family member",
       "empresa": "Company"
     },
@@ -275,8 +275,8 @@
     "edit": "Edit<sr> {name}</sr>",
     "staffTitle": "Staff at each hospital",
     "staffSub": "Doctors and receptionists with access to a hospital.",
-    "searchLabel": "Search hospital or person",
-    "searchPlaceholder": "Search by person or email",
+    "searchLabel": "Search by hospital or person",
+    "searchPlaceholder": "Search by name or email",
     "hospitalFilter": "Hospital",
     "all": "All",
     "reactivate": "Reactivate<sr> {name}</sr>",
@@ -298,7 +298,7 @@
     "loadHospitalsError": "We couldn't load the hospitals. Reload to try again.",
     "searchFailed": "We couldn't search. Please try again.",
     "linkMailed": "Link created and emailed. If it doesn't arrive, copy it and share it.",
-    "linkCreated": "Link created. Copy it and deliver it through your usual channel.",
+    "linkCreated": "Link created. Copy it and share it through your usual channel.",
     "replayed": "Operation verified. The link was shown only once. If you lost it, revoke it and create a new one.",
     "changeConfirmed": "Change confirmed.",
     "detailRefreshFailed": "Change confirmed, but we couldn't refresh the details. Select the patient record again to check.",
@@ -317,7 +317,7 @@
       "title": "Invite to a patient record",
       "sub": "The code is the invitation link. It gives access to the care space, not the full clinical history.",
       "hospital": "Active hospital",
-      "search": "Name or document on the patient record",
+      "search": "Name or ID on the patient record",
       "searchButton": "Search records",
       "results": "Patient record results",
       "noResults": "We didn't find any patient records at that hospital.",
@@ -361,14 +361,14 @@
       "title": "Memberships",
       "empty": "No memberships.",
       "added": "added {when}",
-      "left": "left {when}",
+      "left": "left the care circle {when}",
       "revokedAt": "revoked {when}",
       "revoked": "Revoked",
       "active": "Active",
       "resetTitle": "Create password reset",
-      "resetDescription": "{staff, select, true {This account also has a staff profile. } other {}}The link lets them change the account's global password, which also applies to other areas. It lasts 3 days and doesn't change permissions.",
-      "resetLabel": "Create reset",
-      "resetButton": "Create reset<sr> for {name}</sr>",
+      "resetDescription": "{staff, select, true {This account also has a staff profile. } other {}}The link lets them change the password for the whole account, including other areas. It's valid for 3 days and doesn't change permissions.",
+      "resetLabel": "Create reset link",
+      "resetButton": "Create reset link<sr> for {name}</sr>",
       "revokeTitle": "Revoke membership",
       "revokeDescription": "Removes access to this patient record. The account, its other memberships, and its work access are kept.",
       "revokeButton": "Revoke membership<sr> for {name}</sr>",
@@ -387,7 +387,7 @@
       "authorization": "{relationship} · Authorized by: {by, select, patient {patient} other {representative}} · {reference}",
       "recordedBy": "Recorded by: {id}",
       "revokeTitle": "Revoke invitation",
-      "revokeDescription": "This link will no longer allow anyone to accept it. If it was already accepted, you'll need to revoke the membership.",
+      "revokeDescription": "The link can no longer be used to accept the invitation. If it was already accepted, you'll need to revoke the membership.",
       "revokeButton": "Revoke invitation<sr> for {name}</sr>"
     },
     "resets": {
@@ -403,7 +403,7 @@
     },
     "portal": {
       "title": "Invite to the care portal",
-      "sub": "For someone caring for a family member, with no patient record at a hospital. They'll get an email to create their account, and then they add the person they care for.",
+      "sub": "For someone caring for a family member who has no patient record at a hospital. They'll get an email to create their account, and then they can add the person they care for.",
       "createFailed": "We couldn't create the invitation.",
       "revokeFailed": "We couldn't revoke it.",
       "created": "Invitation created. Send them the link now: it's shown only once.",
@@ -414,7 +414,7 @@
     "notAvailable": "Not available",
     "invalidData": "Invalid data",
     "invalidZone": "Invalid time zone",
-    "hospitalSaveFailed": "We couldn't save. The time zone can't change while there are appointments on record.",
+    "hospitalSaveFailed": "We couldn't save the hospital. The time zone can't be changed if there are appointments on record.",
     "accountUnavailable": "Account not available",
     "ownAccount": "You can't deactivate your own account here",
     "statusFailed": "We couldn't change the status",

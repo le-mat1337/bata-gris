@@ -10,7 +10,7 @@ export const CONTENIDO_EN = {
   MARCA: "La Bata Gris",
   NAV: {
     enlaces: [
-      { href: "#profesionales", texto: "Clinicians" },
+      { href: "#profesionales", texto: "Professionals" },
       { href: "#familias", texto: "Families" },
       { href: "#empresas", texto: "Employers" },
     ],
@@ -68,7 +68,7 @@ export const CONTENIDO_EN = {
       frase: "Less paperwork, more time to listen.",
       items: [
         "Voice capture of the consultation",
-        "A structured note for the clinical history",
+        "A structured note for the medical record",
         "A summary of what happened at home with your patient",
         "Invitations for your patients' families",
       ],
@@ -127,7 +127,7 @@ export const CONTENIDO_EN = {
     soy: "I'm a…",
     mensaje: "Anything else you'd like to tell us? (optional)",
     robot: "I'm not a robot",
-    enviar: "Send",
+    enviar: "Send message",
     enviando: "Sending…",
     privacidad:
       "We use your information only to reply to you, and we keep it for up to 12 months. You can ask us to delete it at any time. Ley 25.326 (Argentina's Personal Data Protection Law).",

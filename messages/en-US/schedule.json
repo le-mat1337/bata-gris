@@ -20,7 +20,7 @@
     "confirm": "Discard changes"
   },
   "feedback": {
-    "saveFailed": "We couldn't save",
+    "saveFailed": "We couldn't save the change",
     "saved": "Change saved",
     "saveUnverified": "We couldn't confirm whether it saved. Please retry the same action."
   },
@@ -35,7 +35,7 @@
       "requests": { "label": "Pending follow-ups", "short": "Follow-ups" }
     },
     "weekRange": "{start} – {end}",
-    "retrySame": "Check / retry the same action",
+    "retrySame": "Check or retry the same action",
     "chooseDoctor": "Choose a doctor",
     "goToDate": "Go to a date",
     "go": "Go",
@@ -116,11 +116,11 @@
     "doctor": "Doctor",
     "room": "Room",
     "noRoom": "No room assigned",
-    "document": "ID document",
+    "document": "ID",
     "type": "Type",
     "scheduledAppointment": "Scheduled appointment",
     "arrived": "Arrived",
-    "correctArrived": "Correct: arrived",
+    "correctArrived": "Mark as arrived",
     "checkInHint": "Moves to “Waiting,” and the doctor sees the patient in Reception.",
     "startVisitHint": "Moves to “Being seen” and opens the consultation.",
     "endVisit": "End visit",
@@ -148,10 +148,10 @@
     "selected": "Selected patient",
     "change": "Change",
     "label": "Search for a patient",
-    "placeholder": "Name or ID number",
+    "placeholder": "Name or ID",
     "results": "Patient results",
     "noResults": "No patients found.",
-    "hint": "Search by name or ID number.",
+    "hint": "Search by name or ID.",
     "new": "New patient"
   },
   "booking": {
@@ -282,18 +282,18 @@
     "nextFollowUp": "Next follow-up",
     "visit": "Visit",
     "finishAndWrite": "End visit and keep writing",
-    "link": "Link this consultation and see the patient · {label}",
+    "link": "Link consultation and start visit · {label}",
     "bookNext": "Book next appointment",
     "askLegend": "Or ask reception to schedule it by",
     "ask": "Ask reception",
     "askHelp": "Reception only receives the deadline, not the clinical text. Booking a follow-up is optional.",
-    "check": "Check action"
+    "check": "Check the result"
   },
   "secretaryPatients": {
     "title": "Patients",
     "subtitle": "Hospital administrative records and appointments",
     "new": "New patient",
-    "search": "Search by name or ID number",
+    "search": "Search by name or ID",
     "clear": "Clear search",
     "errorKept": "{error}. What you typed is still here.",
     "loadFailed": "We couldn't load patients",
@@ -332,7 +332,7 @@
     "reasonRequired": "Enter the reason for the change.",
     "requestExists": "This consultation already has a pending request.",
     "invalidTime": "Choose a future date and a valid length.",
-    "operationMismatch": "This action was already used with different details."
+    "operationMismatch": "This request was already submitted with different details."
   },
   "validation": {
     "invalidDate": "Invalid date",
