@@ -33,7 +33,9 @@ export default async function AdministrationPage({ searchParams }: { searchParam
   // El uso pasó a su propia sección; las direcciones anteriores con ?range= siguen funcionando.
   const { range } = await searchParams
   if (range) redirect(`/admin/uso?range=${encodeURIComponent(Array.isArray(range) ? range[0] : range)}`)
-  const [t, locale] = await Promise.all([getTranslations("admin"), getLocale()])
+  const [t, tPatients, locale] = await Promise.all([getTranslations("admin"), getTranslations("patients"), getLocale()])
+  const now = new Date()
+  const moment = (iso: string) => relativeMoment(iso, now, { t: tPatients, locale })
   const [hospitals, invitations, doctors, resets] = await Promise.all([
     createAdminClient().from("hospitals").select("id,name").eq("active", true).order("name"),
     listInvitations(),
@@ -52,7 +54,7 @@ export default async function AdministrationPage({ searchParams }: { searchParam
           email: i.email,
           license: i.license_number,
           status: invitationStatus(i),
-          expires: relativeMoment(i.expires_at),
+          expires: moment(i.expires_at),
         }))}
         resets={resets.map((r) => ({
           id: r.id,
@@ -62,8 +64,8 @@ export default async function AdministrationPage({ searchParams }: { searchParam
           // Se usa el estado guardado y no el derivado: un pendiente vencido sigue siendo revocable.
           revocable: r.status === "pending",
           self: r.created_by === null,
-          created: relativeMoment(r.created_at),
-          expires: relativeMoment(r.expires_at),
+          created: moment(r.created_at),
+          expires: moment(r.expires_at),
         }))}
         doctors={doctors.map((d) => ({
           id: d.id,

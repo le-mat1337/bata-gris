@@ -305,11 +305,6 @@
     "open": "{status, select, validated {Abrir consulta} other {Continuar consulta}}",
     "count": "{count, plural, one {# consulta} other {# consultas}}",
     "page": "página {page} de {pages}",
-    "diagnosis": {
-      "provisional": "Presuntivo",
-      "confirmado": "Confirmado",
-      "descartado": "Descartado"
-    },
     "source": {
       "validated": "Consulta confirmada por el profesional",
       "draft": "Borrador pendiente de revisión médica"

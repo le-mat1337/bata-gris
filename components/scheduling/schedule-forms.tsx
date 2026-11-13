@@ -16,6 +16,7 @@ import type {
   FollowupRequest,
 } from "@/lib/scheduling/contracts";
 import { patientDocument, searchQuery } from "@/lib/ui-patient";
+import { usePatientText } from "@/components/patients/use-patient-text";
 import { capitalize } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import {
@@ -45,6 +46,7 @@ function PatientPicker({
   onCreate?: () => void;
 }) {
   const t = useTranslations("schedule.patientPicker");
+  const text = usePatientText();
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<
     { id: string; full_name: string; dni: string | null }[]
@@ -110,7 +112,7 @@ function PatientPicker({
           </p>
           {name && (
             <p className="text-body-sm text-ink-muted tabular-nums">
-              {patientDocument({ dni })}
+              {patientDocument({ dni }, text)}
             </p>
           )}
         </div>
@@ -161,7 +163,7 @@ function PatientPicker({
               {r.full_name}
             </span>
             <span className="block text-meta text-ink-muted tabular-nums">
-              {patientDocument({ dni: r.dni })}
+              {patientDocument({ dni: r.dni }, text)}
             </span>
           </button>
         ))}

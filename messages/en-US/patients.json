@@ -305,11 +305,6 @@
     "open": "{status, select, validated {Open consultation} other {Continue consultation}}",
     "count": "{count, plural, one {# consultation} other {# consultations}}",
     "page": "page {page} of {pages}",
-    "diagnosis": {
-      "provisional": "Presumptive",
-      "confirmado": "Confirmed",
-      "descartado": "Ruled out"
-    },
     "source": {
       "validated": "Consultation confirmed by the clinician",
       "draft": "Draft pending clinician review"

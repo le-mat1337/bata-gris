@@ -26,13 +26,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const { data, error } = await auth.client.rpc("hospital_history", { p_patient: id, p_page: f.page, p_status: f.status, p_oldest: f.sort === "oldest", p_from: f.from ?? null, p_until: f.until ?? null })
     if (error || !data) throw new Error()
     if (data.status !== 200) return apiError(data.status, "patients.errors.unavailable")
-    const t = await getTranslations("patients")
+    const [t, tv] = await Promise.all([getTranslations("patients"), getTranslations("voice")])
     return privateJson({
       patientId: id,
       total: data.total,
       page: f.page,
       rows: data.rows.map((c: HistoryRow & { draft?: unknown; author: string }) => ({
-        ...historyCard(c, c.draft, t),
+        ...historyCard(c, c.draft, t, tv),
         source: t("history.sourceByAuthor", { author: c.author, status: c.status === "validated" ? "validated" : "draft" }),
       })),
     })

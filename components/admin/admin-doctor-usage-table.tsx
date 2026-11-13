@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import type { AdminDoctorUsageRow } from "@/lib/admin/usage-analytics"
 import { activity, feedback, modality, recorded } from "./usage-format"
 
@@ -12,6 +12,7 @@ const RIGHT = new Set<(typeof HEAD)[number]>(["consultations", "confirmed", "pdf
 
 export function AdminDoctorUsageTable({ rows }: { rows: AdminDoctorUsageRow[] }) {
   const t = useTranslations("admin")
+  const text = { t: useTranslations("patients"), locale: useLocale() }
   if (rows.length === 0) return <p className="text-body-sm text-ink-muted">{t("usage.table.empty")}</p>
   const confirmed = (r: AdminDoctorUsageRow) =>
     r.totalConsultations ? t("usage.table.confirmedRate", { count: r.validatedConsultations, rate: Math.round(r.validationRate * 100) }) : `${r.validatedConsultations}`
@@ -48,7 +49,7 @@ export function AdminDoctorUsageTable({ rows }: { rows: AdminDoctorUsageRow[] })
                 <td className="px-4 py-3 text-right tabular-nums">{r.pdfDownloads}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{r.followupUpdates}</td>
                 <td className="whitespace-nowrap px-4 py-3">{feedback(r, t)}</td>
-                <td className="whitespace-nowrap px-4 py-3">{activity(r.lastActivityAt, t)}</td>
+                <td className="whitespace-nowrap px-4 py-3">{activity(r.lastActivityAt, t, text)}</td>
               </tr>
             ))}
           </tbody>
@@ -59,7 +60,7 @@ export function AdminDoctorUsageTable({ rows }: { rows: AdminDoctorUsageRow[] })
           <li key={r.doctorId} className="space-y-2 py-3">
             <div>
               <p className="break-words font-semibold">{r.doctorName}</p>
-              <p className="text-body-sm text-ink-muted">{activity(r.lastActivityAt, t)}</p>
+              <p className="text-body-sm text-ink-muted">{activity(r.lastActivityAt, t, text)}</p>
             </div>
             <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-1 text-body-sm">
               {(

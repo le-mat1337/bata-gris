@@ -1,13 +1,14 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ClipboardList, Info, Plus, Search, X } from "lucide-react"
 import { NativeSelect } from "@/components/ui/native-select"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DayInput, isCompleteDay } from "@/components/ui/day-input"
 import { PatientAvatar } from "@/components/patients/patient-avatar"
+import { usePatientText } from "@/components/patients/use-patient-text"
 import { StatusOfConsultation } from "@/components/patients/clinical-history"
 import { patientDocument } from "@/lib/ui-patient"
 import { cn } from "@/lib/utils"
@@ -35,6 +36,9 @@ export function ConsultationList({
   initialParams?: Record<string, string | undefined>
 }) {
   const t = useTranslations("consultations")
+  const tShell = useTranslations("staffShell")
+  const locale = useLocale()
+  const text = usePatientText()
   const calendar = useDeviceCalendar()
   const memory = useConsultationDirectoryMemory()
   const sharedCache = useConsultationCache()
@@ -148,8 +152,8 @@ export function ConsultationList({
     { status: "pending", count: "pending" },
     { status: "validated", count: "validated" },
   ] as const
-  const fromText = bounds.from ? calendarLabel(bounds.from) : t("list.noStart")
-  const toText = bounds.to ? calendarLabel(bounds.to) : t("list.noEnd")
+  const fromText = bounds.from ? calendarLabel(bounds.from, false, locale) : t("list.noStart")
+  const toText = bounds.to ? calendarLabel(bounds.to, false, locale) : t("list.noEnd")
   const periodText =
     filters.period === "all"
       ? t("periods.all")
@@ -160,13 +164,13 @@ export function ConsultationList({
   const name = (row: ConsultationDirectory["rows"][number]) =>
     row.patient ? row.patient.full_name || t("list.unnamed") : t("list.anonymous")
   const sr = (chunks: React.ReactNode) => <span className="sr-only">{chunks}</span>
-  const when = (value: string) => (calendar ? consultationDate(value, calendar.day, calendar.timeZone) : "")
+  const when = (value: string) => (calendar ? consultationDate(value, calendar.day, calendar.timeZone, tShell, locale) : "")
   const followUp = (row: ConsultationDirectory["rows"][number]) =>
     row.follow_up_required ? (
       row.follow_up_date ? (
         <span className="inline-flex items-center gap-1.5">
           <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
-          {calendarLabel(row.follow_up_date)}
+          {calendarLabel(row.follow_up_date, false, locale)}
         </span>
       ) : (
         t("list.noDate")
@@ -415,7 +419,7 @@ export function ConsultationList({
                           <div className="min-w-0">
                             <p className="break-words font-semibold">{name(row)}</p>
                             <p className="text-body-sm tabular-nums text-ink-muted">
-                              {row.patient ? patientDocument(row.patient) : t("list.noPatient")}
+                              {row.patient ? patientDocument(row.patient, text) : t("list.noPatient")}
                             </p>
                           </div>
                         </div>
@@ -441,7 +445,7 @@ export function ConsultationList({
                       <p className="break-words text-body font-semibold">{name(row)}</p>
                       <p className="text-body-sm text-ink-muted">
                         <span className="whitespace-nowrap tabular-nums">
-                          {row.patient ? patientDocument(row.patient) : t("list.noPatient")}
+                          {row.patient ? patientDocument(row.patient, text) : t("list.noPatient")}
                         </span>
                         <span className="hidden sm:inline"> · </span>
                         <span className="block tabular-nums sm:inline">{when(row.created_at)}</span>

@@ -394,7 +394,6 @@
     "uncertainHint": "Comprobá el inicio con el mismo intento para evitar duplicados."
   },
   "quickStart": {
-    "firstName": "Ingresá el nombre",
     "startFailed": "No se pudo iniciar la consulta.",
     "startUnconfirmed": "No se pudo confirmar el inicio.",
     "existingFailed": "No se pudo comprobar el inicio con esa ficha. Reintentá: se comprueba el mismo intento sin duplicar la consulta.",

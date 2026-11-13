@@ -12,7 +12,7 @@ export type BriefConsultation = {
   follow_up_date?: string
 }
 import type { ExtendedPatient } from "./presentation"
-import { spanishText, type PatientsT } from "./text"
+import type { PatientsT } from "./text"
 export type DirectoryPatient = ExtendedPatient & {
   id: string
   full_name: string | null
@@ -47,14 +47,14 @@ export function patientAgeValue(p: Pick<DirectoryPatient, "birth_date" | "age">,
   }
   return typeof p.age === "number" && p.age >= 0 && p.age <= 130 ? { unit: "recorded", count: p.age } : null
 }
-export function ageText(value: AgeValue | null, t: PatientsT = spanishText().t) {
+export function ageText(value: AgeValue | null, t: PatientsT) {
   return value ? t(`age.${value.unit}`, { count: value.count }) : t("age.unknown")
 }
 /** «43 años», «8 meses», «5 días», «43 años (registrada)» o «No informada». */
-export function patientAge(p: Pick<DirectoryPatient, "birth_date" | "age">, day: string, t: PatientsT = spanishText().t) {
+export function patientAge(p: Pick<DirectoryPatient, "birth_date" | "age">, day: string, t: PatientsT) {
   return ageText(patientAgeValue(p, day), t)
 }
-export function patientCoverage(p: Pick<DirectoryPatient, "coverage" | "coverage_status">, t: PatientsT = spanishText().t) {
+export function patientCoverage(p: Pick<DirectoryPatient, "coverage" | "coverage_status">, t: PatientsT) {
   if (p.coverage_status === "without_coverage") return t("coverage.status.without_coverage")
   return (
     p.coverage?.trim() ||

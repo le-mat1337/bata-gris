@@ -12,6 +12,7 @@ import { PatientAvatar } from "@/components/patients/patient-avatar"
 import { patientDocument, searchQuery } from "@/lib/ui-patient"
 import type { ExtendedPatient } from "@/lib/patients/presentation"
 import { useFormat } from "@/lib/i18n/use-format"
+import { usePatientText } from "@/components/patients/use-patient-text"
 
 type Patient = ExtendedPatient & { id: string; full_name: string | null; dni: string | null; created_at: string }
 // Marca interna del error sin texto del servidor: se traduce al mostrar (no depende del idioma dentro del efecto).
@@ -27,6 +28,7 @@ export function SecretaryPatients({
 }) {
   const t = useTranslations("schedule.secretaryPatients")
   const format = useFormat()
+  const text = usePatientText()
   const sr = { sr: (chunks: React.ReactNode) => <span className="sr-only">{chunks}</span> }
   const incorporated = (value: string) =>
     t("created", { date: format.dateTime(value, { day: "numeric", month: "long", year: "numeric" }) })
@@ -154,7 +156,7 @@ export function SecretaryPatients({
               <div className="min-w-0 flex-1">
                 <p className="break-words text-body font-semibold">{p.full_name || t("nameMissing")}</p>
                 <p className="text-body-sm text-ink-muted">
-                  <span className="tabular-nums">{patientDocument(p)}</span>
+                  <span className="tabular-nums">{patientDocument(p, text)}</span>
                   <span className="hidden sm:inline"> · </span>
                   <span className="block sm:inline">{incorporated(p.created_at)}</span>
                 </p>

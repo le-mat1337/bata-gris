@@ -1,5 +1,5 @@
 import { countryName } from "./countries"
-import { spanishText, type PatientsT, type PatientText } from "./text"
+import type { PatientsT, PatientText } from "./text"
 export type ExtendedPatient = {
   document_type?: string | null
   document_country?: string | null
@@ -24,7 +24,7 @@ export function documentTypeLabel(type: string | null | undefined, t: PatientsT)
 }
 export function documentLabel(
   p: Pick<ExtendedPatient, "document_type" | "document_country"> & { dni?: string | null },
-  { t, locale }: PatientText = spanishText(),
+  { t, locale }: PatientText,
 ) {
   const label = documentTypeLabel(p.document_type, t)
   return p.dni
@@ -32,7 +32,7 @@ export function documentLabel(
     : t("document.notRecorded")
 }
 /** «Paciente» o «Responsable: nombre (vínculo)»; sin contacto, «Sin contacto disponible». */
-export function contactOwnerLabel(p: ExtendedPatient, t: PatientsT = spanishText().t) {
+export function contactOwnerLabel(p: ExtendedPatient, t: PatientsT) {
   return p.no_contact
     ? t("contact.none")
     : p.contact_owner === "responsible"

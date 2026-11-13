@@ -19,6 +19,7 @@ import {
 import type { CareAdminPatient, CareAdminDetail, CareCommand, CareRole } from "@/lib/care/contracts"
 import { CareRecipientManagement } from "@/components/care/recipient-management"
 import { PatientAvatar } from "@/components/patients/patient-avatar"
+import { usePatientText } from "@/components/patients/use-patient-text"
 import { patientDocument, relativeMoment } from "@/lib/ui-patient"
 import { cn } from "@/lib/utils"
 import { useFormat } from "@/lib/i18n/use-format"
@@ -37,7 +38,6 @@ const TONES = {
   used: "success",
 } satisfies Record<string, Tone>
 export type CareAccessRequest = { id: string; mail: string; when: string }
-const when = (value: string) => relativeMoment(value)
 const sr = (chunks: ReactNode) => <span className="sr-only">{chunks}</span>
 const tag = (status: string, t: Translator<"admin">) => {
   const known = Object.hasOwn(TONES, status) ? (status as keyof typeof TONES) : null
@@ -86,7 +86,9 @@ export function CareManagement({
   accountInvitations: CareAccountInvitation[]
 }) {
   const t = useTranslations("admin"),
-    format = useFormat()
+    format = useFormat(),
+    text = usePatientText()
+  const when = (value: string) => relativeMoment(value, new Date(), text)
   // Fecha de nacimiento en palabras («1 de enero de 1986»), como día de calendario sin zona.
   const birthDay = (day: string) => format.dateTime(`${day}T12:00:00Z`, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })
   const [hospitalId, setHospital] = useState(hospitals.length === 1 ? hospitals[0].id : ""),
@@ -290,7 +292,7 @@ export function CareManagement({
                       <span className="min-w-0 flex-1">
                         <span className="block break-words font-semibold">{p.full_name}</span>
                         <span className="block text-body-sm text-ink-muted tabular-nums">
-                          {patientDocument(p)}
+                          {patientDocument(p, text)}
                           {p.birth_date ? ` · ${t("care.record.born", { date: birthDay(p.birth_date) })}` : ""}
                         </span>
                       </span>
@@ -349,7 +351,7 @@ export function CareManagement({
             <div className="min-w-0 flex-1">
               <h2 className="break-words text-section">{detail.patient.full_name}</h2>
               <p className="text-body-sm text-ink-muted tabular-nums">
-                {patientDocument(detail.patient)} ·{" "}
+                {patientDocument(detail.patient, text)} ·{" "}
                 {detail.patient.birth_date ? t("care.record.born", { date: birthDay(detail.patient.birth_date) }) : t("care.record.birthUnknown")} ·{" "}
                 {hospitals.find((h) => h.id === detail.patient.hospital_id)?.name}
               </p>
