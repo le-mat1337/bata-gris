@@ -12,14 +12,14 @@ export async function PUT(request: Request) {
       raw = JSON.parse((await limitedBody(request, 1024)).toString("utf8"))
     } catch (e) {
       if (e instanceof CareError) throw e
-      throw new CareError(400, "Revisá el nombre.")
+      throw new CareError(400, "careOnboarding.errors.checkName")
     }
     const parsed = profileNameSchema.safeParse(raw)
-    if (!parsed.success) throw new CareError(400, "Escribí tu nombre (de 2 a 120 letras).")
+    if (!parsed.success) throw new CareError(400, "careOnboarding.errors.nameLength")
     const client = await wellbeingClient()
     const { data, error } = await client.rpc("care_profile_update", { p_name: parsed.data.name })
-    if (error || !data) throw new CareError(503, "No pudimos comprobar el resultado. Reintentá.")
-    if (data.status !== 200) throw new CareError(data.status === 404 ? 404 : 400, data.status === 404 ? "Acceso no disponible" : "Escribí tu nombre (de 2 a 120 letras).")
+    if (error || !data) throw new CareError(503, "careOnboarding.errors.resultUnverified")
+    if (data.status !== 200) throw new CareError(data.status === 404 ? 404 : 400, data.status === 404 ? "common.errors.accessUnavailable" : "careOnboarding.errors.nameLength")
     return privateJson({ status: 200, name: data.name })
   } catch (e) {
     return careFailure(e)

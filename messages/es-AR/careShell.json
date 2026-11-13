@@ -1,1 +1,146 @@
-{}
+{
+  "frame": {
+    "skipToContent": "Saltar al contenido",
+    "loading": "Cargando tu espacio…",
+    "accessErrorTitle": "No pudimos comprobar tu acceso.",
+    "accessErrorBody": "Reintentá cuando tengas conexión. Mientras tanto no mostramos datos de las personas que cuidás.",
+    "retry": "Reintentar",
+    "menu": "Menú del portal",
+    "today": "Tu día de hoy",
+    "yours": "Lo tuyo",
+    "personMenu": "Lo de {name}",
+    "yourSpace": "Tu espacio",
+    "addPerson": "Sumar a otra persona",
+    "myProfile": "Mi perfil",
+    "goToWork": "Ir al trabajo",
+    "goToWorkSub": "Volver a la app clínica",
+    "signOut": "Salir",
+    "people": "Personas",
+    "me": "Yo",
+    "meNamed": "Yo: {name}",
+    "current": "{name} (estás viendo)",
+    "add": "Sumar",
+    "viewing": "Viendo a {name}",
+    "viewingSelf": "Viendo a vos",
+    "yourSections": "Tus secciones",
+    "personSections": "Secciones de {name}",
+    "yourAppointments": "Tus turnos",
+    "main": "Principal",
+    "more": "Más",
+    "moreOptions": "Más opciones",
+    "caresFor": "{count, plural, one {Cuida a {last}} other {Cuida a {rest} y a {last}}}",
+    "close": "Cerrar"
+  },
+  "nav": {
+    "home": "Inicio",
+    "today": "Hoy",
+    "journal": "Diario",
+    "expenses": "Gastos",
+    "wellbeing": "Bienestar",
+    "wellbeingSub": "Cómo estás vos",
+    "forYou": "Para vos",
+    "forYouSub": "Lecturas y recursos",
+    "network": "Red",
+    "networkSub": "Profesionales y servicios",
+    "profile": "Mi perfil",
+    "profileSub": "Tus datos y lo que te gusta",
+    "add": "Sumar a otra persona",
+    "addSub": "Un familiar que comparte el cuidado u otra persona"
+  },
+  "sections": {
+    "medicacion": { "label": "Medicación", "short": "Medicación", "sub": "Lo que toma y cómo" },
+    "indicaciones": { "label": "Indicaciones", "short": "Indicaciones", "sub": "Lo que indicó el médico" },
+    "turnos": { "label": "Turnos y médicos", "short": "Turnos y médicos", "sub": "Turnos y contactos" },
+    "tramites": { "label": "Trámites y estudios", "short": "Trámites", "sub": "Estudios, controles y trámites" },
+    "habitos": { "label": "Hábitos y avisos", "short": "Hábitos y avisos", "sub": "Registro del día y recordatorios" },
+    "integrantes": { "label": "Integrantes", "short": "Integrantes", "sub": "Quiénes cuidan y quién se ocupa" }
+  },
+  "portal": {
+    "remindersTitle": "Avisos de {name}",
+    "remindersSub": "Recordatorios en tus dispositivos"
+  },
+  "pieces": {
+    "back": "Volver",
+    "slogan": "Cuidamos a quienes cuidan.",
+    "sloganSub": "Medicación, turnos, gastos y lo que pasa cada día, en un solo lugar y compartido con tu familia.",
+    "close": "Cerrar",
+    "backHome": "Volver al inicio"
+  },
+  "logout": {
+    "title": "Vas a cerrar sesión",
+    "text": "Se descarta lo que no guardaste. La próxima vez que entres vas a necesitar tu mail y contraseña. Se desactivan los avisos de esta cuenta en este navegador.",
+    "confirm": "Cerrar sesión",
+    "cancel": "Cancelar"
+  },
+  "toast": {
+    "ok": "Hecho",
+    "info": "Información",
+    "error": "Error",
+    "close": "Cerrar aviso"
+  },
+  "io": {
+    "waitAccess": "Esperá a que se compruebe el acceso.",
+    "staleContext": "Contexto anterior",
+    "accessUnavailable": "Acceso no disponible",
+    "resultUnverified": "No pudimos comprobar el resultado."
+  },
+  "profile": {
+    "loadError": "No pudimos consultar tu perfil. Reintentá.",
+    "saveError": "No pudimos guardar. Reintentá."
+  },
+  "noAccess": {
+    "title": "No tenés accesos de cuidado habilitados",
+    "body": "Administración habilita a quién podés acompañar. Cuando lo haga, te llega una invitación con un enlace.",
+    "goToWork": "Ir al trabajo",
+    "signOut": "Salir"
+  },
+  "install": {
+    "profileTitle": "Llevala en tu celular",
+    "profileBody": "Instalá {name} y abrila desde su ícono. Así también te llegan los avisos.",
+    "homeHint": "Instalá {name} en este dispositivo"
+  },
+  "ui": {
+    "retry": "Reintentar",
+    "day": "Día",
+    "month": "Mes",
+    "year": "Año",
+    "fromDoctor": "Del médico",
+    "fromDoctorNamed": "Del médico · {name}",
+    "addedBy": "Cargado por {name} · revisado",
+    "orderedBy": "Indicó {name}",
+    "howToAdd": "Cómo cargarlo",
+    "voice": "Voz",
+    "manual": "Manual",
+    "voiceHint": "Tocá un campo y usá el micrófono del teclado de tu celular para dictar.",
+    "specialty": "Especialidad",
+    "noSpecialty": "Sin especialidad",
+    "otherSpecialtyOption": "Otra (escribir)",
+    "otherSpecialty": "Otra especialidad"
+  },
+  "titles": {
+    "homeAbsolute": "Inicio · Bata Gris",
+    "home": "Inicio",
+    "add": "Sumar a otra persona",
+    "wellbeing": "Bienestar",
+    "wellbeingProfile": "Mi perfil de bienestar",
+    "week": "¿Cómo fue tu semana?",
+    "burdenHistory": "Mis evaluaciones",
+    "burden": "Escala de sobrecarga",
+    "welcome": "Bienvenida",
+    "reminders": "Avisos",
+    "journal": "Diario",
+    "summary": "Resumen para el médico",
+    "expenses": "Gastos",
+    "habits": "Hábitos y avisos",
+    "instructions": "Indicaciones",
+    "members": "Integrantes",
+    "medication": "Medicación",
+    "paperwork": "Trámites y estudios",
+    "appointments": "Turnos y médicos",
+    "today": "Tu día de hoy",
+    "forYou": "Para vos",
+    "profile": "Mi perfil",
+    "network": "Red",
+    "ownAppointments": "Tus turnos"
+  }
+}

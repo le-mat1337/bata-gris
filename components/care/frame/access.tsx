@@ -11,7 +11,8 @@ import { carePeople } from "../proto/people"
 // 15 s y al volver al frente; mientras no se puede comprobar, el contenido queda oculto e inerte.
 
 export const CARE_LEAVE = "care-leave"
-const OFFLINE = "No pudimos comprobar tu acceso. Reintentá cuando tengas conexión."
+// Código interno: el marco muestra su propio aviso traducido cuando `error` no está vacío.
+const OFFLINE = "offline"
 type Target = { circleId: string | null; noticeId: string | null }
 type View = { session: CareSession; circle: CarePatientSummary | null; account: string | null }
 
@@ -30,6 +31,7 @@ type Access = {
 const AccessContext = createContext<Access | null>(null)
 export function useCareAccess() {
   const value = useContext(AccessContext)
+  // i18n-ignore: error de programación, no se muestra
   if (!value) throw Error("useCareAccess fuera del portal de cuidado")
   return value
 }
@@ -101,15 +103,18 @@ export function CareAccessProvider({ children }: { children: ReactNode }) {
       try {
         const read = async (url: string) => {
           const res = await fetch(url, { cache: "no-store", signal: requestController.signal })
+          // i18n-ignore: los errores de esta lectura no se muestran (catch más abajo)
           if (leaving.current || sequence !== current) throw Error("Contexto anterior")
           if (res.status === 401) {
             setView(null)
             window.location.replace(`/login?care=1${noticeId ? `&next=${encodeURIComponent(`/cuidado/avisos/${noticeId}`)}` : ""}`)
+            // i18n-ignore: interno, no se muestra
             throw Error("Sesión no disponible")
           }
           if (res.status === 404 && circleId) {
             setView(null)
             window.location.replace("/cuidado")
+            // i18n-ignore: interno, no se muestra
             throw Error("Acceso no disponible")
           }
           if (!res.ok) throw Error(OFFLINE)
@@ -119,6 +124,7 @@ export function CareAccessProvider({ children }: { children: ReactNode }) {
         if (!leaving.current && sequence === current) {
           const parsed = careSessionSchema.parse(session)
           const selected = patient ? carePatientSummarySchema.parse(patient) : null
+          // i18n-ignore: interno, no se muestra
           if (selected && !parsed.patients.some((p) => p.circleId === selected.circleId && p.patientId === selected.patientId)) throw Error("El contexto cambió")
           const owner = parsed.profile?.userId ?? null
           // Otra cuenta en el mismo navegador descarta todo lo montado (clave del contenido).

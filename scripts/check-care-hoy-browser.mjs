@@ -23,6 +23,8 @@ if (!fs.existsSync(FIXTURES)) execFileSync("node", ["docs/cuidador/evidence/fide
 const f = JSON.parse(fs.readFileSync(FIXTURES, "utf8"))
 const A = f.circleAlex, S = f.circleSol
 const h = load("lib/care/hoy.ts")
+// ADR-042: los textos de lib/care/hoy.ts reciben el traductor y el idioma.
+const tHoy = load("lib/i18n/translator.ts").translator("es-AR", "careToday")
 const tonos = load("lib/care/personas.ts")
 const zona = "America/Argentina/Buenos_Aires"
 const dia = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("en-CA", { timeZone: zona }) }
@@ -197,10 +199,10 @@ try {
   if (corre("dia")) {
     const { context, page } = await open(390)
     await goto(page, "/cuidado")
-    await page.getByText(h.fechaLarga(hoy), { exact: true }).waitFor()
+    await page.getByText(h.fechaLarga(hoy, tHoy, "es-AR"), { exact: true }).waitFor()
     await page.clock.setFixedTime(new Date(`${dia(1)}T08:00:00-03:00`))
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")))
-    await page.getByText(h.fechaLarga(dia(1)), { exact: true }).waitFor({ timeout: 10000 })
+    await page.getByText(h.fechaLarga(dia(1), tHoy, "es-AR"), { exact: true }).waitFor({ timeout: 10000 })
     await context.close()
     ok("Al volver a la plataforma otro día, el inicio pasa al día nuevo y recarga")
   }
@@ -232,7 +234,7 @@ try {
   {
     await goto(page, "/cuidado")
     await page.getByRole("heading", { level: 1, name: "Hola, Camila" }).waitFor()
-    await page.getByText(h.fechaLarga(hoy), { exact: true }).waitFor()
+    await page.getByText(h.fechaLarga(hoy, tHoy, "es-AR"), { exact: true }).waitFor()
     await page.getByRole("heading", { name: "Turnos próximos" }).waitFor()
     await page.getByRole("listitem").filter({ hasText: "Traumatología C1" }).waitFor()
     enOrden(await h2s(page), ["Tu día de hoy", "Por vencer", "Turnos próximos", "Cómo estás vos", "Resúmenes para la consulta", "Personas que cuidás"], "orden del inicio")
@@ -248,7 +250,7 @@ try {
     assert.equal(await punto(vence, "Renovar receta C1"), rgb(tono("Alex").strong))
     const turnos = page.getByRole("region", { name: "Turnos próximos" })
     const ft = await filas(turnos)
-    const esperados = [["Clínica C1 · Alex", h.cuandoTurno(hoy, "23:30", hoy)], ["Cardiología C1 · Alex", h.cuandoTurno(dia(2), "09:30", hoy)], ["Traumatología C1 · Sol", h.cuandoTurno(dia(5), "15:30", hoy)]]
+    const esperados = [["Clínica C1 · Alex", h.cuandoTurno(hoy, "23:30", hoy, tHoy, "es-AR")], ["Cardiología C1 · Alex", h.cuandoTurno(dia(2), "09:30", hoy, tHoy, "es-AR")], ["Traumatología C1 · Sol", h.cuandoTurno(dia(5), "15:30", hoy, tHoy, "es-AR")]]
     const pos = esperados.map(([t, c]) => ft.findIndex((x) => x.includes(t) && x.includes(c)))
     assert(pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), `turnos: ${JSON.stringify(ft)}`)
     assert(!ft.some((t) => t.includes("Dermatología C1")), "un turno pasado no es próximo")

@@ -1,4 +1,5 @@
 "use client"
+import { useTranslations } from "next-intl"
 import { DiarioScreen } from "./sections/diario"
 import { ResumenScreen } from "./sections/resumen"
 import { GastosScreen } from "./sections/gastos"
@@ -19,6 +20,7 @@ export type CareScreen = "inicio" | "hoy" | "diario" | "resumen" | "gastos" | "m
 // El marco comprueba el acceso (CU-02) y oculta el contenido mientras no puede hacerlo; acá solo se
 // elige la pantalla cuando la vista comprobada coincide con la persona pedida.
 export function CarePortal({ circleId, noticeId, screen = "inicio", startNew = false }: { circleId?: string; noticeId?: string; screen?: CareScreen; startNew?: boolean }) {
+  const t = useTranslations("careShell")
   const { view, verified, people, denied } = useCareView(circleId ?? null, noticeId ?? null)
   if (!view) return null
   const profileName = view.session.profile?.name ?? null
@@ -61,7 +63,7 @@ export function CarePortal({ circleId, noticeId, screen = "inicio", startNew = f
     return (
       <CareAssistanceProvider key={key} circle={patient.circleId} enabled={verified} onDenied={denied} settings={false}>
         <ScreenBody>
-          <PageHead title={`Avisos de ${firstName(patient.name)}`} sub="Recordatorios en tus dispositivos" back={{ href: `${circleBase(patient)}/habitos`, label: "Hábitos y avisos" }} />
+          <PageHead title={t("portal.remindersTitle", { name: firstName(patient.name) })} sub={t("portal.remindersSub")} back={{ href: `${circleBase(patient)}/habitos`, label: t("sections.habitos.label") }} />
           <CareReminders patient={patient} {...common} />
           <CareAssistanceSettings />
         </ScreenBody>

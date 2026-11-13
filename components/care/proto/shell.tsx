@@ -1,6 +1,7 @@
 "use client"
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { Check, CircleAlert, Info, X } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 /* ── Pantalla (.sc.on) ── */
 export function Screen({ id, style, children }: { id: string; style?: CSSProperties; children: ReactNode }) {
@@ -35,12 +36,14 @@ export type ToastTone = "ok" | "info" | "error"
 type ToastItem = { id: number; text: string; tone: ToastTone }
 const ToastContext = createContext<(message: string, tone?: ToastTone) => void>(() => {})
 export const useToast = () => useContext(ToastContext)
-const TONE: Record<ToastTone, { Icon: typeof Check; dot: string; label: string }> = {
-  ok: { Icon: Check, dot: "bg-[#3d9a63]", label: "Hecho" },
-  info: { Icon: Info, dot: "bg-[#7b6fd4]", label: "Información" },
-  error: { Icon: CircleAlert, dot: "bg-[#c94a5e]", label: "Error" },
+// El nombre del tono para lectores de pantalla está en messages/*/careShell.json (`toast.<tono>`).
+const TONE: Record<ToastTone, { Icon: typeof Check; dot: string }> = {
+  ok: { Icon: Check, dot: "bg-[#3d9a63]" },
+  info: { Icon: Info, dot: "bg-[#7b6fd4]" },
+  error: { Icon: CircleAlert, dot: "bg-[#c94a5e]" },
 }
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const tr = useTranslations("careShell.toast")
   const [items, setItems] = useState<ToastItem[]>([])
   const next = useRef(0)
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
@@ -62,19 +65,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     return () => pending.forEach((t) => clearTimeout(t))
   }, [])
   const render = (t: ToastItem) => {
-    const { Icon, dot, label } = TONE[t.tone]
+    const { Icon, dot } = TONE[t.tone]
     return (
       <div key={t.id} className="pointer-events-auto flex min-h-12 items-center gap-3 rounded-2xl bg-care-ink py-2 pl-4 pr-2 text-white shadow-[0_8px_24px_rgba(0,0,0,.25)]">
         <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${dot}`} aria-hidden="true">
           <Icon className="h-4 w-4" />
         </span>
         <p className="min-w-0 flex-1 text-[0.9375rem]">
-          <span className="sr-only">{label}: </span>
+          <span className="sr-only">{tr(t.tone)}: </span>
           {t.text}
         </p>
         <button type="button" onClick={() => close(t.id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/80 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
           <X className="h-4 w-4" aria-hidden="true" />
-          <span className="sr-only">Cerrar aviso</span>
+          <span className="sr-only">{tr("close")}</span>
         </button>
       </div>
     )

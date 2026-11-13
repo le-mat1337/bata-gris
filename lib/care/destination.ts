@@ -16,6 +16,7 @@ export async function accountDestinations(client: SupabaseClient, user: User) {
   const motivo = (r: { error: { code: string; message: string } | null; status: number }) =>
     r.error ? { status: r.status, code: r.error.code, message: r.error.message.slice(0, 160) } : null
   if (staff.error || admin.error || care.error)
+    // i18n-ignore: error interno (registro y check-ingreso-destino.mjs); no se muestra
     throw Error("No se pudo comprobar la cuenta", { cause: { staff: motivo(staff), admin: motivo(admin), care: motivo(care) } })
   let work: string | null = null
   if (staff.data && !staff.data.deactivated_at) {
@@ -24,6 +25,7 @@ export async function accountDestinations(client: SupabaseClient, user: User) {
       .select("active")
       .eq("id", staff.data.hospital_id)
       .maybeSingle()
+    // i18n-ignore: error interno; no se muestra
     if (hospital.error) throw Error("No se pudo comprobar el hospital")
     if (hospital.data?.active) work = "/inicio"
   }

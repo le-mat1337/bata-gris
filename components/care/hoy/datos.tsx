@@ -1,5 +1,6 @@
 "use client"
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useTranslations } from "next-intl"
 import { circleItemsSchema, type CircleItem } from "@/lib/care/quick-items"
 import type { CareInstruction } from "@/lib/care/instructions"
 import { conteoDia, porVencer, tramitesSinFecha, turnosDeHoy, turnosProximos, turnosSinConfirmar, type Dia } from "@/lib/care/hoy"
@@ -26,6 +27,7 @@ type People = { yo: CarePerson | null; familiares: CarePerson[] }
 const hoyLocal = (): Dia => new Date().toLocaleDateString("en-CA")
 
 function useDiaState(people: People, enabled: boolean) {
+  const t = useTranslations("careToday")
   const profile = usePersonalProfile(enabled)
   const propios = useOwnTurnos(profile)
   const aliases = useMemo(() => profile.data?.personas ?? {}, [profile.data])
@@ -33,12 +35,12 @@ function useDiaState(people: People, enabled: boolean) {
   // La cuidadora es «Vos» (violeta); si además es paciente de su propio círculo, ese círculo también es «Vos».
   const personas = useMemo<PersonaDia[]>(
     () => [
-      ...(people.yo ? [{ id: people.yo.circleId, person: people.yo, nombre: "Vos", tono: TONO_VOS }] : []),
+      ...(people.yo ? [{ id: people.yo.circleId, person: people.yo, nombre: t("you"), tono: TONO_VOS }] : []),
       ...people.familiares.map((p) => ({ id: p.circleId, person: p, nombre: personLabel(p, people.familiares, aliases), tono: tonoPersona(p.colorIndex) })),
     ],
-    [people, aliases],
+    [people, aliases, t],
   )
-  const vos = useMemo<PersonaDia>(() => ({ id: "vos", person: null, nombre: "Vos", tono: TONO_VOS }), [])
+  const vos = useMemo<PersonaDia>(() => ({ id: "vos", person: null, nombre: t("you"), tono: TONO_VOS }), [t])
   const [items, setItems] = useState<Record<string, Items>>({})
   const [seguimientos, setSeguimientos] = useState<Record<string, Seguimiento>>({})
 
@@ -67,7 +69,7 @@ function useDiaState(people: People, enabled: boolean) {
   /** Guarda un turno o trámite con la versión leída y recarga ese círculo; un conflicto vuelve como error. */
   const escribir = useCallback(
     async (fila: Fila, data: Record<string, unknown>) => {
-      if (!fila.item) throw Error("Este turno se edita en «Tus turnos».")
+      if (!fila.item) throw Error(t("rows.editInOwn"))
       const r = await fetch(`/api/care/circles/${fila.persona.id}/items`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -75,9 +77,9 @@ function useDiaState(people: People, enabled: boolean) {
       })
       const d = await r.json().catch(() => ({}))
       await cargar(fila.persona.id)
-      if (!r.ok) throw Error(d.error || "No pudimos guardar. Reintentá.")
+      if (!r.ok) throw Error(d.error || t("rows.saveError"))
     },
-    [cargar],
+    [cargar, t],
   )
   const publicar = useCallback((id: string, s: Seguimiento) => setSeguimientos((prev) => ({ ...prev, [id]: s })), [])
   // La plataforma instalada puede quedar abierta de un día para otro: al volver a mirarla, si cambió el día se
@@ -129,6 +131,7 @@ export function DiaProvider({ people, enabled, onDenied, children }: { people: P
 /** Lo del día ya ordenado: grupos de «Tu día de hoy», lo que vence, los turnos próximos y el conteo. */
 export function useDia() {
   const s = useContext(DiaContext)
+  // i18n-ignore: error de programación, no se muestra
   if (!s) throw Error("useDia fuera de DiaProvider")
   const { hoy, personas, vos, items, seguimientos, propios } = s
   return useMemo(() => {

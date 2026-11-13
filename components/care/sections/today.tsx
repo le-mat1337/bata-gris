@@ -1,9 +1,12 @@
 "use client"
 import { useState } from "react"
 import { Check, CheckCircle2 } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import type { CareInstruction } from "@/lib/care/instructions"
 import type { Occasion } from "@/lib/care/follow-up"
-import { careDate, careDateTime } from "@/lib/care/datetime"
+import { careDateTime } from "@/lib/care/datetime"
+import { formatDay } from "@/lib/i18n/format"
+import type { Translator } from "@/lib/i18n/types"
 import { deliveryLabels } from "@/lib/care/deliveries"
 import { instructionTitle } from "../instruction-summary"
 import { useToast } from "../proto/shell"
@@ -22,25 +25,36 @@ export function habitName(h: Habit, records: CareInstruction[] | null) {
   return r.current.content.kind === "general" ? (r.current.content.receivedText ?? instructionTitle(r.current.content)) : instructionTitle(r.current.content)
 }
 
-// La organización diaria sin hora tiene una sola ocasión, «Diaria»: se lee como «Todo el día».
-export const occasionLabel = (o: Pick<Occasion, "at" | "label">) => (!o.at && o.label === "Diaria" ? "Todo el día" : o.label)
+// La organización diaria guarda su única ocasión con el rótulo «Diaria» (use-follow.ts): el valor guardado no cambia;
+// se muestra con el texto del idioma. Los demás rótulos los escribe la familia y se muestran tal cual.
+export const slotLabel = (label: string, t: Translator<"careToday">) => (label === "Diaria" ? t("occasion.daily") : label)
 
-const time = (o: Occasion, zone: string) => (o.at ? careDateTime(o.at, zone).split(/,\s*/).pop() : null)
+// La organización diaria sin hora tiene una sola ocasión, «Diaria»: se lee como «Todo el día».
+// ADR-042: `t` es opcional solo mientras reminder-opening.tsx (tramo care-assist) no lo pase; sin `t` queda el texto
+// en español de siempre. Al integrar los tramos, `t` pasa a ser obligatorio y se quita el texto fijo.
+export function occasionLabel(o: Pick<Occasion, "at" | "label">, t?: Translator<"careToday">) {
+  if (!t) return !o.at && o.label === "Diaria" ? "Todo el día" : o.label // i18n-ignore: compatibilidad temporal (ver arriba)
+  return !o.at && o.label === "Diaria" ? t("occasion.allDay") : slotLabel(o.label, t)
+}
+
+const time = (o: Occasion, zone: string, locale: string) => (o.at ? careDateTime(o.at, zone, locale).split(/,\s*/).pop() : null)
 
 export function OccasionRow({ habit, occasion, name, follow, enabled, big = false, named = true }: { habit: Habit; occasion: Occasion; name: string; follow: FollowState; enabled: boolean; big?: boolean; named?: boolean }) {
+  const t = useTranslations("careToday")
+  const locale = useLocale()
   const toast = useToast()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const done = isDone(occasion)
   const zone = habit.schedule.config.zone
   const last = occasion.history[0]
-  const label = occasionLabel(occasion)
-  const when = [label, time(occasion, zone)].filter(Boolean).join(" · ")
+  const label = occasionLabel(occasion, t)
+  const when = [label, time(occasion, zone, locale)].filter(Boolean).join(" · ")
   async function run(outcome: "done" | null) {
     setBusy(true)
     try {
       await follow.declare(habit, occasion, outcome)
-      toast(outcome ? `Registrado: ${name} · ${label}` : "Registro de hoy retirado")
+      toast(outcome ? t("occasion.logged", { name, label }) : t("occasion.unlogged"))
       await follow.reload()
       setOpen(false)
     } catch (e) {
@@ -65,36 +79,34 @@ export function OccasionRow({ habit, occasion, name, follow, enabled, big = fals
           {done && last ? (
             <p className="flex items-center gap-1.5 text-[0.9375rem] text-care-green-ink">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              Registrado por {last.name.split(/\s+/)[0]} a las {careDateTime(last.recordedAt, zone).split(/,\s*/).pop()}
+              {t("occasion.loggedBy", { name: last.name.split(/\s+/)[0], time: careDateTime(last.recordedAt, zone, locale).split(/,\s*/).pop() ?? "" })}
             </p>
           ) : (
-            <p className="text-[0.9375rem] text-care-muted">Sin registro</p>
+            <p className="text-[0.9375rem] text-care-muted">{t("occasion.notLogged")}</p>
           )}
         </div>
         {done ? (
           <button type="button" className={`cuidado-btn-ghost ${btnSm}`} disabled={!enabled || busy} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-            Retirar
+            {t("occasion.remove")}
           </button>
         ) : (
-          <button type="button" className={`cuidado-btn-outline ${btnSm}`} disabled={!enabled || busy} aria-expanded={open} aria-label={`Registrar ${name} · ${label}`} onClick={() => setOpen((v) => !v)}>
+          <button type="button" className={`cuidado-btn-outline ${btnSm}`} disabled={!enabled || busy} aria-expanded={open} aria-label={t("occasion.logFor", { name, label })} onClick={() => setOpen((v) => !v)}>
             <Check className="h-5 w-5" aria-hidden="true" />
-            Registrar
+            {t("occasion.log")}
           </button>
         )}
       </div>
       {open && (
-        <div role="group" aria-label={done ? "Retirar registro" : "Confirmar registro"} className="mt-3 space-y-3 rounded-2xl bg-care-purple-soft p-4">
+        <div role="group" aria-label={done ? t("occasion.removeLog") : t("occasion.confirmLog")} className="mt-3 space-y-3 rounded-2xl bg-care-purple-soft p-4">
           <p className="text-[0.9375rem]">
-            {done
-              ? `¿Retirar el registro de «${name} · ${label}»? La historia se conserva.`
-              : `¿Registrar «${name} · ${label}» de hoy (${careDate(occasion.date)}) como hecho? Es una declaración: no reemplaza una revisión médica.`}
+            {done ? t("occasion.removeQuestion", { name, label }) : t("occasion.logQuestion", { name, label, date: formatDay(locale, occasion.date) })}
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={`cuidado-btn ${btnSm}`} disabled={busy} onClick={() => void run(done ? null : "done")}>
-              {busy ? "Guardando…" : done ? "Retirar registro" : "Confirmar registro"}
+              {busy ? t("occasion.saving") : done ? t("occasion.removeLog") : t("occasion.confirmLog")}
             </button>
             <button type="button" className={`cuidado-btn-outline ${btnSm}`} disabled={busy} onClick={() => setOpen(false)}>
-              Cancelar
+              {t("occasion.cancel")}
             </button>
           </div>
         </div>

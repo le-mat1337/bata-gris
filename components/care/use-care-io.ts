@@ -1,5 +1,6 @@
 "use client"
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react"
+import { useTranslations } from "next-intl"
 export class CareRequestError extends Error {
   constructor(
     message: string,
@@ -13,6 +14,7 @@ export function useCareIO(
   enabled: boolean,
   onDenied: () => void,
 ) {
+  const t = useTranslations("careShell.io")
   const alive = useRef(false),
     allowed = useRef(enabled),
     epoch = useRef(0),
@@ -37,7 +39,7 @@ export function useCareIO(
   return useCallback(
     async (query = "", body?: unknown, method = "POST") => {
       if (!alive.current || !allowed.current)
-        throw new CareRequestError("Esperá a que se compruebe el acceso.", 0)
+        throw new CareRequestError(t("waitAccess"), 0)
       const generation = epoch.current,
         c = new AbortController()
       controllers.current.add(c)
@@ -52,14 +54,14 @@ export function useCareIO(
         })
         const d = await r.json()
         if (!alive.current || !allowed.current || generation !== epoch.current)
-          throw new CareRequestError("Contexto anterior", 0)
+          throw new CareRequestError(t("staleContext"), 0)
         if ([401, 403, 404].includes(r.status)) {
           onDenied()
-          throw new CareRequestError("Acceso no disponible", r.status)
+          throw new CareRequestError(t("accessUnavailable"), r.status)
         }
         if (!r.ok)
           throw new CareRequestError(
-            d.error || "No pudimos comprobar el resultado.",
+            d.error || t("resultUnverified"),
             r.status,
           )
         return d
@@ -68,6 +70,6 @@ export function useCareIO(
         controllers.current.delete(c)
       }
     },
-    [base, onDenied],
+    [base, onDenied, t],
   )
 }
