@@ -13,7 +13,13 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
 const DIR = path.join(ROOT, "messages")
 const SOURCE = "es-AR"
 const TARGET = "en-US"
-const allow = JSON.parse(fs.readFileSync(path.join(DIR, "allowlist.json"), "utf8"))
+// Listas permitidas por espacio de nombres (messages/allowlist/<ns>.json), para que los tramos no choquen.
+const allow = { identical: [], spanishInEnglish: [] }
+for (const file of fs.readdirSync(path.join(DIR, "allowlist")).filter((f) => f.endsWith(".json"))) {
+  const list = JSON.parse(fs.readFileSync(path.join(DIR, "allowlist", file), "utf8"))
+  allow.identical.push(...(list.identical || []))
+  allow.spanishInEnglish.push(...(list.spanishInEnglish || []))
+}
 const failures = []
 const fail = (message) => failures.push(message)
 
