@@ -1,7 +1,38 @@
 {
-  "nota": "Versión oficial en inglés de la Zarit Burden Interview. Se carga acá cuando la CEO entregue el texto licenciado: `licencia`, `fuente`, las cinco `opciones` (valor 0 a 4) y los 22 `items` con el mismo `id` y `area` que zarit_items.es.json. Mientras falte algo, la pantalla en inglés muestra los ítems y las opciones en español, tal como están licenciados.",
-  "licencia": null,
-  "fuente": null,
-  "opciones": [],
-  "items": []
+  "nota": "Traducción propia de Bata Gris al inglés de la versión española con licencia (zarit_items.es.json, Martín et al., 1996), hecha a pedido del usuario el 13/11/2026. NO es la versión oficial en inglés de la Zarit Burden Interview ni está validada en inglés: por eso usa los cortes de la versión española (`perfil`) y la pantalla lo aclara (`traduccionPropia`). Si llega el texto oficial licenciado en inglés, se reemplaza este archivo (y `perfil` pasa a `zarit_original`) sin tocar código.",
+  "licencia": "Traducción propia de Bata Gris de la versión española con licencia (confirmada el 26/10/2026); no es la versión oficial en inglés",
+  "fuente": "Translated by Bata Gris from: Martín M, Salvadó I, Nadal S, et al. Adaptación para nuestro medio de la Escala de Sobrecarga del Cuidador (Caregiver Burden Interview) de Zarit. Rev Gerontol. 1996;6:338-46.",
+  "perfil": "es_martin_1996",
+  "traduccionPropia": true,
+  "opciones": [
+    { "valor": 0, "texto": "Never" },
+    { "valor": 1, "texto": "Rarely" },
+    { "valor": 2, "texto": "Sometimes" },
+    { "valor": 3, "texto": "Quite often" },
+    { "valor": 4, "texto": "Nearly always" }
+  ],
+  "items": [
+    { "id": 1, "texto": "Do you think your family member asks you for more help than they really need?", "area": "relacion" },
+    { "id": 2, "texto": "Do you think that, because of the time you spend on your family member, you don't have enough time for yourself?", "area": "vida_social" },
+    { "id": 3, "texto": "Do you feel overwhelmed trying to balance caring for your family member with your other responsibilities (work, family)?", "area": "salud" },
+    { "id": 4, "texto": "Do you feel embarrassed by your family member's behavior?", "area": "relacion" },
+    { "id": 5, "texto": "Do you feel angry when you are around your family member?", "area": "relacion" },
+    { "id": 6, "texto": "Do you think caring for your family member is hurting your relationships with other members of your family?", "area": "vida_social" },
+    { "id": 7, "texto": "Are you afraid of what the future holds for your family member?", "area": "salud" },
+    { "id": 8, "texto": "Do you think your family member depends on you?", "area": "relacion" },
+    { "id": 9, "texto": "Do you feel tense when you are around your family member?", "area": "salud" },
+    { "id": 10, "texto": "Do you think your health has gotten worse because you have to care for your family member?", "area": "salud" },
+    { "id": 11, "texto": "Do you think you don't have as much privacy as you would like because you have to care for your family member?", "area": "vida_social" },
+    { "id": 12, "texto": "Do you think your social life has suffered because you have to care for your family member?", "area": "vida_social" },
+    { "id": 13, "texto": "Do you feel uncomfortable about drifting away from your friends because you have to care for your family member?", "area": "vida_social" },
+    { "id": 14, "texto": "Do you think your family member sees you as the only person who can take care of them?", "area": "relacion" },
+    { "id": 15, "texto": "Do you think you don't have enough income to cover the costs of caring for your family member on top of your other expenses?", "area": "economia" },
+    { "id": 16, "texto": "Do you think you won't be able to keep caring for your family member much longer?", "area": "autoeficacia" },
+    { "id": 17, "texto": "Do you feel you have lost control of your life since your family member's illness began?", "area": "salud" },
+    { "id": 18, "texto": "Do you wish you could leave your family member's care to someone else?", "area": "autoeficacia" },
+    { "id": 19, "texto": "Do you feel unsure about what to do about your family member?", "area": "autoeficacia" },
+    { "id": 20, "texto": "Do you think you should be doing more for your family member?", "area": "autoeficacia" },
+    { "id": 21, "texto": "Do you think you could take better care of your family member?", "area": "autoeficacia" },
+    { "id": 22, "texto": "Overall, how much of a “burden” do you feel from caring for your family member?", "area": "salud" }
+  ]
 }

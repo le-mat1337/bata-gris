@@ -88,16 +88,23 @@ assert.equal(z.textosZarit("es-AR").intro.aviso, textos.intro.aviso)
 assert.equal(z.banda("es_martin_1996", "intensa").etiqueta, "Sobrecarga intensa", "El español sigue saliendo de zarit_scoring.json")
 assert.equal(z.banda("es_martin_1996", "intensa", "en-US").etiqueta, "High burden")
 assert.equal(z.banda("zarit_original", "severa", "en-US").color, "rojo", "Mismos cortes y colores en los dos idiomas")
-// Sin la versión oficial en inglés, la pantalla en inglés usa el instrumento español completo y sus cortes.
+// Sin versión en inglés, la pantalla en inglés usaría el instrumento español completo y sus cortes.
+assert.equal(z.versionLicenciada({ licencia: null, items: [], opciones: [] }), null)
+assert.equal(z.elegirInstrumento("en-US", null).idioma, "es")
+// Versión cargada (13/11/2026, a pedido del usuario): traducción propia de la española, no la oficial. Usa los cortes
+// españoles, la pantalla lo aclara, y el español no cambia.
 const itemsEn = JSON.parse(fs.readFileSync("lib/care/content/zarit_items.en.json", "utf8"))
-assert.equal(itemsEn.licencia, null); assert.deepEqual(itemsEn.items, []); assert.deepEqual(itemsEn.opciones, [])
-assert.equal(z.versionLicenciada(itemsEn), null)
-for (const locale of ["es-AR", "en-US"]) {
-  const inst = z.instrumentoZarit(locale)
-  assert.equal(inst.idioma, "es", `${locale}: ítems en español`)
-  assert.equal(inst.perfil, "es_martin_1996", `${locale}: cortes de la validación española`)
-  assert.deepEqual(inst.items.map((i) => i.texto), items.items.map((i) => i.texto))
-  assert.deepEqual(inst.opciones.map((o) => o.texto), ["Nunca", "Rara vez", "Algunas veces", "Bastantes veces", "Casi siempre"])
+assert.equal(itemsEn.traduccionPropia, true); assert.equal(itemsEn.perfil, "es_martin_1996")
+assert.deepEqual(itemsEn.items.map((i) => [i.id, i.area]), items.items.map((i) => [i.id, i.area]), "Mismos ids y áreas que la versión española")
+const es = z.instrumentoZarit("es-AR"), ingles = z.instrumentoZarit("en-US")
+assert.equal(es.idioma, "es"); assert.equal(es.perfil, "es_martin_1996"); assert.equal(es.traduccionPropia, undefined)
+assert.deepEqual(es.items.map((i) => i.texto), items.items.map((i) => i.texto))
+assert.deepEqual(es.opciones.map((o) => o.texto), ["Nunca", "Rara vez", "Algunas veces", "Bastantes veces", "Casi siempre"])
+assert.equal(ingles.idioma, "en"); assert.equal(ingles.perfil, "es_martin_1996", "Traducción de la española: cortes españoles"); assert.equal(ingles.traduccionPropia, true)
+assert.deepEqual(ingles.opciones.map((o) => o.texto), ["Never", "Rarely", "Sometimes", "Quite often", "Nearly always"])
+for (const it of ingles.items) {
+  assert.doesNotMatch(it.texto, /[áéíóúñ¿¡]/, `ítem ${it.id} sin restos en español`)
+  assert.doesNotMatch(it.texto, /fail|fault|should have|severe/i, `ítem ${it.id} sin tono de culpa`)
 }
 // Con la versión oficial completa (licencia, 22 ítems en orden y 5 opciones), la pantalla en inglés la usa con el
 // criterio original de Zarit. Una versión incompleta no se mezcla con la española.

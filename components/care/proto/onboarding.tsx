@@ -21,6 +21,7 @@ import { InstallProfileCard } from "../install-card"
 
 import { MONEDAS, monedaDe, nombreMoneda } from "@/lib/care/monedas"
 import { AvisosParaVos } from "../avisos/avisos-para-vos"
+import { LanguageSection } from "@/components/i18n/language-switcher"
 // ADR-042: el país, el género y los gustos se guardan en español (PAIS_MONEDA y recursos_apoyo.json se indexan por el
 // nombre del país); cada idioma los muestra con su texto (nombrePais, textoCatalogo).
 // i18n-ignore: valores guardados del perfil, se muestran con nombrePais
@@ -305,6 +306,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
       <section aria-label={t("yourData")} className="cuidado-card cuidado-card-sec space-y-6 p-5 lg:p-7">
         {body}
       </section>
+      <LanguageSection tone="care" className="cuidado-card space-y-3 p-5 lg:p-7" />
       <AvisosParaVos />
       <InstallProfileCard />
     </ScreenBody>

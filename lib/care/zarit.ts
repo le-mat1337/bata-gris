@@ -38,7 +38,10 @@ export const perfilesZarit = (locale: AppLocale) => (locale === "en-US" ? PERFIL
 
 type Item = { id: number; texto: string; area: string }
 type Opcion = { valor: number; texto: string }
-export type InstrumentoZarit = { idioma: ContentLanguage; items: Item[]; opciones: Opcion[]; perfil: string }
+// `traduccionPropia`: la versión en inglés es una traducción de Bata Gris de la española, no la oficial; la pantalla
+// lo aclara y usa los cortes de la versión de la que sale (`perfil` del archivo).
+export type InstrumentoZarit = { idioma: ContentLanguage; items: Item[]; opciones: Opcion[]; perfil: string; traduccionPropia?: boolean }
+type VersionIngles = { items: Item[]; opciones: Opcion[]; perfil?: string; traduccionPropia?: boolean }
 // La versión inglesa cuenta solo si es completa: licencia registrada, 22 ítems con id 1 a 22 en orden y las cinco
 // opciones de 0 a 4. Si falta algo, no se mezcla: se usa la española entera.
 const licenciado = z
@@ -49,16 +52,25 @@ const licenciado = z
   })
   .passthrough()
   .refine((v) => v.items.every((it, i) => it.id === i + 1) && v.opciones.every((o, i) => o.valor === i))
-export function versionLicenciada(raw: unknown): { items: Item[]; opciones: Opcion[] } | null {
+export function versionLicenciada(raw: unknown): VersionIngles | null {
   const parsed = licenciado.safeParse(raw)
-  return parsed.success ? { items: parsed.data.items, opciones: parsed.data.opciones } : null
+  if (!parsed.success) return null
+  const { items, opciones, perfil, traduccionPropia } = parsed.data as typeof parsed.data & { perfil?: unknown; traduccionPropia?: unknown }
+  return {
+    items,
+    opciones,
+    perfil: typeof perfil === "string" && PERFILES[perfil] ? perfil : undefined,
+    traduccionPropia: traduccionPropia === true,
+  }
 }
 const ESPANOL: InstrumentoZarit = { idioma: "es", items: items.items, opciones: textos.opciones, perfil: PERFIL_ACTIVO }
-/** Instrumento para el idioma de la pantalla. En inglés, con la versión oficial cargada, los cortes son los del
- *  criterio original de Zarit (si el archivo de cortes lo tiene); sin ella, el instrumento español completo. */
-export function elegirInstrumento(locale: AppLocale, ingles: { items: Item[]; opciones: Opcion[] } | null): InstrumentoZarit {
+/** Instrumento para el idioma de la pantalla. En inglés, con una versión inglesa completa cargada, los cortes son
+ *  los que indica el archivo (una traducción de la española usa los españoles); si no indica, los del criterio
+ *  original de Zarit (si el archivo de cortes lo tiene). Sin versión inglesa, el instrumento español completo. */
+export function elegirInstrumento(locale: AppLocale, ingles: VersionIngles | null): InstrumentoZarit {
   if (locale !== "en-US" || !ingles) return ESPANOL
-  return { idioma: "en", items: ingles.items, opciones: ingles.opciones, perfil: PERFILES.zarit_original ? "zarit_original" : PERFIL_ACTIVO }
+  const perfil = ingles.perfil ?? (PERFILES.zarit_original ? "zarit_original" : PERFIL_ACTIVO)
+  return { idioma: "en", items: ingles.items, opciones: ingles.opciones, perfil, traduccionPropia: ingles.traduccionPropia === true }
 }
 const INGLES = versionLicenciada(itemsEn)
 export const instrumentoZarit = (locale: AppLocale) => elegirInstrumento(locale, INGLES)

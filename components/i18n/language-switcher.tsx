@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils"
 // Cada idioma se nombra en su propio idioma, para que lo encuentre quien no entiende el actual.
 // i18n-ignore: cada idioma se nombra en su propio idioma, igual en las dos interfaces
 const NAMES: Record<AppLocale, string> = { "es-AR": "Español", "en-US": "English" }
-const SHORT: Record<AppLocale, string> = { "es-AR": "es", "en-US": "en" }
 
-// El selector queda oculto hasta el lanzamiento (NEXT_PUBLIC_I18N_SELECTOR=1); el inglés se prueba con la cookie.
-export const languageSelectorEnabled = process.env.NEXT_PUBLIC_I18N_SELECTOR === "1"
+// Selector visible desde el 13/11/2026 (pedido del usuario: poder probar el inglés en producción). Se apaga con
+// NEXT_PUBLIC_I18N_SELECTOR=0 en Vercel. La negociación por el navegador sigue aparte (I18N_ACCEPT_LANGUAGE).
+export const languageSelectorEnabled = process.env.NEXT_PUBLIC_I18N_SELECTOR !== "0"
 
 /**
  * Selector de idioma de la interfaz (ADR-042). Con sesión guarda la preferencia de la cuenta (sigue a la persona en
@@ -77,7 +77,6 @@ export function LanguageSwitcher({
                 : "hover:bg-current/10",
             )}
           >
-            <span className="sr-only">{SHORT[locale]} </span>
             {NAMES[locale]}
           </button>
         ))}

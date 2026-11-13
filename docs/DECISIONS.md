@@ -1025,12 +1025,17 @@ El usuario pidió implementar i18n con traducciones al inglés para toda la plat
   - Las notas, los documentos confirmados y los valores de catálogo guardados en español se muestran tal cual, o con un mapa de presentación por idioma.
 - **IA en inglés con perfiles propios.** El perfil v2 en español no cambia. El filtro de posología pasa a reconocer patrones en español y en inglés sin importar el idioma.
 - **Errores:** viajan como clave desde `lib/` y se traducen en el borde con el idioma del pedido (`CareError`, `careFailure`, `apiError`). Zod nunca usa un mapa de errores global.
-- **Zarit:** se traduce todo lo que rodea a la escala. Los 22 ítems y sus opciones quedan en español (`lang="es"`) con una nota en inglés hasta que la CEO entregue el texto oficial licenciado; cargar `zarit_items.en.json` no requiere código.
+- **Zarit:** se traduce todo lo que rodea a la escala.
+  - Al principio los 22 ítems quedaban en español hasta tener el texto oficial licenciado.
+  - El 13/11 el usuario pidió traducirlos nosotros. `zarit_items.en.json` lleva una traducción propia de la versión española, marcada `traduccionPropia`, con los cortes españoles, y la pantalla lo aclara.
+  - Si llega la versión oficial, se reemplaza el archivo sin tocar código.
 - **Calidad:** [glosario](i18n/glosario.md) y [guía de estilo](i18n/guia-estilo-en.md) obligatorios. Cada espacio pasa por una revisión independiente de nivel nativo.
   - Antes del lanzamiento necesitan visto bueno: la CEO (eslogan y landing), legal (`/privacidad` en inglés, con «la versión en español prevalece») y el responsable clínico (etiquetas de prioridad).
 - **Lanzamiento en dos pasos:**
-  1. Se publica con el selector oculto (`NEXT_PUBLIC_I18N_SELECTOR`) y la negociación apagada: el español queda idéntico.
-  2. Tras la revisión del inglés, se encienden las dos.
+  1. Se publicó con el selector oculto (13/11, `bd871a1`).
+  2. El mismo día el usuario pidió poder probar el inglés en producción y dejó de lado las demás aprobaciones: el selector queda visible por defecto (se apaga con `NEXT_PUBLIC_I18N_SELECTOR=0`).
+
+  La negociación por el navegador sigue apagada (`I18N_ACCEPT_LANGUAGE`), así que nadie ve inglés si no lo elige.
 
 Descartados:
 - prefijo `/en` en las rutas, porque cambia la PWA instalada, los encabezados de privacidad, los enlaces de correo y las rutas permitidas de Supabase;

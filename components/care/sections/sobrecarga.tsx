@@ -121,7 +121,11 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
   const T = textosZarit(locale), inst = instrumentoZarit(locale)
   // Ítems y opciones en otro idioma que la pantalla (español licenciado en la pantalla en inglés): su `lang` y una nota.
   const itemLang = inst.idioma === contentLanguage(locale) ? undefined : inst.idioma
-  const notaIdioma = itemLang && <p lang={contentLanguage(locale)} className="rounded-2xl bg-care-bg2 p-3 text-[0.9375rem]">{t("burden.spanishItems")}</p>
+  const notaIdioma = itemLang ? (
+    <p lang={contentLanguage(locale)} className="rounded-2xl bg-care-bg2 p-3 text-[0.9375rem]">{t("burden.spanishItems")}</p>
+  ) : inst.traduccionPropia ? (
+    <p className="rounded-2xl bg-care-bg2 p-3 text-[0.9375rem]">{t("burden.ownTranslation")}</p>
+  ) : null
   const borrador = profile.data?.zaritBorrador ?? null
   const [step, setStep] = useState<Paso>("intro")
   const [acepta, setAcepta] = useState(false)

@@ -415,7 +415,8 @@
       "invalid": "Revisá las respuestas: son 22, cada una de 0 a 4.",
       "identityUsed": "Esta evaluación ya se guardó con otras respuestas. Volvé a consultar tu historial.",
       "volumeLimit": "Llegaste al máximo de evaluaciones guardadas. Borrá tu historial para seguir."
-    }
+    },
+    "ownTranslation": "Esta es una traducción propia de Bata Gris de la versión española con licencia. No es la versión oficial ni está validada en este idioma: tomá el resultado solo como orientación."
   },
   "weekly": {
     "title": "¿Cómo fue tu semana?",

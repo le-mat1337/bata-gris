@@ -415,7 +415,8 @@
       "invalid": "Please check your answers: there are 22, each from 0 to 4.",
       "identityUsed": "This assessment was already saved with different answers. Open your history again.",
       "volumeLimit": "You've reached the maximum number of saved assessments. Delete your history to continue."
-    }
+    },
+    "ownTranslation": "This is Bata Gris's own translation of the licensed Spanish version. It isn't the official English version and hasn't been validated in English, so use the result as general guidance only."
   },
   "weekly": {
     "title": "How was your week?",

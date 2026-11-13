@@ -9,16 +9,20 @@ Estos archivos se editan sin tocar código. Se leen al compilar: después de cam
 | `zarit_items.es.json` | Los 22 ítems: `id` (1 a 22), `texto` y `area`. |
 | `zarit_scoring.json` | Los perfiles de corte y cuál está activo. |
 | `zarit.es.json` | Todos los textos de las pantallas, las opciones de respuesta y los mensajes por nivel. |
-| `zarit.en.json` | Los mismos textos de pantalla en inglés (sin las opciones, que son parte del instrumento licenciado), más `perfiles`: nombre, cita y etiqueta de cada nivel en inglés. |
-| `zarit_items.en.json` | La versión oficial en inglés del instrumento: `licencia`, `fuente`, las cinco `opciones` y los 22 `items`. Hoy está vacía. |
+| `zarit.en.json` | Los mismos textos de pantalla en inglés (las opciones van con los ítems en `zarit_items.en.json`), más `perfiles`: nombre, cita y etiqueta de cada nivel en inglés. |
+| `zarit_items.en.json` | El instrumento en inglés: hoy, la traducción propia de Bata Gris de la versión española (`traduccionPropia`, cortes `es_martin_1996`); se reemplaza por la oficial si llega con licencia. |
 
 ### Inglés (ADR-042)
 
-Decisión del usuario del 13/11/2026: todo lo que rodea a la escala se traduce, pero los 22 ítems y sus opciones de respuesta quedan en español hasta que la CEO entregue el texto oficial licenciado en inglés.
+Decisión del usuario del 13/11/2026: todo se traduce, también los 22 ítems y las opciones. Los tradujo Bata Gris desde la versión española con licencia.
 
-- Mientras `zarit_items.en.json` no esté completo, la pantalla en inglés muestra los ítems y las opciones en español (con `lang="es"`) y una nota que explica por qué. Usa la validación española y sus cortes, igual que en español.
-- Para cargar la versión inglesa, completá `zarit_items.en.json` con `licencia`, `fuente`, `opciones` (cinco, con `valor` de 0 a 4 en orden) y los 22 `items` con el mismo `id` y `area` que el archivo en español. Se usa solo si está completa; si falta algo, sigue el español entero, sin mezclar.
-- Con la versión inglesa cargada, la pantalla en inglés calcula con el perfil `zarit_original` (si `zarit_scoring.json` lo tiene). El español sigue con el perfil activo. Cada evaluación guarda su perfil, así que el historial no cambia.
+- **Qué hay hoy:** `zarit_items.en.json` tiene esa traducción propia, con `traduccionPropia: true` y `perfil: "es_martin_1996"`. No es la Zarit Burden Interview oficial en inglés ni está validada en inglés. Por eso usa los cortes de la versión española, y la pantalla muestra una nota que lo aclara y pide tomar el resultado como orientación.
+- **Si llega la versión oficial en inglés con licencia:**
+  - se reemplaza el contenido de `zarit_items.en.json` con `licencia`, `fuente`, `opciones` (cinco, con `valor` de 0 a 4 en orden) y los 22 `items` con el mismo `id` y `area`;
+  - se quita `traduccionPropia`;
+  - `perfil` pasa a `zarit_original`, o se omite y se usa `zarit_original` si `zarit_scoring.json` lo tiene.
+- **Si el archivo está incompleto:** la pantalla en inglés vuelve a los ítems en español, con `lang="es"` y una nota, sin mezclar versiones.
+- **Historial:** cada evaluación guarda su perfil, así que no cambia.
 - `zarit.en.json` tiene que tener las mismas claves y marcadores (`{n}`, `{fecha}`…) que `zarit.es.json`, y en `perfiles` una etiqueta por cada nivel de cada perfil. `npm run test:care:zarit` lo comprueba, junto con el tono en inglés: falla si aparece «you failed», «your fault», «you should have» o «severe».
 
 ### Texto de los ítems
