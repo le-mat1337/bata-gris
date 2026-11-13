@@ -21,13 +21,12 @@ export function audioExtension(mime: string): string | null {
   }
 }
 
-export function microphoneError(error: unknown): string {
+/** Código del problema de micrófono; la pantalla lo muestra con consultations.audio.<código> (ADR-042). */
+export type MicrophoneErrorCode = "denied" | "notFound" | "unsupported" | "unavailable"
+export function microphoneError(error: unknown): MicrophoneErrorCode {
   const name = error instanceof Error ? error.name : ""
-  if (["NotAllowedError", "SecurityError"].includes(name))
-    return "No se autorizó el micrófono. Revisá el permiso del navegador o elegí Escribir consulta."
-  if (["NotFoundError", "OverconstrainedError"].includes(name))
-    return "No se encontró un micrófono disponible. Conectá uno o elegí Escribir consulta."
-  if (name === "NotSupportedError")
-    return "Este navegador no ofrece un formato de audio compatible. Probá otro navegador o elegí Escribir consulta."
-  return "No se pudo usar el micrófono. Puede estar ocupado o desconectado. Revisá el dispositivo y reintentá."
+  if (["NotAllowedError", "SecurityError"].includes(name)) return "denied"
+  if (["NotFoundError", "OverconstrainedError"].includes(name)) return "notFound"
+  if (name === "NotSupportedError") return "unsupported"
+  return "unavailable"
 }

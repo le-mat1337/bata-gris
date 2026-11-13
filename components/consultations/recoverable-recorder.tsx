@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import { Check, CircleAlert, LoaderCircle, Mic, Pause, Play, RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -9,6 +10,17 @@ import type { VoiceState } from "@/lib/voice/contracts"
 import { useWorkProtection } from "./work-protection"
 
 type Chunk = { index: number; samples: number; bytes: ArrayBuffer; sha256: string }
+// Avisos propios por código (consultations.recorder.errors), para decidir sin comparar texto (ADR-042). Un error
+// ajeno del navegador conserva su mensaje, como antes.
+type RecorderErrorCode = "segment" | "unconfirmed" | "upload" | "capture" | "disconnected" | "denied" | "microphone" | "pausedByTab"
+type RecorderError = { code: RecorderErrorCode } | { text: string } | null
+class RecorderFailure extends Error {
+  constructor(readonly code: RecorderErrorCode) {
+    super(code)
+  }
+}
+const failureOf = (e: unknown, fallback: RecorderErrorCode): RecorderError =>
+  e instanceof RecorderFailure ? { code: e.code } : e instanceof Error ? { text: e.message } : { code: fallback }
 export type RecorderProgress = "ready" | "permission" | "recording" | "paused" | "uploading"
 export function RecoverableRecorder({
   id,
@@ -27,12 +39,13 @@ export function RecoverableRecorder({
   onActive: (active: boolean) => void
   onProgress?: (progress: RecorderProgress) => void
 }) {
+  const t = useTranslations("consultations.recorder")
   const db = useMemo(createClient, [])
   const [phase, setPhase] = useState<"ready" | "permission" | "recording" | "paused" | "stopped">("ready")
   const [seconds, setSeconds] = useState(record.segments.reduce((n, x) => n + x.samples / SAMPLE_RATE, 0))
   const [pendingCount, setPendingCount] = useState(0),
     [uploading, setUploading] = useState(false),
-    [error, setError] = useState("")
+    [failure, setFailure] = useState<RecorderError>(null)
   const [consent, setConsent] = useState(!!record.capture_id),
     [saved, setSaved] = useState(record.segments.length)
   const graph = useRef<{ context: AudioContext; node: AudioWorkletNode; stream: MediaStream } | null>(null)
@@ -86,7 +99,7 @@ export function RecoverableRecorder({
       signal: AbortSignal.timeout(20000),
     })
     const d = await r.json()
-    if (!r.ok) throw Error("No se pudo guardar el audio. Revisá la conexión y mantené esta pestaña abierta.")
+    if (!r.ok) throw new RecorderFailure("segment")
     return d
   }
   async function upload() {
@@ -104,16 +117,16 @@ export function RecoverableRecorder({
         try {
           await send("PATCH", part)
         } catch (e) {
-          if (uploadError) throw Error("Subida sin confirmar. Revisá la conexión y reintentá.")
+          if (uploadError) throw new RecorderFailure("unconfirmed")
           throw e
         }
         queue.current.shift()
         setPendingCount(queue.current.length)
         setSaved((n) => n + 1)
       }
-      if (alive.current) setError("")
+      if (alive.current) setFailure(null)
     } catch (e) {
-      if (alive.current) setError(e instanceof Error ? e.message : "No se pudo subir el audio")
+      if (alive.current) setFailure(failureOf(e, "upload"))
     } finally {
       pushing.current = false
       if (alive.current) setUploading(false)
@@ -149,7 +162,7 @@ export function RecoverableRecorder({
     if (disabled || !consent || active || elapsed.current >= MAX_SECONDS) return
     const attempt = ++epoch.current
     change("permission")
-    setError("")
+    setFailure(null)
     let stream: MediaStream | undefined
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -160,7 +173,7 @@ export function RecoverableRecorder({
         return
       }
       const cid = capture.current ?? crypto.randomUUID()
-      if (!capture.current && !(await begin(cid))) throw Error("No se pudo iniciar la captura")
+      if (!capture.current && !(await begin(cid))) throw new RecorderFailure("capture")
       if (!alive.current || epoch.current !== attempt) {
         stream.getTracks().forEach((t) => t.stop())
         return
@@ -212,7 +225,7 @@ export function RecoverableRecorder({
         track.addEventListener(
           "ended",
           () => {
-            setError("El micrófono se desconectó. Conservamos el audio que ya se guardó.")
+            setFailure({ code: "disconnected" })
             void stop()
           },
           { once: true },
@@ -229,13 +242,7 @@ export function RecoverableRecorder({
       stream?.getTracks().forEach((t) => t.stop())
       release()
       change("ready")
-      setError(
-        e instanceof DOMException && e.name === "NotAllowedError"
-          ? "No se autorizó el micrófono. Podés habilitarlo o escribir la consulta."
-          : e instanceof Error
-            ? e.message
-            : "No se pudo iniciar el micrófono",
-      )
+      setFailure(e instanceof DOMException && e.name === "NotAllowedError" ? { code: "denied" } : failureOf(e, "microphone"))
     }
   }
   function runTimer() {
@@ -261,7 +268,7 @@ export function RecoverableRecorder({
     const hidden = () => {
       if (document.hidden && actualPhase.current === "recording") {
         pause()
-        setError("Grabación pausada al ocultar la pestaña. Volvé para continuar.")
+        setFailure({ code: "pausedByTab" })
       }
     }
     const leave = () => {
@@ -281,22 +288,25 @@ export function RecoverableRecorder({
   }, [])
   const expired = !!record.capture_expires_at && Date.parse(record.capture_expires_at) <= Date.now()
   const savingAudio = phase === "stopped" && (uploading || pendingCount > 0)
-  const status = expired
-    ? "Audio vencido"
-    : error && savingAudio
-      ? "Audio pendiente de guardar"
-      : phase === "recording"
-        ? "Grabando"
-        : phase === "paused"
-          ? "En pausa"
-          : phase === "permission"
-            ? "Preparando micrófono…"
-            : savingAudio
-              ? "Guardando audio…"
-              : saved
-                ? "Audio recuperable"
-                : "Listo para grabar"
-  const pausedByTab = phase === "paused" && error.startsWith("Grabación pausada")
+  const error = !failure ? "" : "code" in failure ? t(`errors.${failure.code}`) : failure.text
+  const status = t(
+    expired
+      ? "status.expired"
+      : error && savingAudio
+        ? "status.pendingSave"
+        : phase === "recording"
+          ? "status.recording"
+          : phase === "paused"
+            ? "status.paused"
+            : phase === "permission"
+              ? "status.permission"
+              : savingAudio
+                ? "status.saving"
+                : saved
+                  ? "status.recoverable"
+                  : "status.ready",
+  )
+  const pausedByTab = phase === "paused" && !!failure && "code" in failure && failure.code === "pausedByTab"
   const minutes = Math.floor(seconds / 60).toString().padStart(2, "0")
   const secs = Math.floor(seconds % 60).toString().padStart(2, "0")
   return (
@@ -310,7 +320,7 @@ export function RecoverableRecorder({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h2 id="grabar-titulo" className="text-section">
-            Grabar la consulta
+            {t("title")}
           </h2>
           <p
             role="status"
@@ -340,7 +350,7 @@ export function RecoverableRecorder({
             phase === "recording" ? "text-ink" : "text-ink-muted",
           )}
         >
-          <span className="sr-only">Duración: </span>
+          <span className="sr-only">{`${t("duration")} `}</span>
           {minutes}:{secs}
         </p>
       </div>
@@ -353,16 +363,13 @@ export function RecoverableRecorder({
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
             />
-            Confirmo el consentimiento para grabar y procesar la consulta.
+            {t("consent")}
           </label>
         )}
         {pausedByTab ? (
           <div role="alert" className="flex items-start gap-2 rounded-control border border-caution-border bg-caution-soft p-3 text-body-sm">
             <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-caution-ink" />
-            <p>
-              <strong className="font-semibold">Pausamos la grabación al ocultar la pestaña.</strong> Lo grabado hasta acá
-              está guardado. Continuá cuando vuelvas a la consulta.
-            </p>
+            <p>{t.rich("pausedByTab", { b: (chunks) => <strong className="font-semibold">{chunks}</strong> })}</p>
           </div>
         ) : (
           error && (
@@ -375,7 +382,7 @@ export function RecoverableRecorder({
               {pendingCount > 0 && (
                 <Button variant="outline" disabled={uploading} onClick={() => void upload()}>
                   <RotateCcw aria-hidden="true" />
-                  Reintentar subida
+                  {t("retryUpload")}
                 </Button>
               )}
             </div>
@@ -391,56 +398,56 @@ export function RecoverableRecorder({
               onClick={() => void start()}
             >
               <Mic aria-hidden="true" />
-              {saved ? "Continuar grabación" : "Iniciar grabación"}
+              {saved ? t("continueRecording") : t("startRecording")}
             </Button>
           )}
           {phase === "recording" && (
             <Button variant="outline" onClick={pause}>
               <Pause aria-hidden="true" />
-              Pausar
+              {t("pause")}
             </Button>
           )}
           {phase === "paused" && (
             <Button className="px-6" onClick={resume}>
               <Play aria-hidden="true" />
-              Continuar
+              {t("resume")}
             </Button>
           )}
           {(phase === "recording" || phase === "paused") && (
             <Button variant={phase === "paused" ? "outline" : "default"} className="px-6" onClick={() => void stop()}>
               <Check aria-hidden="true" />
-              Terminar y preparar
+              {t("finishAndPrepare")}
             </Button>
           )}
           {!active && saved > 0 && !savingAudio && (
             <Button variant="outline" disabled={disabled || expired} onClick={() => void finished(next.current)}>
-              Preparar consulta
+              {t("prepare")}
             </Button>
           )}
         </div>
         {!record.capture_id && !active && !consent && (
-          <p className="text-body-sm text-ink-muted">Se habilita al confirmar el consentimiento.</p>
+          <p className="text-body-sm text-ink-muted">{t("consentHint")}</p>
         )}
         {(phase === "recording" || phase === "paused") && (
-          <p className="text-body-sm text-ink-muted">Al terminar se transcribe y se prepara el documento para revisar.</p>
+          <p className="text-body-sm text-ink-muted">{t("afterFinish")}</p>
         )}
         {savingAudio && (
-          <p className="text-body-sm">Mantené esta pestaña abierta hasta que termine de guardarse el audio.</p>
+          <p className="text-body-sm">{t("keepOpen")}</p>
         )}
         {expired && (
-          <p className="text-body-sm text-ink-muted">El audio temporal venció. Podés completar la consulta por escrito.</p>
+          <p className="text-body-sm text-ink-muted">{t("expired")}</p>
         )}
       </div>
       <details className="mt-4 border-t border-line pt-2 text-body-sm">
         <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-brand-ink">
           <ShieldCheck aria-hidden="true" className="size-4" />
-          Privacidad y grabación
+          {t("privacyTitle")}
         </summary>
         <ul className="mt-1 max-w-prose list-disc space-y-1 pl-5 text-ink-muted">
-          <li>Hasta 60 minutos por consulta.</li>
-          <li>El audio es privado y se borra al finalizar la consulta o a las 24 horas del inicio.</li>
-          <li>Al salir solo se recupera el audio que llegó a guardarse.</li>
-          <li>Mantené esta pestaña abierta: la grabación se pausa al ocultarla.</li>
+          <li>{t("privacy.limit")}</li>
+          <li>{t("privacy.retention")}</li>
+          <li>{t("privacy.recovery")}</li>
+          <li>{t("privacy.hiddenTab")}</li>
         </ul>
       </details>
     </section>

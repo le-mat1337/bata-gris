@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation"
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,6 +18,7 @@ const WorkContext = createContext<(key: symbol, active: boolean) => void>(() => 
 
 /** Solo flags en memoria; nunca copia contenido clínico. Protege enlaces, logout e historial. */
 export function WorkProtection({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("consultations.workProtection")
   const pathname = usePathname()
   const entries = useRef(new Set<symbol>())
   const leaving = useRef(false)
@@ -133,15 +135,11 @@ export function WorkProtection({ children }: { children: React.ReactNode }) {
           }}
         >
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Salir y descartar el trabajo temporal?</AlertDialogTitle>
-            <AlertDialogDescription>
-              El audio, la transcripción, el resumen sin confirmar y los cambios de revisión sin guardar se perderán. Si hay
-              una grabación activa, se detendrá. Solo se conserva lo que el servidor confirmó como guardado. Una operación
-              enviada puede terminar aunque salgas; al volver se consultará su estado.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("title")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("description")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Seguir trabajando</AlertDialogCancel>
+            <AlertDialogCancel>{t("stay")}</AlertDialogCancel>
             <AlertDialogAction
               tone="danger"
               onClick={() => {
@@ -150,7 +148,7 @@ export function WorkProtection({ children }: { children: React.ReactNode }) {
                 pending?.run()
               }}
             >
-              Salir y descartar
+              {t("leave")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

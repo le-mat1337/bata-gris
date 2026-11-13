@@ -1,6 +1,7 @@
 "use client"
 
 import { useId, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import { Check, ChevronRight, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -11,15 +12,17 @@ import { ReviewSection, type SectionMark } from "./review-document"
 
 type Diagnosis = ConsultationDocument["diagnoses"][number]
 
+// Rótulo en voice.diagnosis.status.<estado>; el estado guardado no cambia (ADR-042).
 const diagnosisStatuses = [
   // Rework L0: sin amarillo ni rojo, para no confundirse con la prioridad orientativa.
-  { value: "confirmado", label: "Confirmado", selected: "border-ok bg-ok-soft text-ok-ink" },
-  { value: "provisional", label: "Presuntivo", selected: "border-dashed border-brand bg-brand-soft text-brand-ink" },
-  { value: "descartado", label: "Descartado", selected: "border-neutral-border bg-neutral-soft text-neutral-ink" },
+  { value: "confirmado", selected: "border-ok bg-ok-soft text-ok-ink" },
+  { value: "provisional", selected: "border-dashed border-brand bg-brand-soft text-brand-ink" },
+  { value: "descartado", selected: "border-neutral-border bg-neutral-soft text-neutral-ink" },
 ] as const
 
 function DiagnosisStatus({ label, value, onChange }: { label: string; value: Diagnosis["status"]; onChange: (value: Diagnosis["status"]) => void }) {
   const name = useId()
+  const tv = useTranslations("voice")
   return (
     <fieldset aria-label={label} className="flex min-w-0 flex-wrap gap-2">
       <legend className="sr-only">{label}</legend>
@@ -42,7 +45,7 @@ function DiagnosisStatus({ label, value, onChange }: { label: string; value: Dia
               className="absolute inset-0 m-0 size-full cursor-pointer opacity-0"
             />
             {checked && <Check aria-hidden="true" className="size-4" />}
-            {option.label}
+            {tv(`diagnosis.status.${option.value}`)}
           </label>
         )
       })}
@@ -63,6 +66,9 @@ export function DiagnosisReview({
   onAddingChange: (adding: boolean) => void
   mark?: SectionMark
 }) {
+  const t = useTranslations("consultations.diagnoses")
+  const tc = useTranslations("common.ui")
+  const tv = useTranslations("voice")
   const [name, setName] = useState("")
   const [basis, setBasis] = useState("")
   const [status, setStatus] = useState<Diagnosis["status"]>("provisional")
@@ -82,37 +88,38 @@ export function DiagnosisReview({
     <li key={index} className="space-y-1 rounded-control border border-line p-4">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
         <h3 className="min-w-0 flex-1 whitespace-pre-wrap break-words py-2 text-body font-semibold">
-          {diagnosis.name || "Diagnóstico sin nombre"}
+          {diagnosis.name || t("unnamed")}
         </h3>
         <DiagnosisStatus
-          label={`Estado del diagnóstico ${index + 1}`}
+          label={t("statusOf", { number: index + 1 })}
           value={diagnosis.status}
           onChange={(status) => onChange(diagnoses.map((item, i) => (i === index ? { ...item, status } : item)))}
         />
       </div>
       <details className="text-body-sm">
         <summary className="inline-flex min-h-11 w-fit cursor-pointer items-center font-semibold text-brand-ink">
-          Ver fundamento<span className="sr-only"> de {diagnosis.name || `diagnóstico ${index + 1}`}</span>
+          {t.rich("viewBasis", {
+            name: diagnosis.name || t("numbered", { number: index + 1 }),
+            sr: (chunks) => <span className="sr-only">{chunks}</span>,
+          })}
         </summary>
         <p className="whitespace-pre-wrap break-words text-ink-muted">
-          {diagnosis.basis.trim() ? diagnosis.basis : "Sin fundamento registrado."}
+          {diagnosis.basis.trim() ? diagnosis.basis : t("noBasis")}
         </p>
       </details>
     </li>
   )
   const hidden = collapsed.filter((i) => i < diagnoses.length)
   return (
-    <ReviewSection id="diagnosticos" title="Diagnósticos" mark={mark} label="Diagnósticos">
-      <p className="text-body-sm text-ink-muted">
-        Lo que propone la IA llega como presuntivo. Confirmar o descartar es tu decisión.
-      </p>
+    <ReviewSection id="diagnosticos" title={tv("sections.diagnoses")} mark={mark} label={tv("sections.diagnoses")}>
+      <p className="text-body-sm text-ink-muted">{t("intro")}</p>
       <ul className="space-y-3">{diagnoses.map((d, i) => (hidden.includes(i) ? null : item(d, i)))}</ul>
       {hidden.length > 0 && (
         <details className="group rounded-control border border-dashed border-line-strong">
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-body-sm font-semibold text-ink-muted">
             <ChevronRight aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-90" />
-            {hidden.length === 1 ? "1 descartado" : `${hidden.length} descartados`} ·{" "}
-            {hidden.map((i) => diagnoses[i].name || "Diagnóstico sin nombre").join(", ")}
+            {t("ruledOut", { count: hidden.length })} ·{" "}
+            {hidden.map((i) => diagnoses[i].name || t("unnamed")).join(", ")}
           </summary>
           <ul className="space-y-3 p-3 pt-0">{hidden.map((i) => item(diagnoses[i], i))}</ul>
         </details>
@@ -126,11 +133,11 @@ export function DiagnosisReview({
         onClick={() => onAddingChange(true)}
       >
         <Plus aria-hidden="true" />
-        Agregar diagnóstico
+        {t("add")}
       </Button>
       {adding && (
         <form
-          aria-label="Agregar diagnóstico"
+          aria-label={t("add")}
           className="space-y-3 rounded-control border-2 border-brand p-4"
           onSubmit={(event) => {
             event.preventDefault()
@@ -139,25 +146,25 @@ export function DiagnosisReview({
             closeForm()
           }}
         >
-          <p className="text-block">Nuevo diagnóstico</p>
+          <p className="text-block">{t("newTitle")}</p>
           <label className="block space-y-1.5 text-body-sm font-semibold">
-            <span>Nombre del diagnóstico</span>
+            <span>{t("name")}</span>
             <Textarea autoResize rows={1} autoFocus required maxLength={2000} value={name} onChange={(event) => setName(event.target.value)} />
           </label>
           <label className="block space-y-1.5 text-body-sm font-semibold">
-            <span>Fundamento (opcional)</span>
+            <span>{t("basis")}</span>
             <Textarea autoResize rows={2} maxLength={2000} value={basis} onChange={(event) => setBasis(event.target.value)} />
           </label>
           <div className="space-y-1.5">
-            <p className="text-body-sm font-semibold">Estado del nuevo diagnóstico</p>
-            <DiagnosisStatus label="Estado del nuevo diagnóstico" value={status} onChange={setStatus} />
+            <p className="text-body-sm font-semibold">{t("newStatus")}</p>
+            <DiagnosisStatus label={t("newStatus")} value={status} onChange={setStatus} />
           </div>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={!name.trim() || diagnoses.length >= 20}>
-              Agregar
+              {t("submit")}
             </Button>
             <Button type="button" variant="outline" onClick={closeForm}>
-              Cancelar
+              {tc("cancel")}
             </Button>
           </div>
         </form>
