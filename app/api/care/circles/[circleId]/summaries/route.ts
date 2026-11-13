@@ -27,7 +27,7 @@ export async function GET(request: Request, { params }: Context) {
     }
     if (q.has("id")) {
       if (q.has("preview") && q.get("preview") !== "true")
-        throw new CareError(400, "Revisá la consulta.")
+        throw new CareError(400, "careSummaries.errors.query")
       const id = uuid(q.get("id")!)
       const read = async () => {
         const { data, error } = await client.rpc("care_summary_read", {
@@ -35,8 +35,8 @@ export async function GET(request: Request, { params }: Context) {
           p_id: id,
           p_preview: q.has("preview"),
         })
-        if (error) throw new CareError(503, "No pudimos consultar el resumen.")
-        if (!data) throw new CareError(404, "Acceso no disponible")
+        if (error) throw new CareError(503, "careSummaries.errors.summaryLoad")
+        if (!data) throw new CareError(404, "common.errors.accessUnavailable")
         return summaryRecordSchema.parse(data)
       }
       return q.has("format")
@@ -44,13 +44,13 @@ export async function GET(request: Request, { params }: Context) {
         : privateJson(await read())
     }
     if (q.has("format") || q.has("preview"))
-      throw new CareError(400, "Revisá la consulta.")
+      throw new CareError(400, "careSummaries.errors.query")
     const { data, error } = await client.rpc("care_summary_list", {
       p_circle: circleId,
       p_cursor: q.has("cursor") ? uuid(q.get("cursor")!) : null,
     })
-    if (error) throw new CareError(503, "No pudimos consultar las versiones.")
-    if (!data) throw new CareError(404, "Acceso no disponible")
+    if (error) throw new CareError(503, "careSummaries.errors.versionsLoad")
+    if (!data) throw new CareError(404, "common.errors.accessUnavailable")
     return privateJson(summaryListSchema.parse(data))
   } catch (e) {
     return careFailure(e)

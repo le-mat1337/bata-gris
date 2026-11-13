@@ -27,20 +27,20 @@ export async function GET(
         .eq("id", id)
         .maybeSingle()
       if (patient.error)
-        throw new CareError(503, "No pudimos comprobar la ficha.")
-      if (!patient.data) throw new CareError(404, "Acceso no disponible")
+        throw new CareError(503, "careSummaries.errors.recordUnverified")
+      if (!patient.data) throw new CareError(404, "common.errors.accessUnavailable")
       const { data, error } = await auth.client.rpc(
         "care_summary_medical_read",
         { p_patient: id, p_publication: publication },
       )
-      if (error) throw new CareError(503, "No pudimos comprobar el resumen.")
-      if (!data) throw new CareError(404, "Acceso no disponible")
+      if (error) throw new CareError(503, "careSummaries.errors.summaryUnverified")
+      if (!data) throw new CareError(404, "common.errors.accessUnavailable")
       return publication
         ? summaryRecordSchema.parse(data)
         : summaryListSchema.pick({ publications: true }).parse(data)
     }
     if (q.has("format")) {
-      if (!publication) throw new CareError(400, "Elegí una publicación.")
+      if (!publication) throw new CareError(400, "careSummaries.errors.choosePublication")
       return await summaryExport(q.get("format")!, read)
     }
     return privateJson(await read())

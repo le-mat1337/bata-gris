@@ -102,6 +102,8 @@ console.log(
 // HAL-09: shared summary projection (screen, copy, PDF) never shows raw ISO/UTC timestamps.
 {
   const { summarySections, summaryText } = load("lib/care/summary-presentation.ts")
+  const { translator } = load("lib/i18n/translator.ts")
+  const es = translator("es-AR", "careSummaries")
   const at = "2026-10-19T17:25:51.434368+00:00"
   const news = {
     id,
@@ -131,12 +133,25 @@ console.log(
       schedules: [],
     },
   }
-  const text = summaryText(record)
+  const text = summaryText(record, es, "es-AR")
   assert(!/\d{4}-\d\d-\d\dT\d\d:\d\d/.test(text), "No raw ISO timestamps in summary text")
   assert.match(text, /19\/10\/26, 2:25 p\. m\./, "Cutoff in reference zone with day period")
   assert.match(text, /19\/10\/26, 10:00 a\. m\. · America\/Argentina\/Tucuman/, "Instant news in its zone")
   assert(!/m\.\./.test(text), "No double period after a. m./p. m.")
   assert(!/[\u00a0\u202f]/.test(text), "Plain spaces, identical in browser and server")
-  assert.equal(summarySections(record).length > 3, true)
+  assert.equal(summarySections(record, es, "es-AR").length > 3, true)
   console.log("HAL-09 summary projection: zoned human timestamps, no raw ISO: PASS")
+  // ADR-042: the same projection in English follows the viewer's locale; typed content stays as written.
+  const en = summaryText(record, translator("en-US", "careSummaries"), "en-US")
+  assert(!/\d{4}-\d\d-\d\dT\d\d:\d\d/.test(en), "No raw ISO timestamps in English text")
+  assert.match(en, /^Care summary\n/, "English section title")
+  assert.match(en, /10\/19\/26, 2:25 PM/, "English cutoff in the reference zone")
+  assert.match(en, /From Oct 13, 2026 to Oct 19, 2026, inclusive\./, "English inclusive period")
+  assert.match(en, /Symptom or change · 10\/19\/26, 10:00 AM · America\/Argentina\/Tucuman/, "English news label, instant in its zone")
+  assert.match(en, /\nMareo\n/, "Typed text is not translated")
+  assert.match(en, /Withdrawn since 10\/19\/26, 2:25 PM · QA\. Withdrawing a source is not a clinical order/, "Source state and safety note")
+  assert(!/Resumen del cuidado|Novedades|Sin registros|Versión/.test(en), "No Spanish labels in English text")
+  assert(!/[\u00a0\u202f]/.test(en), "Plain spaces in English too")
+  assert.equal(summarySections(record, translator("en-US", "careSummaries"), "en-US").length, summarySections(record, es, "es-AR").length)
+  console.log("ADR-042 summary projection in English: same sections, viewer labels, typed text as written: PASS")
 }
