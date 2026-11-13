@@ -1,0 +1,12 @@
+{
+  "brand": {
+    "description": "Asistente clínico para consultas médicas con IA, transcripción revisada y validación profesional obligatoria.",
+    "shortDescription": "Consulta médica asistida por IA con validación profesional.",
+    "pilotNotice": "Es una versión de prueba: lo que cargues se guarda en BataGris. Cargá solo la información necesaria."
+  },
+  "errors": {
+    "accessUnverified": "No pudimos comprobar el acceso. Reintentá.",
+    "sessionUnverifiedSignIn": "No pudimos comprobar la sesión. Volvé a ingresar.",
+    "accessUnavailable": "Acceso no disponible"
+  }
+}

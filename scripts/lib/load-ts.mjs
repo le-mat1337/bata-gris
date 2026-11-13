@@ -5,7 +5,13 @@ import Module, { createRequire } from "node:module"
 const require = createRequire(import.meta.url),
   cache = new Map()
 // Modules may be .ts or .tsx (react-pdf documents); try both before giving up.
-const resolveTs = (base) => (fs.existsSync(base + ".ts") || !fs.existsSync(base + ".tsx") ? base + ".ts" : base + ".tsx")
+// A folder import (@/messages) resolves to its index.ts, as the bundler does.
+const resolveTs = (base) =>
+  fs.existsSync(base + ".ts") || (!fs.existsSync(base + ".tsx") && !fs.existsSync(path.join(base, "index.ts")))
+    ? base + ".ts"
+    : fs.existsSync(base + ".tsx")
+      ? base + ".tsx"
+      : path.join(base, "index.ts")
 export function load(file) {
   file = path.resolve(file)
   if (cache.has(file)) return cache.get(file)

@@ -9,6 +9,7 @@ import { CareFrame } from "@/components/care/frame/care-frame"
 import { CareNoAccess } from "@/components/care/proto/no-access"
 import { readCare } from "@/lib/care/server"
 import { accountDestinations } from "@/lib/care/destination"
+import { AreaIntl } from "@/components/i18n/area-intl"
 export const dynamic = "force-dynamic"
 export const metadata = {
   title: { default: "Bata Gris", template: "%s · Bata Gris" },
@@ -39,5 +40,9 @@ export default async function CareLayout({ children }: { children: ReactNode }) 
     const care = await readCare()
     noAccess = "profile" in care && !care.profile && care.patients.length === 0
   } catch {}
-  return <ToastProvider>{noAccess ? <CareNoAccess work={work} /> : <CareFrame work={work}>{children}</CareFrame>}</ToastProvider>
+  return (
+    <AreaIntl area="care">
+      <ToastProvider>{noAccess ? <CareNoAccess work={work} /> : <CareFrame work={work}>{children}</CareFrame>}</ToastProvider>
+    </AreaIntl>
+  )
 }

@@ -7,7 +7,7 @@ import { CareAccessFrame, CareAccessPage } from "@/components/care/access-frame"
 import { AccessNotice, CareAlert } from "@/components/care/frame/pieces"
 import { CareAcceptForm, CarePasswordForm } from "@/components/care/password-form"
 import { createCareAccount, acceptCareAccount } from "./actions"
-import { PILOT_NOTICE } from "@/lib/brand"
+import { getTranslations } from "next-intl/server"
 export const dynamic = "force-dynamic"
 export const metadata = {
   title: { absolute: "Invitación · Bata Gris" },
@@ -16,6 +16,7 @@ export const metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F5F4FB" }
 export default async function CareInvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
+  const tBrand = await getTranslations("common.brand")
   let invitation
   try {
     invitation = await careInvitation(token)
@@ -65,7 +66,7 @@ export default async function CareInvitePage({ params }: { params: Promise<{ tok
         </>
       ) : (
         <>
-          {invitation.status === "pending" && <p className="text-[0.9375rem] text-care-muted">{PILOT_NOTICE}</p>}
+          {invitation.status === "pending" && <p className="text-[0.9375rem] text-care-muted">{tBrand("pilotNotice")}</p>}
           {invitation.status === "pending" && <CarePasswordForm mode="signup" action={createCareAccount.bind(null, token)} />}
           {invitation.status === "accepted" && <CareAlert tone="info" role="status">Esta invitación ya fue aceptada. Ingresá con tu cuenta para entrar a tu espacio de cuidado.</CareAlert>}
           <p className="text-center text-[0.9375rem]">

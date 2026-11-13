@@ -1,0 +1,12 @@
+{
+  "brand": {
+    "description": "Clinical assistant for AI-supported medical consultations, with reviewed transcription and mandatory clinician sign-off.",
+    "shortDescription": "AI-assisted medical consultation with clinician sign-off.",
+    "pilotNotice": "This is a pilot version: anything you enter is saved in BataGris. Enter only the information you need."
+  },
+  "errors": {
+    "accessUnverified": "We couldn't verify your access. Please try again.",
+    "sessionUnverifiedSignIn": "We couldn't verify your session. Please sign in again.",
+    "accessUnavailable": "Access not available"
+  }
+}

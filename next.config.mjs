@@ -1,3 +1,8 @@
+import createNextIntlPlugin from "next-intl/plugin"
+
+// Idioma por pedido sin prefijo en la URL (ADR-042): i18n/request.ts lee la cabecera que fija el proxy.
+const withNextIntl = createNextIntlPlugin("./i18n/request.ts")
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async headers() {
@@ -18,4 +23,4 @@ const nextConfig = {
   },
 }
 
-export default nextConfig
+export default withNextIntl(nextConfig)

@@ -2,7 +2,9 @@ import type React from "react"
 import type { Metadata } from "next"
 import { Inter, Lora, Montserrat, Nunito_Sans } from "next/font/google"
 import "./globals.css"
-import { APP_NAME, APP_DESCRIPTION } from "@/lib/brand"
+import { getLocale, getTranslations } from "next-intl/server"
+import { APP_NAME } from "@/lib/brand"
+import { AreaIntl } from "@/components/i18n/area-intl"
 import { ReminderSession } from "@/components/care/reminder-session"
 import { InstallPromptListener } from "@/components/brand/install-prompt"
 import { Toaster } from "@/components/ui/sonner"
@@ -19,27 +21,34 @@ const lora = Lora({ subsets: ["latin"], style: ["italic"], variable: "--font-lor
 
 // Íconos e imagen para compartir: los archivos icon.png, apple-icon.png, favicon.ico y opengraph-image.png de app/
 // (logo nuevo, CU-13). APP_URL fija el dominio de las URL absolutas que piden las redes.
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL || "https://labatagris.com"),
-  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
-  description: APP_DESCRIPTION,
-  openGraph: { siteName: "La Bata Gris", locale: "es_AR", type: "website" },
-  twitter: { card: "summary_large_image" },
+// Idioma por pedido (ADR-042): la descripción y el locale de Open Graph siguen al idioma resuelto por el proxy.
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale()
+  const t = await getTranslations("common.brand")
+  return {
+    metadataBase: new URL(process.env.APP_URL || "https://labatagris.com"),
+    title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
+    description: t("description"),
+    openGraph: { siteName: "La Bata Gris", locale: locale.replace("-", "_"), type: "website" },
+    twitter: { card: "summary_large_image" },
+  }
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es-AR" className={`${inter.variable} ${montserrat.variable} ${nunitoSans.variable} ${lora.variable}`} suppressHydrationWarning>
+    <html lang={await getLocale()} className={`${inter.variable} ${montserrat.variable} ${nunitoSans.variable} ${lora.variable}`} suppressHydrationWarning>
       <body>
-        {children}
-        <ReminderSession />
-        <InstallPromptListener />
-        <ConfirmHost />
-        <Toaster />
+        <AreaIntl area="root">
+          {children}
+          <ReminderSession />
+          <InstallPromptListener />
+          <ConfirmHost />
+          <Toaster />
+        </AreaIntl>
       </body>
     </html>
   )
