@@ -19,6 +19,9 @@ export const AREA_NAMESPACES = {
     "careSummaries",
     "careDeliveries",
     "careInstructions",
+    // El visor de resúmenes del médico monta el lector (careAssist) y useCareIO (careShell).
+    "careShell",
+    "careAssist",
   ],
   care: [
     "common",
