@@ -5,7 +5,7 @@
     "plans": "Plans",
     "trialEnded": "Trial ended",
     "invite": "Invitation · Bata Gris",
-    "reset": "Recover access · Bata Gris"
+    "reset": "Reset password · Bata Gris"
   },
   "login": {
     "credentialsError": "<b>We couldn't sign you in with those details.</b> Check your email and password.",
@@ -42,7 +42,7 @@
     "retryLater": "Please try again in a few moments.",
     "unavailable": "Link not available",
     "goToLogin": "Go to sign in",
-    "unavailableHelp": "The link may have expired, already been used, or be incomplete. Administration can create a new one for you.",
+    "unavailableHelp": "The link may have expired, already been used, or be incomplete. An administrator can create a new one for you.",
     "forgot": "Forgot your password?"
   },
   "invite": {
@@ -59,21 +59,21 @@
     "haveAccount": "Already have an account? <link>Sign in</link>",
     "passwordRules": "Use {min} to {max} characters (accented letters, special characters, and emojis take up more space) and enter the same password twice.",
     "sessionOpen": "You're already signed in. Open the link again to accept with that account, or sign out.",
-    "unavailableAskAdmin": "Link not available. Ask administration for a new one.",
+    "unavailableAskAdmin": "Link not available. Ask an administrator for a new one.",
     "signupFailed": "We couldn't finish creating your account. If you already have an account, sign in with your password and accept from this same link. If you just created it, try the password you chose.",
     "signInToAccept": "Sign in with your account to accept the invitation.",
-    "acceptUnverified": "We couldn't confirm that you accepted. Please try again with this link; your existing access is kept.",
-    "acceptRejected": "We couldn't accept with this account. Check the email the invitation was sent to, or contact administration."
+    "acceptUnverified": "We couldn't confirm that you accepted. Please try again with this link. Your current access won't change.",
+    "acceptRejected": "We couldn't accept with this account. Check the email the invitation was sent to, or contact an administrator."
   },
   "reset": {
     "askNew": "Request a new one from “Forgot your password?” on the sign-in screen.",
-    "title": "Recover your access",
+    "title": "Reset your password",
     "description": "Choose a new password.",
     "note": "This changes the password for your whole account, including your work access if you have it.",
     "passwordRules": "Use {min} to {max} characters (accented letters, special characters, and emojis take up more space) and enter the same password twice.",
     "linkUnavailable": "Link not available.",
     "saved": "Password saved. Use it to sign in to your account.",
-    "uncertain": "We couldn't confirm the change. Your password may have changed. Try signing in; if you can't, ask administration to revoke this link and create a new one.",
+    "uncertain": "We couldn't confirm the change. Your password may have changed. Try signing in; if you can't, ask an administrator to revoke this link and create a new one.",
     "rejected": "Link not available, or the change was rejected. Request a new one from “Forgot your password?” on the sign-in screen."
   },
   "errors": {
@@ -159,7 +159,7 @@
     "midCta": "Choose the $12 plan",
     "fullName": "$20 plan · Complete",
     "fullPer": "per month · multi-family + AI",
-    "fullDesc": "Everything unlocked: unlimited family members and the artificial intelligence features.",
+    "fullDesc": "Everything unlocked: unlimited family members and all the AI features.",
     "fullOne": "Unlimited family members",
     "fullTwo": "Share with more than one family member",
     "fullThree": "AI chat to add information",

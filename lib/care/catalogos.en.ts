@@ -3,7 +3,7 @@
 // muestra el valor guardado tal cual.
 export const CATALOGOS_EN = {
   especialidades: {
-    "Clínico/a general": "General practitioner",
+    "Clínico/a general": "Primary care doctor",
     "Médico/a de familia": "Family doctor",
     "Cardiólogo/a": "Cardiologist",
     "Cirujano/a": "Surgeon",
@@ -59,7 +59,7 @@ export const CATALOGOS_EN = {
     "Demencia": "Dementia",
     "Diabetes": "Diabetes",
     "Hipertensión": "High blood pressure",
-    "ACV / secuelas": "Stroke / its effects",
+    "ACV / secuelas": "Stroke / after-effects",
     "Cáncer": "Cancer",
     "Insuficiencia cardíaca": "Heart failure",
     "Insuficiencia renal": "Kidney failure",
