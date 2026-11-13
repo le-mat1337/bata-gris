@@ -1,0 +1,39 @@
+{
+  "id": "/cuidado",
+  "name": "Bata Gris",
+  "short_name": "Bata Gris",
+  "description": "We care for those who care.",
+  "lang": "en-US",
+  "start_url": "/cuidado",
+  "scope": "/cuidado",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F4FB",
+  "theme_color": "#F5F4FB",
+  "icons": [
+    {
+      "src": "/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/brand/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

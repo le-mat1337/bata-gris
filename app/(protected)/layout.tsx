@@ -6,9 +6,12 @@ import { AccountUnavailable } from "@/components/layout/minimal-frame"
 import { shellAccount, shellKey } from "@/components/layout/shell-data"
 import { isCurrentUserAdmin } from "@/lib/admin/auth"
 import { staffSession } from "@/lib/scheduling/session"
-import { staffAppMetadata, staffAppViewport } from "@/lib/pwa/staff-app"
+import { getLocale } from "next-intl/server"
+import { staffAppMetadataFor, staffAppViewport } from "@/lib/pwa/staff-app"
 import { AreaIntl } from "@/components/i18n/area-intl"
-export const metadata = staffAppMetadata
+export async function generateMetadata() {
+  return staffAppMetadataFor(await getLocale())
+}
 export const viewport = staffAppViewport
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const auth = await staffSession()

@@ -48,7 +48,7 @@ function rememberLocale(response: NextResponse, request: NextRequest, locale: Ap
  */
 export async function updateSession(request: NextRequest) {
   // Exact static resources; the worker route authenticates its own dedicated credential.
-  if (["/care-sw.js", "/care.webmanifest", "/medico.webmanifest", "/robots.txt", "/sitemap.xml", "/api/care/reminder-worker"].includes(request.nextUrl.pathname)) return withLocale(request, null)
+  if (["/care-sw.js", "/care.webmanifest", "/medico.webmanifest", "/care.en.webmanifest", "/medico.en.webmanifest", "/robots.txt", "/sitemap.xml", "/api/care/reminder-worker"].includes(request.nextUrl.pathname)) return withLocale(request, null)
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
