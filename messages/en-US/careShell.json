@@ -39,13 +39,13 @@
     "wellbeing": "Well-being",
     "wellbeingSub": "How you're doing",
     "forYou": "For you",
-    "forYouSub": "Reading and resources",
+    "forYouSub": "Articles and resources",
     "network": "Support network",
     "networkSub": "Professionals and services",
     "profile": "My profile",
     "profileSub": "Your details and what you enjoy",
     "add": "Add another person",
-    "addSub": "A family member who shares the care, or someone else"
+    "addSub": "A family member who shares caregiving, or someone else"
   },
   "sections": {
     "medicacion": { "label": "Medication", "short": "Medication", "sub": "What they take and how" },
@@ -90,7 +90,7 @@
   },
   "noAccess": {
     "title": "You don't have care access set up yet",
-    "body": "Administration decides who you can support. When they do, you'll get an invitation with a link.",
+    "body": "An administrator sets up who you can help care for. Once they do, you'll get an invitation with a link.",
     "goToWork": "Switch to work",
     "signOut": "Sign out"
   },
