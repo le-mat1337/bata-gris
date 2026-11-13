@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { getAuthenticatedDoctor, privateJson } from "@/lib/patients/server"
+import { apiError } from "@/lib/care/server"
 import { isCalendarDay, isValidTimeZone } from "@/lib/home/dates"
 
 const schema = z
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
     const auth = await getAuthenticatedDoctor()
     if (auth.doctorId === null) return auth.response
     const parsed = schema.safeParse(await request.json().catch(() => null))
-    if (!parsed.success) return privateJson({ error: "Filtros inválidos" }, 400)
+    if (!parsed.success) return apiError(400, "consultations.errors.invalidFilters")
     const f = parsed.data
     const { data, error } = await auth.supabase.rpc("consultation_directory", {
       p_query: f.query,
@@ -33,9 +34,9 @@ export async function POST(request: Request) {
       p_sort: f.sort,
       p_page: f.page,
     })
-    if (error) return privateJson({ error: "No se pudieron cargar las consultas" }, 500)
+    if (error) return apiError(500, "consultations.errors.listFailed")
     return privateJson(data)
   } catch {
-    return privateJson({ error: "No se pudieron cargar las consultas" }, 500)
+    return apiError(500, "consultations.errors.listFailed")
   }
 }

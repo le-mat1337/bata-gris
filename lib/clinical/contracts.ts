@@ -1,4 +1,5 @@
 import { z } from "zod"
+// Los mensajes propios de zod son claves de messages/* (ADR-042): se traducen donde se muestran.
 const uuid = z.string().uuid()
 const text = z.string().trim().min(1).max(20000)
 export const dateSchema = z
@@ -7,7 +8,7 @@ export const dateSchema = z
   .refine((s) => {
     const d = new Date(`${s}T00:00:00Z`)
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s
-  }, "Fecha inválida")
+  }, "consultations.validation.invalidDate")
 export const contextRequestSchema = z
   .object({
     operationId: uuid,
@@ -103,7 +104,7 @@ export const appointmentSchema = z
   .strict()
   .refine(
     (v) => v.time !== null || v.status !== "confirmada_por_medico",
-    "Sin hora solo puede registrarse una propuesta",
+    "consultations.validation.proposalWithoutTime",
   )
 export const caregiverSchema = z.discriminatedUnion("action", [
   z

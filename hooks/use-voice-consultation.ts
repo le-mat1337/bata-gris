@@ -1,14 +1,32 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import { emptyDocument, fingerprint, type Command, type ConsultationDocument, type VoiceState } from "@/lib/voice/contracts"
 
-const LOAD_ERROR = "No se pudo cargar la consulta. Reintentá sin cerrar esta pestaña."
 const AUTOSAVE_DELAY_MS = 2000
+// Código de la RPC → mensaje en consultations.voiceErrors (ADR-042).
+const CODE_MESSAGES = {
+  version_conflict: "versionConflict",
+  missing_segments: "missingSegments",
+  audio_expired: "audioExpired",
+  sources_unavailable: "sourcesUnavailable",
+  sources_outdated: "sourcesOutdated",
+  invalid_sources: "invalidSources",
+  context_changed: "contextChanged",
+  summary_required: "summaryRequired",
+  triage_reason_required: "triageReasonRequired",
+} as const
+const codeMessage = (code: unknown) =>
+  typeof code === "string" && Object.hasOwn(CODE_MESSAGES, code) ? CODE_MESSAGES[code as keyof typeof CODE_MESSAGES] : null
+// El aviso de carga se reconoce por su tipo, no por su texto: un nuevo intento correcto lo retira solo.
+type Failure = { load: true } | { text: string } | null
 
 export function useVoiceConsultation(id: string) {
+  const t = useTranslations("consultations.voiceErrors")
   const [record, setRecord] = useState<VoiceState | null>(null)
   const [document, setDocument] = useState(emptyDocument)
-  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [conflict, setConflict] = useState(false)
+  const [busy, setBusy] = useState(false), [failure, setFailure] = useState<Failure>(null), [conflict, setConflict] = useState(false)
+  const error = !failure ? "" : "load" in failure ? t("load") : failure.text
   const [uncertain, setUncertain] = useState(false)
   const [activeOperation, setActiveOperation] = useState<Command["kind"] | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -25,18 +43,18 @@ export function useVoiceConsultation(id: string) {
     try {
       const response = await fetch(`/api/consultations/${id}`, { cache: "no-store", signal: AbortSignal.timeout(15000) })
       const result = await response.json()
-      if (!response.ok || !result.record) throw Error("No se pudo cargar la consulta")
+      if (!response.ok || !result.record) throw Error()
       if (!alive.current || running.current || pending.current) return
       const next = result.record as VoiceState
       if (current.current && next.version < current.current.version) return
-      setError(previous => previous === LOAD_ERROR ? "" : previous)
+      setFailure(previous => previous && "load" in previous ? null : previous)
       if (discard || !current.current || fingerprint(local.current) === fingerprint(current.current.document)) {
-        adopt(next); setConflict(false); if (discard) { setError(""); setSaveFailed(false) }
+        adopt(next); setConflict(false); if (discard) { setFailure(null); setSaveFailed(false) }
       } else if (next.version !== current.current.version) {
-        setConflict(true); setError("La consulta cambió en otra pestaña. Tu texto sigue aquí; copiá lo que necesites antes de cargar la versión guardada.")
+        setConflict(true); setFailure({ text: t("otherTab") })
       } else setRecord(next)
-    } catch { if (alive.current) setError(LOAD_ERROR) }
-  }, [id, adopt])
+    } catch { if (alive.current) setFailure({ load: true }) }
+  }, [id, adopt, t])
   useEffect(() => {
     alive.current = true
     const initial = setTimeout(() => void reload(), 0)
@@ -47,7 +65,7 @@ export function useVoiceConsultation(id: string) {
   const execute = useCallback(async (request: Command): Promise<boolean> => {
     if (running.current) return running.current
     const operation = pending.current ?? request, editedAt = edit.current
-    pending.current = operation; setBusy(true); setActiveOperation(operation.kind); setError("")
+    pending.current = operation; setBusy(true); setActiveOperation(operation.kind); setFailure(null)
     if (operation.kind === "save") setSaveFailed(false)
     const promise = (async () => {
       try {
@@ -57,20 +75,11 @@ export function useVoiceConsultation(id: string) {
           if (response.status < 500) { pending.current = null; setUncertain(false) }
           if (response.status === 409 && result.code === "version_conflict") setConflict(true)
           if (result.code === "sources_outdated" && result.record) adopt(result.record, -1)
-          const messages: Record<string, string> = {
-            version_conflict: "La versión cambió. Tu texto se conserva; cargá la versión guardada antes de continuar.",
-            missing_segments: "Todavía falta audio por guardar. Reintentá la subida antes de preparar la consulta.",
-            audio_expired: "Venció el audio temporal. El borrador clínico sigue disponible para completarlo manualmente.",
-            sources_unavailable: "No se pudieron recuperar los antecedentes seleccionados. Revisá la selección antes de preparar el análisis.",
-            sources_outdated: "Un antecedente tiene una versión confirmada más reciente. Actualizá los antecedentes antes de preparar el análisis.",
-            invalid_sources: "La selección de antecedentes no es válida para esta consulta.",
-            context_changed: "Los antecedentes cambiaron. Volvé a preparar el documento o cancelá los cambios de selección antes de guardar.",
-            summary_required: "Completá el resumen clínico antes de guardar la consulta.",
-            triage_reason_required: "Agregá el fundamento de la prioridad elegida.",
-          }
-          throw Error(messages[result.code] ?? result.error ?? "No se pudo completar la operación")
+          const known = codeMessage(result.code)
+          // result.error ya viene traducido por el servidor con el idioma del pedido.
+          throw Error(known ? t(known) : (result.error ?? t("operation")))
         }
-        if (!result.record) throw Error("No se recibió confirmación del guardado")
+        if (!result.record) throw Error(t("noConfirmation"))
         pending.current = null; setUncertain(false)
         // Retrying an uncertain save must not discard edits made after that request.
         const preserve = operation.kind === "save" && fingerprint(local.current) !== fingerprint(operation.document)
@@ -78,13 +87,13 @@ export function useVoiceConsultation(id: string) {
         return true
       } catch (e) {
         if (operation.kind === "save") setSaveFailed(true)
-        setUncertain(!!pending.current); setError(e instanceof Error ? e.message : "No se pudo comprobar el guardado")
+        setUncertain(!!pending.current); setFailure({ text: e instanceof Error ? e.message : t("saveUnverified") })
         return false
       } finally { running.current = null; setBusy(false); setActiveOperation(null) }
     })()
     running.current = promise
     return promise
-  }, [id, adopt])
+  }, [id, adopt, t])
   const flush = useCallback(async (retrySave = false): Promise<boolean> => {
     if (saveFailed && !retrySave) return false
     if (running.current && !await running.current) return false
