@@ -55,7 +55,7 @@
     "fullLogHelp": "The history of each scheduled time, other days and times, and the full plan for each care instruction."
   },
   "checklist": {
-    "done": "Set up as a daily checklist",
+    "done": "Added to the daily checklist",
     "label": "Set up as a daily checklist",
     "intro": "This creates a daily checklist shared with the care circle. It's the family's own planning: it doesn't change the directions you received.",
     "zone": "Shared time zone",
@@ -164,7 +164,7 @@
     "noKnownEnd": "no known end",
     "previewNote": "Seven-day preview from the start. Ambiguous or nonexistent times are canceled, not moved. A replacement ends the previous follow-up from the new start.",
     "anomalyShort": "Canceled: ambiguous/nonexistent time",
-    "reviewedCheck": "I reviewed the patient, the directions, and the family plan.",
+    "reviewedCheck": "I've reviewed the patient, the directions, and the family plan.",
     "confirmFollow": "Confirm follow-up",
     "reorganize": "Edit the plan",
     "cancelOrganize": "Cancel setup",
@@ -199,7 +199,7 @@
     "lastRecord": "Logged by {name} · entered {at} · {detail}",
     "declared": "reported {date}{known, select, yes { · {time}} other { (day only)}}",
     "withdrewMark": "removed the mark",
-    "viewCorrect": "View / correct log",
+    "viewCorrect": "View or correct log",
     "logWhatHappened": "Log what happened",
     "historyCount": "Report history ({count})",
     "outcomeShort": {

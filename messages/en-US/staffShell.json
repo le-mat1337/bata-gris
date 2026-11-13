@@ -83,7 +83,7 @@
       "viewOrigin": "View source consultation"
     },
     "welcomeTitle": "Start your first consultation",
-    "welcomeBody": "Choose or create the patient record, record the consultation, and review the document before you finish.",
+    "welcomeBody": "Choose a patient or add a new one, record the consultation, and review the document before you finish.",
     "pendingTitle": "In progress",
     "pendingDescription": "Consultations you haven't finished yet",
     "pendingEmpty": "You have no consultations in progress.",

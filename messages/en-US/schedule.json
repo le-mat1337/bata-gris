@@ -150,7 +150,7 @@
         "button": "Confirm they left"
       },
       "waiting": {
-        "title": "Correct attendance: arrived",
+        "title": "Correct attendance: patient arrived",
         "button": "Correct attendance"
       }
     },

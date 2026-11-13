@@ -332,7 +332,7 @@
       "recent": "Recently added"
     },
     "filterLabel": "Filter patients",
-    "searching": "Searching patients",
+    "searching": "Searching for patients",
     "listFailed": "We couldn't load the list",
     "showingSr": "Showing {from} to {to} of {total, plural, one {# patient} other {# patients}}",
     "loadFailed": "We couldn't load patients. Your filters are kept.",
@@ -383,7 +383,7 @@
     "viewFullRecord": "View full record"
   },
   "newPatientModal": {
-    "discardTitle": "Discard this new patient?",
+    "discardTitle": "Discard this new patient record?",
     "discardUncertain": "The patient may have been added. Retry the save to recover the result before closing. If you leave, check Patients before adding another patient.",
     "discardDescription": "What you entered will be lost. The patient record hasn't been saved yet.",
     "discardConfirm": "Discard and close",
