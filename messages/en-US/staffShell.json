@@ -70,7 +70,7 @@
       "noneUpcoming": "None coming up.",
       "noNote": "No saved note",
       "view": "View<sr> the follow-up for {name}</sr>",
-      "loadMore": "{kind, select, today {Load more for today} other {Load more upcoming}}",
+      "loadMore": "{kind, select, today {Load more for today} other {Load more for upcoming days}}",
       "empty": "When you save a follow-up date in a consultation, it shows up here.",
       "notAppointments": "These are dates suggested in past consultations, not confirmed appointments.",
       "sheetDescription": "Planned follow-up · {document}",
@@ -78,15 +78,15 @@
       "todayDate": "Today, {date}",
       "savedNote": "Saved note",
       "origin": "Source consultation",
-      "originDetail": "{status, select, validated {Confirmed} other {Unfinished}} · started {date}",
+      "originDetail": "{status, select, validated {Confirmed} other {In progress}} · started {date}",
       "notAppointment": "This is a date suggested in the consultation, not a confirmed appointment.",
       "viewOrigin": "View source consultation"
     },
     "welcomeTitle": "Start your first consultation",
     "welcomeBody": "Choose or create the patient record, record the consultation, and review the document before you finish.",
-    "pendingTitle": "Unfinished",
+    "pendingTitle": "In progress",
     "pendingDescription": "Consultations you haven't finished yet",
-    "pendingEmpty": "You have no unfinished consultations.",
+    "pendingEmpty": "You have no consultations in progress.",
     "pendingLink": "{count, plural, one {View in Consultations} other {View all # in Consultations}}",
     "recentTitle": "Recently confirmed",
     "recentLink": "View all consultations",
@@ -128,7 +128,7 @@
       "unknown": "Not specified"
     },
     "statuses": {
-      "draft": "Unfinished",
+      "draft": "In progress",
       "validated": "Confirmed"
     },
     "genders": {

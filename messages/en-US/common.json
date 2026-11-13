@@ -2,7 +2,7 @@
   "brand": {
     "description": "Clinical assistant for AI-supported medical consultations, with reviewed transcription and mandatory clinician sign-off.",
     "shortDescription": "AI-assisted medical consultation with clinician sign-off.",
-    "pilotNotice": "This is a pilot version: anything you enter is saved in BataGris. Enter only the information you need."
+    "pilotNotice": "This is a pilot version: anything you enter is saved in BataGris. Enter only the information that's necessary."
   },
   "errors": {
     "accessUnverified": "We couldn't verify your access. Please try again.",
@@ -48,7 +48,7 @@
   },
   "reminderSession": {
     "title": "We couldn't sign you out",
-    "error": "{local, select, yes {Notifications were stopped in this browser.} other {We couldn't verify that notifications were turned off in this browser.}} We couldn't verify the remote removal or the sign-out. Please try again when you're online. Notifications already on their way might still appear.",
+    "error": "{local, select, yes {Notifications were turned off in this browser.} other {We couldn't confirm that notifications were turned off in this browser.}} We couldn't confirm that notifications were turned off on our end or that you were signed out. Please try again when you're online. Notifications already on their way may still arrive.",
     "retry": "Try signing out again"
   }
 }

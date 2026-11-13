@@ -18,7 +18,7 @@ export function PoliticaEn() {
       </p>
 
       <p>
-        BataGris is a platform that supports medical consultations and the care of people. It is currently in a pilot
+        BataGris is a platform that supports medical consultations and caregiving. It is currently in a pilot
         stage, and access is by invitation only. This policy explains what data we process, for what purposes, with whom
         we share it, and how you can exercise your rights. It applies to{" "}
         <span className="whitespace-nowrap">labatagris.com</span>, the professional side, and the care portal.
@@ -53,13 +53,13 @@ export function PoliticaEn() {
           </li>
           <li>
             <strong>Care portal:</strong> what the members of the care circle enter about the person they care for (care
-            instructions, medication, notes, supporting photos or PDF files, reminders, and expenses), and the personal
+            instructions, medication, notes, photo or PDF attachments, reminders, and expenses), and the personal
             data of the caregiver, such as their profile, their well-being notes, and the caregiver burden scale.
           </li>
           <li>
             <strong>Technical data:</strong> activity logs without clinical content (for example, sign-ins and
             administrative actions), usage metrics that do not include clinical content and, if you turn on notifications
-            in the care portal, your browser&apos;s subscription.
+            in the care portal, your browser&apos;s notification subscription.
           </li>
         </ul>
         <p>
@@ -85,7 +85,7 @@ export function PoliticaEn() {
             record until you confirm it. The audio is discarded after it is transcribed, and the transcription is deleted
             after 30 minutes.
           </li>
-          <li>To send invitation and password recovery emails and, if you turn them on, reminder notifications.</li>
+          <li>To send invitation and password reset emails and, if you turn them on, reminder notifications.</li>
           <li>To protect the platform, audit access, and improve the service with metrics that do not include clinical content.</li>
         </ul>
         <p>
@@ -98,7 +98,7 @@ export function PoliticaEn() {
       <Section title="4. Who it is shared with">
         <p>Within BataGris, each person sees only what concerns them:</p>
         <ul>
-          <li>A patient&apos;s record and consultations: the authorized staff of the same center.</li>
+          <li>A patient&apos;s record and consultations: authorized staff at the patient&apos;s center.</li>
           <li>
             What is entered in a care circle: its members. If the circle is linked to a center, the healthcare team sees
             what the circle shares with it.
@@ -120,16 +120,16 @@ export function PoliticaEn() {
             the notes may contain them if they are spoken or written.
           </li>
           <li>
-            <strong>Resend:</strong> sends emails, with the name and address of the recipient and the link. The emails do
-            not contain health data.
+            <strong>Resend:</strong> sends emails, which include the recipient&apos;s name and email address and the link.
+            The emails do not contain health data.
           </li>
           <li>
             <strong>Google:</strong> only if you choose “Continue with Google,” to confirm your identity.
           </li>
           <li>
             <strong>Browser notification services</strong> (Google, Apple, and Mozilla): they deliver notifications
-            without names or health data: a generic reminder, how many things you have for today, or the invitation to the
-            weekly check-in.
+            that contain no names or health data (a generic reminder, how many things you have for today, or the invitation
+            to the weekly check-in).
           </li>
         </ul>
         <p>
@@ -159,15 +159,15 @@ export function PoliticaEn() {
       <Section title="6. How we protect it">
         <p>
           Connections are encrypted (HTTPS). Access is by invitation only, and permissions by center and by circle are
-          enforced in the database itself. Passwords are stored as hashes, invitation and recovery links are single-use and
-          expire, and technical logs do not include clinical content. No system is completely invulnerable, which is why
+          enforced in the database itself. Passwords are stored as hashes, invitation and password reset links are single-use
+          and expire, and technical logs do not include clinical content. No system is completely invulnerable, which is why
           we review these measures on an ongoing basis.
         </p>
       </Section>
 
       <Section title="7. Your rights">
         <p>
-          You may request access to, rectification, updating, or deletion of your data, and you may withdraw your consent,
+          You may request access to your data or its rectification, updating, or deletion, and you may withdraw your consent,
           by writing to <ContactLink />. You may access your data free of charge at intervals of no less than six months,
           unless you demonstrate a legitimate interest (Article 14, subsection 3, of Ley 25.326). If you are a patient of a
           professional who uses BataGris, you may submit your request to that professional or to their center, or write to
