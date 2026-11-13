@@ -15,6 +15,5 @@
   "lib/care/semana.ts": 30,
   "lib/care/wellbeing-server.ts": 15,
   "lib/care/wellbeing.ts": 17,
-  "lib/care/zarit.ts": 8,
-  "lib/supabase/admin.ts": 1
+  "lib/care/zarit.ts": 8
 }
