@@ -112,3 +112,66 @@ Fuente única de términos para traducir BataGris al inglés de EE. UU. (en-US).
 | enlace | link |
 | mail · correo | email |
 | Continuar con Google | Continue with Google |
+
+## Términos decididos en la integración (13/11/2026)
+
+Propuestas de los tramos. Donde dos tramos eligieron distinto, rige esta tabla; la revisión nativa la aplica en todos los espacios de nombres.
+
+| Español | Inglés | Nota |
+|---|---|---|
+| Por terminar (consulta) | In progress | Reemplaza «Unfinished». |
+| ocasión (seguimiento) | scheduled time | Rótulo por defecto «Ocasión N» → «Time N». Reemplaza «occasion». |
+| pauta | directions | |
+| organización (del seguimiento) | plan | |
+| declarado/a · declarar | reported · report | «Declarado hecho» → «Reported done». |
+| Se realizó / No se realizó | Done / Not done | Botones. «sin registro» sigue siendo «not logged» (C-09). |
+| carga (entrada) · Cargado por | entry · Added by | |
+| respaldo (adjunto) | attachment | |
+| Del médico · Lo último del médico | From the doctor · Latest from the doctor | |
+| entrega profesional · publicar | shared by a clinician · share | |
+| consulta (del lado del cuidado) | doctor's visit | «Resumen para la consulta» → «Summary for the doctor's visit». Del lado médico sigue «consultation». |
+| revisión (versión confirmada) | revision | No «review». |
+| pregunta pendiente | open question | |
+| corte (de datos) | cutoff | |
+| retirar (una publicación) | withdraw | |
+| Para vos | For you | |
+| Yo (chip) · Vos | Me · You | |
+| Red | Support network | |
+| Trámites y estudios | Paperwork and tests | |
+| Turnos y médicos | Appointments and doctors | |
+| Hábitos y avisos | Habits and notifications | |
+| Dejar de acompañar | Leave {name}'s care circle | |
+| Por vencer | Due soon | |
+| Ir al trabajo | Switch to work | |
+| Código de invitación | Invitation code | |
+| Solicitar demo | Request a demo | |
+| vínculo (cuidado) | membership | |
+| bloque (Métricas) | section | |
+| Todo el historial | All time | |
+| seguimiento indicado · previsto | recommended follow-up · planned follow-up | |
+| consulta (formulario web) | inquiry | «Consultas de la web» → «Website inquiries». |
+| centro · consultorio (agenda) | center · room | |
+| reconsulta | return visit | |
+| recuperar contraseña · ¿Olvidaste tu contraseña? | reset password · Forgot your password? | Reemplaza «Recover password». |
+| guardia | ER | |
+| Agregar a inicio | Add to Home Screen | |
+| historia clínica (landing) | medical record | En la app sigue «clinical history». |
+| control (agenda) · Controles pendientes | follow-up · Pending follow-ups | |
+| secretaría (equipo) | reception | El rol sigue «Receptionist». |
+| sobreturno | overbook | |
+| En atención · Atendido · Ausente · Se retiró sin atención · Por llegar | Being seen · Seen · No-show · Left without being seen · Expected | Estados del turno. |
+| Horarios y ausencias · Cambios puntuales | Hours and time off · One-time changes | |
+| corregir · Corrección (consulta confirmada) | amend · Amendment | |
+| pautas de alarma · Alarmas y seguimiento | warning signs · Warning signs and follow-up | |
+| Relato clínico | Clinical narrative | |
+| Escribir la consulta | Type instead | |
+| Propuesta de IA · Fundamento | AI suggestion · Rationale | |
+| Tratamiento indicado por el médico | Treatment ordered by the doctor | |
+| Antecedentes utilizados · consultados | History used · History reviewed | |
+| Paciente sin nombre informado | Unnamed patient | |
+| persona responsable · Responsable | responsible person | |
+| Localidad | City | |
+| Estudios (que trae) | Test results | |
+| Vista rápida | Quick view | |
+| Documento (identidad) | ID | |
+| ilegible | illegible | |
