@@ -49,9 +49,14 @@ await event("message",{source:{url:"https://app.example.invalid/logout"},data:{t
 await event("push",{data:{json:()=>payload}});assert.equal(shown.length,1)
 assert(!listeners.fetch&&!listeners.notificationclose)
 pass("Simulated SW push/presentation/open: expired and previous-account messages suppressed; no fetch cache or result mutation")
-for(const locale of ["es-MX","es-ES"])assert.match(r.reminderCopy("guide",locale),/Elige.*quieres/)
-assert.match(r.reminderCopy("guide","es-AR"),/Elegí.*querés/)
-assert(!Object.values(r.reminderStates).some(v=>/entregado|leído|mostrado/i.test(v)))
+// ADR-042: el texto sale de careReminders con la variante vos/tú (solo en español) o en inglés.
+const {translator}=load("lib/i18n/translator.ts"),es=translator("es-AR","careReminders"),en=translator("en-US","careReminders")
+for(const locale of ["es-MX","es-ES"])assert.match(r.reminderCopy("guide",locale,es),/Elige.*quieres/)
+assert.match(r.reminderCopy("guide","es-AR",es),/Elegí.*querés/)
+assert.match(r.reminderCopy("guide","en-US",en),/^Choose which devices/)
+assert.equal(r.reminderCopy("guide","es-MX",en),r.reminderCopy("guide","en-US",en))
+assert(!r.REMINDER_STATES.some(v=>/entregado|leído|mostrado/i.test(es(`states.${v}`))||/delivered|read|shown|seen/i.test(en(`states.${v}`))))
+assert(r.REMINDER_REASONS.every(v=>es.has(`reasons.${v}`)&&en.has(`reasons.${v}`)))
 pass("Locale uses existing preference; technical states never claim delivery or reading")
 const out=process.env.CARE_EVIDENCE_OUT || "docs/cuidador/evidence/cu-06/unit"
 fs.mkdirSync(out,{recursive:true})

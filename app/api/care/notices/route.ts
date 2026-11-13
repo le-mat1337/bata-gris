@@ -7,19 +7,20 @@ import { careFailure, CareError, privateJson } from "@/lib/care/server"
 import { careParse } from "@/lib/care/summary-server"
 import { noticeCommandSchema } from "@/lib/care/avisos"
 import { browserBinding, pushConfiguration, reminderReply } from "@/lib/care/reminder-server"
+import { translateMessage } from "@/lib/i18n/server"
 export async function GET(request: Request) {
   try {
-    if ([...new URL(request.url).searchParams.keys()].length) throw new CareError(400, "Revisá la consulta.")
+    if ([...new URL(request.url).searchParams.keys()].length) throw new CareError(400, "careReminders.errors.badQuery")
     const client = await createClient(), { data: { user } } = await client.auth.getUser()
-    if (!user) throw new CareError(401, "Volvé a ingresar.")
+    if (!user) throw new CareError(401, "careReminders.errors.signIn")
     const { data, error } = await client.rpc("care_notice_read")
-    if (error) throw new CareError(503, "No pudimos consultar tus avisos.")
-    if (!data || data.status !== 200) throw new CareError(404, "Acceso no disponible")
+    if (error) throw new CareError(503, "careReminders.errors.load")
+    if (!data || data.status !== 200) throw new CareError(404, "common.errors.accessUnavailable")
     const config = pushConfiguration(), binding = await browserBinding()
     let currentDevice = null
     if (binding) {
       const own = await createAdminClient().rpc("care_reminder_device", { p_actor: user.id, p_binding: binding, p_command: { action: "inspect" } })
-      if (own.error) throw new CareError(503, "No pudimos comprobar este dispositivo.")
+      if (own.error) throw new CareError(503, "careReminders.errors.device")
       currentDevice = own.data?.deviceId || null
     }
     const { channelKey, ...overview } = data
@@ -30,10 +31,10 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const client = await createClient(), { data: { user } } = await client.auth.getUser()
-    if (!user) throw new CareError(401, "Volvé a ingresar.")
+    if (!user) throw new CareError(401, "careReminders.errors.signIn")
     const command = await careParse(request, noticeCommandSchema)
     const r = await client.rpc("care_notice_command", { p_command: command })
-    if (r.data?.code === "missing_device") return privateJson({ code: "missing_device", error: "Elegí al menos un dispositivo vinculado." }, 400)
-    return reminderReply(r.data, r.error)
+    if (r.data?.code === "missing_device") return privateJson({ code: "missing_device", error: await translateMessage("careReminders.errors.missing_device") }, 400)
+    return await reminderReply(r.data, r.error)
   } catch (e) { return careFailure(e) }
 }

@@ -2,7 +2,7 @@
 // elegida y el recordatorio del check-in semanal. Son de la cuidadora, no de una persona cuidada: una preferencia por
 // cuenta, con los dispositivos de CU-06.
 import { z } from "zod"
-import { reminderReasons, reminderStates } from "./reminders"
+import { REMINDER_REASONS, type ReminderState } from "./reminders"
 
 export const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 export const AVISO_DEFECTO = { diaHora: "08:00", semanaDia: 0, semanaHora: "20:00" }
@@ -25,7 +25,7 @@ export const noticeCommandSchema = z.discriminatedUnion("action", [
 export type NoticePreferences = z.infer<typeof noticePreferencesSchema>
 export type NoticeCommand = z.infer<typeof noticeCommandSchema>
 export type NoticeKind = "dia" | "semana"
-export type NoticeJob = { id: string; kind: NoticeKind; day: string; at: string; deviceId: string; state: keyof typeof reminderStates; reason: string | null }
+export type NoticeJob = { id: string; kind: NoticeKind; day: string; at: string; deviceId: string; state: ReminderState; reason: string | null }
 export type NoticeOverview = {
   ready: boolean
   publicKey: string | null
@@ -36,9 +36,7 @@ export type NoticeOverview = {
   devices: { id: string; name: string; enabled: boolean; version: number }[]
   jobs: NoticeJob[]
 }
-export const noticeReasons: Record<string, string> = {
-  ...reminderReasons,
-  nothing_today: "No había nada pendiente",
-  already_done: "Ya hiciste el check-in",
-  account_unavailable: "Cuenta no disponible",
-}
+// Motivos de un aviso de la cuenta: los de CU-06 y tres propios. Se muestran con careReminders.reasons.
+export const NOTICE_REASONS = [...REMINDER_REASONS, "nothing_today", "already_done", "account_unavailable"] as const
+export type NoticeReason = (typeof NOTICE_REASONS)[number]
+export const isNoticeReason = (value: unknown): value is NoticeReason => (NOTICE_REASONS as readonly unknown[]).includes(value)

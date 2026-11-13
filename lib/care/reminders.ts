@@ -1,5 +1,6 @@
 import { z } from "zod"
-import type { CareLocale } from "./assistance"
+import { careVariant, type CareLocale } from "./assistance"
+import type { Translator } from "@/lib/i18n/types"
 export const REMINDER_CONTRACT = "care-reminder.v1"
 const id = z.string().uuid(), version = z.number().int().min(0).max(2147483646)
 export const reminderTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
@@ -40,36 +41,27 @@ export const reminderRegisterSchema = z.object({
   operationId: id, consent: z.literal(true), name: z.string().trim().min(1).max(60), subscription: pushSubscriptionSchema,
 }).strict()
 export type ReminderRegister = z.infer<typeof reminderRegisterSchema>
-export const reminderStates = {
-  scheduled: "Programado", processing: "En procesamiento", accepted: "Aceptado por el servicio",
-  temporary_failure: "Fallo temporal", permanent_failure: "Fallo definitivo", uncertain: "Resultado incierto",
-  cancelled: "Cancelado", expired: "Vencido",
-} as const
-export const reminderReasons: Record<string, string> = {
-  preference_changed: "Cambió tu preferencia", account_paused: "Avisos personales en pausa", patient_paused: "Avisos de este paciente en pausa",
-  selection_disabled: "Organización desactivada", device_removed: "Dispositivo desvinculado", subscription_expired: "Suscripción vencida: volver a vincular",
-  source_invalidated: "Fuente profesional retirada o reemplazada. Avisos detenidos; revisá la organización. No indica suspender el tratamiento.",
-  access_revoked: "Acceso no disponible", instruction_closed: "La indicación o su organización cambiaron", occasion_cancelled: "Ocasión cancelada",
-  result_recorded: "La ocasión tiene un resultado declarado", expired: "Pasó la ventana de quince minutos", quota: "Límite diario de avisos alcanzado",
-  lease_lost: "El proceso se interrumpió; no se puede comprobar el envío", network_unknown: "No se pudo comprobar la respuesta del servicio",
-  provider_temporary: "El servicio rechazó temporalmente el envío", provider_rejected: "El servicio rechazó el envío",
-  invalid_response: "Respuesta del servicio no reconocida", calendar_anomaly: "Hora de aviso ambigua o inexistente por cambio de hora",
-  before_activation: "El horario pasó antes de activar o reanudar", dispatch_disabled: "El despacho está deshabilitado",
-}
-export function reminderCopy(key: "guide" | "review" | "unavailable" | "saved" | "uncertain" | "denied", locale: CareLocale) {
-  const vos = locale === "es-AR"
-  const copy = {
-    guide: vos ? "Elegí en qué dispositivos y para qué organizaciones querés recibir avisos. Revisá los horarios antes de confirmar." : "Elige en qué dispositivos y para qué organizaciones quieres recibir avisos. Revisa los horarios antes de confirmar.",
-    review: vos ? "Revisá estos avisos personales. No cambian la pauta recibida ni registran cumplimiento." : "Revisa estos avisos personales. No cambian la pauta recibida ni registran cumplimiento.",
-    unavailable: vos ? "Los avisos no están disponibles en este entorno. Podés seguir registrando el cuidado manualmente." : "Los avisos no están disponibles en este entorno. Puedes seguir registrando el cuidado manualmente.",
-    saved: "Preferencia guardada. Los próximos avisos dependen de la vigencia de la ocasión, el dispositivo y el servicio.",
-    uncertain: vos ? "No pudimos comprobar el resultado. Comprobá o reintentá el mismo pedido antes de cambiarlo." : "No pudimos comprobar el resultado. Comprueba o reintenta el mismo pedido antes de cambiarlo.",
-    denied: vos ? "El navegador bloqueó las notificaciones. Revisá el permiso en sus ajustes; no volveremos a solicitarlo automáticamente." : "El navegador bloqueó las notificaciones. Revisa el permiso en sus ajustes; no volveremos a solicitarlo automáticamente.",
-  }
-  return copy[key]
+// Estados y motivos son códigos de la base (ADR-042): se muestran con careReminders.states/reasons en el idioma de quien
+// mira. Ningún estado dice «entregado», «leído» ni «mostrado».
+export const REMINDER_STATES = ["scheduled", "processing", "accepted", "temporary_failure", "permanent_failure", "uncertain", "cancelled", "expired"] as const
+export type ReminderState = (typeof REMINDER_STATES)[number]
+export const isReminderState = (value: unknown): value is ReminderState => (REMINDER_STATES as readonly unknown[]).includes(value)
+export const REMINDER_REASONS = [
+  "preference_changed", "account_paused", "patient_paused", "selection_disabled", "device_removed", "subscription_expired",
+  "source_invalidated", "access_revoked", "instruction_closed", "occasion_cancelled", "result_recorded", "expired", "quota",
+  "lease_lost", "network_unknown", "provider_temporary", "provider_rejected", "invalid_response", "calendar_anomaly",
+  "before_activation", "dispatch_disabled",
+] as const
+export type ReminderReason = (typeof REMINDER_REASONS)[number]
+export const isReminderReason = (value: unknown): value is ReminderReason => (REMINDER_REASONS as readonly unknown[]).includes(value)
+export type RemindersT = Translator<"careReminders">
+export type ReminderCopyKey = "guide" | "review" | "unavailable" | "saved" | "uncertain" | "denied"
+// Con variante vos/tú en español (solo es-AR la usa); en inglés el mismo texto para todos.
+export function reminderCopy(key: ReminderCopyKey, locale: CareLocale, t: RemindersT) {
+  return t(`copy.${key}`, { variant: careVariant(locale) })
 }
 export type ReminderDevice = { id: string; name: string; enabled: boolean; version: number; publicKey: string; updatedAt: string }
 export type ReminderPreference = ReminderSelection & { id: string; version: number }
-export type ReminderJob = { id: string; scheduleId: string; key: string; date: string; at: string; expiresAt: string; deviceId: string; state: keyof typeof reminderStates; reason: string | null; attempts: number; authorizedAt: string | null; acceptedAt: string | null; openedAt: string | null }
+export type ReminderJob = { id: string; scheduleId: string; key: string; date: string; at: string; expiresAt: string; deviceId: string; state: ReminderState; reason: string | null; attempts: number; authorizedAt: string | null; acceptedAt: string | null; openedAt: string | null }
 export type ReminderOverview = { now: string; ready: boolean; account: { enabled: boolean; version: number }; patient: { enabled: boolean; version: number }; devices: ReminderDevice[]; preferences: ReminderPreference[]; jobs: ReminderJob[]; next: string | null; currentDevice: string | null; publicKey: string | null; simulation: boolean }
 export type ReminderPreview = { date: string; key: string; label: string; at: string | null; reason: string | null }[]
