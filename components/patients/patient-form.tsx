@@ -1,7 +1,8 @@
 "use client"
 // Formulario único de paciente (rework L2, mockup 07): alta breve, alta completa y edición
 // comparten secciones, rótulos y controles. Las reglas siguen en lib/patients/registration.
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
+import { useTranslations } from "next-intl"
 import { Check, CircleAlert, TriangleAlert } from "lucide-react"
 import { getCountries, getCountryCallingCode } from "libphonenumber-js"
 import { Button } from "@/components/ui/button"
@@ -12,6 +13,8 @@ import { DayInput } from "@/components/ui/day-input"
 import { CountryPicker } from "./country-picker"
 import { PatientAvatar } from "./patient-avatar"
 import { countryName, isCountry } from "@/lib/patients/countries"
+import { collator } from "@/lib/i18n/format"
+import type { AppLocale } from "@/lib/i18n/config"
 import {
   documentSchema,
   initialRegistration,
@@ -19,28 +22,22 @@ import {
   registrationPayload,
   type Registration,
 } from "@/lib/patients/registration"
-import { patientAge } from "@/lib/patients/directory"
+import { ageText, patientAge, patientAgeValue } from "@/lib/patients/directory"
 import { dayInWords, patientDocument } from "@/lib/ui-patient"
 import { cn } from "@/lib/utils"
+import { useIssueText, usePatientText } from "./use-patient-text"
 
 export type PatientFormMode = "brief" | "full" | "edit"
 export type DocumentMatch = { id: string; full_name: string | null; birth_date: string | null; dni: string | null }
 
-export const GENDER_LABELS: Record<Registration["gender"], string> = {
-  female: "Femenino",
-  male: "Masculino",
-  non_binary: "No binario",
-  other: "Otro",
-  unknown: "No informado",
-}
-export const DOCUMENT_LABELS: Record<Registration["documentType"], string> = { dni: "DNI", passport: "Pasaporte", other: "Otro" }
-export const COVERAGE_LABELS = { with_coverage: "Con cobertura", without_coverage: "Sin cobertura", unknown: "No informada" } as const
-export const SECTIONS = [
-  ["identificacion", "Identificación"],
-  ["contacto", "Contacto y domicilio"],
-  ["cobertura", "Cobertura"],
-  ["complementaria", "Información complementaria"],
-] as const
+// Códigos guardados; el texto sale de messages/*/patients.json (ADR-042).
+export const GENDERS = ["female", "male", "non_binary", "other", "unknown"] as const satisfies readonly Registration["gender"][]
+export const DOCUMENT_TYPES = ["dni", "passport", "other"] as const satisfies readonly Registration["documentType"][]
+export const COVERAGE_STATUSES = ["with_coverage", "without_coverage", "unknown"] as const
+export type CoverageStatus = (typeof COVERAGE_STATUSES)[number]
+export const isGender = (value: unknown): value is Registration["gender"] => GENDERS.includes(value as Registration["gender"])
+export const isCoverageStatus = (value: unknown): value is CoverageStatus => COVERAGE_STATUSES.includes(value as CoverageStatus)
+export const SECTIONS = ["identificacion", "contacto", "cobertura", "complementaria"] as const
 
 /** Orden de los campos en pantalla: el resumen de errores los lista igual. */
 export const FIELD_ORDER: string[] = [
@@ -49,23 +46,16 @@ export const FIELD_ORDER: string[] = [
   "country", "locality", "address", "apartment", "postalCode", "coverageStatus", "coverage", "complementaryStudies",
 ]
 
-// Los mensajes del contrato nombran los controles anteriores; acá se dicen con los rótulos actuales.
-const FRIENDLY: Record<string, string> = {
-  "Ingresá el apellido o indicá Sin apellido": "Ingresá el apellido o marcá «No tiene apellido».",
-  "Completá apellido o elegí Sin apellido": "Ingresá el apellido o marcá «No tiene apellido».",
-  "Ingresá una fecha real, no futura (día/mes/año), o indicá Fecha no informada":
-    "Ingresá una fecha real y no futura, o marcá «No la informa».",
-  "Fecha de nacimiento inválida": "Ingresá una fecha real y no futura.",
-  "Ingresá documento o fecha de nacimiento": "Ingresá el documento o la fecha de nacimiento: sin documento, la fecha es necesaria.",
-  "Ingresá un teléfono o email, o indicá Sin contacto disponible":
-    "Ingresá un teléfono o un email, o marcá «Sin contacto disponible».",
-  "Ingresá la cobertura o indicá Nombre no informado": "Ingresá la obra social o prepaga, o marcá «No sabe el nombre».",
-}
-export const friendlyError = (message: string) => FRIENDLY[message] ?? message
+// Los mensajes del contrato se dicen con los rótulos actuales (friendlyKey en lib/patients/registration).
 
-const PHONE_COUNTRIES = getCountries()
-  .filter(isCountry)
-  .sort((a, b) => countryName(a).localeCompare(countryName(b), "es"))
+const PHONE_CODES = getCountries().filter(isCountry)
+/** Prefijos telefónicos ordenados por el nombre del país en el idioma de la pantalla. */
+function usePhoneCountries(locale: AppLocale) {
+  return useMemo(() => {
+    const order = collator(locale)
+    return PHONE_CODES.map((code) => ({ code, name: countryName(code, locale) })).sort((a, b) => order.compare(a.name, b.name))
+  }, [locale])
+}
 
 /** En celulares el teclado achica la ventana: el diálogo usa el alto visible real. */
 export function useVisibleViewport() {
@@ -87,22 +77,25 @@ export function useVisibleViewport() {
 }
 
 function Required() {
+  const t = useTranslations("patients.form")
   return (
     <>
       <span className="text-danger-ink" aria-hidden="true"> *</span>
-      <span className="sr-only"> (obligatorio)</span>
+      <span className="sr-only"> {t("requiredSr")}</span>
     </>
   )
 }
 function Optional() {
-  return <span className="font-normal text-ink-muted"> · opcional</span>
+  const t = useTranslations("patients.form")
+  return <span className="font-normal text-ink-muted"> · {t("optional")}</span>
 }
 function ErrorText({ id, message }: { id: string; message?: string }) {
+  const issueText = useIssueText()
   if (!message) return null
   return (
     <p id={id} className="flex items-start gap-1.5 text-body-sm font-medium text-danger-ink">
       <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      {friendlyError(message)}
+      {issueText(message)}
     </p>
   )
 }
@@ -193,10 +186,12 @@ function BirthDateField({
   id: string; value: string; onChange: (value: string) => void; unknown: boolean; onUnknown: (value: boolean) => void
   error?: string; hint: string; today: string; disabled?: boolean; onBlur?: () => void
 }) {
-  const age = !unknown && /^\d{4}-\d{2}-\d{2}$/.test(value) ? patientAge({ birth_date: value, age: null }, today) : ""
+  const { t } = usePatientText()
+  // Sin edad calculable no se muestra nada al lado de la fecha (se decide por el código, no por el texto).
+  const age = !unknown && /^\d{4}-\d{2}-\d{2}$/.test(value) ? patientAgeValue({ birth_date: value, age: null }, today) : null
   return (
     <fieldset className="min-w-0 space-y-1.5">
-      <legend className="text-body-sm font-semibold">Fecha de nacimiento</legend>
+      <legend className="text-body-sm font-semibold">{t("form.birthDate")}</legend>
       <p id={`${id}-ayuda`} className="text-body-sm text-ink-muted">{hint}</p>
       <ErrorText id={`${id}-error`} message={error} />
       <DayInput
@@ -209,11 +204,11 @@ function BirthDateField({
         onBlur={onBlur}
         after={
           <p className="pb-2.5 text-body-sm font-semibold" aria-live="polite">
-            {age && age !== "No informada" ? age : ""}
+            {age ? ageText(age, t) : ""}
           </p>
         }
       />
-      <CheckField id={`${id}-unknown`} label="No la informa" checked={unknown} onChange={onUnknown} disabled={disabled} />
+      <CheckField id={`${id}-unknown`} label={t("form.birthDateUnknown")} checked={unknown} onChange={onUnknown} disabled={disabled} />
     </fieldset>
   )
 }
@@ -268,6 +263,9 @@ export type PatientFieldsProps = {
 }
 
 export function PatientFields({ mode, prefix, value, set, errors, today, disabled, validate, matches, complementary, legacy }: PatientFieldsProps) {
+  const text = usePatientText()
+  const { t, locale } = text
+  const phoneCountries = usePhoneCountries(locale)
   const id = (key: string) => `${prefix}-${key}`
   const brief = mode === "brief"
   const blur = (key: keyof Registration) => () => validate?.(key)
@@ -276,33 +274,36 @@ export function PatientFields({ mode, prefix, value, set, errors, today, disable
     <>
       {legacy?.fullName && (
         <p className="rounded-control bg-surface-muted p-3 text-body-sm">
-          Nombre completo del registro anterior: <strong className="font-semibold">{legacy.fullName}</strong>
+          {t.rich("form.legacyFullName", {
+            name: legacy.fullName,
+            strong: (chunks) => <strong className="font-semibold">{chunks}</strong>,
+          })}
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField id={id("firstName")} label="Nombre" required value={value.firstName} maxLength={150} error={errors.firstName} disabled={disabled} onBlur={blur("firstName")} onChange={(v) => set("firstName", v)} />
+        <TextField id={id("firstName")} label={t("form.firstName")} required value={value.firstName} maxLength={150} error={errors.firstName} disabled={disabled} onBlur={blur("firstName")} onChange={(v) => set("firstName", v)} />
         <div className="space-y-1">
-          <TextField id={id("lastName")} label="Apellido" required={!value.noLastName} value={value.noLastName ? "" : value.lastName} maxLength={150} error={errors.lastName} disabled={disabled || value.noLastName} onBlur={blur("lastName")} onChange={(v) => set("lastName", v)} />
-          <CheckField id={id("noLastName")} label="No tiene apellido" checked={value.noLastName} disabled={disabled} onChange={(v) => set("noLastName", v)} />
+          <TextField id={id("lastName")} label={t("form.lastName")} required={!value.noLastName} value={value.noLastName ? "" : value.lastName} maxLength={150} error={errors.lastName} disabled={disabled || value.noLastName} onBlur={blur("lastName")} onChange={(v) => set("lastName", v)} />
+          <CheckField id={id("noLastName")} label={t("form.noLastName")} checked={value.noLastName} disabled={disabled} onChange={(v) => set("noLastName", v)} />
         </div>
       </div>
       <div className="space-y-3">
         <ChoiceField
           id={id("documentType")}
           name={id("documentType")}
-          legend="Documento"
-          options={Object.entries(DOCUMENT_LABELS) as [Registration["documentType"], string][]}
+          legend={t("form.document")}
+          options={DOCUMENT_TYPES.map((type) => [type, t(`form.documentTypes.${type}`)] as const)}
           value={value.documentType}
           disabled={disabled || value.documentUnknown}
-          hint={brief ? "Si no hay documento, la fecha de nacimiento es necesaria." : undefined}
+          hint={brief ? t("form.documentHintBrief") : undefined}
           onChange={(v) => set("documentType", v)}
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField id={id("dni")} label="Número" required={!brief && !value.documentUnknown} value={value.documentUnknown ? "" : value.dni} maxLength={50} inputMode={value.documentType === "dni" ? "numeric" : "text"} error={errors.dni} disabled={disabled || value.documentUnknown} onBlur={blur("dni")} onChange={(v) => set("dni", v)} />
-          <CountryField id={id("documentCountry")} label="País emisor" required={brief ? !!value.dni.trim() && !value.documentUnknown : !value.documentUnknown} value={value.documentUnknown || !value.documentCountry ? [] : [value.documentCountry]} error={errors.documentCountry} disabled={disabled || value.documentUnknown} onBlur={blur("documentCountry")} onChange={(codes) => set("documentCountry", codes[0] || "")} />
+          <TextField id={id("dni")} label={t("form.documentNumber")} required={!brief && !value.documentUnknown} value={value.documentUnknown ? "" : value.dni} maxLength={50} inputMode={value.documentType === "dni" ? "numeric" : "text"} error={errors.dni} disabled={disabled || value.documentUnknown} onBlur={blur("dni")} onChange={(v) => set("dni", v)} />
+          <CountryField id={id("documentCountry")} label={t("form.issuingCountry")} required={brief ? !!value.dni.trim() && !value.documentUnknown : !value.documentUnknown} value={value.documentUnknown || !value.documentCountry ? [] : [value.documentCountry]} error={errors.documentCountry} disabled={disabled || value.documentUnknown} onBlur={blur("documentCountry")} onChange={(codes) => set("documentCountry", codes[0] || "")} />
         </div>
-        <CheckField id={id("documentUnknown")} label="No tiene o no lo informa" checked={value.documentUnknown} disabled={disabled} onChange={(v) => set("documentUnknown", v)} />
-        {value.documentUnknown && <p className="text-body-sm text-ink-muted">Se guarda como no informado. Desmarcá para recuperar lo escrito.</p>}
+        <CheckField id={id("documentUnknown")} label={t("form.documentUnknown")} checked={value.documentUnknown} disabled={disabled} onChange={(v) => set("documentUnknown", v)} />
+        {value.documentUnknown && <p className="text-body-sm text-ink-muted">{t("form.documentUnknownNote")}</p>}
       </div>
       {matches}
       <BirthDateField
@@ -312,7 +313,7 @@ export function PatientFields({ mode, prefix, value, set, errors, today, disable
         today={today}
         error={errors.birthDate}
         disabled={disabled}
-        hint={brief ? "Necesaria si no hay documento. Por ejemplo: 25 / 3 / 1986." : "Por ejemplo: 25 / 3 / 1986."}
+        hint={brief ? t("form.birthDateHintBrief") : t("form.birthDateHint")}
         onBlur={blur("birthDate")}
         onChange={(v) => set("birthDate", v)}
         onUnknown={(v) => set("birthDateUnknown", v)}
@@ -320,8 +321,8 @@ export function PatientFields({ mode, prefix, value, set, errors, today, disable
       <ChoiceField
         id={id("gender")}
         name={id("gender")}
-        legend="Género"
-        options={Object.entries(GENDER_LABELS) as [Registration["gender"], string][]}
+        legend={t("form.gender")}
+        options={GENDERS.map((gender) => [gender, t(`gender.${gender}`)] as const)}
         value={value.gender}
         disabled={disabled}
         onChange={(v) => set("gender", v)}
@@ -329,13 +330,17 @@ export function PatientFields({ mode, prefix, value, set, errors, today, disable
       {!brief && (
         <CountryField
           id={id("nationalities")}
-          label="Nacionalidad"
+          label={t("form.nationality")}
           optional
           multiple
           value={value.nationalities}
           error={errors.nationalities}
           disabled={disabled}
-          hint={legacy?.nationality && !value.nationalities.length ? `Podés elegir más de una. Registro anterior: ${legacy.nationality}.` : "Podés elegir más de una."}
+          hint={
+            legacy?.nationality && !value.nationalities.length
+              ? t("form.nationalityHintLegacy", { value: legacy.nationality })
+              : t("form.nationalityHint")
+          }
           onChange={(codes) => set("nationalities", codes)}
         />
       )}
@@ -344,34 +349,34 @@ export function PatientFields({ mode, prefix, value, set, errors, today, disable
   if (brief) return <div className="space-y-6">{identity}</div>
   return (
     <div className="space-y-6">
-      <Section id={id(SECTIONS[0][0])} title="Identificación">
+      <Section id={id(SECTIONS[0])} title={t("form.sections.identificacion")}>
         {identity}
       </Section>
-      <Section id={id(SECTIONS[1][0])} title="Contacto y domicilio" description="Un teléfono o un email, o marcá «Sin contacto disponible». El domicilio es opcional.">
+      <Section id={id(SECTIONS[1])} title={t("form.sections.contacto")} description={t("form.contactDescription")}>
         <ChoiceField
           id={id("contactOwner")}
           name={id("contactOwner")}
-          legend="¿Con quién nos comunicamos?"
-          options={[["patient", "Con el paciente"], ["responsible", "Con una persona responsable"]] as const}
+          legend={t("form.contactOwner")}
+          options={[["patient", t("contact.withPatient")], ["responsible", t("contact.withResponsible")]] as const}
           value={value.contactOwner}
           disabled={disabled || contactOff}
           onChange={(v) => set("contactOwner", v)}
         />
         {value.contactOwner === "responsible" && !contactOff && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField id={id("responsibleName")} label="Nombre de la persona responsable" required value={value.responsibleName} maxLength={300} error={errors.responsibleName} disabled={disabled} onBlur={blur("responsibleName")} onChange={(v) => set("responsibleName", v)} />
-            <TextField id={id("responsibleRelationship")} label="Vínculo con el paciente" required value={value.responsibleRelationship} maxLength={100} error={errors.responsibleRelationship} disabled={disabled} onBlur={blur("responsibleRelationship")} onChange={(v) => set("responsibleRelationship", v)} />
+            <TextField id={id("responsibleName")} label={t("form.responsibleName")} required value={value.responsibleName} maxLength={300} error={errors.responsibleName} disabled={disabled} onBlur={blur("responsibleName")} onChange={(v) => set("responsibleName", v)} />
+            <TextField id={id("responsibleRelationship")} label={t("form.responsibleRelationship")} required value={value.responsibleRelationship} maxLength={100} error={errors.responsibleRelationship} disabled={disabled} onBlur={blur("responsibleRelationship")} onChange={(v) => set("responsibleRelationship", v)} />
           </div>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="min-w-0 space-y-1.5">
-            <label htmlFor={id("phone")} className="block text-body-sm font-semibold">Teléfono</label>
+            <label htmlFor={id("phone")} className="block text-body-sm font-semibold">{t("form.phone")}</label>
             <ErrorText id={id("phoneCountry-error")} message={errors.phoneCountry} />
             <ErrorText id={id("phone-error")} message={errors.phone} />
             <div className="flex gap-2">
               <NativeSelect
                 id={id("phoneCountry")}
-                aria-label="Prefijo del país"
+                aria-label={t("form.phonePrefix")}
                 className="w-28 shrink-0 sm:w-32"
                 value={contactOff ? "" : value.phoneCountry}
                 disabled={disabled || contactOff}
@@ -380,10 +385,10 @@ export function PatientFields({ mode, prefix, value, set, errors, today, disable
                 onChange={(e) => set("phoneCountry", e.target.value)}
                 onBlur={blur("phoneCountry")}
               >
-                <option value="">Prefijo</option>
-                {PHONE_COUNTRIES.map((code) => (
+                <option value="">{t("form.phonePrefixEmpty")}</option>
+                {phoneCountries.map(({ code, name }) => (
                   <option key={code} value={code}>
-                    +{getCountryCallingCode(code)} {countryName(code)}
+                    +{getCountryCallingCode(code)} {name}
                   </option>
                 ))}
               </NativeSelect>
@@ -403,41 +408,41 @@ export function PatientFields({ mode, prefix, value, set, errors, today, disable
               />
             </div>
           </div>
-          <TextField id={id("email")} label="Email" type="email" inputMode="email" value={contactOff ? "" : value.email} maxLength={200} error={errors.email} disabled={disabled || contactOff} onBlur={blur("email")} onChange={(v) => set("email", v)} />
+          <TextField id={id("email")} label={t("form.email")} type="email" inputMode="email" value={contactOff ? "" : value.email} maxLength={200} error={errors.email} disabled={disabled || contactOff} onBlur={blur("email")} onChange={(v) => set("email", v)} />
         </div>
         <div className="space-y-1">
-          <CheckField id={id("noContact")} label="Sin contacto disponible" checked={value.noContact} disabled={disabled} onChange={(v) => set("noContact", v)} />
+          <CheckField id={id("noContact")} label={t("contact.none")} checked={value.noContact} disabled={disabled} onChange={(v) => set("noContact", v)} />
           <p className="text-body-sm text-ink-muted">
-            {contactOff ? "Se guarda sin contacto. Desmarcá para recuperar lo escrito." : "Un formato válido no comprueba de quién es el teléfono o el email."}
+            {contactOff ? t("form.noContactNote") : t("form.contactFormatNote")}
           </p>
         </div>
-        <h4 className="pt-2 text-meta uppercase tracking-wide text-ink-muted">Domicilio</h4>
+        <h4 className="pt-2 text-meta uppercase tracking-wide text-ink-muted">{t("form.address")}</h4>
         <div className="grid gap-4 sm:grid-cols-2">
           <CountryField
             id={id("country")}
-            label="País de residencia"
+            label={t("form.residenceCountry")}
             value={value.country ? [value.country] : []}
             error={errors.country}
             disabled={disabled}
-            hint={legacy?.country && !value.country ? `Registro anterior: ${legacy.country}.` : "Necesario si cargás un domicilio."}
+            hint={legacy?.country && !value.country ? t("form.legacyValue", { value: legacy.country }) : t("form.countryHint")}
             onBlur={blur("country")}
             onChange={(codes) => set("country", codes[0] || "")}
           />
-          <TextField id={id("locality")} label="Localidad" value={value.locality} maxLength={150} error={errors.locality} disabled={disabled} onBlur={blur("locality")} onChange={(v) => set("locality", v)} />
+          <TextField id={id("locality")} label={t("form.locality")} value={value.locality} maxLength={150} error={errors.locality} disabled={disabled} onBlur={blur("locality")} onChange={(v) => set("locality", v)} />
         </div>
-        <TextField id={id("address")} label="Dirección" value={value.address} maxLength={300} error={errors.address} disabled={disabled} onBlur={blur("address")} onChange={(v) => set("address", v)} />
+        <TextField id={id("address")} label={t("form.street")} value={value.address} maxLength={300} error={errors.address} disabled={disabled} onBlur={blur("address")} onChange={(v) => set("address", v)} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField id={id("apartment")} label="Piso o departamento" optional value={value.apartment} maxLength={100} error={errors.apartment} disabled={disabled} onBlur={blur("apartment")} onChange={(v) => set("apartment", v)} />
-          <TextField id={id("postalCode")} label="Código postal" optional value={value.postalCode} maxLength={20} error={errors.postalCode} disabled={disabled} onBlur={blur("postalCode")} onChange={(v) => set("postalCode", v)} className="sm:max-w-[12rem]" />
+          <TextField id={id("apartment")} label={t("form.apartment")} optional value={value.apartment} maxLength={100} error={errors.apartment} disabled={disabled} onBlur={blur("apartment")} onChange={(v) => set("apartment", v)} />
+          <TextField id={id("postalCode")} label={t("form.postalCode")} optional value={value.postalCode} maxLength={20} error={errors.postalCode} disabled={disabled} onBlur={blur("postalCode")} onChange={(v) => set("postalCode", v)} className="sm:max-w-[12rem]" />
         </div>
       </Section>
-      <Section id={id(SECTIONS[2][0])} title="Cobertura">
+      <Section id={id(SECTIONS[2])} title={t("form.sections.cobertura")}>
         <ChoiceField
           id={id("coverageStatus")}
           name={id("coverageStatus")}
-          legend="Situación"
+          legend={t("form.coverageStatus")}
           required
-          options={Object.entries(COVERAGE_LABELS) as [Exclude<Registration["coverageStatus"], "">, string][]}
+          options={COVERAGE_STATUSES.map((status) => [status, t(`coverage.status.${status}`)] as const)}
           value={value.coverageStatus}
           error={errors.coverageStatus}
           disabled={disabled}
@@ -445,15 +450,15 @@ export function PatientFields({ mode, prefix, value, set, errors, today, disable
         />
         {value.coverageStatus === "with_coverage" && (
           <div className="space-y-1">
-            <TextField id={id("coverage")} label="Obra social o prepaga" required={!value.coverageNameUnknown} value={value.coverageNameUnknown ? "" : value.coverage} maxLength={300} error={errors.coverage} disabled={disabled || value.coverageNameUnknown} onBlur={blur("coverage")} onChange={(v) => set("coverage", v)} />
-            <CheckField id={id("coverageNameUnknown")} label="No sabe el nombre" checked={value.coverageNameUnknown} disabled={disabled} onChange={(v) => set("coverageNameUnknown", v)} />
+            <TextField id={id("coverage")} label={t("form.coverageName")} required={!value.coverageNameUnknown} value={value.coverageNameUnknown ? "" : value.coverage} maxLength={300} error={errors.coverage} disabled={disabled || value.coverageNameUnknown} onBlur={blur("coverage")} onChange={(v) => set("coverage", v)} />
+            <CheckField id={id("coverageNameUnknown")} label={t("form.coverageNameUnknown")} checked={value.coverageNameUnknown} disabled={disabled} onChange={(v) => set("coverageNameUnknown", v)} />
           </div>
         )}
       </Section>
       {complementary && (
-        <Section id={id(SECTIONS[3][0])} title="Información complementaria" optional>
+        <Section id={id(SECTIONS[3])} title={t("form.sections.complementaria")} optional>
           <div className="space-y-1.5">
-            <label htmlFor={id("complementaryStudies")} className="block text-body-sm font-semibold">Estudios y otros datos administrativos</label>
+            <label htmlFor={id("complementaryStudies")} className="block text-body-sm font-semibold">{t("form.studies")}</label>
             <ErrorText id={id("complementaryStudies-error")} message={complementary.error} />
             <Textarea
               id={id("complementaryStudies")}
@@ -466,7 +471,7 @@ export function PatientFields({ mode, prefix, value, set, errors, today, disable
               onChange={(e) => complementary.onChange(e.target.value)}
             />
             <p id={id("complementaryStudies-ayuda")} className="text-body-sm text-ink-muted">
-              Por ejemplo, estudios que trae. No se usa en el análisis de la consulta.
+              {t("form.studiesHint")}
             </p>
           </div>
         </Section>
@@ -477,27 +482,28 @@ export function PatientFields({ mode, prefix, value, set, errors, today, disable
 
 /** Índice de secciones fijo arriba del formulario; marca la sección visible. */
 export function SectionNav({ prefix, container, withComplementary }: { prefix: string; container: RefObject<HTMLElement | null>; withComplementary: boolean }) {
+  const t = useTranslations("patients.form")
   const sections = withComplementary ? SECTIONS : SECTIONS.slice(0, 3)
-  const [active, setActive] = useState<string>(sections[0][0])
+  const [active, setActive] = useState<string>(sections[0])
   useEffect(() => {
     const root = container.current
     if (!root) return
     const update = () => {
       const top = root.getBoundingClientRect().top + 72
-      let current: string = sections[0][0]
-      for (const [key] of sections) {
+      let current: string = sections[0]
+      for (const key of sections) {
         const element = document.getElementById(`${prefix}-${key}`)
         if (element && element.getBoundingClientRect().top <= top) current = key
       }
-      if (root.scrollTop + root.clientHeight >= root.scrollHeight - 4) current = sections.at(-1)![0]
+      if (root.scrollTop + root.clientHeight >= root.scrollHeight - 4) current = sections.at(-1)!
       setActive(current)
     }
     root.addEventListener("scroll", update, { passive: true })
     return () => root.removeEventListener("scroll", update)
   }, [container, prefix, sections])
   return (
-    <nav aria-label="Secciones del formulario" className="sticky top-0 z-10 -mx-5 -mt-5 mb-5 flex gap-1 overflow-x-auto border-b border-line bg-surface px-5 py-2 sm:-mx-6 sm:px-6">
-      {sections.map(([key, label]) => (
+    <nav aria-label={t("sectionsNav")} className="sticky top-0 z-10 -mx-5 -mt-5 mb-5 flex gap-1 overflow-x-auto border-b border-line bg-surface px-5 py-2 sm:-mx-6 sm:px-6">
+      {sections.map((key) => (
         <a
           key={key}
           href={`#${prefix}-${key}`}
@@ -512,7 +518,7 @@ export function SectionNav({ prefix, container, withComplementary }: { prefix: s
             setActive(key)
           }}
         >
-          {label}
+          {t(`sections.${key}`)}
         </a>
       ))}
     </nav>
@@ -521,13 +527,15 @@ export function SectionNav({ prefix, container, withComplementary }: { prefix: s
 
 /** Resumen de errores arriba del formulario (WCAG 3.3.1): cada error enlaza a su campo. */
 export function ErrorSummary({ prefix, errors, summaryRef }: { prefix: string; errors: Record<string, string>; summaryRef?: RefObject<HTMLDivElement | null> }) {
+  const t = useTranslations("patients.form")
+  const issueText = useIssueText()
   const keys = Object.keys(errors).filter((key) => errors[key])
   if (!keys.length) return null
   keys.sort((a, b) => FIELD_ORDER.indexOf(a) - FIELD_ORDER.indexOf(b))
   return (
     <div ref={summaryRef} tabIndex={-1} role="alert" className="mb-5 space-y-2 rounded-control border-2 border-danger bg-danger-soft p-4 text-body-sm outline-none">
       <p className="font-semibold text-danger-ink">
-        Revisá {keys.length === 1 ? "1 dato" : `${keys.length} datos`} para guardar
+        {t("errorSummary", { count: keys.length })}
       </p>
       <ul className="list-disc space-y-1 pl-5">
         {keys.map((key) => (
@@ -542,7 +550,7 @@ export function ErrorSummary({ prefix, errors, summaryRef }: { prefix: string; e
                 field?.focus({ preventScroll: true })
               }}
             >
-              {friendlyError(errors[key])}
+              {issueText(errors[key])}
             </a>
           </li>
         ))}
@@ -553,32 +561,36 @@ export function ErrorSummary({ prefix, errors, summaryRef }: { prefix: string; e
 
 /** Documento ya registrado: muestra la ficha existente y deja la ficha separada como decisión explícita. */
 export function MatchNotice({
-  matches, value, today, useLabel = "Usar esta ficha", onUse, separate, onSeparate, disabled,
+  matches, value, today, useLabel, onUse, separate, onSeparate, disabled,
 }: {
   matches: DocumentMatch[]; value: Registration; today: string; useLabel?: string; onUse: (id: string) => void
   separate: boolean; onSeparate: () => void; disabled?: boolean
 }) {
+  const text = usePatientText()
+  const { t, locale } = text
   if (!matches.length) return null
-  const documentText = patientDocument({ dni: normalizeDocument(value.dni), document_type: value.documentType, document_country: value.documentCountry })
+  const documentText = patientDocument({ dni: normalizeDocument(value.dni), document_type: value.documentType, document_country: value.documentCountry }, text)
   return (
     <div role="status" className="space-y-3 rounded-control border border-caution-border bg-caution-soft p-4 text-body-sm">
       <p className="flex items-start gap-2 font-semibold text-caution-ink">
         <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        {matches.length === 1 ? `Ya hay una ficha con ${documentText}` : `Ya hay ${matches.length} fichas con ${documentText}`}
+        {t("match.found", { count: matches.length, document: documentText })}
       </p>
-      <p>Verificá la identidad: un documento igual no implica que sea la misma persona.</p>
+      <p>{t("match.verify")}</p>
       <ul className="space-y-2">
         {matches.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-control bg-surface p-3">
             <PatientAvatar name={m.full_name} size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="break-words font-semibold">{m.full_name || "Nombre no informado"}</p>
+              <p className="break-words font-semibold">{m.full_name || t("shared.nameNotRecorded")}</p>
               <p className="tabular-nums text-ink-muted">
-                {m.birth_date ? `${patientAge({ birth_date: m.birth_date, age: null }, today)} · Nació el ${dayInWords(m.birth_date)}` : "Fecha de nacimiento no informada"}
+                {m.birth_date
+                  ? `${patientAge({ birth_date: m.birth_date, age: null }, today, t)} · ${t("match.bornOn", { date: dayInWords(m.birth_date, locale) })}`
+                  : t("match.birthDateNotRecorded")}
               </p>
             </div>
             <Button type="button" disabled={disabled} onClick={() => onUse(m.id)}>
-              {useLabel}
+              {useLabel ?? t("match.useRecord")}
             </Button>
           </li>
         ))}
@@ -586,15 +598,17 @@ export function MatchNotice({
       {separate ? (
         <p className="flex items-start gap-2 font-semibold">
           <Check className="mt-0.5 size-4 shrink-0 text-ok-ink" aria-hidden="true" />
-          Ficha separada confirmada: se crea otra ficha con el mismo documento, sin unir historiales.
+          {t("match.separateConfirmed")}
         </p>
       ) : (
         <p>
-          Si es otra persona con el mismo documento, podés{" "}
-          <button type="button" disabled={disabled} className="font-semibold text-brand-ink underline underline-offset-4" onClick={onSeparate}>
-            crear una ficha separada
-          </button>
-          . Te vamos a pedir que lo confirmes.
+          {t.rich("match.separatePrompt", {
+            button: (chunks) => (
+              <button type="button" disabled={disabled} className="font-semibold text-brand-ink underline underline-offset-4" onClick={onSeparate}>
+                {chunks}
+              </button>
+            ),
+          })}
         </p>
       )}
     </div>
@@ -616,6 +630,7 @@ function matchRequest(value: Registration) {
 }
 
 export function useDocumentMatches(value: Registration) {
+  const t = useTranslations("patients.match")
   const [matches, setMatches] = useState<DocumentMatch[]>([])
   const [confirmed, setConfirmed] = useState<string[]>([])
   const [checking, setChecking] = useState(false)
@@ -650,7 +665,7 @@ export function useDocumentMatches(value: Registration) {
         if (current === sequence.current) setMatches(data.matches)
       } catch {
         if (!controller.signal.aborted && current === sequence.current)
-          setError("No pudimos comprobar si el documento ya está registrado.")
+          setError(t("checkFailed"))
       } finally {
         if (current === sequence.current) setChecking(false)
       }
@@ -678,14 +693,15 @@ export function useDocumentMatches(value: Registration) {
 }
 
 export function MatchCheckStatus({ checking, error, onRetry }: { checking: boolean; error: string; onRetry: () => void }) {
+  const t = useTranslations("patients")
   if (error)
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3 rounded-control border border-danger-border bg-danger-soft px-4 py-3 text-body-sm text-danger-ink">
-        <p className="min-w-0 flex-1 font-medium">{error} Reintentá antes de guardar.</p>
-        <Button type="button" variant="outline" onClick={onRetry}>Reintentar</Button>
+        <p className="min-w-0 flex-1 font-medium">{t("match.retryBeforeSave", { error })}</p>
+        <Button type="button" variant="outline" onClick={onRetry}>{t("shared.retry")}</Button>
       </div>
     )
-  return checking ? <p role="status" className="text-body-sm text-ink-muted">Comprobando si el documento ya está registrado…</p> : null
+  return checking ? <p role="status" className="text-body-sm text-ink-muted">{t("match.checking")}</p> : null
 }
 
 /** Día del dispositivo para calcular la edad mientras se escribe. */
@@ -699,6 +715,7 @@ export function PatientDialog({
   onOpenAutoFocus?: (event: Event) => void; onCloseAutoFocus?: (event: Event) => void
   bodyRef?: RefObject<HTMLDivElement | null>; footer: ReactNode; children: ReactNode
 }) {
+  const t = useTranslations("patients.shared")
   useVisibleViewport()
   return (
     <Dialog
@@ -724,7 +741,7 @@ export function PatientDialog({
           {description ? (
             <DialogDescription className="mt-1 text-body-sm text-ink-muted">{description}</DialogDescription>
           ) : (
-            <DialogDescription className="sr-only">Datos del paciente</DialogDescription>
+            <DialogDescription className="sr-only">{t("patientDetails")}</DialogDescription>
           )}
         </div>
         {/* En lectura no hay controles: el área desplazable recibe foco para recorrerla con el teclado. */}
@@ -732,7 +749,7 @@ export function PatientDialog({
           ref={bodyRef}
           tabIndex={readOnly ? 0 : undefined}
           role={readOnly ? "region" : undefined}
-          aria-label={readOnly ? "Datos del paciente" : undefined}
+          aria-label={readOnly ? t("patientDetails") : undefined}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand sm:px-6"
         >
           {children}

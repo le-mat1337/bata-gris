@@ -1,5 +1,6 @@
 import "server-only"
 import { z } from "zod"
+import { apiError } from "@/lib/care/server"
 import { getAuthenticatedDoctor, getAuthenticatedStaff, privateJson } from "./server"
 
 const day = z
@@ -34,7 +35,7 @@ export async function searchPatients(body: unknown) {
   const auth = await getAuthenticatedStaff()
   if (auth.doctorId === null) return auth.response
   const parsed = patientSearchSchema.safeParse(body)
-  if (!parsed.success) return privateJson({ error: "Filtros inválidos" }, 400)
+  if (!parsed.success) return apiError(400, "patients.errors.invalidFilters")
   const f = parsed.data
   const before = f.before ?? new Date().toISOString()
   const { data, error } = await auth.supabase.rpc("ux05_search_patients", {
@@ -43,7 +44,7 @@ export async function searchPatients(body: unknown) {
     p_cursor_date: f.cursor?.date ?? null,
     p_cursor_id: f.cursor?.id ?? null,
   })
-  if (error) return privateJson({ error: "No se pudieron buscar pacientes" }, 500)
+  if (error) return apiError(500, "patients.errors.searchPatientsFailed")
   const rows = (data ?? []).slice(0, 20)
   const last = rows.at(-1)
   return privateJson({
@@ -56,7 +57,7 @@ export async function searchConsultations(body: unknown) {
   const auth = await getAuthenticatedDoctor()
   if (auth.doctorId === null) return auth.response
   const parsed = searchSchema.safeParse(body)
-  if (!parsed.success) return privateJson({ error: "Filtros inválidos" }, 400)
+  if (!parsed.success) return apiError(400, "patients.errors.invalidFilters")
   const f = parsed.data
   if (f.patientId) {
     const { data, error } = await auth.supabase
@@ -64,8 +65,8 @@ export async function searchConsultations(body: unknown) {
       .select("id")
       .eq("id", f.patientId)
       .maybeSingle()
-    if (error) return privateJson({ error: "No se pudo cargar el historial" }, 500)
-    if (!data) return privateJson({ error: "Paciente no disponible" }, 404)
+    if (error) return apiError(500, "patients.errors.historyFailed")
+    if (!data) return apiError(404, "patients.errors.unavailable")
   }
   const before = f.before ?? new Date().toISOString()
   const { data, error } = await auth.supabase.rpc("ux05_search_consultations", {
@@ -78,7 +79,7 @@ export async function searchConsultations(body: unknown) {
     p_from: f.from ? f.from + "T00:00:00Z" : null,
     p_until: f.to ? new Date(new Date(f.to + "T00:00:00Z").getTime() + 86400000).toISOString() : null,
   })
-  if (error) return privateJson({ error: "No se pudieron cargar las consultas" }, 500)
+  if (error) return apiError(500, "patients.errors.consultationsFailed")
   const rows = (data ?? []).slice(0, 20)
   const last = rows.at(-1)
   return privateJson({

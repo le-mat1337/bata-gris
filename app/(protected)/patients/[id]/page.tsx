@@ -21,6 +21,7 @@ export default async function PatientPage({
   if (auth.staff?.role === "secretary") return <SecretaryPatients initialId={id} />
   const supabase = await createClient()
   const { data, error } = await supabase.from("patients").select(PATIENT_SELECT).eq("id", id).maybeSingle()
+  // i18n-ignore: mensaje interno; la pantalla de error (error.tsx) muestra su propio texto traducido
   if (error) throw new Error("No se pudo cargar la ficha")
   if (!data) notFound()
   const { returnTo } = await searchParams

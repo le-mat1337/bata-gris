@@ -1,4 +1,6 @@
 import { z } from "zod"
+import { getTranslations } from "next-intl/server"
+import { apiError } from "@/lib/care/server"
 import { clinicalSession } from "@/lib/clinical/server"
 import { privateJson } from "@/lib/patients/server"
 import { historyCard, type HistoryRow } from "@/lib/patients/history"
@@ -17,18 +19,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const auth = await clinicalSession()
     if (auth.response) return auth.response
     const { id } = await params
-    if (!z.string().uuid().safeParse(id).success)
-      return privateJson({ error: "Paciente no disponible" }, 404)
+    if (!z.string().uuid().safeParse(id).success) return apiError(404, "patients.errors.unavailable")
     const parsed = schema.safeParse(await request.json().catch(() => null))
-    if (!parsed.success) return privateJson({ error: "Filtros inválidos" }, 400)
+    if (!parsed.success) return apiError(400, "patients.errors.invalidFilters")
     const f = parsed.data
     const { data, error } = await auth.client.rpc("hospital_history", { p_patient: id, p_page: f.page, p_status: f.status, p_oldest: f.sort === "oldest", p_from: f.from ?? null, p_until: f.until ?? null })
     if (error || !data) throw new Error()
-    if (data.status !== 200) return privateJson({ error: "Paciente no disponible" }, data.status)
-    return privateJson({ patientId: id, total: data.total, page: f.page,
-      rows: data.rows.map((c: HistoryRow & { draft?: unknown; author: string }) => ({ ...historyCard(c, c.draft), source: `Consulta de ${c.author} · ${c.status === "validated" ? "Versión confirmada" : "Borrador propio"}` })) })
-
+    if (data.status !== 200) return apiError(data.status, "patients.errors.unavailable")
+    const t = await getTranslations("patients")
+    return privateJson({
+      patientId: id,
+      total: data.total,
+      page: f.page,
+      rows: data.rows.map((c: HistoryRow & { draft?: unknown; author: string }) => ({
+        ...historyCard(c, c.draft, t),
+        source: t("history.sourceByAuthor", { author: c.author, status: c.status === "validated" ? "validated" : "draft" }),
+      })),
+    })
   } catch {
-    return privateJson({ error: "No se pudo cargar el historial" }, 500)
+    return apiError(500, "patients.errors.historyFailed")
   }
 }

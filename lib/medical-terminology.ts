@@ -1,3 +1,4 @@
+// i18n-ignore-file: diccionario de español sin uso (no se importa en ningún lado); no es texto de interfaz.
 // Diccionario de conversión de terminología coloquial a médica
 export const medicalTerminologyDict = {
   // Dolor y molestias

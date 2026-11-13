@@ -1,6 +1,7 @@
 "use client"
 import { useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { Plus } from "lucide-react"
 import { Button, type ButtonProps } from "@/components/ui/button"
 import { useWorkProtection } from "@/components/consultations/work-protection"
@@ -26,6 +27,7 @@ export function StartPatientConsultation({
   id?: string
   children?: ReactNode
 }) {
+  const t = useTranslations("patients")
   const router = useRouter()
   const viewCache = useViewCache()
   const consultationCache = useConsultationCache()
@@ -58,7 +60,7 @@ export function StartPatientConsultation({
       lock.current = false
       setBusy(false)
       onPendingChange?.(false)
-      setError("No se pudo comprobar el inicio. Reintentá: se comprueba el mismo intento sin duplicar la consulta.")
+      setError(t("start.uncertain"))
     }
   }
   return (
@@ -67,7 +69,7 @@ export function StartPatientConsultation({
         {children ?? (
           <>
             <Plus aria-hidden="true" />
-            Nueva consulta
+            {t("shared.newConsultation")}
           </>
         )}
       </Button>

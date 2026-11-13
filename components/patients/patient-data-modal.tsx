@@ -1,33 +1,35 @@
 "use client"
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { confirmAction } from "@/components/ui/confirm-dialog"
 import { countryName, isCountry } from "@/lib/patients/countries"
-import { registrationPayload, type Registration } from "@/lib/patients/registration"
+import { maxCharsKey, registrationPayload, type Registration } from "@/lib/patients/registration"
 import { detailsInput, validateDetails, type PatientDetails } from "@/lib/patients/details"
 import { contactOwnerLabel } from "@/lib/patients/presentation"
+import type { PatientText } from "@/lib/patients/text"
 import { patientAge } from "@/lib/patients/directory"
 import { dayInWords, patientDocument } from "@/lib/ui-patient"
 import { useWorkProtection } from "@/components/consultations/work-protection"
 import { PatientAvatar } from "./patient-avatar"
 import {
-  COVERAGE_LABELS,
   ErrorSummary,
-  GENDER_LABELS,
+  isCoverageStatus,
+  isGender,
   PatientDialog,
   PatientFields,
   SectionNav,
 } from "./patient-form"
+import { usePatientText } from "./use-patient-text"
 
-const EDIT_NOTE = {
-  ficha: "Guardar cambia la ficha administrativa; no cambia el paciente de las consultas existentes.",
-  consulta: "Los cambios quedan en la ficha. El borrador de la consulta sigue guardado.",
-}
+/** Aviso al editar según desde dónde se abre: la ficha o una consulta. */
+type EditContext = "ficha" | "consulta"
 
 function DataBlock({ title, rows }: { title: string; rows: [string, ReactNode][] }) {
+  const t = useTranslations("patients.shared")
   return (
     <section className="space-y-2">
       <h3 className="text-meta uppercase tracking-wide text-ink-muted">{title}</h3>
@@ -35,7 +37,7 @@ function DataBlock({ title, rows }: { title: string; rows: [string, ReactNode][]
         {rows.map(([label, content]) => (
           <div key={label} className="contents">
             <dt className="text-ink-muted">{label}</dt>
-            <dd className="min-w-0 whitespace-pre-wrap break-words font-medium">{content || "No informado"}</dd>
+            <dd className="min-w-0 whitespace-pre-wrap break-words font-medium">{content || t("notRecorded")}</dd>
           </div>
         ))}
       </dl>
@@ -44,28 +46,38 @@ function DataBlock({ title, rows }: { title: string; rows: [string, ReactNode][]
 }
 
 /** Filas de lectura de la ficha administrativa; las usan el diálogo y la ficha del paciente. */
-export function patientDataRows(p: PatientDetails) {
-  const address = [p.address, p.apartment, p.locality, p.country && (isCountry(p.country) ? countryName(p.country) : p.country), p.postal_code]
+/** Domicilio en una línea; un país histórico en texto libre se muestra como se guardó. */
+export function addressLine(p: PatientDetails, locale: PatientText["locale"]) {
+  return [p.address, p.apartment, p.locality, p.country && (isCountry(p.country) ? countryName(p.country, locale) : p.country), p.postal_code]
     .filter(Boolean)
     .join(", ")
+}
+/** «Sin contacto disponible», «Con el paciente» o «Responsable: nombre (vínculo)», según el código guardado. */
+export function contactText(p: PatientDetails, t: PatientText["t"]) {
+  if (p.no_contact || (!p.phone && !p.email)) return t("contact.none")
+  return p.contact_owner === "responsible" ? contactOwnerLabel(p, t) : t("contact.withPatient")
+}
+/** Filas de lectura de la ficha administrativa del diálogo. */
+export function patientDataRows(p: PatientDetails, text: PatientText) {
+  const { t, locale } = text
   const coverage =
     p.coverage_status === "with_coverage"
-      ? `Con cobertura · ${p.coverage || "nombre no informado"}`
-      : COVERAGE_LABELS[(p.coverage_status as keyof typeof COVERAGE_LABELS) || "unknown"] || "No informada"
+      ? t("coverage.withName", { name: p.coverage || t("coverage.nameNotRecorded") })
+      : t(`coverage.status.${isCoverageStatus(p.coverage_status) ? p.coverage_status : "unknown"}`)
   return {
     identity: [
-      ["Documento", patientDocument(p)],
-      ["Nacimiento", p.birth_date ? dayInWords(p.birth_date) : "No informado"],
-      ["Género", GENDER_LABELS[(p.gender as keyof typeof GENDER_LABELS) || "unknown"]],
-      ["Nacionalidad", p.nationalities?.length ? p.nationalities.map(countryName).join(", ") : p.nationality],
+      [t("rows.document"), patientDocument(p, text)],
+      [t("rows.birth"), p.birth_date ? dayInWords(p.birth_date, locale) : t("shared.notRecorded")],
+      [t("rows.gender"), t(`gender.${isGender(p.gender) ? p.gender : "unknown"}`)],
+      [t("rows.nationality"), p.nationalities?.length ? p.nationalities.map((code) => countryName(code, locale)).join(", ") : p.nationality],
     ] as [string, ReactNode][],
     contact: [
-      ["Contacto", p.no_contact || (!p.phone && !p.email) ? "Sin contacto disponible" : contactOwnerLabel(p) === "Paciente" ? "Con el paciente" : contactOwnerLabel(p)],
-      ["Teléfono", p.phone && <span className="tabular-nums">{p.phone}</span>],
-      ["Email", p.email && <span className="break-all">{p.email}</span>],
-      ["Domicilio", address],
+      [t("rows.contact"), contactText(p, t)],
+      [t("rows.phone"), p.phone && <span className="tabular-nums">{p.phone}</span>],
+      [t("rows.email"), p.email && <span className="break-all">{p.email}</span>],
+      [t("rows.address"), addressLine(p, locale)],
     ] as [string, ReactNode][],
-    coverage: [["Situación", coverage]] as [string, ReactNode][],
+    coverage: [[t("rows.coverageStatus"), coverage]] as [string, ReactNode][],
   }
 }
 
@@ -87,8 +99,11 @@ export function PatientDataModal({
   onClose: () => void
   onSaved: (p: PatientDetails) => void
   returnFocus: () => void
-  context?: keyof typeof EDIT_NOTE
+  context?: EditContext
 }) {
+  const text = usePatientText()
+  const { t } = text
+  const common = useTranslations("common.ui")
   const [patient, setPatient] = useState<PatientDetails | null>(null)
   const [value, setValue] = useState<Registration | null>(null)
   const [studies, setStudies] = useState("")
@@ -127,14 +142,14 @@ export function PatientDataModal({
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError("No se pudieron cargar los datos. Reintentá.")
+        if (!controller.signal.aborted) setError(t("dataModal.loadFailed"))
       })
     return () => controller.abort()
-  }, [id, retry])
+  }, [id, retry, t])
   function issues() {
     if (!value || !original) return {}
     const found = validateDetails(registrationPayload(value), original)
-    if (studies.length > 5000) found.complementaryStudies = "Usá hasta 5000 caracteres"
+    if (studies.length > 5000) found.complementaryStudies = maxCharsKey(5000)
     return found
   }
   function set<K extends keyof Registration>(key: K, next: Registration[K]) {
@@ -151,7 +166,12 @@ export function PatientDataModal({
     if (
       editing &&
       dirty &&
-      !(await confirmAction({ title: "¿Descartar los cambios sin guardar?", confirmLabel: "Descartar cambios", cancelLabel: "Seguir editando", tone: "danger" }))
+      !(await confirmAction({
+        title: t("dataModal.discardTitle"),
+        confirmLabel: t("dataModal.discardConfirm"),
+        cancelLabel: t("shared.keepEditing"),
+        tone: "danger",
+      }))
     )
       return
     if (lock.current) return
@@ -196,24 +216,24 @@ export function PatientDataModal({
       if (!r.ok) {
         setCode(data.code || "")
         if (data.errors) setErrors(Object.fromEntries(Object.entries(data.errors).map(([k, v]) => [k, Array.isArray(v) ? String(v[0]) : String(v)])))
-        throw new Error(data.error || "No se pudo guardar. Tus cambios siguen acá; podés reintentar.")
+        throw new Error(data.error || t("dataModal.saveFailed"))
       }
       if (data.patient?.id !== id || !Number.isInteger(data.patient.admin_version))
-        throw new Error("No se pudo confirmar el guardado. Reintentá para comprobar la versión.")
+        throw new Error(t("dataModal.saveUnconfirmedVersion"))
       setPatient(data.patient)
       setValue(detailsInput(data.patient))
       setStudies(data.patient.complementary_studies || "")
       setCode("")
       setSubmitted(false)
       onSaved(data.patient)
-      toast.success("Datos del paciente guardados.")
+      toast.success(t("dataModal.saved"))
       if (mode === "edit") onClose()
       else setEditing(false)
     } catch (e) {
       setError(
         e instanceof Error && e.name !== "TypeError" && e.name !== "TimeoutError"
           ? e.message
-          : "No se pudo confirmar el guardado. Tus cambios siguen acá; reintentá.",
+          : t("dataModal.saveUnconfirmed"),
       )
       requestAnimationFrame(() => body.current?.scrollTo({ top: 0 }))
     } finally {
@@ -221,8 +241,8 @@ export function PatientDataModal({
       setBusy(false)
     }
   }
-  const name = patient?.full_name || "Nombre no informado"
-  const rows = patient ? patientDataRows(patient) : null
+  const name = patient?.full_name || t("shared.nameNotRecorded")
+  const rows = patient ? patientDataRows(patient, text) : null
   const conflictActions = (
     <>
       {code === "document_match" && (
@@ -233,15 +253,15 @@ export function PatientDataModal({
           onClick={async () => {
             if (
               await confirmAction({
-                title: "¿Conservar esta ficha separada, sin fusionar historiales?",
-                description: "Existe otra ficha con el mismo documento.",
-                confirmLabel: "Conservar ficha separada",
+                title: t("dataModal.keepSeparateTitle"),
+                description: t("dataModal.keepSeparateDescription"),
+                confirmLabel: t("dataModal.keepSeparateConfirm"),
               })
             )
               void save(true)
           }}
         >
-          Confirmar ficha separada
+          {t("shared.confirmSeparate")}
         </Button>
       )}
       {code === "version_conflict" && (
@@ -251,9 +271,9 @@ export function PatientDataModal({
           onClick={async () => {
             if (
               await confirmAction({
-                title: "¿Descartar lo ingresado y cargar la versión guardada?",
-                description: "La ficha cambió en otra pestaña.",
-                confirmLabel: "Cargar versión guardada",
+                title: t("dataModal.loadSavedTitle"),
+                description: t("dataModal.loadSavedDescription"),
+                confirmLabel: t("dataModal.loadSaved"),
                 tone: "danger",
               })
             ) {
@@ -262,7 +282,7 @@ export function PatientDataModal({
             }
           }}
         >
-          Cargar versión guardada
+          {t("dataModal.loadSaved")}
         </Button>
       )}
     </>
@@ -272,8 +292,10 @@ export function PatientDataModal({
       wide={editing}
       readOnly={!editing}
       busy={busy}
-      title={!patient ? "Datos del paciente" : editing ? `Editar datos de ${name}` : name}
-      description={editing ? EDIT_NOTE[context] : patient ? `${patientAge(patient, day)} · ${patientDocument(patient)}` : undefined}
+      title={!patient ? t("shared.patientDetails") : editing ? t("dataModal.editTitle", { name }) : name}
+      description={
+        editing ? t(`dataModal.editNote.${context}`) : patient ? `${patientAge(patient, day, t)} · ${patientDocument(patient, text)}` : undefined
+      }
       bodyRef={body}
       onRequestClose={() => void leave()}
       onOpenAutoFocus={(e) => {
@@ -289,21 +311,21 @@ export function PatientDataModal({
         value && editing ? (
           <>
             <Button type="button" variant="outline" disabled={busy} onClick={() => void leave()}>
-              Cancelar
+              {common("cancel")}
             </Button>
             <Button type="button" disabled={busy || !dirty || code === "version_conflict"} onClick={() => void save()}>
-              {busy ? "Guardando datos…" : "Guardar cambios"}
+              {busy ? t("dataModal.saving") : t("dataModal.saveChanges")}
             </Button>
           </>
         ) : (
           <>
             <Button type="button" variant="outline" onClick={() => void leave()}>
-              Cerrar
+              {common("close")}
             </Button>
             {value && (
               <Button type="button" onClick={() => setEditing(true)}>
                 <Pencil aria-hidden="true" />
-                Editar datos
+                {t("shared.editDetails")}
               </Button>
             )}
           </>
@@ -317,7 +339,7 @@ export function PatientDataModal({
           <p className="font-medium">{error}</p>
           {!value && (
             <Button type="button" variant="outline" onClick={() => setRetry((n) => n + 1)}>
-              Reintentar
+              {t("shared.retry")}
             </Button>
           )}
           {(code === "document_match" || code === "version_conflict") && <div className="flex flex-wrap gap-2">{conflictActions}</div>}
@@ -325,7 +347,7 @@ export function PatientDataModal({
       )}
       {!value && !error && (
         <div role="status" className="space-y-4">
-          <span className="sr-only">Cargando datos del paciente</span>
+          <span className="sr-only">{t("dataModal.loadingSr")}</span>
           <Skeleton className="h-5 w-2/5" />
           <Skeleton className="h-4 w-3/4" />
           <Skeleton className="h-4 w-1/2" />
@@ -354,12 +376,14 @@ export function PatientDataModal({
         <div className="space-y-6">
           <div className="flex items-center gap-3">
             <PatientAvatar name={patient.full_name} />
-            <p className="text-body-sm text-ink-muted">Datos administrativos. No se usan en el análisis de la consulta.</p>
+            <p className="text-body-sm text-ink-muted">{t("dataModal.administrativeNote")}</p>
           </div>
-          <DataBlock title="Identificación" rows={rows.identity} />
-          <DataBlock title="Contacto y domicilio" rows={rows.contact} />
-          <DataBlock title="Cobertura" rows={rows.coverage} />
-          {!administrativeOnly && <DataBlock title="Información complementaria" rows={[["Estudios y otros datos", studies]]} />}
+          <DataBlock title={t("form.sections.identificacion")} rows={rows.identity} />
+          <DataBlock title={t("form.sections.contacto")} rows={rows.contact} />
+          <DataBlock title={t("form.sections.cobertura")} rows={rows.coverage} />
+          {!administrativeOnly && (
+            <DataBlock title={t("form.sections.complementaria")} rows={[[t("dataModal.studies"), studies]]} />
+          )}
         </div>
       )}
     </PatientDialog>
