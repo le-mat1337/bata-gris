@@ -30,7 +30,7 @@
     "parking": "Parking",
     "nurse": "Nurse",
     "caregiver": "Professional caregiver",
-    "diapers": "Adult diapers",
+    "diapers": "Diapers",
     "wheelchair": "Wheelchair",
     "supplies": "Supplies",
     "primaryCare": "Primary care visit",
@@ -43,7 +43,7 @@
     "legalization": "Stamp fee / legalization",
     "disabilityCertificate": "Disability certificate (CUD)",
     "certifiedCopy": "Certified copy",
-    "governmentFee": "Revenue stamp / fee",
+    "governmentFee": "Government fee",
     "orthopedics": "Orthopedic supplies",
     "eyeglasses": "Eyeglasses",
     "other": "Other"
@@ -80,7 +80,7 @@
     "suggestions": "Suggestions",
     "description": "Description",
     "descriptionPlaceholder": "e.g., neighborhood pharmacy, lab tests…",
-    "phone": "Phone number of the place (optional)",
+    "phone": "Phone number for the place (optional)",
     "phonePlaceholder": "e.g., 11 4567-8900",
     "note": "Note to share with family (optional)",
     "notePlaceholder": "e.g., the cardiologist asked for it, it's the generic…",
@@ -90,7 +90,7 @@
     "removeGroup": "Remove expense",
     "removeNamed": "Remove “{name}”?",
     "removeUnnamed": "Remove this expense?",
-    "removeDetail": "It will be removed from the list and from the summary.",
+    "removeDetail": "It'll be removed from the list and the summary.",
     "removeThis": "Remove this expense",
     "updated": "Expense updated",
     "saved": "Expense saved",
@@ -98,7 +98,7 @@
   },
   "share": {
     "title": "Who do you share expenses with?",
-    "inApp": "People who care for {name} on Bata Gris already see these expenses in the app.",
+    "inApp": "People who care for {name} on Bata Gris can already see these expenses in the app.",
     "addFamily": "Add a family member",
     "listLabel": "People you share expenses with",
     "noPhone": "No phone number: you'll pick the chat when you send it",
@@ -138,7 +138,7 @@
   "periods": {
     "month": "This month",
     "three": "Last 3 months",
-    "all": "All"
+    "all": "All time"
   },
   "period": {
     "month": "This month (since {date})",
@@ -165,7 +165,7 @@
     "subOwn": "Your expenses",
     "totalLine": "<total>{amount}</total> total · {who} · {count, plural, one {# entry} other {# entries}}",
     "emptyLine": "<total>{amount}</total> · {who} · no expenses added yet",
-    "currencyError": "We couldn't check which currency your expenses are in. Please try again to add a new one.",
+    "currencyError": "We couldn't check which currency your expenses use. Please try again before adding a new one.",
     "nothingInPeriod": "There are no expenses in this period to share",
     "nothingYet": "You haven't added any expenses to share yet",
     "emptyTitleFor": "You haven't added any expenses for {name} yet",
@@ -182,8 +182,8 @@
   },
   "report": {
     "title": "Share or report expenses",
-    "intro": "Send the summary to whoever needs it — a family member, your health plan (obra social), or your own records",
-    "includes": "The summary covers <b>{period}</b>. Change it under “Show”.",
+    "intro": "Send the summary to anyone who needs it—a family member or your health plan (obra social)—or keep it for your own records",
+    "includes": "The summary covers <b>{period}</b>. Change it under “Show.”",
     "whatsapp": "Send summary by WhatsApp",
     "mail": "Send summary by email",
     "copy": "Copy summary to paste anywhere",
@@ -192,7 +192,7 @@
     "copied": "Summary copied. You can paste it into any chat, email, or document.",
     "copyFailed": "We couldn't copy the summary",
     "healthPlanSubject": "Medical expense summary for reimbursement · Bata Gris",
-    "healthPlanBody": "Hello,\n\nBelow are the medical expenses for this period, for reimbursement.\n\n{summary}\n\nPlease let me know if you have any questions.\nBest regards,"
+    "healthPlanBody": "Hello,\n\nBelow is a breakdown of this period's medical expenses for reimbursement.\n\n{summary}\n\nPlease let me know if you have any questions.\nBest regards,"
   },
   "currencies": {
     "ARS": "Argentine pesos",
@@ -216,7 +216,7 @@
   },
   "voice": {
     "title": "Add by voice",
-    "intro": "Talk, and I'll write it down.",
+    "intro": "Just talk. I'll write it down.",
     "exampleExpense": "For example: “I spent 5,000 at the pharmacy.”",
     "exampleAppointment": "For example: “Appointment with the cardiologist on Monday at ten.”",
     "youSaid": "You said:",
@@ -241,7 +241,7 @@
     "currencyHint": "You said {said}, and your expenses are in {account}. We don't convert the amount.",
     "inCurrency": "In {currency}",
     "listen": "Listen to what I understood",
-    "missing": "To save, I still need {missing}. Tap “Edit”.",
+    "missing": "To save, I still need {missing}. Tap “Edit.”",
     "saving": "Saving…",
     "save": "Yes, save",
     "edit": "Edit",
@@ -262,7 +262,7 @@
     "yearNotice": "I heard {month} {day}, so the date is {date}. Please check the year.",
     "expense": {
       "noDate": "The date wasn't clear, so I used today's date. Please check it.",
-      "noCategory": "The category wasn't clear, so I picked “Other”. Please check the category.",
+      "noCategory": "The category wasn't clear, so I picked “Other.” Please check the category.",
       "missingAmount": "the amount",
       "readTitle": "New expense for {name}.",
       "readAmount": "Amount: {amount}.",
