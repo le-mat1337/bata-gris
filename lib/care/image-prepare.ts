@@ -5,14 +5,17 @@ import { MAX_ATTACHMENT_BYTES } from "./instructions"
 export const PHOTO_MAX_SIDE = 2560
 export const PHOTO_MAX_PIXELS = 24_000_000
 export const PHOTO_TARGET_BYTES = Math.floor(MAX_ATTACHMENT_BYTES * 0.93)
-export const PHOTO_TYPE_MESSAGE =
-  "Usá una foto JPEG o PNG. HEIC/HEIF requieren exportar o convertir."
-export const PHOTO_SIZE_MESSAGE =
-  "No pudimos achicar la foto por debajo de 3 MB. Probá con otra foto o recortala."
+// La pantalla muestra el texto por código (careInstructions.photo.<code>). El mensaje es técnico y sin
+// imports, porque scripts/check-care-photo-prepare.mjs carga este archivo solo en el navegador.
+export type PhotoProblem = "type" | "size"
+const technical: Record<PhotoProblem, string> = {
+  type: "photo type: JPEG or PNG only; HEIC/HEIF must be exported or converted", // i18n-ignore: mensaje técnico
+  size: "photo size: could not get under 3 MB", // i18n-ignore: mensaje técnico
+}
 
 export class PhotoPrepareError extends Error {
-  constructor(message: string) {
-    super(message)
+  constructor(public code: PhotoProblem) {
+    super(technical[code])
     this.name = "PhotoPrepareError"
   }
 }
@@ -24,12 +27,12 @@ function encode(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null
 }
 
 export async function preparePhoto(file: File): Promise<File> {
-  if (!["image/jpeg", "image/png"].includes(file.type)) throw new PhotoPrepareError(PHOTO_TYPE_MESSAGE)
+  if (!["image/jpeg", "image/png"].includes(file.type)) throw new PhotoPrepareError("type")
   let bitmap: ImageBitmap
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" })
   } catch {
-    throw new PhotoPrepareError(PHOTO_TYPE_MESSAGE)
+    throw new PhotoPrepareError("type")
   }
   try {
     const { width, height } = bitmap
@@ -42,7 +45,7 @@ export async function preparePhoto(file: File): Promise<File> {
       canvas.width = Math.max(1, Math.round(width * scale))
       canvas.height = Math.max(1, Math.round(height * scale))
       const context = canvas.getContext("2d")
-      if (!context) throw new PhotoPrepareError(PHOTO_SIZE_MESSAGE)
+      if (!context) throw new PhotoPrepareError("size")
       context.fillStyle = "#fff"
       context.fillRect(0, 0, canvas.width, canvas.height)
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
@@ -54,7 +57,7 @@ export async function preparePhoto(file: File): Promise<File> {
         }
       }
     }
-    throw new PhotoPrepareError(PHOTO_SIZE_MESSAGE)
+    throw new PhotoPrepareError("size")
   } finally {
     bitmap.close()
   }

@@ -1,42 +1,37 @@
+import { useLocale, useTranslations } from "next-intl"
 import {
-  frequencies,
+  frequencyLabel,
+  legacySpanish,
   missingInformation,
+  momentText,
   regimen,
   type InstructionContent,
   type InstructionRevision,
+  type InstructionsT,
 } from "@/lib/care/instructions"
 import { instructionSpeech } from "@/lib/care/assistance-presentation"
 import { deliveryLabels } from "@/lib/care/deliveries"
+import { careDateTime } from "@/lib/care/datetime"
+import { DEFAULT_LOCALE, type AppLocale } from "@/lib/i18n/config"
+import { formatDay } from "@/lib/i18n/format"
 import { ProfessionalSource } from "./professional-source"
 import { CareReader } from "./care-reader"
 
-export const stateLabels = {
-  active: "Vigente",
-  suspended: "Suspensión informada",
-  archived: "Archivado",
-}
-export const actionLabels = {
-  create: "Carga inicial",
-  correct: "Corrección",
-  suspend: "Suspensión informada",
-  resume: "Reanudación informada",
-  archive: "Archivo",
-}
-export const calendar = (v: string | null) =>
-  v ? v.split("-").reverse().join("/") : "No informada"
-export const timestamp = (v: string) =>
-  new Date(v).toLocaleString("es-AR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  })
-export const instructionTitle = (c: InstructionContent) =>
-  c.medication?.name ?? "Indicación general"
+// Fecha y hora de una revisión, en el idioma de la pantalla (deliveries-panel todavía llama sin idioma).
+export const timestamp = (v: string, locale: AppLocale = DEFAULT_LOCALE) => careDateTime(v, undefined, locale)
+// `t` es opcional solo mientras otros tramos (hoy, turnos, observaciones) no lo pasen.
+export const instructionTitle = (c: InstructionContent, t: InstructionsT = legacySpanish) =>
+  c.medication?.name ?? t("generalTitle")
 // For selectors: several general indications must be told apart by their received text (HAL-C07).
-export function instructionLabel(c: InstructionContent, professional?: InstructionRevision["professionalSource"]) {
+export function instructionLabel(
+  c: InstructionContent,
+  professional?: InstructionRevision["professionalSource"],
+  t: InstructionsT = legacySpanish,
+) {
   const text = c.receivedText?.trim().replace(/\s+/g, " ")
   const short = text ? (text.length > 40 ? `${text.slice(0, 40)}…` : text) : null
   if (professional) return short ? `${deliveryLabels[professional.field]}: ${short}` : deliveryLabels[professional.field]
-  return c.medication?.name ?? short ?? "Indicación general"
+  return c.medication?.name ?? short ?? t("generalTitle")
 }
 export function InstructionSummary({
   content,
@@ -45,90 +40,88 @@ export function InstructionSummary({
   content: InstructionContent
   revision?: InstructionRevision
 }) {
+  const t = useTranslations("careInstructions")
+  const locale = useLocale()
   const m = content.medication,
-    missing = missingInformation(content)
+    missing = missingInformation(content, t)
+  const day = (v: string | null) => formatDay(locale, v) || t("summary.notInformedF")
   return (
     <div className="care-instruction-summary">
-      <h4>{instructionTitle(content)}</h4>
+      <h4>{instructionTitle(content, t)}</h4>
       {revision?.professionalSource && <ProfessionalSource revision={revision}/>}
-      <CareReader label="Escuchar indicación y faltantes" sections={instructionSpeech(content)} />
-      {m && <p className="care-regimen">{regimen(content)}</p>}
+      <CareReader label={t("summary.listen")} sections={instructionSpeech(content)} />
+      {m && <p className="care-regimen">{regimen(content, t)}</p>}
       <dl>
         <div>
-          <dt>Texto recibido</dt>
-          <dd className="care-literal">{content.receivedText || "No informado"}</dd>
+          <dt>{t("summary.receivedText")}</dt>
+          <dd className="care-literal">{content.receivedText || t("summary.notInformedM")}</dd>
         </div>
         {m && (
           <>
             <div>
-              <dt>Dosis/cantidad · unidad</dt>
+              <dt>{t("summary.doseUnit")}</dt>
               <dd>
-                {m.dose || "No informada"} · {m.unit || "No informada"}
+                {m.dose || t("summary.notInformedF")} · {m.unit || t("summary.notInformedF")}
               </dd>
             </div>
             <div>
-              <dt>Frecuencia</dt>
+              <dt>{t("summary.frequency")}</dt>
               <dd>
                 {m.frequency === "custom"
                   ? m.customFrequency
                   : m.frequency
-                    ? frequencies[m.frequency]
-                    : "No informada"}
+                    ? frequencyLabel(m.frequency, t)
+                    : t("summary.notInformedF")}
               </dd>
             </div>
             <div>
-              <dt>Momento o condiciones</dt>
-              <dd>{m.moment || "No informado"}</dd>
+              <dt>{t("summary.moment")}</dt>
+              <dd>{momentText(m.moment, t) || t("summary.notInformedM")}</dd>
             </div>
             <div>
-              <dt>Inicio · fin</dt>
+              <dt>{t("summary.startEnd")}</dt>
               <dd>
-                {calendar(m.startDate)} · {calendar(m.endDate)}
+                {day(m.startDate)} · {day(m.endDate)}
               </dd>
             </div>
             <div>
-              <dt>Duración</dt>
+              <dt>{t("summary.duration")}</dt>
               <dd>
                 {m.durationDays
-                  ? `${m.durationDays} días${m.durationBasis === "end" && m.startDate ? " (calculados, contando el inicio)" : ""}`
-                  : "No informada"}
-                {m.durationBasis === "days" &&
-                  m.startDate &&
-                  " · Fin calculado contando el inicio como día 1"}
+                  ? t("summary.durationDays", {
+                      count: m.durationDays,
+                      days: String(m.durationDays),
+                      calculated: m.durationBasis === "end" && m.startDate ? "yes" : "no",
+                    })
+                  : t("summary.notInformedF")}
+                {m.durationBasis === "days" && m.startDate && ` · ${t("summary.endCalculated")}`}
               </dd>
             </div>
           </>
         )}
         <div>
-          <dt>{revision?.professionalSource ? "Fuente publicada" : "Fuente declarada"}</dt>
-          <dd className="care-literal">{content.source || "No informada"}</dd>
+          <dt>{revision?.professionalSource ? t("summary.sourcePublished") : t("summary.sourceDeclared")}</dt>
+          <dd className="care-literal">{content.source || t("summary.notInformedF")}</dd>
         </div>
         <div>
-          <dt>Fecha de la indicación</dt>
-          <dd>{calendar(content.indicationDate)}</dd>
+          <dt>{t("summary.indicationDate")}</dt>
+          <dd>{day(content.indicationDate)}</dd>
         </div>
         <div>
-          <dt>{revision?.professionalSource ? "Profesional publicador" : "Profesional declarado"}</dt>
-          <dd>{content.professional || "No informado"}</dd>
+          <dt>{revision?.professionalSource ? t("summary.professionalPublisher") : t("summary.professionalDeclared")}</dt>
+          <dd>{content.professional || t("summary.notInformedM")}</dd>
         </div>
       </dl>
       {content.note && (
         <div className="care-med-note">
-          <strong>Nota compartida</strong>
+          <strong>{t("summary.sharedNote")}</strong>
           <p className="care-literal">{content.note}</p>
           {revision?.noteAuthor && (
-            <small>
-              Registrada por {revision.noteAuthor.name} · {timestamp(revision.noteAuthor.at)}
-            </small>
+            <small>{t("summary.noteBy", { name: revision.noteAuthor.name, at: timestamp(revision.noteAuthor.at, locale) })}</small>
           )}
         </div>
       )}
-      {missing.length > 0 && (
-        <p className="care-note">
-          Sin informar: {missing.join(", ")}. Podés guardar la carga así, sin completar lo que no
-          conocés.
-        </p>
-      )}
+      {missing.length > 0 && <p className="care-note">{t("summary.missing", { fields: missing.join(", ") })}</p>}
     </div>
   )
 }

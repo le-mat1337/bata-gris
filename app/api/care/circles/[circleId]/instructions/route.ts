@@ -15,8 +15,8 @@ export async function GET(_request: Request, { params }: Context) {
     const { data, error } = await client.rpc("care_instruction_read", {
       p_circle: circleId,
     })
-    if (error) throw new CareError(503, "No pudimos cargar las indicaciones. Reintentá.")
-    if (!data) throw new CareError(404, "Acceso no disponible")
+    if (error) throw new CareError(503, "careInstructions.errors.loadInstructions")
+    if (!data) throw new CareError(404, "common.errors.accessUnavailable")
     return privateJson(instructionListSchema.parse(data))
   } catch (e) {
     return careFailure(e)
@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: Context) {
       p_circle: circleId,
       p_command: command,
     })
-    return instructionResult(data, error)
+    return await instructionResult(data, error)
   } catch (e) {
     return careFailure(e)
   }

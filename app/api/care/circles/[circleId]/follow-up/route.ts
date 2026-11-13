@@ -15,13 +15,13 @@ export async function GET(request: Request, { params }: Context) {
     const client = await instructionClient(circleId)
     const q = new URL(request.url).searchParams
     if ([...q.keys()].some((k) => !["schedule", "from", "to", "operation", "cursor"].includes(k)))
-      throw new CareError(400, "Revisá la consulta.")
+      throw new CareError(400, "careInstructions.errors.reviewQuery")
     if (q.has("operation")) {
       const { data, error } = await client.rpc("care_follow_receipt", {
         p_circle: circleId,
         p_operation: uuid(q.get("operation")!),
       })
-      return instructionResult(data, error)
+      return await instructionResult(data, error)
     }
     if (q.has("schedule")) {
       const from = q.get("from") || "",
@@ -32,23 +32,23 @@ export async function GET(request: Request, { params }: Context) {
         to < from ||
         (Date.parse(to) - Date.parse(from)) / 86400000 > 30
       )
-        throw new CareError(400, "Consultá hasta 31 días por vez.")
+        throw new CareError(400, "careFollowUp.errors.range")
       const { data, error } = await client.rpc("care_follow_read", {
         p_circle: circleId,
         p_schedule: uuid(q.get("schedule")!),
         p_from: from,
         p_to: to,
       })
-      if (error) throw new CareError(503, "No pudimos consultar el seguimiento.")
-      if (!data) throw new CareError(404, "Acceso no disponible")
+      if (error) throw new CareError(503, "careFollowUp.errors.readFailed")
+      if (!data) throw new CareError(404, "common.errors.accessUnavailable")
       return privateJson(followReadSchema.parse(data))
     }
     const { data, error } = await client.rpc("care_follow_list", {
       p_circle: circleId,
       p_cursor: q.has("cursor") ? uuid(q.get("cursor")!) : null,
     })
-    if (error) throw new CareError(503, "No pudimos consultar el seguimiento.")
-    if (!data) throw new CareError(404, "Acceso no disponible")
+    if (error) throw new CareError(503, "careFollowUp.errors.readFailed")
+    if (!data) throw new CareError(404, "common.errors.accessUnavailable")
     return privateJson(followListSchema.parse(data))
   } catch (e) {
     return careFailure(e)
@@ -64,15 +64,15 @@ export async function POST(request: Request, { params }: Context) {
       input = JSON.parse((await limitedBody(request, 65536)).toString("utf8"))
     } catch (e) {
       if (e instanceof CareError) throw e
-      throw new CareError(400, "Revisá la carga.")
+      throw new CareError(400, "careInstructions.errors.reviewPayload")
     }
     const parsed = followCommandSchema.safeParse(input)
-    if (!parsed.success) throw new CareError(400, "Revisá los campos de seguimiento.")
+    if (!parsed.success) throw new CareError(400, "careFollowUp.errors.reviewFields")
     const { data, error } = await client.rpc("care_follow_command", {
       p_circle: circleId,
       p_command: parsed.data,
     })
-    return instructionResult(data, error)
+    return await instructionResult(data, error)
   } catch (e) {
     return careFailure(e)
   }
