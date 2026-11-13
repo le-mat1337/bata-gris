@@ -45,5 +45,10 @@
     "connection": "Check your connection and try again. Until you're signed out, this browser may keep showing notifications.",
     "retry": "Try again",
     "back": "Back to BataGris"
+  },
+  "reminderSession": {
+    "title": "We couldn't sign you out",
+    "error": "{local, select, yes {Notifications were stopped in this browser.} other {We couldn't verify that notifications were turned off in this browser.}} We couldn't verify the remote removal or the sign-out. Please try again when you're online. Notifications already on their way might still appear.",
+    "retry": "Try signing out again"
   }
 }

@@ -45,5 +45,10 @@
     "connection": "Revisá la conexión y volvé a intentar. Hasta que se cierre, los avisos de este navegador pueden seguir apareciendo.",
     "retry": "Volver a intentar",
     "back": "Volver a BataGris"
+  },
+  "reminderSession": {
+    "title": "No pudimos cerrar la sesión",
+    "error": "{local, select, yes {Se detuvieron los avisos en este navegador.} other {No pudimos comprobar la desactivación local.}} No se comprobó la baja remota ni el cierre de sesión. Reintentá con conexión. Los avisos ya en tránsito podrían aparecer.",
+    "retry": "Reintentar cierre de sesión"
   }
 }
