@@ -7,7 +7,7 @@
 //   cuyo inglés es distinto); las sospechas heurísticas (tildes, palabras frecuentes) van al informe para revisar;
 // - sin desborde horizontal a 320 px (C-14);
 // - captura de pantalla.
-// Al final devuelve las cuentas al español. Uso: node scripts/check-i18n-browser.mjs [--out=<dir>] [--only=<prefijo>]
+// Al final devuelve las cuentas al español. Uso: node scripts/check-i18n-browser.mjs [--out=<dir>] [--only=<prefijo>] [--part=k/n]
 import fs from "node:fs"
 import path from "node:path"
 import assert from "node:assert/strict"
@@ -18,6 +18,9 @@ const MEDICO = process.env.MEDICO_BASE || "http://127.0.0.1:3121"
 const CUIDADO = process.env.CARE_BASE || "http://127.0.0.1:3125"
 const out = process.argv.find((a) => a.startsWith("--out="))?.slice(6) || "/tmp/i18n-capturas"
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7) || ""
+// --part=k/n: solo una de n partes de las rutas (para correr el barrido en tramos cortos).
+const [partK, partN] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) || "1/1").split("/").map(Number)
+let routeIndex = 0
 fs.mkdirSync(out, { recursive: true })
 const FIXTURES = "/tmp/fidelidad-fixtures.json"
 if (!fs.existsSync(FIXTURES)) execFileSync("node", ["docs/cuidador/evidence/fidelidad-ui/herramientas/fixtures-locales.mjs"], { stdio: "inherit" })
@@ -38,11 +41,13 @@ const load = (locale) => {
 const es = load("es-AR"), en = load("en-US")
 const NAMESPACES = [...new Set([...es.keys()].map((k) => k.split(".")[0]))]
 const fragments = new Set()
+// Un fragmento que también aparece en algún mensaje en inglés («, inclusive.») no distingue al español.
+const englishCorpus = [...en.values()].join("\n")
 for (const [key, text] of es) {
   if (en.get(key) === text) continue
   for (const piece of text.split(/\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/)) {
     const clean = piece.replace(/<\/?\w+>/g, " ").replace(/\s+/g, " ").trim()
-    if (clean.length >= 12 && /\p{L}{3,}/u.test(clean)) fragments.add(clean)
+    if (clean.length >= 12 && /\p{L}{3,}/u.test(clean) && !englishCorpus.includes(clean)) fragments.add(clean)
   }
 }
 const RAW_KEY = new RegExp(`\\b(?:${NAMESPACES.join("|")})\\.[a-z][A-Za-z0-9]*(?:\\.[A-Za-z0-9_]+)*\\b`)
@@ -109,11 +114,14 @@ async function backToSpanish(base, state) {
 
 async function sweep(label, base, route, state) {
   if (only && !label.startsWith(only)) return
+  if (routeIndex++ % partN !== partK - 1) return
   const where = `${label} ${route}`
   for (const width of [390, 320, 1440]) {
     const { context, page, consoleIssues } = await open(base, width, state)
     try {
-      const response = await page.goto(`${base}${route}`, { waitUntil: "networkidle" })
+      // Algunas pantallas dejan un pedido largo abierto (también en español): «load» y después red quieta con tope.
+      const response = await page.goto(`${base}${route}`, { waitUntil: "load" })
+      await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {})
       await settle(page)
       await page.waitForTimeout(400)
       const status = response?.status() ?? 0

@@ -320,7 +320,7 @@
   "diario": {
     "range": "{sameMonth, select, yes {{toMonth} {fromDay}–{toDay}} other {{fromMonth} {fromDay} – {toMonth} {toDay}}}",
     "copy": {
-      "mineTitle": "My summary before {name}'s doctor's visit",
+      "mineTitle": "My summary before the doctor's visit with {name}",
       "questionsHeading": "TO ASK THE DOCTOR:",
       "noQuestions": "You haven't marked any note as a “question” yet. When you add something to the journal, mark it as a question so it shows up here.",
       "daysHeading": "HOW THE PAST FEW DAYS WENT (your notes):",

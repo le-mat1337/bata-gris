@@ -329,7 +329,7 @@
     "link": {
       "title": "Enlace creado",
       "copy": "Copiar enlace",
-      "onlyOnce": "Este enlace se muestra una sola vez. La aplicación no envía mensajes."
+      "onlyOnce": "Este enlace se muestra una sola vez."
     },
     "detail": {
       "label": "Accesos de la ficha",

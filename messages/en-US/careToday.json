@@ -63,7 +63,7 @@
     "upcomingTitle": "Upcoming appointments",
     "upcomingMore": "And {count} more in the next 7 days.",
     "summariesTitle": "Summaries for the doctor's visit",
-    "summaryFor": "Summary for {name}'s doctor's visit",
+    "summaryFor": "{name}: summary for the doctor's visit",
     "view": "View",
     "caredTitle": "People you care for"
   },

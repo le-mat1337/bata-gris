@@ -329,7 +329,7 @@
     "link": {
       "title": "Link created",
       "copy": "Copy link",
-      "onlyOnce": "This link is shown only once. The app doesn't send messages."
+      "onlyOnce": "This link is shown only once."
     },
     "detail": {
       "label": "Patient record access",
