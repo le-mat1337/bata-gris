@@ -124,7 +124,10 @@ Propuestas de los tramos. Donde dos tramos eligieron distinto, rige esta tabla; 
 | pauta | directions | |
 | organización (del seguimiento) | plan | |
 | declarado/a · declarar | reported · report | «Declarado hecho» → «Reported done». |
-| Se realizó / No se realizó | Done / Not done | Botones. «sin registro» sigue siendo «not logged» (C-09). |
+| Se realizó / No se realizó | Done / Not done | Botones de tareas y ocasiones. «sin registro» sigue siendo «not logged» (C-09). |
+| ¿Se realizó? (turno) · Se realizó · No se realizó | Did it take place? · Took place · Didn't take place | Excepción para turnos: un turno «done» no suena natural. «Turno marcado como realizado» → «Saved: … took place». |
+| Fuente publicada · Profesional publicador | Source · Shared by | El valor guardado ya dice «Shared by a clinician in BataGris»: el rótulo no lo repite. |
+| Fuente declarada · Profesional declarado | Reported source · Reported clinician | |
 | carga (entrada) · Cargado por | entry · Added by | |
 | respaldo (adjunto) | attachment | |
 | Del médico · Lo último del médico | From the doctor · Latest from the doctor | |
