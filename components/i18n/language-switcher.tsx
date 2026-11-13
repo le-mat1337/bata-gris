@@ -6,6 +6,7 @@ import { LOCALES, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, type AppLocale } from "@
 import { cn } from "@/lib/utils"
 
 // Cada idioma se nombra en su propio idioma, para que lo encuentre quien no entiende el actual.
+// i18n-ignore: cada idioma se nombra en su propio idioma, igual en las dos interfaces
 const NAMES: Record<AppLocale, string> = { "es-AR": "Español", "en-US": "English" }
 const SHORT: Record<AppLocale, string> = { "es-AR": "es", "en-US": "en" }
 
