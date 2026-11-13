@@ -37,7 +37,7 @@ export function createAdminClient(): SupabaseClient {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
   if (!url || !serviceRoleKey) {
-    // Mensaje claro server-side; nunca se imprime el valor de la key.
+    // Mensaje claro server-side; nunca se imprime el valor de la key. i18n-ignore: error de configuración para desarrolladores, no se muestra.
     throw new Error(
       "Falta configuración del cliente admin de Supabase (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).",
     )
