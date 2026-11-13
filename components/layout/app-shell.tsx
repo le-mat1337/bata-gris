@@ -120,7 +120,7 @@ export function AppShell({ children, account }: { children: React.ReactNode; acc
               </nav>
               <div className="ml-auto flex items-center gap-2">
                 {doctor && (
-                  <NewConsultationButton className="gap-1.5 whitespace-nowrap px-3 text-body-sm font-semibold lg:gap-2 lg:px-4">
+                  <NewConsultationButton className="gap-1.5 whitespace-nowrap px-2.5 text-body-sm font-semibold sm:px-3 lg:gap-2 lg:px-4">
                     <Plus aria-hidden="true" />
                     {t("nav.newConsultation")}
                   </NewConsultationButton>
