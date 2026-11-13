@@ -9,6 +9,8 @@ const h = load("lib/care/hoy.ts")
 const c = load("lib/care/contracts.ts")
 const a = load("lib/care/avisos.ts")
 const disp = load("lib/care/reminder-dispatch.ts")
+const { translator } = load("lib/i18n/translator.ts")
+const es = translator("es-AR", "careReminders"), en = translator("en-US", "careReminders")
 let n = 0
 const check = async (fn) => { await fn(); n++ }
 const hoy = "2026-11-08"
@@ -51,8 +53,12 @@ await check(() => {
   assert.equal(a.noticeCommandSchema.safeParse({ action: "account", operationId: pref.operationId, expectedVersion: 1, enabled: true }).success, true)
   assert.equal(a.noticeCommandSchema.safeParse({ action: "remove_device", operationId: pref.operationId, expectedVersion: 1, deviceId: dev }).success, true)
   assert.equal(a.noticeCommandSchema.safeParse({ action: "selection", operationId: pref.operationId }).success, false)
-  assert.equal(a.noticeReasons.nothing_today, "No había nada pendiente")
-  assert.equal(a.noticeReasons.already_done, "Ya hiciste el check-in")
+  // ADR-042: los motivos son códigos; el texto sale de careReminders.reasons en el idioma de quien mira.
+  assert(a.isNoticeReason("nothing_today") && a.isNoticeReason("already_done") && a.isNoticeReason("quota") && !a.isNoticeReason("otro"))
+  assert.equal(es("reasons.nothing_today"), "No había nada pendiente")
+  assert.equal(es("reasons.already_done"), "Ya hiciste el check-in")
+  assert.equal(en("reasons.nothing_today"), "Nothing was pending")
+  for (const code of a.NOTICE_REASONS) assert(es.has(`reasons.${code}`) && en.has(`reasons.${code}`), code)
 })
 
 const ID = "3f1c2b9a-1d2e-4f3a-8b4c-5d6e7f8a9b0c", D = "4a1c2b9a-1d2e-4f3a-8b4c-5d6e7f8a9b0c", E = "6c1c2b9a-1d2e-4f3a-8b4c-5d6e7f8a9b0c"
@@ -112,6 +118,10 @@ await check(async () => {
     [v2({ locale: "es-ES", n: 1 }), "Tienes 1 cosa para hoy."],
     [v2({ kind: "semana", n: undefined }), "¿Cómo fue tu semana? Hacé el check-in en BataGris."],
     [v2({ kind: "semana", n: undefined, locale: "es-MX" }), "¿Cómo fue tu semana? Haz el check-in en BataGris."],
+    // ADR-042: con la interfaz en inglés el idioma efectivo es en-US.
+    [v2({ locale: "en-US" }), "You have 4 things for today."],
+    [v2({ locale: "en-US", n: 1 }), "You have 1 thing for today."],
+    [v2({ kind: "semana", n: undefined, locale: "en-US" }), "How was your week? Open BataGris for your weekly check-in."],
   ]
   for (const [payload, texto] of casos) {
     const sw = serviceWorker()
@@ -145,6 +155,12 @@ await check(async () => {
   await v1.push({ v: 1, id: ID, device: D, expires: futuro, locale: "es-AR" })
   assert.equal(v1.shown[0].body, "Tenés un recordatorio en BataGris. Abrí la app para verlo.")
   assert.deepEqual({ ...v1.shown[0].data }, { id: ID })
+  for (const [locale, body] of [["es-MX", "Tienes un recordatorio en BataGris. Abre la app para verlo."], ["en-US", "You have a reminder in BataGris. Open the app to see it."]]) {
+    const sw = serviceWorker()
+    await sw.push({ v: 1, id: ID, device: D, expires: futuro, locale })
+    assert.equal(sw.shown[0].title, "BataGris")
+    assert.equal(sw.shown[0].body, body)
+  }
 })
 
 console.log(`check-care-avisos: ${n} comprobaciones aprobadas`)

@@ -1,0 +1,13 @@
+{
+  "identical": [
+    "careAssist.provider.variants.esAR",
+    "careAssist.provider.variants.esMX",
+    "careAssist.provider.variants.esES",
+    "careAssist.reader.normal"
+  ],
+  "spanishInEnglish": [
+    "careAssist.provider.variants.esAR",
+    "careAssist.provider.variants.esMX",
+    "careAssist.provider.variants.esES"
+  ]
+}

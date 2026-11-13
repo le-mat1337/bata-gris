@@ -27,6 +27,7 @@ export const carePatientSummarySchema = z
       p.kind === "hospital"
         ? p.patientId !== null && p.hospitalId !== null && p.hospitalName !== null && p.person === null
         : p.patientId === null && p.hospitalId === null && p.hospitalName === null && p.person !== null,
+    // i18n-ignore: integridad de lo que devuelve la base; no se muestra
     "Vínculo inconsistente",
   )
 export type CarePatientSummary = z.infer<typeof carePatientSummarySchema>
@@ -127,7 +128,7 @@ export const carePasswordSchema = z
     confirmation: passwordSchema,
   })
   .strict()
-  .refine((v) => v.password === v.confirmation, "Las contraseñas deben coincidir.")
+  .refine((v) => v.password === v.confirmation, "careAccess.validation.passwordsMatch")
 export const careTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
 // Deliberately do not decode: percent-encoded alternatives and arbitrary destinations fail closed.
 export function careInviteReturn(value: unknown): string | null {

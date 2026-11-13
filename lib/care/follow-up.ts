@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { instructionRevisionSchema, validDate } from "./instructions"
+import { instructionRevisionSchema, validDate, type InstructionsT } from "./instructions"
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const instant = z.string().datetime({ offset: true })
 export const scheduleConfigSchema = z
@@ -105,12 +105,35 @@ export const followReceiptSchema = z
     replayed: z.boolean(),
   })
   .strict()
-// Closure reasons are stored by SQL as «Indicación <state>» with the English state (HAL-08).
-const CLOSED_STATES: Record<string, string> = { suspended: "suspendida", archived: "archivada", active: "vigente" }
-export function closureReason(reason: string | null | undefined) {
+// Textos que escribe SQL en español y se guardan así (HAL-08): se muestran con un mapa por idioma indexado por el
+// valor guardado. Un texto desconocido se muestra tal cual. Los motivos de coordinación (CU-05) pasan por acá
+// desde coordination-panel.
+const CLOSURE_KEYS = {
+  "Pauta corregida: revisar seguimiento": "regimenCorrected",
+  "Organización reemplazada": "planReplaced",
+  "Fuente profesional retirada: revisar organización. No indica suspender el tratamiento.": "sourceWithdrawn",
+  "Fuente profesional reemplazada: revisar organización. No indica suspender el tratamiento.": "sourceReplaced",
+  "No disponible por cierre o cambio de fuente.": "coordinationClosed",
+  "Propuesta vencida o no disponible por cambio de acceso.": "coordinationProposalExpired",
+  "Sin responsable: terminó la vigencia o cambió el acceso.": "coordinationNoHolder",
+} as const
+// «Indicación <estado>» lleva el estado en inglés (suspended, archived, active).
+const CLOSED_STATES = { suspended: "instructionSuspended", archived: "instructionArchived", active: "instructionActive" } as const
+export function closureReason(reason: string | null | undefined, t: InstructionsT) {
   if (!reason) return ""
-  const m = /^Indicación (\w+)$/.exec(reason)
-  return m && CLOSED_STATES[m[1]] ? `Indicación ${CLOSED_STATES[m[1]]}` : reason
+  if (Object.hasOwn(CLOSURE_KEYS, reason)) return t(`closures.${CLOSURE_KEYS[reason as keyof typeof CLOSURE_KEYS]}`)
+  const state = /^Indicación (\w+)$/.exec(reason)?.[1]
+  return state && Object.hasOwn(CLOSED_STATES, state) ? t(`closures.${CLOSED_STATES[state as keyof typeof CLOSED_STATES]}`) : reason
+}
+// Rótulos de ocasión generados (no escritos por una persona): «Condición informada» (SQL), «Diaria» (checklist
+// diario) y «Ocasión N» (valor inicial del formulario). Lo que escribió una persona se muestra tal cual.
+const OCCASION_KEYS = { "Condición informada": "condition", Diaria: "daily" } as const
+// Valor inicial guardado de cada momento del formulario completo (CU-03); se muestra con occasionLabel().
+export const slotLabel = (n: number) => `Ocasión ${n}` // i18n-ignore: valor guardado, no texto de pantalla
+export function occasionLabel(label: string, t: InstructionsT) {
+  if (Object.hasOwn(OCCASION_KEYS, label)) return t(`occasionLabels.${OCCASION_KEYS[label as keyof typeof OCCASION_KEYS]}`)
+  const n = /^Ocasión (\d+)$/.exec(label)?.[1]
+  return n ? t("occasionLabels.numbered", { n: Number(n) }) : label
 }
 export function dayInZone(zone: string, now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -123,38 +146,44 @@ export function dayInZone(zone: string, now = new Date()) {
 export function shiftDay(day: string, n: number) {
   return new Date(Date.parse(day + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10)
 }
-export function configProblem(c: ScheduleConfig): string | null {
+// Problemas como códigos: la pantalla traduce `careFollowUp.configProblems.<código>` y elige el campo a enfocar.
+export type ConfigProblem =
+  | "zone"
+  | "range"
+  | "interval"
+  | "mode"
+  | "conditional"
+  | "slots"
+  | "distinctSlots"
+  | "weekdays"
+export function configProblem(c: ScheduleConfig): ConfigProblem | null {
   try {
     dayInZone(c.zone)
   } catch {
-    return "Elegí una zona horaria IANA válida."
+    return "zone"
   }
-  if (!validDate(c.start) || (c.end && (!validDate(c.end) || c.end < c.start)))
-    return "Revisá inicio y fin inclusivo."
+  if (!validDate(c.start) || (c.end && (!validDate(c.end) || c.end < c.start))) return "range"
   if (c.mode === "interval")
-    return !c.hours || !c.anchor || c.slots.length || c.weekdays.length
-      ? "El intervalo requiere horas y un inicio con zona/offset explícito."
-      : null
-  if (c.hours || c.anchor) return "Revisá la modalidad."
-  if (c.mode === "conditional")
-    return c.slots.length || c.weekdays.length
-      ? "La condición no genera ocasiones periódicas."
-      : null
-  if (!c.slots.length || (c.mode === "once" && c.slots.length !== 1))
-    return "Definí las ocasiones diferenciadas."
+    return !c.hours || !c.anchor || c.slots.length || c.weekdays.length ? "interval" : null
+  if (c.hours || c.anchor) return "mode"
+  if (c.mode === "conditional") return c.slots.length || c.weekdays.length ? "conditional" : null
+  if (!c.slots.length || (c.mode === "once" && c.slots.length !== 1)) return "slots"
   if (new Set(c.slots.map((s) => s.time || s.label.trim().toLowerCase())).size !== c.slots.length)
-    return "Diferenciá cada ocasión."
-  if ((c.mode === "weekly") !== c.weekdays.length > 0) return "Elegí los días de la semana."
+    return "distinctSlots"
+  if ((c.mode === "weekly") !== c.weekdays.length > 0) return "weekdays"
   return null
 }
-export function occasionState(o: Occasion, zone: string, now: Date) {
-  if (o.cancelled) return "Cancelada"
+// «Sin registro» no es «No realizada» (C-09): solo una declaración cambia el resultado.
+export type OccasionStatus = "cancelled" | "done" | "notDone" | "notLogged" | "pending"
+export function occasionStatus(o: Occasion, zone: string, now: Date): OccasionStatus {
+  if (o.cancelled) return "cancelled"
   const result = o.history[0]?.outcome
-  if (result === "done") return "Realizada declarada"
-  if (result === "not_done") return "No realizada declarada"
-  return (o.at ? Date.parse(o.at) <= +now : o.date < dayInZone(zone, now))
-    ? "Sin registro"
-    : "Pendiente"
+  if (result === "done") return "done"
+  if (result === "not_done") return "notDone"
+  return (o.at ? Date.parse(o.at) <= +now : o.date < dayInZone(zone, now)) ? "notLogged" : "pending"
+}
+export function occasionState(o: Occasion, zone: string, now: Date, t: InstructionsT) {
+  return t(`occasionStates.${occasionStatus(o, zone, now)}`)
 }
 export function occasionCounts(items: Occasion[]) {
   const applicable = items.filter((o) => !o.cancelled)

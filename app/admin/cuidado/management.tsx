@@ -1,6 +1,7 @@
 "use client"
 import { useRef, useState, type ReactNode } from "react"
 import { Ban, Check, Clock3, Copy, KeyRound, Mail, Search, Send } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
@@ -18,24 +19,29 @@ import {
 import type { CareAdminPatient, CareAdminDetail, CareCommand, CareRole } from "@/lib/care/contracts"
 import { CareRecipientManagement } from "@/components/care/recipient-management"
 import { PatientAvatar } from "@/components/patients/patient-avatar"
-import { dayInWords, patientDocument, relativeMoment } from "@/lib/ui-patient"
+import { usePatientText } from "@/components/patients/use-patient-text"
+import { patientDocument, relativeMoment } from "@/lib/ui-patient"
 import { cn } from "@/lib/utils"
+import { useFormat } from "@/lib/i18n/use-format"
+import type { Translator } from "@/lib/i18n/types"
 import { CareAccountInvites, type CareAccountInvitation } from "./account-invites"
 
 type Tone = "warning" | "success" | "danger" | "neutral" | "brand"
-const states: Record<string, [string, Tone]> = {
-  pending: ["Pendiente", "warning"],
-  accepted: ["Aceptada", "success"],
-  revoked: ["Revocada", "danger"],
-  expired: ["Vencida", "neutral"],
-  processing: ["En proceso · resultado por comprobar", "brand"],
-  failed: ["Fallida", "danger"],
-  used: ["Usada", "success"],
-}
+// Tono de cada estado; el texto sale de admin.states.care.<estado>. Un estado desconocido se muestra como llegó.
+const TONES = {
+  pending: "warning",
+  accepted: "success",
+  revoked: "danger",
+  expired: "neutral",
+  processing: "brand",
+  failed: "danger",
+  used: "success",
+} satisfies Record<string, Tone>
 export type CareAccessRequest = { id: string; mail: string; when: string }
-const when = (value: string) => relativeMoment(value)
-const tag = (status: string) => {
-  const [label, tone] = states[status] ?? [status, "neutral" as Tone]
+const sr = (chunks: ReactNode) => <span className="sr-only">{chunks}</span>
+const tag = (status: string, t: Translator<"admin">) => {
+  const known = Object.hasOwn(TONES, status) ? (status as keyof typeof TONES) : null
+  const [label, tone]: [string, Tone] = known ? [t(`states.care.${known}`), TONES[known]] : [status, "neutral"]
   return (
     <StatusTag tone={tone} icon={status === "pending" ? <Clock3 aria-hidden="true" /> : undefined}>
       {label}
@@ -79,6 +85,12 @@ export function CareManagement({
   requests: CareAccessRequest[] | null
   accountInvitations: CareAccountInvitation[]
 }) {
+  const t = useTranslations("admin"),
+    format = useFormat(),
+    text = usePatientText()
+  const when = (value: string) => relativeMoment(value, new Date(), text)
+  // Fecha de nacimiento en palabras («1 de enero de 1986»), como día de calendario sin zona.
+  const birthDay = (day: string) => format.dateTime(`${day}T12:00:00Z`, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })
   const [hospitalId, setHospital] = useState(hospitals.length === 1 ? hospitals[0].id : ""),
     [query, setQuery] = useState("")
   const [results, setResults] = useState<CareAdminPatient[] | null>(null),
@@ -123,7 +135,7 @@ export function CareManagement({
       setCursor(data.cursor)
     } catch (e) {
       setResults(null)
-      setMessage(e instanceof Error ? e.message : "No pudimos buscar. Reintentá.")
+      setMessage(e instanceof Error ? e.message : t("care.searchFailed"))
     } finally {
       locked.current = false
       setBusy(false)
@@ -152,27 +164,18 @@ export function CareManagement({
       setUncertain(null)
       if (data.link) {
         setLink(new URL(data.link, window.location.origin).href)
-        setMessage(
-          data.mailSent
-            ? "Enlace creado y enviado por mail. Si no le llega, copialo y compartilo."
-            : "Enlace creado. Copialo y entregalo por tu canal habitual.",
-        )
-      } else
-        setMessage(
-          data.replayed && ["invite", "create_reset"].includes(command.kind)
-            ? "Operación comprobada. El enlace se mostró una sola vez. Si lo perdiste, revocalo y creá otro."
-            : "Cambio confirmado.",
-        )
+        setMessage(data.mailSent ? t("care.linkMailed") : t("care.linkCreated"))
+      } else setMessage(data.replayed && ["invite", "create_reset"].includes(command.kind) ? t("care.replayed") : t("care.changeConfirmed"))
       if (patientId) {
         try {
           await loadDetail(patientId)
         } catch {
-          setMessage("Cambio confirmado, pero no pudimos actualizar el detalle. Volvé a elegir la ficha para comprobarlo.")
+          setMessage(t("care.detailRefreshFailed"))
         }
       }
     } catch (e) {
       if (!(e instanceof Error) || e instanceof TypeError) setUncertain(command)
-      setMessage(e instanceof Error ? e.message : "No pudimos confirmar la operación.")
+      setMessage(e instanceof Error ? e.message : t("care.unconfirmed"))
     } finally {
       locked.current = false
       setBusy(false)
@@ -184,33 +187,33 @@ export function CareManagement({
   return (
     <div className="space-y-4">
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Card id="cuidado-solicitudes" title="Solicitudes de acceso" count={requests?.length} sub="Personas que pidieron un código desde la presentación del portal de cuidado.">
+        <Card id="cuidado-solicitudes" title={t("care.requests.title")} count={requests?.length} sub={t("care.requests.sub")}>
           {requests === null ? (
             <p role="alert" className="text-body-sm">
-              No pudimos cargar las solicitudes. Recargá para reintentar.
+              {t("care.requests.loadError")}
             </p>
           ) : requests.length === 0 ? (
-            <p className="text-body-sm text-ink-muted">Todavía no hay solicitudes.</p>
+            <p className="text-body-sm text-ink-muted">{t("care.requests.empty")}</p>
           ) : (
             <ul className="divide-y divide-line">
               {requests.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="break-all text-body font-semibold">{r.mail}</p>
-                    <p className="text-body-sm text-ink-muted">Pidió un código {r.when}</p>
+                    <p className="text-body-sm text-ink-muted">{t("care.requests.requested", { when: r.when })}</p>
                   </div>
                   <Button variant={prefill === r.mail ? "secondary" : "outline"} aria-pressed={prefill === r.mail} onClick={() => setPrefill(prefill === r.mail ? "" : r.mail)}>
                     {prefill === r.mail ? <Check aria-hidden="true" /> : <Mail aria-hidden="true" />}
-                    Usar este correo<span className="sr-only"> ({r.mail})</span>
+                    {t.rich("care.requests.useEmail", { mail: r.mail, sr })}
                   </Button>
                 </li>
               ))}
             </ul>
           )}
-          {prefill && <p className="text-body-sm text-ink-muted">Se completa en «Invitar al portal de cuidado» y en la invitación de la ficha que elijas.</p>}
+          {prefill && <p className="text-body-sm text-ink-muted">{t("care.requests.prefillHint")}</p>}
         </Card>
         <CareAccountInvites invitations={accountInvitations} prefill={prefill} />
-        <Card id="cuidado-ficha" title="Invitar a una ficha" sub="El código es el enlace de la invitación. Habilita el espacio de cuidado, no la historia clínica completa.">
+        <Card id="cuidado-ficha" title={t("care.record.title")} sub={t("care.record.sub")}>
           <form
             className="grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] sm:items-end"
             onSubmit={(e) => {
@@ -220,7 +223,7 @@ export function CareManagement({
           >
             <div className="space-y-1.5">
               <label htmlFor="care-hospital" className="block text-body-sm font-semibold">
-                Hospital activo
+                {t("care.record.hospital")}
               </label>
               <NativeSelect
                 id="care-hospital"
@@ -236,7 +239,7 @@ export function CareManagement({
                   generation.current++
                 }}
               >
-                <option value="">Elegí un hospital</option>
+                <option value="">{t("common.chooseHospital")}</option>
                 {hospitals.map((h) => (
                   <option key={h.id} value={h.id}>
                     {h.name}
@@ -246,7 +249,7 @@ export function CareManagement({
             </div>
             <div className="space-y-1.5">
               <label htmlFor="care-search" className="block text-body-sm font-semibold">
-                Nombre o documento de la ficha
+                {t("care.record.search")}
               </label>
               <Input
                 id="care-search"
@@ -261,12 +264,12 @@ export function CareManagement({
             </div>
             <Button variant="outline" disabled={disabled || !hospitalId}>
               <Search aria-hidden="true" />
-              Buscar fichas
+              {t("care.record.searchButton")}
             </Button>
           </form>
           {results && (
-            <div className="space-y-2" role="group" aria-label="Resultados de fichas">
-              {!results.length && <p className="text-body-sm text-ink-muted">No encontramos fichas en ese hospital.</p>}
+            <div className="space-y-2" role="group" aria-label={t("care.record.results")}>
+              {!results.length && <p className="text-body-sm text-ink-muted">{t("care.record.noResults")}</p>}
               <ul className="space-y-1">
                 {results.map((p) => (
                   <li key={p.id}>
@@ -278,7 +281,7 @@ export function CareManagement({
                       onClick={() => {
                         setLink("")
                         setMessage("")
-                        void loadDetail(p.id).catch(() => setMessage("No pudimos cargar la ficha. Volvé a elegirla."))
+                        void loadDetail(p.id).catch(() => setMessage(t("care.record.loadFailed")))
                       }}
                       className={cn(
                         "flex min-h-14 w-full items-center gap-3 rounded-control px-3 py-2 text-left",
@@ -289,8 +292,8 @@ export function CareManagement({
                       <span className="min-w-0 flex-1">
                         <span className="block break-words font-semibold">{p.full_name}</span>
                         <span className="block text-body-sm text-ink-muted tabular-nums">
-                          {patientDocument(p)}
-                          {p.birth_date ? ` · nació el ${dayInWords(p.birth_date)}` : ""}
+                          {patientDocument(p, text)}
+                          {p.birth_date ? ` · ${t("care.record.born", { date: birthDay(p.birth_date) })}` : ""}
                         </span>
                       </span>
                       {chosen === p.id && <Check className="size-5 text-brand-ink" aria-hidden="true" />}
@@ -300,7 +303,7 @@ export function CareManagement({
               </ul>
               {cursor && (
                 <Button disabled={disabled} variant="outline" onClick={() => void search(true)}>
-                  Mostrar más fichas
+                  {t("care.record.more")}
                 </Button>
               )}
             </div>
@@ -314,41 +317,42 @@ export function CareManagement({
       )}
       {uncertain && (
         <Button onClick={() => void send(uncertain)} disabled={busy}>
-          Comprobar resultado del mismo pedido
+          {t("care.checkResult")}
         </Button>
       )}
       {link && (
         <section aria-labelledby="cuidado-enlace" className="space-y-3 rounded-card border border-ok-border bg-ok-soft p-4">
           <h2 id="cuidado-enlace" className="text-block">
-            Enlace creado
+            {t("care.link.title")}
           </h2>
           <div className="flex flex-wrap gap-2">
-            <Input aria-label="Enlace creado" value={link} readOnly onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 font-mono text-body-sm" />
+            <Input aria-label={t("care.link.title")} value={link} readOnly onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 font-mono text-body-sm" />
             <Button
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(link)
-                  setMessage("Enlace copiado.")
+                  setMessage(t("common.linkCopied"))
                 } catch {
-                  setMessage("Seleccioná y copiá el enlace del campo.")
+                  setMessage(t("common.copyManually"))
                 }
               }}
             >
               <Copy aria-hidden="true" />
-              Copiar enlace
+              {t("care.link.copy")}
             </Button>
           </div>
-          <p className="text-body-sm">Este enlace se muestra una sola vez. La aplicación no envía mensajes.</p>
+          <p className="text-body-sm">{t("care.link.onlyOnce")}</p>
         </section>
       )}
       {detail && (
-        <section className="space-y-4 border-t border-line pt-5" aria-label="Accesos de la ficha">
+        <section className="space-y-4 border-t border-line pt-5" aria-label={t("care.detail.label")}>
           <div className="flex flex-wrap items-center gap-3">
             <PatientAvatar name={detail.patient.full_name} size="lg" />
             <div className="min-w-0 flex-1">
               <h2 className="break-words text-section">{detail.patient.full_name}</h2>
               <p className="text-body-sm text-ink-muted tabular-nums">
-                {patientDocument(detail.patient)} · {detail.patient.birth_date ? `nació el ${dayInWords(detail.patient.birth_date)}` : "nacimiento no informado"} ·{" "}
+                {patientDocument(detail.patient, text)} ·{" "}
+                {detail.patient.birth_date ? t("care.record.born", { date: birthDay(detail.patient.birth_date) }) : t("care.record.birthUnknown")} ·{" "}
                 {hospitals.find((h) => h.id === detail.patient.hospital_id)?.name}
               </p>
             </div>
@@ -357,14 +361,14 @@ export function CareManagement({
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(detail.patient.id)
-                  setMessage("Identificador de la ficha copiado.")
+                  setMessage(t("care.detail.idCopied"))
                 } catch {
-                  setMessage(`Identificador de la ficha: ${detail.patient.id}`)
+                  setMessage(t("care.detail.idValue", { id: detail.patient.id }))
                 }
               }}
             >
               <Copy aria-hidden="true" />
-              Copiar ID de la ficha
+              {t("care.detail.copyId")}
             </Button>
           </div>
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -394,78 +398,92 @@ export function CareManagement({
                 void send({ kind: "invite", input })
               }}
             >
-              <h3 className="text-block">Nueva invitación</h3>
+              <h3 className="text-block">{t("care.invite.title")}</h3>
               <fieldset disabled={disabled} className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <label htmlFor="invite-email" className="block text-body-sm font-semibold">
-                      Correo de quien recibe
+                      {t("care.invite.email")}
                     </label>
                     <Input id="invite-email" name="email" type="email" maxLength={320} required defaultValue={prefill} />
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="invite-name" className="block text-body-sm font-semibold">
-                      Nombre de quien recibe
+                      {t("care.invite.name")}
                     </label>
                     <Input id="invite-name" name="name" minLength={2} maxLength={120} required />
                   </div>
                 </div>
                 <fieldset className="space-y-2">
-                  <legend className="mb-1 text-body-sm font-semibold">Tipo de vínculo</legend>
+                  <legend className="mb-1 text-body-sm font-semibold">{t("care.invite.kind")}</legend>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <Choice name="role" value="caregiver" checked={role === "caregiver"} onChange={() => setRole("caregiver")} title="Cuidador/a" hint="Familiar o persona que acompaña." />
-                    <Choice name="role" value="patient" checked={role === "patient"} onChange={() => setRole("patient")} title="Paciente" hint="La persona titular de la ficha." />
+                    <Choice
+                      name="role"
+                      value="caregiver"
+                      checked={role === "caregiver"}
+                      onChange={() => setRole("caregiver")}
+                      title={t("care.invite.caregiver")}
+                      hint={t("care.invite.caregiverHint")}
+                    />
+                    <Choice name="role" value="patient" checked={role === "patient"} onChange={() => setRole("patient")} title={t("care.invite.patient")} hint={t("care.invite.patientHint")} />
                   </div>
                 </fieldset>
                 {role === "patient" ? (
                   <label className="flex min-h-11 items-start gap-3 py-1">
                     <input className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]" type="checkbox" required name="verified" />
-                    <span className="text-body-sm">Verifiqué que la cuenta destinataria corresponde a este paciente.</span>
+                    <span className="text-body-sm">{t("care.invite.verified")}</span>
                   </label>
                 ) : (
                   <>
                     <div className="space-y-1.5">
                       <label htmlFor="invite-relationship" className="block text-body-sm font-semibold">
-                        Relación de cuidado
+                        {t("care.invite.relationship")}
                       </label>
-                      <Input id="invite-relationship" name="relationship" minLength={2} maxLength={120} required placeholder="Por ejemplo: hija" />
+                      <Input id="invite-relationship" name="relationship" minLength={2} maxLength={120} required placeholder={t("care.invite.relationshipPlaceholder")} />
                     </div>
                     <fieldset className="space-y-2">
-                      <legend className="mb-1 text-body-sm font-semibold">Quién autorizó</legend>
+                      <legend className="mb-1 text-body-sm font-semibold">{t("care.invite.authorizedBy")}</legend>
                       <div className="grid gap-2 sm:grid-cols-2">
-                        <Choice name="authorizedBy" value="patient" checked={authorizer === "patient"} onChange={() => setAuthorizer("patient")} title="Paciente" hint="Lo autorizó la persona titular." />
+                        <Choice
+                          name="authorizedBy"
+                          value="patient"
+                          checked={authorizer === "patient"}
+                          onChange={() => setAuthorizer("patient")}
+                          title={t("care.invite.patient")}
+                          hint={t("care.invite.byPatientHint")}
+                        />
                         <Choice
                           name="authorizedBy"
                           value="representative"
                           checked={authorizer === "representative"}
                           onChange={() => setAuthorizer("representative")}
-                          title="Representante"
-                          hint="Lo autorizó su representante legal."
+                          title={t("care.invite.representative")}
+                          hint={t("care.invite.byRepresentativeHint")}
                         />
                       </div>
                     </fieldset>
                     <div className="space-y-1.5">
                       <label htmlFor="invite-reference" className="block text-body-sm font-semibold">
-                        Referencia administrativa de la autorización
+                        {t("care.invite.reference")}
                       </label>
                       <textarea className="field-input" id="invite-reference" name="reference" rows={2} minLength={10} maxLength={500} required aria-describedby="invite-reference-ayuda" />
                       <p id="invite-reference-ayuda" className="text-body-sm text-ink-muted">
-                        De 10 a 500 caracteres. Sin datos clínicos ni documentos adjuntos.
+                        {t("care.invite.referenceHint")}
                       </p>
                     </div>
                   </>
                 )}
                 <Button type="submit">
                   <Send aria-hidden="true" />
-                  Crear invitación
+                  {t("common.createInvitation")}
                 </Button>
-                <p className="text-body-sm text-ink-muted">Válida por 14 días. Los integrantes también pueden invitar familiares como cuidadores desde el portal; administración puede revocar cualquier acceso.</p>
+                <p className="text-body-sm text-ink-muted">{t("care.invite.validity")}</p>
               </fieldset>
             </form>
             <div className="space-y-4">
-              <Card id="cuidado-vinculos" title="Vínculos" count={detail.memberships.length}>
+              <Card id="cuidado-vinculos" title={t("care.memberships.title")} count={detail.memberships.length}>
                 {!detail.memberships.length ? (
-                  <p className="text-body-sm text-ink-muted">Sin vínculos.</p>
+                  <p className="text-body-sm text-ink-muted">{t("care.memberships.empty")}</p>
                 ) : (
                   <ul className="divide-y divide-line">
                     {detail.memberships.map((m) => (
@@ -474,17 +492,20 @@ export function CareManagement({
                           <div className="min-w-0">
                             <h3 className="break-words text-body font-semibold">{m.name}</h3>
                             <p className="break-all text-body-sm text-ink-muted">
-                              {m.role === "patient" ? "Paciente" : "Cuidador/a"} · {m.invitationEmail} · alta {when(m.created_at)}
-                              {m.revoked_at ? (m.revoked_by === m.user_id ? ` · dejó de acompañar ${when(m.revoked_at)}` : ` · revocado ${when(m.revoked_at)}`) : ""}
+                              {m.role === "patient" ? t("care.invite.patient") : t("care.invite.caregiver")} · {m.invitationEmail} ·{" "}
+                              {t("care.memberships.added", { when: when(m.created_at) })}
+                              {m.revoked_at
+                                ? ` · ${m.revoked_by === m.user_id ? t("care.memberships.left", { when: when(m.revoked_at) }) : t("care.memberships.revokedAt", { when: when(m.revoked_at) })}`
+                                : ""}
                             </p>
                           </div>
                           {m.revoked_at ? (
                             <StatusTag tone="neutral" dashed icon={<Ban aria-hidden="true" />}>
-                              Revocado
+                              {t("care.memberships.revoked")}
                             </StatusTag>
                           ) : (
                             <StatusTag tone="success" icon={<Check aria-hidden="true" />}>
-                              Activo
+                              {t("care.memberships.active")}
                             </StatusTag>
                           )}
                         </div>
@@ -495,15 +516,15 @@ export function CareManagement({
                               disabled={disabled}
                               onClick={() =>
                                 setConfirmation({
-                                  title: "Crear recuperación de contraseña",
-                                  description: `${m.hasStaffAccess ? "Esta cuenta también tiene perfil de personal. " : ""}El enlace permite cambiar la contraseña global de la cuenta, incluidos otros ámbitos. Dura 3 días y no cambia permisos.`,
-                                  label: "Crear recuperación",
+                                  title: t("care.memberships.resetTitle"),
+                                  description: t("care.memberships.resetDescription", { staff: String(m.hasStaffAccess) }),
+                                  label: t("care.memberships.resetLabel"),
                                   command: { kind: "create_reset", userId: m.user_id, operationId: crypto.randomUUID() },
                                 })
                               }
                             >
                               <KeyRound aria-hidden="true" />
-                              Crear recuperación<span className="sr-only"> para {m.name}</span>
+                              {t.rich("care.memberships.resetButton", { name: m.name, sr })}
                             </Button>
                             <Button
                               variant="ghost"
@@ -511,14 +532,14 @@ export function CareManagement({
                               disabled={disabled}
                               onClick={() =>
                                 setConfirmation({
-                                  title: "Revocar vínculo",
-                                  description: "Retira el acceso a esta ficha. La cuenta, sus otros vínculos y su acceso de trabajo se conservan.",
-                                  label: "Revocar vínculo",
+                                  title: t("care.memberships.revokeTitle"),
+                                  description: t("care.memberships.revokeDescription"),
+                                  label: t("care.memberships.revokeTitle"),
                                   command: { kind: "revoke_membership", membershipId: m.id, operationId: crypto.randomUUID() },
                                 })
                               }
                             >
-                              Revocar vínculo<span className="sr-only"> de {m.name}</span>
+                              {t.rich("care.memberships.revokeButton", { name: m.name, sr })}
                             </Button>
                           </div>
                         )}
@@ -527,9 +548,9 @@ export function CareManagement({
                   </ul>
                 )}
               </Card>
-              <Card id="cuidado-invitaciones" title="Invitaciones" count={detail.invitations.length}>
+              <Card id="cuidado-invitaciones" title={t("care.invitations.title")} count={detail.invitations.length}>
                 {!detail.invitations.length ? (
-                  <p className="text-body-sm text-ink-muted">Sin invitaciones.</p>
+                  <p className="text-body-sm text-ink-muted">{t("care.invitations.empty")}</p>
                 ) : (
                   <ul className="divide-y divide-line">
                     {detail.invitations.map((i) => (
@@ -538,20 +559,25 @@ export function CareManagement({
                           <div className="min-w-0">
                             <h3 className="break-words text-body font-semibold">{i.name}</h3>
                             <p className="break-all text-body-sm text-ink-muted">
-                              {i.email} · {i.role === "patient" ? "Paciente" : "Cuidador/a"} · creada {when(i.created_at)} · vence {when(i.expires_at)}
-                              {i.invited_by_membership ? ` · desde el círculo, por ${i.invitedByName ?? "un integrante"}` : ""}
+                              {i.email} · {i.role === "patient" ? t("care.invite.patient") : t("care.invite.caregiver")} ·{" "}
+                              {t("care.invitations.created", { when: when(i.created_at) })} · {t("common.expires", { when: when(i.expires_at) })}
+                              {i.invited_by_membership ? ` · ${t("care.invitations.fromCircle", { name: i.invitedByName ?? t("care.invitations.someMember") })}` : ""}
                             </p>
                           </div>
-                          {tag(i.status)}
+                          {tag(i.status, t)}
                         </div>
                         <details className="text-body-sm">
-                          <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand-ink">Comprobación administrativa</summary>
+                          <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand-ink">{t("care.invitations.check")}</summary>
                           <p>
                             {i.identity_verified
-                              ? "Identidad del paciente verificada"
-                              : `${i.relationship} · Autorizó: ${i.authorized_by === "patient" ? "paciente" : "representante"} · ${i.authorization_reference}`}
+                              ? t("care.invitations.identityVerified")
+                              : t("care.invitations.authorization", {
+                                  relationship: i.relationship ?? "",
+                                  by: i.authorized_by === "patient" ? "patient" : "representative",
+                                  reference: i.authorization_reference ?? "",
+                                })}
                           </p>
-                          <p className="break-all text-meta text-ink-muted">Registró: {i.created_by}</p>
+                          <p className="break-all text-meta text-ink-muted">{t("care.invitations.recordedBy", { id: i.created_by })}</p>
                         </details>
                         {["pending", "expired"].includes(i.status) && (
                           <Button
@@ -561,14 +587,14 @@ export function CareManagement({
                             disabled={disabled}
                             onClick={() =>
                               setConfirmation({
-                                title: "Revocar invitación",
-                                description: "Este enlace dejará de permitir la aceptación. Si ya fue aceptado, deberás revocar el vínculo.",
-                                label: "Revocar invitación",
+                                title: t("care.invitations.revokeTitle"),
+                                description: t("care.invitations.revokeDescription"),
+                                label: t("care.invitations.revokeTitle"),
                                 command: { kind: "revoke_invitation", invitationId: i.id, operationId: crypto.randomUUID() },
                               })
                             }
                           >
-                            Revocar invitación<span className="sr-only"> de {i.name}</span>
+                            {t.rich("care.invitations.revokeButton", { name: i.name, sr })}
                           </Button>
                         )}
                       </li>
@@ -577,19 +603,19 @@ export function CareManagement({
                 )}
               </Card>
               <CareRecipientManagement key={detail.patient.id} patientId={detail.patient.id} />
-              <Card id="cuidado-recuperaciones" title="Recuperaciones de las cuentas vinculadas" count={detail.resets.length}>
+              <Card id="cuidado-recuperaciones" title={t("care.resets.title")} count={detail.resets.length}>
                 {!detail.resets.length ? (
-                  <p className="text-body-sm text-ink-muted">Sin recuperaciones.</p>
+                  <p className="text-body-sm text-ink-muted">{t("care.resets.empty")}</p>
                 ) : (
                   <ul className="divide-y divide-line">
                     {detail.resets.map((r) => (
                       <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                         <div className="min-w-0">
                           <p className="break-words text-body font-semibold">{detail.memberships.find((m) => m.user_id === r.user_id)?.name}</p>
-                          <p className="text-body-sm text-ink-muted">Vence {when(r.expires_at)}</p>
+                          <p className="text-body-sm text-ink-muted">{t("care.resets.expires", { when: when(r.expires_at) })}</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
-                          {tag(r.status)}
+                          {tag(r.status, t)}
                           {["pending", "processing", "expired"].includes(r.status) && (
                             <Button
                               variant="ghost"
@@ -597,15 +623,14 @@ export function CareManagement({
                               disabled={disabled}
                               onClick={() =>
                                 setConfirmation({
-                                  title: "Revocar recuperación",
-                                  description:
-                                    "Impide volver a usar el enlace. Si el cambio de contraseña ya salió hacia el servicio de cuentas, revocar no puede cancelar esa solicitud.",
-                                  label: "Revocar recuperación",
+                                  title: t("care.resets.revokeTitle"),
+                                  description: t("care.resets.revokeDescription"),
+                                  label: t("care.resets.revokeTitle"),
                                   command: { kind: "revoke_reset", resetId: r.id, operationId: crypto.randomUUID() },
                                 })
                               }
                             >
-                              Revocar recuperación
+                              {t("care.resets.revokeTitle")}
                             </Button>
                           )}
                         </div>
@@ -630,7 +655,7 @@ export function CareManagement({
             <AlertDialogDescription>{confirmation?.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={busy}
               onClick={(e) => {
@@ -638,7 +663,7 @@ export function CareManagement({
                 if (confirmation) void send(confirmation.command)
               }}
             >
-              {busy ? "Comprobando…" : (confirmation?.label ?? "Confirmar")}
+              {busy ? t("care.dialog.checking") : (confirmation?.label ?? t("care.dialog.confirm"))}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

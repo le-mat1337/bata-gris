@@ -1,5 +1,6 @@
 "use client"
 import { useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { confirmAction } from "@/components/ui/confirm-dialog"
 import {
@@ -35,6 +36,8 @@ export function NewPatientModal({
   onComplete: (patient: RegisteredPatient) => void
   returnFocus?: () => void
 }) {
+  const t = useTranslations("patients")
+  const common = useTranslations("common.ui")
   const [value, setValue] = useState<Registration>(START)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submitted, setSubmitted] = useState(false)
@@ -70,12 +73,10 @@ export function NewPatientModal({
     if (
       (dirty || uncertain) &&
       !(await confirmAction({
-        title: "¿Descartar el alta?",
-        description: uncertain
-          ? "El alta pudo completarse. Reintentá el guardado para recuperar su resultado antes de cerrar. Si salís, revisá Pacientes antes de iniciar otra alta."
-          : "Se perderán los datos que escribiste. Todavía no se guardó la ficha.",
-        confirmLabel: "Descartar y cerrar",
-        cancelLabel: "Seguir editando",
+        title: t("newPatientModal.discardTitle"),
+        description: uncertain ? t("newPatientModal.discardUncertain") : t("newPatientModal.discardDescription"),
+        confirmLabel: t("newPatientModal.discardConfirm"),
+        cancelLabel: t("shared.keepEditing"),
         tone: "danger",
       }))
     )
@@ -120,16 +121,14 @@ export function NewPatientModal({
         if (r.status >= 500) throw new Error()
         sent.current = null
         setUncertain(false)
-        setError(data.error || "No se pudo guardar. Revisá los datos y reintentá.")
+        setError(data.error || t("newPatientModal.saveFailed"))
         return
       }
       if (typeof data.patientId !== "string") throw new Error()
       onComplete({ id: data.patientId })
     } catch {
       setUncertain(true)
-      setError(
-        "No se pudo confirmar la respuesta. Tus datos siguen acá. Reintentá el mismo guardado: se recupera la ficha si ya se creó, sin duplicarla.",
-      )
+      setError(t("newPatientModal.saveUnconfirmed"))
     } finally {
       lock.current = false
       setBusy(false)
@@ -140,8 +139,8 @@ export function NewPatientModal({
     <PatientDialog
       wide
       busy={busy}
-      title="Nuevo paciente"
-      description="Los campos con * son obligatorios. Si un dato no se conoce, marcalo como no informado."
+      title={t("shared.newPatient")}
+      description={t("newPatientModal.description")}
       bodyRef={body}
       onRequestClose={() => void close()}
       onOpenAutoFocus={(e) => {
@@ -155,13 +154,13 @@ export function NewPatientModal({
       footer={
         <>
           {match.unresolved && !uncertain && (
-            <p className="mr-auto text-body-sm text-ink-muted">Elegí la ficha existente o confirmá una ficha separada.</p>
+            <p className="mr-auto text-body-sm text-ink-muted">{t("newPatientModal.resolveMatches")}</p>
           )}
           <Button type="button" variant="outline" disabled={busy} onClick={() => void close()}>
-            Cancelar
+            {common("cancel")}
           </Button>
           <Button type="button" disabled={busy || blocked} onClick={() => void save()}>
-            {busy ? "Guardando paciente…" : uncertain ? "Reintentar guardado" : "Guardar paciente"}
+            {busy ? t("newPatientModal.saving") : uncertain ? t("newPatientModal.retrySave") : t("newPatientModal.save")}
           </Button>
         </>
       }
@@ -195,11 +194,10 @@ export function NewPatientModal({
               onSeparate={async () => {
                 if (
                   await confirmAction({
-                    title: "¿Crear una ficha separada?",
-                    description:
-                      "Confirmá que verificaste las identidades mostradas. Se creará otra ficha con el mismo documento; no se fusionarán registros ni historiales.",
-                    confirmLabel: "Confirmar ficha separada",
-                    cancelLabel: "Volver a revisar",
+                    title: t("newPatientModal.separateTitle"),
+                    description: t("newPatientModal.separateDescription"),
+                    confirmLabel: t("shared.confirmSeparate"),
+                    cancelLabel: t("newPatientModal.reviewAgain"),
                   })
                 )
                   match.confirmAll()

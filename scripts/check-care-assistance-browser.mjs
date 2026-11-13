@@ -351,7 +351,7 @@ try{
   const list=await body(await ctx.request.get(api("summaries")))
   f.summaryId=list.summaries[0].id
   const authentic=await body(await ctx.request.get(api(`summaries?id=${f.summaryId}`)))
-  const sections=load("lib/care/summary-presentation.ts").summarySections(authentic)
+  const {translator}=load("lib/i18n/translator.ts"),sections=load("lib/care/summary-presentation.ts").summarySections(authentic,{summaries:translator("es-AR","careSummaries"),instructions:translator("es-AR","careInstructions")},"es-AR")
   if(!await reader.locator("details").evaluate(el=>el.open))await reader.getByText("Secciones y controles de escucha",{exact:true}).click()
   for(let i=0;i<sections.length;i++){
     await page.evaluate(()=>{window.cu05.said=[]})

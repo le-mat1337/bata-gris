@@ -5,6 +5,7 @@ import {
   registrationSchema,
   registrationRow,
   registrationPayload,
+  maxCharsKey,
   STEP_FIELDS,
   type Registration,
 } from "./registration"
@@ -12,7 +13,6 @@ import { isCountry } from "./countries"
 import type { ConsultationPatient } from "@/lib/consultations/types"
 
 export type PatientDetails = ConsultationPatient & { admin_version: number }
-export const DETAIL_TABS = ["Identificación", "Contacto y domicilio", "Cobertura"]
 export const registrationColumns: Record<keyof Registration, string> = {
   firstName: "first_name",
   lastName: "last_name",
@@ -63,11 +63,11 @@ export const detailsRequestSchema = z
   .object({
     registration: z.record(z.unknown()),
     version: z.number().int().positive(),
-    complementaryStudies: z.string().max(5000),
+    complementaryStudies: z.string().max(5000, maxCharsKey(5000)),
     confirmDocumentMatch: z.boolean().default(false),
   })
   .strict()
-/** Apply the registration rules to modified groups; incomplete historical groups can remain untouched. */
+/** Apply the registration rules to modified groups; incomplete historical groups can remain untouched. Messages are keys. */
 export function validateDetails(value: Registration, original: Registration) {
   const parsed = registrationSchema.safeParse(value)
   if (parsed.success) return {}

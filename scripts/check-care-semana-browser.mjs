@@ -21,6 +21,8 @@ if (!fs.existsSync(FIXTURES)) execFileSync("node", ["docs/cuidador/evidence/fide
 const f = JSON.parse(fs.readFileSync(FIXTURES, "utf8"))
 const U = f.accounts.camila.id
 const sem = load("lib/care/semana.ts")
+// ADR-042: los textos salen del traductor en español (mismo texto que antes de la migración a mensajes).
+const tr = load("lib/i18n/translator.ts").translator("es-AR", "careWellbeing")
 const zona = "America/Argentina/Buenos_Aires"
 const checks = [], errors = [], audits = []
 const ok = (s) => { checks.push(s); console.log("OK:", s) }
@@ -134,15 +136,15 @@ try {
     await form.getByRole("button", { name: "Guardar y ver mi puntaje" }).click()
     const res = page.getByRole("region", { name: "Tu semana" })
     await res.getByRole("img", { name: "Puntaje de bienestar: 10 de 100" }).waitFor()
-    await res.getByText(sem.TENDENCIA.bajo).waitFor()
-    await res.getByText(sem.consejo({ sueno: 0, cansancio: 4, animo: 2, tiempo: 0, ayuda: false }, 10).texto).waitFor()
+    await res.getByText(tr("weekly.trend.bajo")).waitFor()
+    await res.getByText(sem.consejo({ sueno: 0, cansancio: 4, animo: 2, tiempo: 0, ayuda: false }, 10, tr).texto).waitFor()
     assert.equal(await res.getByRole("link", { name: "Hacer la escala de sobrecarga" }).getAttribute("href"), "/cuidado/bienestar/sobrecarga")
     await page.getByRole("heading", { name: /^Recursos de apoyo/ }).waitFor()
-    await page.getByText(sem.AVISO).first().waitFor()
+    await page.getByText(tr("weekly.notice")).first().waitFor()
     const hist = page.getByRole("region", { name: "Tus semanas" })
     const filas = (await hist.getByRole("listitem").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim())
     assert.equal(filas.length, 2, JSON.stringify(filas))
-    assert.match(filas[1], new RegExp(`^${sem.semanaDel(anterior)} · 70`))
+    assert.match(filas[1], new RegExp(`^${sem.semanaDel(anterior, tr, "es-AR")} · 70`))
     assert.match(filas[0], / · 10$/)
     await shots(page, "semana-resultado")
     ok("Check-in semanal: cinco preguntas con los extremos escritos; sin consentimiento no guarda; la semana de la maqueta da 10, «bajó» contra 70, consejo de apoyo con la escala de sobrecarga y recursos del país, aviso orientativo e historial")
@@ -153,7 +155,7 @@ try {
     await goto(page, "/cuidado")
     const vos = page.getByRole("region", { name: "Cómo estás vos" })
     await vos.getByRole("img", { name: "Puntaje de bienestar: 10 de 100" }).waitFor()
-    await vos.getByText(sem.TENDENCIA.bajo).waitFor()
+    await vos.getByText(tr("weekly.trend.bajo")).waitFor()
     assert.equal(await vos.getByRole("link", { name: "Ver tu semana" }).getAttribute("href"), "/cuidado/bienestar/semana")
     await vos.getByText("Solo vos ves esto.").waitFor()
     await goto(page, "/cuidado/bienestar")
@@ -200,7 +202,7 @@ try {
     await form.getByRole("button", { name: "Guardar y ver mi puntaje" }).click()
     const res = page.getByRole("region", { name: "Tu semana" })
     await res.getByRole("img", { name: "Puntaje de bienestar: 100 de 100" }).waitFor()
-    await res.getByText(sem.TENDENCIA.subio).waitFor()
+    await res.getByText(tr("weekly.trend.subio")).waitFor()
     assert.equal(await page.getByRole("heading", { name: /^Recursos de apoyo/ }).count(), 0, "sin recursos en una buena semana")
     assert.equal(await page.getByRole("region", { name: "Tus semanas" }).getByRole("listitem").count(), 2, "rehacer reemplaza")
     await page.getByRole("button", { name: "Borrar mi historial" }).click()

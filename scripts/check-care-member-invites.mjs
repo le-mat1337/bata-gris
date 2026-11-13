@@ -27,7 +27,14 @@ assert(!m.memberInvitationsReadSchema.safeParse({ status: 200, items: [{ ...item
 const sql = fs.readFileSync("supabase/migrations/202610260001_care_member_invitations.sql", "utf8")
 const codes = new Set([...sql.matchAll(/"code":"([a-z_]+)"/g)].map((x) => x[1]))
 assert(codes.size >= 8, "La migración declara sus códigos")
+// ADR-042: cada código apunta a una clave de messages/*, que se traduce en el borde con el idioma del pedido.
+const { fullTranslator } = load("lib/i18n/translator.ts")
+const es = fullTranslator("es-AR"), en = fullTranslator("en-US")
 for (const code of codes) assert(m.memberInviteMessages[code], `Falta mensaje para ${code}`)
-for (const text of Object.values(m.memberInviteMessages)) assert.doesNotMatch(text, /enviad|enviamos|te avisamos/i, "Bata Gris no envía invitaciones")
+for (const key of Object.values(m.memberInviteMessages)) {
+  assert.notEqual(es(key), key, `La clave ${key} existe en español`)
+  assert.doesNotMatch(es(key), /enviad|enviamos|te avisamos/i, "Bata Gris no envía invitaciones")
+  assert.doesNotMatch(en(key), /\bsent\b|we emailed|we'll (?:let you know|notify)/i, "Tampoco en inglés")
+}
 assert.match(m.memberInviteLink("abc"), /^\/invite\/care\/abc$/)
 console.log("check-care-member-invites: ok")

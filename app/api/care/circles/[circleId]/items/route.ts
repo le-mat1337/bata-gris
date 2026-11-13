@@ -5,20 +5,20 @@ type Context = { params: Promise<{ circleId: string }> }
 
 // Turnos, médicos del familiar, trámites, gastos y cobertura del círculo (prototipo de la CEO).
 function result(data: { status: number; code?: string } | null, error: unknown) {
-  if (error || !data) throw new CareError(503, "No pudimos comprobar el resultado. Reintentá.")
-  if (data.status === 409) throw new CareError(409, "Otra persona cambió este dato. Actualizá la lista antes de volver a guardar.")
-  if (data.status === 404) throw new CareError(404, "Acceso no disponible")
-  if (data.status === 403) throw new CareError(403, "Solo quien la escribió puede cambiarla.")
-  if (data.status !== 200) throw new CareError(400, data.code === "volume_limit" ? "Se alcanzó el límite de registros." : "Revisá los datos.")
+  if (error || !data) throw new CareError(503, "careInstructions.errors.itemResultUnverified")
+  if (data.status === 409) throw new CareError(409, "careInstructions.errors.itemConflict")
+  if (data.status === 404) throw new CareError(404, "common.errors.accessUnavailable")
+  if (data.status === 403) throw new CareError(403, "careInstructions.errors.itemAuthorOnly")
+  if (data.status !== 200) throw new CareError(400, data.code === "volume_limit" ? "careInstructions.errors.itemVolumeLimit" : "careInstructions.errors.reviewData")
   return data
 }
 export async function GET(request: Request, { params }: Context) {
   try {
     const { circleId } = await params
     const q = new URL(request.url).searchParams
-    if ([...q.keys()].some((k) => k !== "kind") || q.getAll("kind").length !== 1) throw new CareError(400, "Revisá la consulta.")
+    if ([...q.keys()].some((k) => k !== "kind") || q.getAll("kind").length !== 1) throw new CareError(400, "careInstructions.errors.reviewQuery")
     const kind = itemKindSchema.safeParse(q.get("kind"))
-    if (!kind.success) throw new CareError(400, "Revisá la consulta.")
+    if (!kind.success) throw new CareError(400, "careInstructions.errors.reviewQuery")
     const client = await instructionClient(circleId)
     const { data, error } = await client.rpc("care_circle_items_list", { p_circle: circleId, p_kind: kind.data })
     return privateJson(circleItemsSchema.parse(result(data, error)))
@@ -35,10 +35,10 @@ export async function POST(request: Request, { params }: Context) {
       raw = JSON.parse((await limitedBody(request, 20000)).toString("utf8"))
     } catch (e) {
       if (e instanceof CareError) throw e
-      throw new CareError(400, "Revisá los datos.")
+      throw new CareError(400, "careInstructions.errors.reviewData")
     }
     const parsed = itemCommandSchema.safeParse(raw)
-    if (!parsed.success) throw new CareError(400, "Revisá los datos.")
+    if (!parsed.success) throw new CareError(400, "careInstructions.errors.reviewData")
     const problem = itemProblem(parsed.data)
     if (problem) throw new CareError(400, problem)
     const client = await instructionClient(circleId)

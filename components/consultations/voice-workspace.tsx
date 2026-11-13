@@ -2,6 +2,7 @@
 import { ConsultationScheduling } from "@/components/scheduling/consultation-scheduling"
 import { useLayoutEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import {
   ArrowLeft,
   Check,
@@ -21,7 +22,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { StatusTag } from "@/components/ui/status-tag"
 import { SAMPLE_RATE } from "@/lib/voice/audio"
-import { momentInWords } from "@/lib/ui-patient"
+import { momentText, untilText } from "@/lib/consultations/format"
+import { useFormat } from "@/lib/i18n/use-format"
 import { cn } from "@/lib/utils"
 import { ConsultationHeader, type ConsultationPhase } from "./consultation-header"
 import { ReadField, ReviewIndex, ReviewSection, sectionMarks } from "./review-document"
@@ -31,20 +33,16 @@ import { Textarea } from "@/components/ui/textarea"
 import { PatientDataModal } from "@/components/patients/patient-data-modal"
 import { useDeviceCalendar } from "@/components/home/use-device-calendar"
 import { useVoiceConsultation } from "@/hooks/use-voice-consultation"
-import {
-  documentSections,
-  sameSources,
-  TRIAGE,
-  type ConsultationDocument,
-  type Snapshot,
-} from "@/lib/voice/contracts"
+import { sameSources, type ConsultationDocument, type Snapshot } from "@/lib/voice/contracts"
+import { documentSectionTexts } from "@/lib/voice/sections"
+import { PRIORITY_LEVELS, priorityColor, priorityLabel, priorityReference } from "@/lib/ui-priority"
 import type { PatientDetails } from "@/lib/patients/details"
 import {
   ConsultationContextBar,
   ConsultationPatientCard,
   ConsultationSources,
 } from "./consultation-context-panel"
-import { CONSULTATIONS_BACK, type BackTarget } from "@/lib/ui-back"
+import { consultationsBack, type BackTarget } from "@/lib/ui-back"
 import { DiagnosisReview } from "./diagnosis-review"
 import { RecoverableRecorder, type RecorderProgress } from "./recoverable-recorder"
 import { useWorkProtection } from "./work-protection"
@@ -55,12 +53,17 @@ import { PrioritySelector } from "./priority-selector"
 export function VoiceWorkspace({
   id,
   patient: initialPatient,
-  back = CONSULTATIONS_BACK,
+  back: backTo,
 }: {
   id: string
   patient: PatientDetails
   back?: BackTarget
 }) {
+  const t = useTranslations("consultations")
+  const tv = useTranslations("voice")
+  const tShell = useTranslations("staffShell")
+  const back = backTo ?? consultationsBack(tShell)
+  const { locale } = useFormat()
   const [patient, setPatient] = useState(initialPatient)
   const [patientModalOpen, setPatientModalOpen] = useState(false)
   const patientTrigger = useRef<HTMLButtonElement | null>(null)
@@ -125,9 +128,9 @@ export function VoiceWorkspace({
               <ArrowLeft aria-hidden="true" className="size-4" />
               {back.label}
             </Link>
-            <h1 className="text-title-sm">Consulta</h1>
+            <h1 className="text-title-sm">{t("workspace.title")}</h1>
           </header>
-          <aside aria-label="Ficha y antecedentes" className="voice-rail">
+          <aside aria-label={t("workspace.railLabel")} className="voice-rail">
             <ConsultationPatientCard patient={patient} onOpen={openPatient} />
           </aside>
           <section className="voice-main space-y-3 rounded-card border border-line bg-surface p-5 shadow-card">
@@ -135,13 +138,13 @@ export function VoiceWorkspace({
               <div role="alert" className="space-y-3">
                 <p className="font-medium text-danger-ink">{work.error}</p>
                 <Button variant="outline" onClick={() => void work.reload(true)}>
-                  Reintentar
+                  {t("workspace.retry")}
                 </Button>
               </div>
             ) : (
               <>
                 <p role="status" className="sr-only">
-                  Cargando consulta y antecedentes…
+                  {t("workspace.loading")}
                 </p>
                 <Skeleton className="h-6 w-1/3" />
                 <Skeleton className="h-24 w-full" />
@@ -218,9 +221,9 @@ export function VoiceWorkspace({
       }}
       onGenerate={() => {
         void confirmAction({
-          title: "¿Volver a preparar la consulta con estos antecedentes?",
-          description: "El nuevo resultado reemplazará el borrador actual.",
-          confirmLabel: "Volver a preparar",
+          title: t("workspace.prepareAgainWithSources"),
+          description: t("workspace.prepareAgainDescription"),
+          confirmLabel: t("workspace.prepareAgain"),
         }).then((ok) => {
           if (ok) void generate(usableAudio())
         })
@@ -249,27 +252,25 @@ export function VoiceWorkspace({
   const savedSeconds = record.segments.reduce((n, x) => n + x.samples / SAMPLE_RATE, 0)
   const audioUntil =
     record.capture_expires_at && Date.parse(record.capture_expires_at) > openedAt && record.segments.length
-      ? new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
-          new Date(record.capture_expires_at),
-        )
+      ? untilText(locale, record.capture_expires_at)
       : null
   const blockReason = addingDiagnosis
     ? null
     : contextChanged
-      ? "Volvé a preparar o cancelá el cambio de antecedentes para finalizar."
+      ? t("workspace.blockContext")
       : audioActive
-        ? "Esperá a que termine de guardarse el audio para finalizar."
+        ? t("workspace.blockAudio")
         : !document.summary.trim()
-          ? "Completá el resumen clínico para finalizar."
+          ? t("workspace.blockSummary")
           : null
   const regenerate = () => {
     void (async () => {
       if (
         record.ai_output &&
         !(await confirmAction({
-          title: "¿Volver a preparar la consulta?",
-          description: "El nuevo resultado reemplazará el borrador actual.",
-          confirmLabel: "Volver a preparar",
+          title: t("workspace.prepareAgainTitle"),
+          description: t("workspace.prepareAgainDescription"),
+          confirmLabel: t("workspace.prepareAgain"),
         }))
       )
         return
@@ -287,7 +288,7 @@ export function VoiceWorkspace({
       {contextBar}
       <div className="voice-flow voice-grid mx-auto w-full max-w-workspace px-4 py-4 sm:px-6 lg:py-6">
         <ConsultationHeader phase={phase} back={back} correcting={correcting} />
-        <aside aria-label="Ficha y antecedentes" className="voice-rail space-y-4">
+        <aside aria-label={t("workspace.railLabel")} className="voice-rail space-y-4">
           <ConsultationPatientCard patient={patient} onOpen={openPatient} />
           {contextPanel}
         </aside>
@@ -300,7 +301,7 @@ export function VoiceWorkspace({
               </p>
               {(work.uncertain || work.saveFailed) && (
                 <Button variant="outline" disabled={work.busy} onClick={() => void work.retry()}>
-                  {work.uncertain ? "Comprobar operación" : "Reintentar guardado"}
+                  {work.uncertain ? t("workspace.checkOperation") : t("workspace.retrySave")}
                 </Button>
               )}
               {work.conflict && (
@@ -308,16 +309,16 @@ export function VoiceWorkspace({
                   variant="outline"
                   onClick={() => {
                     void confirmAction({
-                      title: "¿Cargar la versión guardada?",
-                      description: "Copiá antes los cambios que quieras conservar.",
-                      confirmLabel: "Cargar versión guardada",
+                      title: t("workspace.loadSavedTitle"),
+                      description: t("workspace.loadSavedDescription"),
+                      confirmLabel: t("workspace.loadSaved"),
                       tone: "danger",
                     }).then((ok) => {
                       if (ok) void work.reload(true)
                     })
                   }}
                 >
-                  Cargar versión guardada
+                  {t("workspace.loadSaved")}
                 </Button>
               )}
             </div>
@@ -327,28 +328,28 @@ export function VoiceWorkspace({
               <section className="space-y-3 rounded-card border border-ok-border bg-ok-soft p-5">
                 <p className="flex items-center gap-2 text-body font-semibold text-ok-ink">
                   <Check aria-hidden="true" className="size-5" />
-                  Guardada en el historial
+                  {t("workspace.savedInHistory")}
                 </p>
                 <SnapshotMeta snapshot={record.final} />
                 <div className="flex flex-wrap gap-2">
                   <Button asChild>
                     <Link href="/consultations/new">
                       <Plus aria-hidden="true" />
-                      Siguiente paciente
+                      {t("workspace.nextPatient")}
                     </Link>
                   </Button>
-                  <FinalReportDownload consultationId={id} label="Descargar PDF" />
+                  <FinalReportDownload consultationId={id} />
                   {record.revisions.length > 0 && (
                     <Button asChild variant="outline">
                       <Link href={`/consultations/${id}/care-deliveries`}>
                         <Heart aria-hidden="true" />
-                        Entregar al cuidado
+                        {t("workspace.shareWithCare")}
                       </Link>
                     </Button>
                   )}
                   <Button variant="outline" disabled={blocked} onClick={() => void work.command({ kind: "amend" })}>
                     <Pencil aria-hidden="true" />
-                    Corregir consulta
+                    {t("workspace.amend")}
                   </Button>
                 </div>
               </section>
@@ -360,26 +361,23 @@ export function VoiceWorkspace({
                 <div className="flex items-start gap-2 rounded-card border border-brand-border bg-brand-soft p-4 text-body-sm">
                   <Pencil aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-ink" />
                   <div>
-                    <p className="font-semibold">Estás corrigiendo la versión {Math.max(...record.revisions.map((r) => r.revision))}</p>
-                    <p>
-                      La versión confirmada se conserva en el historial. Al finalizar se guarda la versión{" "}
-                      {Math.max(...record.revisions.map((r) => r.revision)) + 1}.
+                    <p className="font-semibold">
+                      {t("workspace.amending", { version: Math.max(...record.revisions.map((r) => r.revision)) })}
                     </p>
+                    <p>{t("workspace.amendingNote", { next: Math.max(...record.revisions.map((r) => r.revision)) + 1 })}</p>
                   </div>
                 </div>
               )}
               {needsRecovery && !manual ? (
                 <section className="space-y-3 rounded-card border border-brand-border bg-brand-soft p-5 sm:p-6">
-                  <h2 className="text-section">Retomar grabación</h2>
+                  <h2 className="text-section">{t("workspace.resumeTitle")}</h2>
                   <p className="text-body">
                     {savedSeconds >= 60
-                      ? `Hay ${Math.floor(savedSeconds / 60)} ${Math.floor(savedSeconds / 60) === 1 ? "minuto" : "minutos"} de audio guardado de esta consulta.`
-                      : "Hay audio guardado de esta consulta."}{" "}
-                    Podés recuperarlo y seguir grabando, o continuar por escrito.
+                      ? t("workspace.savedMinutes", { minutes: Math.floor(savedSeconds / 60) })
+                      : t("workspace.savedAudio")}{" "}
+                    {t("workspace.resumeHint")}
                   </p>
-                  <p className="text-body-sm text-ink-muted">
-                    El audio que no llegó a guardarse antes de cerrar no se puede recuperar.
-                  </p>
+                  <p className="text-body-sm text-ink-muted">{t("workspace.notRecoverable")}</p>
                   <div className="flex flex-wrap gap-2">
                     <Button
                       disabled={blocked}
@@ -388,11 +386,11 @@ export function VoiceWorkspace({
                       }}
                     >
                       <RefreshCw aria-hidden="true" />
-                      Recuperar audio guardado
+                      {t("workspace.recoverAudio")}
                     </Button>
                     <Button variant="outline" onClick={() => setManual(true)}>
                       <Pencil aria-hidden="true" />
-                      Continuar por escrito
+                      {t("workspace.continueTyping")}
                     </Button>
                   </div>
                 </section>
@@ -418,32 +416,32 @@ export function VoiceWorkspace({
               )}
               {!review && !audioActive && !needsRecovery && (
                 <p className="flex flex-wrap items-center gap-x-1 text-body-sm text-ink-muted">
-                  ¿Sin micrófono o preferís no grabar?
+                  {t("workspace.noMicrophone")}
                   <Button variant="ghost" tone="brand" className="px-2" disabled={blocked} onClick={() => setManual(true)}>
                     <Pencil aria-hidden="true" />
-                    Escribir consulta
+                    {t("workspace.typeInstead")}
                   </Button>
                 </p>
               )}
               {audioActive && (
                 <p className="flex flex-wrap items-center gap-x-1 text-body-sm text-ink-muted">
-                  ¿Preferís terminarla por escrito?
+                  {t("workspace.finishTyping")}
                   <Button
                     variant="ghost"
                     tone="brand"
                     className="px-2"
                     onClick={() => {
                       void confirmAction({
-                        title: "¿Continuar por escrito?",
-                        description: "Se conservará el audio ya guardado. El audio pendiente de subir se descartará.",
-                        confirmLabel: "Continuar por escrito",
+                        title: t("workspace.continueTypingTitle"),
+                        description: t("workspace.continueTypingDescription"),
+                        confirmLabel: t("workspace.continueTyping"),
                       }).then((ok) => {
                         if (ok) setManual(true)
                       })
                     }}
                   >
                     <Pencil aria-hidden="true" />
-                    Continuar por escrito
+                    {t("workspace.continueTyping")}
                   </Button>
                 </p>
               )}
@@ -451,15 +449,10 @@ export function VoiceWorkspace({
                 <section role="status" className="space-y-4 rounded-card border border-brand-border bg-brand-soft p-5 sm:p-6">
                   <h2 className="flex items-center gap-3 text-section">
                     <LoaderCircle aria-hidden="true" className="size-5 text-brand-ink motion-safe:animate-spin" />
-                    Preparando tu consulta
+                    {t("workspace.preparingTitle")}
                   </h2>
-                  <p className="text-body">
-                    Transcribimos el audio y preparamos el documento con los antecedentes elegidos. Suele tardar unos minutos.
-                  </p>
-                  <p className="text-body-sm text-ink-muted">
-                    Podés salir: la consulta queda en «Por terminar». Si te quedás en esta pantalla, el documento aparece solo
-                    cuando esté listo.
-                  </p>
+                  <p className="text-body">{t("workspace.preparingBody")}</p>
+                  <p className="text-body-sm text-ink-muted">{t("workspace.preparingLeave")}</p>
                   <div className="flex flex-wrap gap-2">
                     <Button
                       variant="outline"
@@ -468,10 +461,10 @@ export function VoiceWorkspace({
                       }}
                     >
                       <Pencil aria-hidden="true" />
-                      Completar manualmente
+                      {t("workspace.completeManually")}
                     </Button>
                     <Button asChild variant="ghost" tone="brand">
-                      <Link href="/consultations">Ir a Consultas</Link>
+                      <Link href="/consultations">{t("workspace.goToConsultations")}</Link>
                     </Button>
                   </div>
                 </section>
@@ -480,12 +473,12 @@ export function VoiceWorkspace({
                 <section role="alert" className="space-y-3 rounded-card border border-caution-border bg-caution-soft p-5 sm:p-6">
                   <h2 className="flex items-center gap-3 text-section">
                     <TriangleAlert aria-hidden="true" className="size-5 text-caution-ink" />
-                    No pudimos preparar el documento
+                    {t("workspace.failedTitle")}
                   </h2>
                   <p className="text-body">
                     {audioUntil
-                      ? `El audio guardado sigue disponible hasta el ${audioUntil}. Podés reintentar o completar el documento a mano.`
-                      : "Podés reintentar con el material disponible o completar el documento a mano."}
+                      ? t("workspace.failedWithAudio", { until: audioUntil })
+                      : t("workspace.failedWithoutAudio")}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -501,30 +494,29 @@ export function VoiceWorkspace({
                       }}
                     >
                       <RefreshCw aria-hidden="true" />
-                      Reintentar preparación
+                      {t("workspace.retryPreparation")}
                     </Button>
                     <Button variant="outline" disabled={blocked || audioActive} onClick={() => setManual(true)}>
                       <Pencil aria-hidden="true" />
-                      Completar por escrito
+                      {t("workspace.completeTyping")}
                     </Button>
                   </div>
                 </section>
               )}
               {reviewing && (
-                <section className="space-y-5" aria-label="Revisión de la consulta">
+                <section className="space-y-5" aria-label={t("workspace.reviewLabel")}>
                   <ReviewIndex marks={marks} />
                   {manual && !record.ai_output && (
                     <p className="flex items-start gap-2 rounded-card border border-line bg-surface p-4 text-body-sm">
                       <Pencil aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ink-muted" />
-                      Escribís la consulta sin audio. Completá al menos el resumen clínico; podés pedir a la IA que prepare el
-                      documento a partir de lo escrito.
+                      {t("workspace.manualNote")}
                     </p>
                   )}
                   {!!document.limitations.length && (
                     <div className="flex items-start gap-2 rounded-card border border-brand-border bg-brand-soft p-4 text-body-sm">
                       <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-ink" />
                       <div>
-                        <h2 className="font-semibold">Antes de revisar, la IA avisa:</h2>
+                        <h2 className="font-semibold">{t("workspace.limitationsTitle")}</h2>
                         <ul className="mt-1 list-disc space-y-1 pl-5">
                           {document.limitations.map((s, i) => (
                             <li key={i}>{s}</li>
@@ -534,11 +526,11 @@ export function VoiceWorkspace({
                     </div>
                   )}
                   <fieldset disabled={work.conflict || work.uncertain || finalizing} className="min-w-0 space-y-5">
-                    <legend className="sr-only">Documento de la consulta</legend>
-                    <ReviewSection id="relato" title="Relato clínico" mark={marks.relato}>
-                      <TextField label="Motivo de consulta" value={document.reason} onChange={(v) => field("reason", v)} compact />
-                      <TextField label="Resumen clínico" value={document.summary} onChange={(v) => field("summary", v)} />
-                      <TextField label="Hallazgos" value={document.findings} onChange={(v) => field("findings", v)} />
+                    <legend className="sr-only">{t("workspace.documentLegend")}</legend>
+                    <ReviewSection id="relato" title={t("groups.relato")} mark={marks.relato}>
+                      <TextField label={tv("sections.reason")} value={document.reason} onChange={(v) => field("reason", v)} compact />
+                      <TextField label={tv("sections.summary")} value={document.summary} onChange={(v) => field("summary", v)} />
+                      <TextField label={tv("sections.findings")} value={document.findings} onChange={(v) => field("findings", v)} />
                     </ReviewSection>
                     <DiagnosisReview
                       key={`${id}:${record.generation}`}
@@ -548,29 +540,34 @@ export function VoiceWorkspace({
                       onAddingChange={setAddingDiagnosis}
                       mark={marks.diagnosticos}
                     />
-                    <ReviewSection id="indicaciones" title="Indicaciones" mark={marks.indicaciones}>
+                    <ReviewSection id="indicaciones" title={t("groups.indicaciones")} mark={marks.indicaciones}>
                       <TextField
-                        label="Recomendaciones sugeridas"
+                        label={tv("sections.recommendations")}
                         value={document.recommendations}
                         onChange={(v) => field("recommendations", v)}
                       />
                       <div className="space-y-1.5 rounded-control border-l-4 border-ok bg-ok-soft/40 p-3">
                         <TextField
-                          label="Tratamiento indicado por el médico"
-                          hint="Lo que indicaste vos. Se registra aparte de las sugerencias."
+                          label={tv("sections.doctorTreatment")}
+                          hint={t("workspace.doctorTreatmentHint")}
                           value={document.doctorTreatment}
                           onChange={(v) => field("doctorTreatment", v)}
                         />
                       </div>
                       {document.medicationOptions.length > 0 && (
                         <div className="space-y-2">
-                          <h3 className="text-block">Opciones farmacológicas sin posología</h3>
-                          <p className="text-body-sm text-ink-muted">Sugeridas con su fuente. Verificalas antes de indicar.</p>
+                          <h3 className="text-block">{tv("sections.medicationOptions")}</h3>
+                          <p className="text-body-sm text-ink-muted">{t("workspace.medicationHint")}</p>
                           {document.medicationOptions.map((option, index) => (
                             <div key={index} className="space-y-3 rounded-control border border-line p-4">
-                              <TextField label={`Opción ${index + 1}`} compact value={option.name} onChange={(v) => medication(index, { name: v })} />
                               <TextField
-                                label={`Fundamento de opción ${index + 1}`}
+                                label={t("workspace.option", { number: index + 1 })}
+                                compact
+                                value={option.name}
+                                onChange={(v) => medication(index, { name: v })}
+                              />
+                              <TextField
+                                label={t("workspace.optionRationale", { number: index + 1 })}
                                 maxLength={2000}
                                 value={option.rationale}
                                 onChange={(v) => medication(index, { rationale: v })}
@@ -594,63 +591,56 @@ export function VoiceWorkspace({
                                 onClick={() => field("medicationOptions", document.medicationOptions.filter((_, i) => i !== index))}
                               >
                                 <X aria-hidden="true" />
-                                Quitar opción
+                                {t("workspace.removeOption")}
                               </Button>
                             </div>
                           ))}
                         </div>
                       )}
                     </ReviewSection>
-                    <ReviewSection id="seguimiento" title="Alarmas y seguimiento" mark={marks.seguimiento}>
-                      <TextField label="Pautas de alarma" value={document.alarms} onChange={(v) => field("alarms", v)} />
-                      <TextField label="Seguimiento" value={document.followUp} onChange={(v) => field("followUp", v)} />
+                    <ReviewSection id="seguimiento" title={t("groups.seguimiento")} mark={marks.seguimiento}>
+                      <TextField label={tv("sections.alarms")} value={document.alarms} onChange={(v) => field("alarms", v)} />
+                      <TextField label={tv("sections.followUp")} value={document.followUp} onChange={(v) => field("followUp", v)} />
                     </ReviewSection>
                     <ReviewSection
                       id="prioridad"
-                      title="Prioridad orientativa"
+                      title={tv("priority.title")}
                       mark={marks.prioridad}
                       extra={<PriorityBadge level={document.triage.level} />}
                     >
-                      <p className="text-body-sm text-ink-muted">
-                        Escala de cinco niveles inspirada en Manchester. No es Manchester formal.
-                      </p>
+                      <p className="text-body-sm text-ink-muted">{t("workspace.priorityScale")}</p>
                       <PrioritySelector value={document.triage.level} onChange={(level) => field("triage", { ...document.triage, level })} />
                       <TextField
-                        label="Fundamento de la prioridad"
+                        label={t("workspace.priorityRationale")}
                         maxLength={2000}
                         value={document.triage.rationale}
                         onChange={(v) => field("triage", { ...document.triage, rationale: v })}
                       />
                       <TextField
-                        label="Datos faltantes para evaluar la prioridad"
-                        hint="Uno por línea."
+                        label={t("workspace.priorityMissing")}
+                        hint={t("workspace.onePerLine")}
                         value={document.triage.missing.join("\n")}
                         onChange={(v) => field("triage", { ...document.triage, missing: v ? v.split("\n") : [] })}
                       />
                       <details className="text-body-sm">
                         <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand-ink">
-                          Ver escala y tiempos de referencia
+                          {t("workspace.scaleToggle")}
                         </summary>
                         <ul className="space-y-1">
-                          {Object.entries(TRIAGE).map(([n, t]) => (
+                          {PRIORITY_LEVELS.map((n) => (
                             <li key={n}>
-                              {n} · {t.color} · {t.label}: {t.reference}
+                              {n} · {priorityColor(n, tv)} · {priorityLabel(n, tv)}: {priorityReference(n, tv)}
                             </li>
                           ))}
                         </ul>
-                        <p className="mt-2 text-ink-muted">
-                          Son referencias de la escala, no tiempos de espera indicados para este paciente. Esta aproximación del MVP
-                          no implementa el protocolo Manchester validado.
-                        </p>
+                        <p className="mt-2 text-ink-muted">{t("workspace.scaleNote")}</p>
                       </details>
                     </ReviewSection>
                   </fieldset>
                   {!processing && !contextEditing && (
                     <div className="flex flex-col gap-3 rounded-card border border-dashed border-line-strong p-4 sm:flex-row sm:items-center">
                       <p className="min-w-0 flex-1 text-body-sm text-ink-muted">
-                        {record.ai_output
-                          ? "¿Cambió algo del audio o de los antecedentes? Volver a preparar reemplaza este borrador; te pedimos confirmación."
-                          : "La IA puede preparar el documento a partir del audio guardado o de lo que escribiste."}
+                        {record.ai_output ? t("workspace.prepareAgainHint") : t("workspace.prepareHint")}
                       </p>
                       <Button
                         variant="outline"
@@ -658,7 +648,7 @@ export function VoiceWorkspace({
                         onClick={regenerate}
                       >
                         <Sparkles aria-hidden="true" />
-                        {record.ai_output ? "Volver a preparar con IA" : "Preparar con IA"}
+                        {record.ai_output ? t("workspace.prepareAgainAi") : t("workspace.prepareAi")}
                       </Button>
                     </div>
                   )}
@@ -671,8 +661,9 @@ export function VoiceWorkspace({
             <details className="group rounded-card border border-line bg-surface p-4">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-body-sm font-semibold">
                 <History aria-hidden="true" className="size-4 text-ink-muted" />
-                Versiones confirmadas anteriores ·{" "}
-                {record.revisions.filter((s) => s.revision !== record.final?.revision).length}
+                {t("workspace.previousVersions", {
+                  count: record.revisions.filter((s) => s.revision !== record.final?.revision).length,
+                })}
               </summary>
               <div className="mt-3 space-y-3">
                 {record.revisions
@@ -680,7 +671,7 @@ export function VoiceWorkspace({
                   .map((s) => (
                     <details key={s.revision} className="rounded-control border border-line p-3">
                       <summary className="flex min-h-11 cursor-pointer items-center text-body-sm font-semibold">
-                        Versión {s.revision} · {momentInWords(s.confirmedAt)}
+                        {t("workspace.versionAt", { revision: s.revision, moment: momentText(locale, s.confirmedAt) })}
                       </summary>
                       <SnapshotMeta snapshot={s} />
                       <SavedDocument snapshot={s} />
@@ -717,25 +708,24 @@ export function VoiceWorkspace({
                   ) : (
                     <Check className="size-4 shrink-0 text-ok" aria-hidden="true" />
                   )}
-                  {addingDiagnosis
-                    ? "Agregá o cancelá el diagnóstico pendiente"
-                    : finalizing
-                      ? "Finalizando consulta…"
-                      : unsaved
-                        ? "Cambios sin guardar"
-                        : savingChanges
-                          ? "Guardando cambios"
-                          : pendingChanges
-                            ? "Cambios pendientes"
-                            : "Borrador guardado"}
+                  {t(
+                    addingDiagnosis
+                      ? "workspace.saveState.addingDiagnosis"
+                      : finalizing
+                        ? "workspace.saveState.finalizing"
+                        : unsaved
+                          ? "workspace.saveState.unsaved"
+                          : savingChanges
+                            ? "workspace.saveState.saving"
+                            : pendingChanges
+                              ? "workspace.saveState.pending"
+                              : "workspace.saveState.saved",
+                  )}
                 </p>
                 {blockReason && !finalizing ? (
                   <p className="text-meta font-semibold text-caution-ink">{blockReason}</p>
                 ) : (
-                  <p className="text-meta text-ink-muted">
-                    Al finalizar confirmás que revisaste el documento completo. Queda en el historial y podés corregirlo
-                    después.
-                  </p>
+                  <p className="text-meta text-ink-muted">{t("workspace.finalizeNote")}</p>
                 )}
               </div>
               <Button
@@ -760,7 +750,7 @@ export function VoiceWorkspace({
                 ) : (
                   <Check className="size-4" aria-hidden="true" />
                 )}
-                Finalizar consulta
+                {t("workspace.finalize")}
               </Button>
             </div>
           </footer>
@@ -802,26 +792,29 @@ function TextField({
 }
 
 function SnapshotMeta({ snapshot }: { snapshot: Snapshot }) {
+  const t = useTranslations("consultations.savedDocument")
+  const { locale } = useFormat()
   return (
     <div className="space-y-1">
       <p className="text-body-sm tabular-nums">
-        Versión {snapshot.revision} · Confirmada por {snapshot.doctor.name} el {momentInWords(snapshot.confirmedAt)}
+        {t("meta", { revision: snapshot.revision, doctor: snapshot.doctor.name, moment: momentText(locale, snapshot.confirmedAt) })}
       </p>
-      {snapshot.aiState !== "completed" && (
-        <p className="text-body-sm text-ink-muted">Análisis de IA no completado: documento revisado manualmente.</p>
-      )}
+      {snapshot.aiState !== "completed" && <p className="text-body-sm text-ink-muted">{t("aiIncomplete")}</p>}
     </div>
   )
 }
 
+// Rótulo en voice.diagnosis.status.<estado> (ADR-042).
 const DIAGNOSIS_TAG = {
-  confirmado: { tone: "success", label: "Confirmado", dashed: false },
-  provisional: { tone: "brand", label: "Presuntivo", dashed: true },
-  descartado: { tone: "neutral", label: "Descartado", dashed: false },
+  confirmado: { tone: "success", dashed: false },
+  provisional: { tone: "brand", dashed: true },
+  descartado: { tone: "neutral", dashed: false },
 } as const
 
 /** Documento confirmado en lectura (mockup 09b): mismas secciones que la revisión. `index` agrega el índice fijo. */
 export function SavedDocument({ snapshot, index = false, page = false }: { snapshot: Snapshot; index?: boolean; page?: boolean }) {
+  const t = useTranslations("consultations")
+  const tv = useTranslations("voice")
   const d = snapshot.document
   const fields = (rows: [string, string][]) => {
     const present = rows.filter(([, text]) => text.trim())
@@ -832,19 +825,19 @@ export function SavedDocument({ snapshot, index = false, page = false }: { snaps
         </ReadField>
       ))
     ) : (
-      <p className="text-body-sm text-ink-muted">Sin datos registrados.</p>
+      <p className="text-body-sm text-ink-muted">{t("savedDocument.noData")}</p>
     )
   }
   const sections = (
     <>
-      <ReviewSection id="relato" title="Relato clínico">
+      <ReviewSection id="relato" title={t("groups.relato")}>
         {fields([
-          ["Motivo de consulta", d.reason],
-          ["Resumen clínico", d.summary],
-          ["Hallazgos", d.findings],
+          [tv("sections.reason"), d.reason],
+          [tv("sections.summary"), d.summary],
+          [tv("sections.findings"), d.findings],
         ])}
       </ReviewSection>
-      <ReviewSection id="diagnosticos" title="Diagnósticos">
+      <ReviewSection id="diagnosticos" title={tv("sections.diagnoses")}>
         {d.diagnoses.filter((x) => x.name.trim()).length ? (
           <ul className="space-y-3">
             {d.diagnoses
@@ -856,7 +849,7 @@ export function SavedDocument({ snapshot, index = false, page = false }: { snaps
                     <div className="flex flex-wrap items-center gap-2">
                       <p className={cn("text-body font-semibold", x.status === "descartado" && "text-ink-muted")}>{x.name}</p>
                       <StatusTag tone={tag.tone} dashed={tag.dashed}>
-                        {tag.label}
+                        {tv(`diagnosis.status.${x.status}`)}
                       </StatusTag>
                     </div>
                     {x.basis.trim() && <p className="whitespace-pre-wrap break-words text-body-sm text-ink-muted">{x.basis}</p>}
@@ -865,36 +858,43 @@ export function SavedDocument({ snapshot, index = false, page = false }: { snaps
               })}
           </ul>
         ) : (
-          <p className="text-body-sm text-ink-muted">Sin diagnósticos registrados.</p>
+          <p className="text-body-sm text-ink-muted">{t("savedDocument.noDiagnoses")}</p>
         )}
       </ReviewSection>
-      <ReviewSection id="indicaciones" title="Indicaciones">
+      <ReviewSection id="indicaciones" title={t("groups.indicaciones")}>
         {fields([
-          ["Recomendaciones sugeridas", d.recommendations],
-          ["Tratamiento indicado por el médico", d.doctorTreatment],
+          [tv("sections.recommendations"), d.recommendations],
+          [tv("sections.doctorTreatment"), d.doctorTreatment],
           [
-            "Opciones farmacológicas sin posología",
+            tv("sections.medicationOptions"),
             d.medicationOptions
-              .map((x) => `${x.name}: ${x.rationale}${x.references.length ? `\nFuentes: ${x.references.map((r) => `${r.title} (${r.url})`).join("; ")}` : ""}`)
+              .map(
+                (x) =>
+                  `${x.name}: ${x.rationale}${
+                    x.references.length
+                      ? `\n${t("savedDocument.sources", { sources: x.references.map((r) => `${r.title} (${r.url})`).join("; ") })}`
+                      : ""
+                  }`,
+              )
               .join("\n\n"),
           ],
         ])}
       </ReviewSection>
-      <ReviewSection id="seguimiento" title="Alarmas y seguimiento">
+      <ReviewSection id="seguimiento" title={t("groups.seguimiento")}>
         {fields([
-          ["Pautas de alarma", d.alarms],
-          ["Seguimiento", d.followUp],
+          [tv("sections.alarms"), d.alarms],
+          [tv("sections.followUp"), d.followUp],
         ])}
       </ReviewSection>
-      <ReviewSection id="prioridad" title="Prioridad orientativa">
+      <ReviewSection id="prioridad" title={tv("priority.title")}>
         <PriorityBadge level={d.triage.level} />
         {fields([
-          ["Fundamento", d.triage.rationale],
-          ["Datos faltantes", d.triage.missing.join("; ")],
+          [t("savedDocument.rationale"), d.triage.rationale],
+          [t("savedDocument.missing"), d.triage.missing.join("; ")],
         ])}
       </ReviewSection>
       {d.limitations.length > 0 && (
-        <ReviewSection id="limitaciones" title="Limitaciones">
+        <ReviewSection id="limitaciones" title={tv("sections.limitations")}>
           <ul className="list-disc space-y-1 pl-5 text-body">
             {d.limitations.map((s, i) => (
               <li key={i}>{s}</li>
@@ -906,18 +906,18 @@ export function SavedDocument({ snapshot, index = false, page = false }: { snaps
   )
   if (index)
     return (
-      <article className="space-y-5" aria-label="Documento confirmado">
+      <article className="space-y-5" aria-label={t("savedDocument.confirmed")}>
         <ReviewIndex page={page} />
         {sections}
       </article>
     )
   // Versiones anteriores: sin identificadores de sección, para no repetirlos en la página.
   return (
-    <article className="mt-3 space-y-3" aria-label={`Versión ${snapshot.revision}`}>
-      {documentSections(d)
-        .filter(([, text]) => text.trim())
-        .map(([label, text]) => (
-          <ReadField key={label} label={label}>
+    <article className="mt-3 space-y-3" aria-label={t("savedDocument.version", { revision: snapshot.revision })}>
+      {documentSectionTexts(d, tv)
+        .filter(({ text }) => text.trim())
+        .map(({ id, label, text }) => (
+          <ReadField key={id} label={label}>
             {text}
           </ReadField>
         ))}

@@ -1,0 +1,540 @@
+{
+  "document": {
+    "noticeV1": "Información aportada por pacientes/cuidadores. No es un documento clínico confirmado ni un diagnóstico, examen físico o hallazgo profesional.",
+    "noticeV2": "Resumen preparado por pacientes/cuidadores. Distingue textos publicados por profesionales, aportes familiares, organización revisada y resultados declarados. No es un documento clínico confirmado.",
+    "notRecorded": {
+      "masculine": "No informado",
+      "feminine": "No informada",
+      "plural": "No informados"
+    },
+    "deliveryFields": {
+      "doctorTreatment": "Tratamiento indicado por el médico",
+      "recommendations": "Recomendaciones compartidas",
+      "alarms": "Pautas de alarma · conservar las condiciones",
+      "followUp": "Seguimiento · no es una reserva de turno"
+    },
+    "stored": {
+      "professionalDelivery": "Entrega profesional en BataGris",
+      "replacedExplicitly": "Fuente reemplazada explícitamente por una nueva entrega. Revisar organización; no es una orden de suspensión.",
+      "sourceWithdrawn": "Fuente profesional retirada: revisar organización. No indica suspender el tratamiento.",
+      "sourceReplaced": "Fuente profesional reemplazada: revisar organización. No indica suspender el tratamiento.",
+      "reportedCondition": "Condición informada"
+    },
+    "professional": {
+      "verified": "Procedencia profesional verificada: {name} · {field}",
+      "consultation": "Consulta {consultation} · revisión confirmada {revision} · registro del encuentro {encounter} · confirmación {confirmed}",
+      "publication": "Publicación {publication} · elemento {item} · publicada {published}",
+      "incorporated": "Incorporó {name} el {at}; la organización y los resultados son declaraciones del círculo."
+    },
+    "instructionStates": {
+      "active": "Registrada activa",
+      "suspended": "Suspensión declarada",
+      "archived": "Archivada"
+    },
+    "instruction": {
+      "familyEntry": "Carga familiar revisada; profesional declarado sin autoría verificada.",
+      "version": "Versión {version} · {state} · {reviewer} · registrada {at}",
+      "textNotRecorded": "Texto no informado",
+      "received": "Texto recibido: {text}",
+      "dates": "Inicio declarado: {start} · Fin: {end} · Días: {days}",
+      "source": "{published, select, yes {Fuente publicada} other {Fuente declarada}}: {source} · {published, select, yes {Profesional publicador} other {Profesional declarado}}: {professional} · Fecha de indicación: {date}",
+      "familyNote": "Nota familiar de {name} · {at}: {text}",
+      "sharedNote": "Nota compartida: {note}",
+      "reason": "Motivo declarado: {reason}",
+      "missing": "Datos faltantes: {fields}",
+      "noneMissing": "Ninguno de los campos previstos"
+    },
+    "overview": {
+      "title": "Resumen del cuidado",
+      "period": "Del {from} al {to}, inclusive. Zona de referencia: {zone}.",
+      "version": "{preview, select, yes {Versión en vista previa} other {Versión {version}}} · Corte y generación: {cutoff}",
+      "preparedBy": "Preparó: {name} · {at}",
+      "identifier": "Identificador: {id}",
+      "identifierWithPrevious": "Identificador: {id} · Versión anterior: {previous}",
+      "localDates": "Cada programación conserva su fecha local y zona de origen. La fecha de carga no demuestra vigencia clínica.",
+      "selection": "Novedades seleccionadas: {included} de {eligible}; excluidas: {excluded}. Esta selección no cambia las cifras de seguimiento."
+    },
+    "followUp": {
+      "title": "Seguimiento del período",
+      "applicable": "Ocasiones aplicables: {applicable}. Con resultado vigente: {withResult} / {applicable} ({percent}%).",
+      "none": "Sin ocasiones",
+      "reported": "Realizadas declaradas: {done} · No realizadas declaradas: {notDone}",
+      "other": "Sin registro: {missing} · Pendientes futuras: {pending} · Canceladas: {cancelled}",
+      "cancelledWithResult": "Resultados conservados sobre ocasiones canceladas: {count} (fuera del denominador).",
+      "rules": "Sin registro no significa no realizada. Condiciones no declaradas y ocasiones canceladas no integran el denominador. Cada resultado se cuenta una vez en el día previsto, aunque se haya declarado para otro día o se haya registrado después."
+    },
+    "medication": {
+      "title": "Medicación registrada activa al corte",
+      "instruction": "Indicación {id}",
+      "instructionLate": "Indicación {id} · cargada después del período"
+    },
+    "instructions": {
+      "title": "Pautas registradas y versiones del período",
+      "header": "Indicación {id} · Autor inicial: {author} · Carga: {at}",
+      "headerRetrospective": "Indicación {id} · Autor inicial: {author} · Carga: {at} · Información cargada retrospectivamente",
+      "neverOrganized": "Nunca tuvo seguimiento organizado: no permite evaluar ocasiones ni inferir incumplimiento.",
+      "noVersion": "Sin versión atribuible al período; se conserva como información actual al corte."
+    },
+    "sources": {
+      "title": "Estado de fuentes profesionales al corte",
+      "line": "Indicación {instruction} · publicación {publication} · elemento {item}: {state, select, available {Disponible} withdrawn {Retirada} other {Reemplazada}}{hasAt, select, yes { desde {at}} other {}}{hasReason, select, yes { · {reason}} other {}}. Retirar una fuente no es una orden de suspensión clínica."
+    },
+    "news": {
+      "period": "Novedades y preguntas del período",
+      "unknown": "Registradas en este período, fecha del hecho desconocida",
+      "olderQuestion": "Preguntas pendientes anteriores al período",
+      "head": "{category}{question, select, pending { · Pendiente} resolved { · Resuelta según declaración} other {}} · {when}",
+      "authorship": "Autor inicial: {creator} · Escrito: {written} · Versión {version} por {author} · {at} · Fuente: {id}.",
+      "link": "Vínculo: indicación {instruction}, versión {version}. Anotar no cambia el resultado de seguimiento.",
+      "linkSchedule": "Vínculo: indicación {instruction}, versión {version} · programación {schedule} · ocasión {key}. Anotar no cambia el resultado de seguimiento.",
+      "resolvedByCircle": "La resolución fue declarada por el círculo; no es una respuesta médica verificada."
+    },
+    "schedules": {
+      "title": "Organización, ocasiones y procedencia incorporada",
+      "header": "Programación {id} · Indicación {instruction}, versión {version} · {zone}",
+      "range": "Inicio: {start} · Fin inclusivo: {end} · Organizó: {name} · Registro: {at}",
+      "noEnd": "No definido",
+      "closed": "Cierre: {at} · {reason}",
+      "occasion": "{date} · {label} · {zone} · {time} · {state}{anomaly, select, yes { · anomalía de calendario} other {}} · ocasión {key}",
+      "noTime": "sin hora",
+      "history": "{current, select, yes {Resultado vigente} other {Antecedente}} v{version}: {outcome, select, withdrawn {Retirado} done {Realizada declarada} other {No realizada declarada}} · Hecho declarado: {fact} · Registró {name} el {recorded}{hasNote, select, yes { · Nota: {note}} other {}}",
+      "noOccasions": "Sin ocasiones en este período; las condiciones no declaradas no generan obligaciones."
+    },
+    "scope": {
+      "title": "Alcances y datos faltantes",
+      "noNewsNoSymptoms": "Sin novedades registradas no equivale a ausencia de síntomas. Los relatos y las marcas son declaraciones; si difieren, se conservan ambas fuentes sin interpretación clínica.",
+      "dates": "Las fechas de registro, del hecho y de corrección son distintas. La medicación activa al corte describe el registro, no una confirmación de vigencia clínica.",
+      "sources": "Solo se incluyen las fuentes de esta versión. Los respaldos originales, otras notas del círculo y el bienestar privado no forman parte del documento.",
+      "sharing": "Preparar o copiar no comparte automáticamente en BataGris. Retirar una publicación impide nuevas lecturas; no retira copias ya descargadas."
+    },
+    "emptyNews": "Sin novedades registradas en esta selección.",
+    "emptyRecords": "Sin registros incluidos."
+  },
+  "files": {
+    "pdf": "resumen-cuidado-v{version}.pdf",
+    "text": "resumen-cuidado-v{version}.txt"
+  },
+  "pdf": {
+    "title": "Resumen del cuidado · aportes del círculo",
+    "footer": "Información aportada por pacientes/cuidadores · {page} / {total}",
+    "unrepresentableTitle": "Símbolos no representables",
+    "unrepresentableBody": "Algunos símbolos del texto original no se pueden dibujar en este PDF y se marcaron como [emoji] o [?]. La copia de texto del resumen conserva el original."
+  },
+  "news": {
+    "categories": {
+      "symptom": "Síntoma o cambio",
+      "behavior": "Conducta",
+      "difficulty": "Dificultad del cuidado",
+      "positive": "Cambio positivo",
+      "question": "Pregunta",
+      "general": "Nota general"
+    },
+    "when": {
+      "unknown": "Fecha del hecho desconocida",
+      "day": "{date} · solo día",
+      "dayZone": "{date} · solo día · {zone}"
+    },
+    "relative": {
+      "today": "hoy",
+      "yesterday": "ayer"
+    },
+    "loadFailed": "No pudimos consultar."
+  },
+  "errors": {
+    "body": "Revisá la carga.",
+    "fields": "Revisá los campos de la carga.",
+    "resultUnverified": "No pudimos comprobar el resultado. Comprobá el mismo pedido antes de continuar.",
+    "result": {
+      "versionConflict": "Otra persona guardó cambios. Consultá la versión guardada y revisá tu borrador.",
+      "operationConflict": "El pedido ya fue utilizado con otros datos.",
+      "previewExpired": "La vista previa venció. Generá y revisá otra.",
+      "periodInvalid": "Elegí fechas válidas, inclusivas y no futuras: hasta 93 días.",
+      "volumeLimit": "El alcance supera los límites de volumen. Probá un período menor. No se generó un resumen parcial.",
+      "previousPeriod": "La versión anterior debe pertenecer al mismo paciente y período.",
+      "alreadyPublished": "Esta versión ya fue publicada para esa autorización. Consultá sus publicaciones.",
+      "alreadyAuthorized": "Ese médico ya tiene una autorización vigente.",
+      "withdrawn": "La novedad fue retirada. Podés consultar su historia."
+    },
+    "checkData": "Revisá los datos.",
+    "query": "Revisá la consulta.",
+    "saveBeforeExport": "Guardá la versión revisada antes de exportar.",
+    "formatUnavailable": "Formato no disponible.",
+    "recordUnverified": "No pudimos comprobar la ficha.",
+    "summaryUnverified": "No pudimos comprobar el resumen.",
+    "choosePublication": "Elegí una publicación.",
+    "summaryLoad": "No pudimos consultar el resumen.",
+    "versionsLoad": "No pudimos consultar las versiones.",
+    "filters": "Revisá los filtros.",
+    "newsLoad": "No pudimos consultar las novedades."
+  },
+  "viewer": {
+    "exportDenied": "No pudimos exportar. Volvé a comprobar el acceso.",
+    "copied": "Resumen copiado.",
+    "copyFailed": "No se pudo copiar. Seleccioná el texto y copialo manualmente.",
+    "pdfReady": "PDF preparado para descargar.",
+    "exportFailed": "No pudimos exportar. Comprobá el acceso y reintentá.",
+    "listen": "Escuchar resumen por secciones",
+    "laterChanges": "Hay cambios posteriores en el círculo. Esta versión conserva el corte mostrado; podés preparar otra versión.",
+    "laterSourceChanges": "Hay cambios posteriores en las fuentes incorporadas. Esta publicación conserva el corte mostrado.",
+    "copy": "Copiar resumen",
+    "downloadPdf": "Descargar PDF",
+    "manualCopy": "Resumen para copiar manualmente"
+  },
+  "medical": {
+    "unnamedPatient": "Paciente sin nombre informado",
+    "pageTitle": "Resúmenes del cuidado",
+    "pageSubtitle": "De {name} · {document}",
+    "notice": "Los prepara el paciente o su familia, con las fuentes identificadas en cada versión. Leerlos no modifica consultas ni los convierte en documento clínico confirmado.",
+    "unavailableTitle": "No hay resúmenes disponibles para tu cuenta",
+    "unavailableBody": "Puede que nadie te los haya compartido todavía o que no hayamos podido comprobar el acceso.",
+    "checking": "Comprobando acceso…",
+    "checkAgain": "Volver a comprobar",
+    "period": "Del {from} al {to}, inclusive",
+    "sharedBy": "Versión {version} · Compartió {name} el {at}",
+    "state": "{state, select, active {Disponible} replaced {Sustituida por otra versión} other {Retirada}}",
+    "recipient": "Destinatario: {recipient}",
+    "affected": "Hay cambios posteriores en las fuentes incorporadas. La versión publicada conserva su contenido.",
+    "open": "Abrir versión {version}",
+    "emptyTitle": "Todavía no hay resúmenes compartidos con tu cuenta",
+    "emptyBody": "Cuando el paciente o su familia te compartan uno para esta ficha, aparece acá."
+  },
+  "panel": {
+    "reloadFailed": "No pudimos comprobar las versiones y destinatarios.",
+    "done": {
+      "publish": "Versión compartida en BataGris con el médico elegido. No se enviaron mensajes ni se acredita lectura.",
+      "save": "Versión guardada para preparar la consulta. Todavía no está compartida con un médico.",
+      "withdraw": "Publicación retirada. No se pueden retirar copias ya descargadas.",
+      "preview": "Vista previa preparada. Revisá las fechas y el contenido."
+    },
+    "uncertain": "Resultado incierto. Comprobá el mismo pedido.",
+    "presets": {
+      "seven": "Últimos siete días",
+      "thirty": "Últimos treinta días",
+      "previousMonth": "Mes anterior completo",
+      "custom": "Período personalizado"
+    },
+    "zones": {
+      "tucuman": "Argentina · Tucumán",
+      "mexicoCity": "México · Ciudad de México",
+      "madrid": "España · Madrid"
+    },
+    "periodLabel": "Período del resumen",
+    "from": "Desde, inclusive",
+    "to": "Hasta, inclusive",
+    "zoneLabel": "Zona de referencia del período",
+    "olderLabel": "Preguntas pendientes anteriores",
+    "olderInclude": "Incluir pendientes anteriores",
+    "olderExclude": "Solo el período elegido",
+    "steps": {
+      "period": "Período",
+      "include": "Qué incluir",
+      "share": "Compartir"
+    },
+    "prepare": "Preparar consulta",
+    "stepOf": "Paso {step} de {total}",
+    "stepDone": " (hecho)",
+    "stepCurrent": " (paso actual)",
+    "intro": "Reuní lo registrado sobre {name} · {place}. Prepararlo no comparte nada con el médico. Los integrantes autorizados del círculo pueden consultar las versiones guardadas.",
+    "olderCheckbox": "Reunir también preguntas pendientes anteriores, en una sección separada",
+    "limits": "Máximo 93 días inclusivos. Cada programación conserva su fecha local y zona de origen. El servidor confirma las fechas de los períodos rápidos.",
+    "reader": {
+      "periodLabel": "Escuchar período y pasos",
+      "periodChosen": "Período elegido: {label}.",
+      "customRange": "Desde {from} hasta {to}, inclusive.",
+      "notChosen": "Sin elegir",
+      "serverRange": "El servidor mostrará las fechas inclusivas concretas al preparar la vista previa.",
+      "zone": "Zona: {zone}.",
+      "steps": "Preparar no guarda una versión ni comparte. Después revisás la selección, guardás una versión y confirmás por separado Compartir en BataGris.",
+      "newsLabel": "Escuchar novedades y selección",
+      "newsTitle": "{included, select, yes {Incluida} other {Excluida}}: {category}",
+      "versionLabel": "Escuchar versión y destinatario",
+      "versionTitle": "Compartir una versión concreta",
+      "versionRange": "Versión {version}. Del {from} al {to}, inclusive.",
+      "recipient": "Destinatario: {name}.",
+      "noRecipient": "Todavía no elegido",
+      "shareNote": "Compartir requiere otra confirmación. No envía mensajes ni acredita lectura médica.",
+      "enabledRecipient": "Destinatario habilitado: {name}",
+      "confirmLabel": "Escuchar confirmación de publicación",
+      "confirmTitle": "Confirmación de publicación",
+      "confirmVersion": "{name}. {place}. Versión {version}.",
+      "confirmRange": "Del {from} al {to}, inclusive. Destinatario: {recipient}.",
+      "confirmNote": "Confirmar publicación comparte esta versión revisada en BataGris. No significa que el médico la haya leído."
+    },
+    "preparePreview": "Preparar vista previa",
+    "periodRange": "Del {from} al {to}, inclusive",
+    "changePeriod": "Cambiar período",
+    "selectedCount": "{selected} de {total} elegidas. Las indicaciones, ocasiones e indicadores se incluyen completos; excluir una nota no cambia esas cifras.",
+    "newsCategory": "{category}{older, select, yes { · pregunta pendiente anterior} other {}}",
+    "noNews": "Sin novedades registradas para este alcance.",
+    "seeSummary": "Ver cómo queda el resumen",
+    "reviewedCheck": "Revisé este paciente, las fechas, el corte y el contenido seleccionado.",
+    "saveVersion": "Guardar esta versión",
+    "backToPeriod": "Volver al período",
+    "saveHint": "Guardar no comparte: el paso siguiente pide elegir el médico y confirmar.",
+    "versionRange": "Versión {version} · del {from} al {to}",
+    "itemsChosen": "{count, plural, one {# elemento elegido} other {# elementos elegidos}}",
+    "viewVersion": "Ver la versión",
+    "whichDoctor": "¿Con qué médico la compartís?",
+    "noRecipients": "Administración debe habilitar un médico destinatario de esta ficha antes de compartir.",
+    "recipientsHint": "Solo aparecen los médicos que habilitó administración.",
+    "replaces": "¿Reemplaza una publicación anterior? (opcional)",
+    "keepPublications": "Conservar publicaciones anteriores",
+    "publicationOption": "Versión {version} · {at}",
+    "share": "Compartir en Bata Gris",
+    "newVersionHint": "Prepará otra vista previa del mismo período. Se conservará la relación con la versión anterior.",
+    "newVersion": "Preparar nueva versión",
+    "shareHint": "No envía mensajes ni avisa al médico, y no acredita que lo haya leído. Podés retirar la publicación después; las copias ya descargadas no se pueden retirar.",
+    "checkRequest": "Comprobar el mismo pedido",
+    "cancel": "Cancelar",
+    "history": {
+      "title": "Versiones guardadas y publicaciones ({count})",
+      "saved": "Versiones guardadas",
+      "noSaved": "Todavía no hay versiones guardadas.",
+      "loadFailed": "No pudimos consultar la versión.",
+      "savedItem": "Versión {version} · {from} a {to}",
+      "publications": "Publicaciones en Bata Gris",
+      "withdrawNote": "Retirar una publicación conserva la autorización administrativa y la historia. No recupera copias descargadas.",
+      "noPublications": "Sin publicaciones.",
+      "publication": "Versión {version} · {recipient} · {state, select, active {Disponible} replaced {Sustituida} other {Retirada}}",
+      "publicationDetail": "Del {from} al {to}, inclusive · Compartió {name} · {at}",
+      "affected": "Hay fuentes corregidas o retiradas después de esta publicación. Su contenido original se conserva.",
+      "withdraw": "Retirar publicación",
+      "reasonLabel": "Motivo del retiro",
+      "reasonAria": "Motivo del retiro de publicación",
+      "confirmWithdraw": "Confirmar retiro de publicación",
+      "refreshFailed": "No pudimos actualizar.",
+      "refresh": "Actualizar versiones y publicaciones"
+    },
+    "dialog": {
+      "title": "Compartir esta versión en Bata Gris",
+      "description": "{name} · {place}. Del {from} al {to}, inclusive. Destinatario: {recipient}. Versión {version}.",
+      "body": "Se comparte exactamente la versión revisada, con su corte {cutoff} No se envían mensajes ni se acredita lectura. El acceso continúa si cambia la membresía de quien publica, hasta retirar la publicación o revocar la autorización.",
+      "confirm": "Confirmar publicación"
+    }
+  },
+  "resumen": {
+    "title": "Resumen para el médico",
+    "back": "Diario",
+    "noHospital": "El resumen para el médico se comparte con su hospital, y {name} no tiene un hospital vinculado en Bata Gris. En el Diario podés copiar o compartir lo registrado."
+  },
+  "diario": {
+    "range": "{sameMonth, select, yes {{fromDay} al {toDay} de {toMonth}} other {{fromDay} de {fromMonth} al {toDay} de {toMonth}}}",
+    "copy": {
+      "mineTitle": "Mi resumen antes de la consulta de {name}",
+      "questionsHeading": "PARA PREGUNTARLE AL MÉDICO:",
+      "noQuestions": "No marcaste ninguna nota como \"pregunta\" todavía. Cuando anotes algo en el diario, marcala como pregunta para que aparezca acá.",
+      "daysHeading": "CÓMO ESTUVO ESTOS DÍAS (tus notas):",
+      "mineFooter": "Esto es solo para vos, para tenerlo a mano en la consulta.",
+      "familyTitle": "*Resumen semanal de {name}*",
+      "preparedBy": "Preparado por {name} · {date}",
+      "someoneCaring": "quien cuida",
+      "weekHeading": "*Observaciones de la semana*",
+      "noWeek": "Sin observaciones esta semana."
+    },
+    "copyDialog": {
+      "textLabel": "Texto del resumen",
+      "copied": "Copiado",
+      "copyFailed": "No pudimos copiar. Seleccioná el texto y copialo.",
+      "copy": "Copiar para tenerlo a mano",
+      "share": "Compartir",
+      "close": "Cerrar",
+      "mineSub": "{name} · {date} · solo para vos",
+      "familyTitle": "Resumen semanal",
+      "familySub": "{name} · para compartir con un familiar"
+    },
+    "moods": {
+      "exhausted": "Agotamiento",
+      "sad": "Triste",
+      "neutral": "Neutral",
+      "good": "Bien",
+      "veryGood": "Muy bien"
+    },
+    "rec": {
+      "basedOn": "Basado en lo que escribiste",
+      "titles": {
+        "goodMoments": "«Cómo sostener los momentos buenos»",
+        "sayingNo": "«Decir no sin culpa»",
+        "notDisappearing": "«Cuidar sin desaparecer»",
+        "guilt": "«La culpa del cuidador»",
+        "notOkay": "«Está bien no estar bien»"
+      },
+      "kinds": {
+        "reflection": "reflexión",
+        "reading": "lectura",
+        "trueStory": "historia real"
+      },
+      "minutes": "{minutes} min",
+      "read": "Leer en Para vos"
+    },
+    "notes": {
+      "sessionExpired": "La sesión venció. Volvé a ingresar.",
+      "disabled": "Tu espacio privado no está habilitado para esta cuenta.",
+      "offline": "No pudimos comprobar tu espacio privado. Reintentá con conexión.",
+      "moodNotSaved": "La nota se guardó, pero no su estado. Reintentá.",
+      "title": "Tus notas privadas",
+      "accessChanged": "Tu acceso cambió. Volvé a abrir el Diario.",
+      "moodLegend": "¿Cómo te sentís? (opcional)"
+    },
+    "title": "Diario",
+    "observation": "Observación",
+    "journalOf": "Diario de {name}",
+    "unavailable": "Esta observación ya no está disponible o fue retirada.",
+    "newObservation": "Nueva observación",
+    "viewDetail": "Ver detalle",
+    "filterLegend": "Mostrar",
+    "filterAll": "Todas ({count})",
+    "empty": "Todavía no hay observaciones. Usá «Nueva observación» para anotar un síntoma, una conducta, algo positivo, una pregunta o una nota para el médico.",
+    "observationCount": "{count, plural, one {# observación} other {# observaciones}}",
+    "thisWeek": "Esta semana · {range}",
+    "weekOf": "Semana del {range}",
+    "noWeekObservations": "Sin observaciones en esta semana.",
+    "earlierWeeks": "Ver semanas anteriores",
+    "pendingCount": "{count, plural, one {# pendiente} other {# pendientes}}",
+    "nextAppointment": "Para la próxima consulta",
+    "noQuestions": "No hay preguntas pendientes. Anotá una con el tipo «Pregunta».",
+    "resolveHint": "Marcala como resuelta cuando la hayas consultado. No es una respuesta médica.",
+    "prepareSummary": "Preparar resumen para el médico",
+    "share": {
+      "title": "Para tener a mano o compartir",
+      "mineTitle": "Mi resumen para la consulta",
+      "mineBody": "Solo para vos: preguntas pendientes y cómo estuvo estos días. No se envía.",
+      "mineAria": "Ver y copiar mi resumen para la consulta",
+      "viewCopy": "Ver y copiar",
+      "familyTitle": "Resumen semanal para un familiar",
+      "familyBody": "Texto para pegar en un chat desde tu teléfono.",
+      "familyAria": "Ver y copiar el resumen semanal para un familiar"
+    },
+    "ownSubtitle": "Tus observaciones y notas",
+    "subtitle": "Observaciones de {name}",
+    "summaryForDoctor": "Resumen para el médico",
+    "sharedNote": "Las observaciones se comparten con {own, select, yes {quienes te cuidan} other {quienes cuidan a {name}}}. No le avisan al médico: para eso está el resumen para el médico.",
+    "privateSubtitle": "Tus notas privadas · solo vos las ves"
+  },
+  "observations": {
+    "categories": {
+      "symptom": {
+        "label": "Síntoma",
+        "plural": "Síntomas"
+      },
+      "behavior": {
+        "label": "Conducta",
+        "plural": "Conductas"
+      },
+      "difficulty": {
+        "label": "Dificultad",
+        "plural": "Dificultades"
+      },
+      "positive": {
+        "label": "Positivo",
+        "plural": "Positivo"
+      },
+      "question": {
+        "label": "Pregunta",
+        "plural": "Preguntas"
+      },
+      "general": {
+        "label": "Nota",
+        "plural": "Notas"
+      }
+    },
+    "levels": {
+      "leve": "Leve",
+      "moderado": "Moderado",
+      "grave": "Grave",
+      "bien": "Bien"
+    },
+    "levelsInline": {
+      "leve": "leve",
+      "moderado": "moderado",
+      "grave": "grave",
+      "bien": "bien"
+    },
+    "tag": {
+      "resolved": "resuelta",
+      "pending": "pendiente"
+    },
+    "relative": {
+      "today": "Hoy",
+      "yesterday": "Ayer"
+    },
+    "when": {
+      "unknown": "{loaded} · fecha del hecho desconocida",
+      "day": "{day} · solo el día"
+    },
+    "none": "Ninguna",
+    "cancel": "Cancelar",
+    "form": {
+      "errors": {
+        "category": "Elegí qué querés anotar.",
+        "text": "Escribí lo que observaste.",
+        "reason": "Contá el motivo de la corrección.",
+        "day": "Elegí el día en que pasó (no puede ser futuro)."
+      },
+      "levelNotSaved": "La observación se guardó, pero no el nivel. Reintentá.",
+      "corrected": "Observación corregida",
+      "saved": "Observación guardada",
+      "conflict": "Otra persona cambió esta observación. Volvé al Diario, actualizá la lista y corregila de nuevo.",
+      "uncertain": "Resultado incierto. Comprobá antes de volver a guardar.",
+      "categoryLegend": "Qué querés anotar",
+      "categoryHint": "«Pregunta» la junta para la próxima consulta; «Nota» es algo para contarle al médico.",
+      "questionLabel": "¿Qué querés preguntar?",
+      "textLabel": "¿Qué observaste?",
+      "placeholder": "Escribí lo que observaste…",
+      "levelLegend": "¿Cómo estuvo?",
+      "whenLegend": "¿Cuándo pasó?",
+      "whenOptions": {
+        "today": "Hoy",
+        "yesterday": "Ayer",
+        "other": "Otro día",
+        "unknown": "No sé"
+      },
+      "dayLegend": "Día en que pasó",
+      "relatedLegend": "Relacionada con (opcional)",
+      "reasonLabel": "Motivo de la corrección",
+      "review": "Revisar"
+    },
+    "review": {
+      "title": "Confirmá antes de guardar",
+      "titleCorrection": "Confirmá la corrección",
+      "when": "{when, select, question {Pregunta para la consulta} unknown {Pasó en una fecha desconocida} today {Pasó hoy {date} (solo el día)} yesterday {Pasó ayer {date} (solo el día)} other {Pasó el {date} (solo el día)}}{linked, select, yes { · relacionada con «{name}»} other {}}.",
+      "reason": "Motivo: {reason}. La versión anterior queda en la historia.",
+      "shared": "Se comparte con quienes cuidan a esta persona. No le avisa al médico: para eso está el resumen para el médico.",
+      "linkNote": "Relacionarla con una indicación no cambia ningún registro de seguimiento.",
+      "check": "Comprobar",
+      "saving": "Guardando…",
+      "confirm": "Confirmar y guardar",
+      "edit": "Volver a editar"
+    },
+    "detail": {
+      "conflict": "Otra persona cambió esta observación. Volvé al Diario y abrila de nuevo antes de seguir.",
+      "unknownDate": "Desconocida",
+      "dayOnly": "{date} (solo el día)",
+      "factDate": "Fecha del hecho",
+      "addedBy": "Cargó",
+      "version": "Versión",
+      "related": "Relacionada con",
+      "anInstruction": "Una indicación",
+      "correct": "Corregir",
+      "markPending": "Volver a pendiente",
+      "markResolved": "Marcar resuelta",
+      "withdraw": "Retirar",
+      "questionGroup": "Cambiar estado de la pregunta",
+      "askPending": "¿Volver a dejar la pregunta como pendiente?",
+      "askResolved": "¿Marcar la pregunta como resuelta según declaración familiar? No es una respuesta médica verificada.",
+      "reasonPending": "Pregunta vuelta a pendiente según declaración familiar",
+      "reasonResolved": "Pregunta marcada como resuelta según declaración familiar",
+      "toastPending": "Pregunta pendiente",
+      "toastResolved": "Pregunta resuelta",
+      "confirm": "Confirmar",
+      "withdrawGroup": "Retirar observación",
+      "withdrawReason": "Motivo del retiro",
+      "withdrawEffect": "Deja de verse en el Diario. Las publicaciones anteriores conservan su contenido; la historia queda guardada.",
+      "toastWithdrawn": "Observación retirada",
+      "confirmWithdraw": "Confirmar retiro",
+      "resolvedNote": "«Marcar resuelta» es una declaración de la familia: no es una respuesta médica verificada.",
+      "history": "Historia",
+      "historyVersion": "Versión {version} · {withdrawn, select, yes {retirada: {reason}} other {{category}{question, select, resolved { · resuelta} pending { · pendiente} other {}}}}",
+      "historyNote": "Corregir o retirar conserva las versiones anteriores."
+    }
+  }
+}

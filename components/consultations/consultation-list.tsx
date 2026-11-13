@@ -1,12 +1,14 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useLocale, useTranslations } from "next-intl"
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ClipboardList, Info, Plus, Search, X } from "lucide-react"
 import { NativeSelect } from "@/components/ui/native-select"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DayInput, isCompleteDay } from "@/components/ui/day-input"
 import { PatientAvatar } from "@/components/patients/patient-avatar"
+import { usePatientText } from "@/components/patients/use-patient-text"
 import { StatusOfConsultation } from "@/components/patients/clinical-history"
 import { patientDocument } from "@/lib/ui-patient"
 import { cn } from "@/lib/utils"
@@ -20,7 +22,6 @@ import {
   cachedDirectory,
   type DirectoryRequest,
   type DirectoryCacheEntry,
-  DIRECTORY_LABELS,
   PERIODS,
   initialConsultationFilters,
   periodBounds,
@@ -34,6 +35,10 @@ export function ConsultationList({
 }: {
   initialParams?: Record<string, string | undefined>
 }) {
+  const t = useTranslations("consultations")
+  const tShell = useTranslations("staffShell")
+  const locale = useLocale()
+  const text = usePatientText()
   const calendar = useDeviceCalendar()
   const memory = useConsultationDirectoryMemory()
   const sharedCache = useConsultationCache()
@@ -114,14 +119,10 @@ export function ConsultationList({
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setAttempt({
-            key: requestKey,
-            revision,
-            error: "No se pudieron cargar las consultas. Reintentá sin cambiar tus filtros.",
-          })
+          setAttempt({ key: requestKey, revision, error: t("list.loadError") })
       })
     return () => controller.abort()
-  }, [cache, requestKey, timeZone, invalidDates, revision, evaluatedAt])
+  }, [cache, requestKey, timeZone, invalidDates, revision, evaluatedAt, t])
   useEffect(() => {
     if (!data || !calendar || !restore.current) return
     const frame = requestAnimationFrame(() => {
@@ -147,29 +148,32 @@ export function ConsultationList({
   }
   const ready = !error && !invalidDates && !!calendar && data
   const chips = [
-    { status: undefined, title: "Todas", count: "all" },
-    { status: "pending", title: "Por terminar", count: "pending" },
-    { status: "validated", title: "Confirmadas", count: "validated" },
+    { status: undefined, count: "all" },
+    { status: "pending", count: "pending" },
+    { status: "validated", count: "validated" },
   ] as const
+  const fromText = bounds.from ? calendarLabel(bounds.from, false, locale) : t("list.noStart")
+  const toText = bounds.to ? calendarLabel(bounds.to, false, locale) : t("list.noEnd")
   const periodText =
     filters.period === "all"
-      ? "Cualquier fecha"
+      ? t("periods.all")
       : bounds.from || bounds.to
-        ? `${bounds.from ? calendarLabel(bounds.from) : "Sin inicio"} – ${bounds.to ? calendarLabel(bounds.to) : "Sin fin"}`
-        : "Elegí las fechas"
+        ? `${fromText} – ${toText}`
+        : t("list.chooseDates")
   const filtered = !!filters.query.trim() || !!filters.status || filters.period !== "all"
   const name = (row: ConsultationDirectory["rows"][number]) =>
-    row.patient ? row.patient.full_name || "Paciente sin nombre informado" : "Consulta anónima"
-  const when = (value: string) => (calendar ? consultationDate(value, calendar.day, calendar.timeZone) : "")
+    row.patient ? row.patient.full_name || t("list.unnamed") : t("list.anonymous")
+  const sr = (chunks: React.ReactNode) => <span className="sr-only">{chunks}</span>
+  const when = (value: string) => (calendar ? consultationDate(value, calendar.day, calendar.timeZone, tShell, locale) : "")
   const followUp = (row: ConsultationDirectory["rows"][number]) =>
     row.follow_up_required ? (
       row.follow_up_date ? (
         <span className="inline-flex items-center gap-1.5">
           <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
-          {calendarLabel(row.follow_up_date)}
+          {calendarLabel(row.follow_up_date, false, locale)}
         </span>
       ) : (
-        "Sin fecha"
+        t("list.noDate")
       )
     ) : (
       <span className="text-ink-muted">—</span>
@@ -180,15 +184,15 @@ export function ConsultationList({
       <div className="flex flex-wrap items-start justify-end gap-1">
         <Button asChild variant="ghost" tone="brand">
           <Link id={id} prefetch={false} onClick={() => remember(id)} href={consultationHref(row.id)}>
-            Ver<span className="sr-only"> la consulta de {name(row)}</span>
+            {t.rich("list.view", { name: name(row), sr })}
           </Link>
         </Button>
-        <FinalReportDownload consultationId={row.id} compact context={`de la consulta de ${name(row)}`} />
+        <FinalReportDownload consultationId={row.id} compact context={t("list.downloadContext", { name: name(row) })} />
       </div>
     ) : (
       <Button asChild variant="secondary" tone="brand">
         <Link id={id} prefetch={false} onClick={() => remember(id)} href={consultationHref(row.id)}>
-          Continuar<span className="sr-only"> la consulta de {name(row)}</span>
+          {t.rich("list.continue", { name: name(row), sr })}
         </Link>
       </Button>
     )
@@ -196,16 +200,16 @@ export function ConsultationList({
   return (
     <div className="mx-auto max-w-page space-y-6 px-4 py-6 sm:px-6 lg:py-8">
       <header className="space-y-1">
-        <h1 className="text-title-sm sm:text-title">Consultas</h1>
-        <p className="text-body text-ink-muted">Historial y actividad de tus consultas</p>
+        <h1 className="text-title-sm sm:text-title">{t("list.title")}</h1>
+        <p className="text-body text-ink-muted">{t("list.subtitle")}</p>
       </header>
-      <section ref={region} tabIndex={-1} aria-label="Historial de consultas" className="space-y-4 outline-none">
+      <section ref={region} tabIndex={-1} aria-label={t("list.regionLabel")} className="space-y-4 outline-none">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative min-w-0 flex-1">
             <Search aria-hidden="true" className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
             <input
-              aria-label="Buscar por nombre, apellido o documento"
-              placeholder="Buscar por nombre, apellido o documento"
+              aria-label={t("list.search")}
+              placeholder={t("list.search")}
               value={query}
               maxLength={150}
               autoComplete="off"
@@ -220,7 +224,7 @@ export function ConsultationList({
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Limpiar búsqueda"
+                aria-label={t("list.clearSearch")}
                 className="absolute right-0 top-0"
                 onClick={() => {
                   setData(data)
@@ -233,28 +237,28 @@ export function ConsultationList({
           </div>
           <div className="flex flex-wrap gap-3">
             <label className="flex items-center gap-2 text-body-sm">
-              <span className="shrink-0 text-ink-muted">Período</span>
+              <span className="shrink-0 text-ink-muted">{t("list.period")}</span>
               <NativeSelect
                 value={filters.period}
                 className="w-auto min-w-[10rem]"
                 onChange={(e) => change({ period: e.target.value as ConsultationFilters["period"] })}
               >
-                {Object.entries(PERIODS).map(([value, label]) => (
+                {PERIODS.map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(`periods.${value}`)}
                   </option>
                 ))}
               </NativeSelect>
             </label>
             <label className="flex items-center gap-2 text-body-sm">
-              <span className="shrink-0 text-ink-muted">Orden</span>
+              <span className="shrink-0 text-ink-muted">{t("list.sort")}</span>
               <NativeSelect
                 className="w-auto min-w-[12rem]"
                 value={filters.sort}
                 onChange={(e) => change({ sort: e.target.value as ConsultationFilters["sort"] })}
               >
-                <option value="latest">Más recientes primero</option>
-                <option value="oldest">Más antiguas primero</option>
+                <option value="latest">{t("list.latest")}</option>
+                <option value="oldest">{t("list.oldest")}</option>
               </NativeSelect>
             </label>
           </div>
@@ -263,7 +267,7 @@ export function ConsultationList({
           <div className="flex flex-wrap items-end gap-6 rounded-card border border-line bg-surface p-4">
             {(["from", "to"] as const).map((key) => (
               <fieldset key={key} className="space-y-1.5">
-                <legend className="text-body-sm font-semibold">{key === "from" ? "Desde" : "Hasta"}</legend>
+                <legend className="text-body-sm font-semibold">{key === "from" ? t("list.from") : t("list.to")}</legend>
                 <DayInput
                   id={`periodo-${key}`}
                   value={filters[key] || ""}
@@ -276,13 +280,13 @@ export function ConsultationList({
             ))}
             {invalidDates && (
               <p role="status" className="text-body-sm font-medium text-danger-ink">
-                Elegí al menos una fecha y un intervalo válido.
+                {t("list.invalidDates")}
               </p>
             )}
           </div>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="group" aria-label="Estado" className="flex flex-wrap gap-2">
+          <div role="group" aria-label={t("list.statusGroup")} className="flex flex-wrap gap-2">
             {chips.map((chip) => {
               const selected = filters.status === chip.status
               return (
@@ -297,7 +301,7 @@ export function ConsultationList({
                   )}
                 >
                   {selected && <Check aria-hidden="true" className="size-4" />}
-                  {chip.title}
+                  {t(`list.chips.${chip.count}`)}
                   <span className="tabular-nums text-ink-muted">{data && !invalidDates ? data.counts[chip.count] : "—"}</span>
                 </button>
               )
@@ -307,21 +311,27 @@ export function ConsultationList({
         </div>
         {filters.status && !["pending", "validated"].includes(filters.status) && (
           <p className="text-body-sm">
-            Estado: {DIRECTORY_LABELS[filters.status as keyof typeof DIRECTORY_LABELS]}{" "}
+            {t("list.statusFilter", {
+              status: filters.status === "draft" ? t("presentation.draft.label") : "",
+            })}{" "}
             <button className="ml-2 font-semibold text-brand-ink underline" onClick={() => change({ status: undefined })}>
-              Ver todos los estados
+              {t("list.allStatuses")}
             </button>
           </p>
         )}
         <p aria-live="polite" className="sr-only">
           {invalidDates
-            ? "Completá el período para consultar."
+            ? t("list.completePeriod")
             : busy && !data
-              ? "Cargando consultas…"
+              ? t("list.loading")
               : error
-                ? "Listado no disponible"
+                ? t("list.unavailable")
                 : data
-                  ? `Mostrando ${data.total ? (data.page - 1) * 10 + 1 : 0}–${Math.min(data.page * 10, data.total)} de ${data.total} consultas`
+                  ? t("list.showingTotal", {
+                      from: data.total ? (data.page - 1) * 10 + 1 : 0,
+                      to: Math.min(data.page * 10, data.total),
+                      total: data.total,
+                    })
                   : ""}
         </p>
         {error && !busy && !invalidDates ? (
@@ -334,27 +344,34 @@ export function ConsultationList({
                 setRevision((v) => v + 1)
               }}
             >
-              Reintentar
+              {t("list.retry")}
             </Button>
           </div>
         ) : ready && data.rows.length === 0 ? (
           data.counts.all === 0 && !filtered ? (
             <EmptyState
               icon={<ClipboardList />}
-              title="Todavía no registraste consultas"
-              description="Empezá con «Nueva consulta»: elegís o creás la ficha, grabás y revisás antes de finalizar."
+              title={t("list.emptyTitle")}
+              description={t("list.emptyDescription")}
               action={
                 <NewConsultationButton>
                   <Plus aria-hidden="true" />
-                  Nueva consulta
+                  {t("list.newConsultation")}
                 </NewConsultationButton>
               }
             />
           ) : (
             <EmptyState
               icon={<Search />}
-              title="Ninguna consulta coincide"
-              description={`No hay consultas${filters.status === "pending" ? " por terminar" : filters.status === "validated" ? " confirmadas" : ""}${filters.query.trim() ? ` de «${filters.query.trim()}»` : ""}${filters.period === "all" ? "" : ` entre ${periodText.replace(" – ", " y ")}`}.`}
+              title={t("list.noMatchTitle")}
+              description={t("list.noMatchDescription", {
+                status: filters.status === "pending" || filters.status === "validated" ? filters.status : "other",
+                hasQuery: filters.query.trim() ? "yes" : "no",
+                query: filters.query.trim(),
+                hasRange: filters.period === "all" ? "no" : "yes",
+                from: fromText,
+                to: toText,
+              })}
               action={
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button
@@ -365,11 +382,11 @@ export function ConsultationList({
                     }}
                   >
                     <X aria-hidden="true" />
-                    Quitar filtros
+                    {t("list.clearFilters")}
                   </Button>
                   {filters.period !== "all" && (
                     <Button variant="outline" onClick={() => change({ period: "all" })}>
-                      Ver cualquier fecha
+                      {t("list.anyDate")}
                     </Button>
                   )}
                 </div>
@@ -380,15 +397,15 @@ export function ConsultationList({
           <>
             <div className="hidden overflow-hidden rounded-card border border-line bg-surface md:block">
               <table className="w-full table-fixed text-left">
-                <caption className="sr-only">Consultas del período</caption>
+                <caption className="sr-only">{t("list.caption")}</caption>
                 <thead className="bg-surface-muted">
                   <tr className="text-meta uppercase tracking-wide text-ink-muted">
-                    <th className="w-[16%] px-4 py-3 font-medium">Fecha y hora</th>
-                    <th className="w-[30%] px-4 py-3 font-medium">Paciente</th>
-                    <th className="w-[16%] px-4 py-3 font-medium">Estado</th>
-                    <th className="w-[18%] px-4 py-3 font-medium">Seguimiento previsto</th>
+                    <th className="w-[16%] px-4 py-3 font-medium">{t("list.columns.date")}</th>
+                    <th className="w-[30%] px-4 py-3 font-medium">{t("list.columns.patient")}</th>
+                    <th className="w-[16%] px-4 py-3 font-medium">{t("list.columns.status")}</th>
+                    <th className="w-[18%] px-4 py-3 font-medium">{t("list.columns.followUp")}</th>
                     <th className="px-4 py-3">
-                      <span className="sr-only">Acciones</span>
+                      <span className="sr-only">{t("list.columns.actions")}</span>
                     </th>
                   </tr>
                 </thead>
@@ -402,7 +419,7 @@ export function ConsultationList({
                           <div className="min-w-0">
                             <p className="break-words font-semibold">{name(row)}</p>
                             <p className="text-body-sm tabular-nums text-ink-muted">
-                              {row.patient ? patientDocument(row.patient) : "Sin paciente asociado"}
+                              {row.patient ? patientDocument(row.patient, text) : t("list.noPatient")}
                             </p>
                           </div>
                         </div>
@@ -428,7 +445,7 @@ export function ConsultationList({
                       <p className="break-words text-body font-semibold">{name(row)}</p>
                       <p className="text-body-sm text-ink-muted">
                         <span className="whitespace-nowrap tabular-nums">
-                          {row.patient ? patientDocument(row.patient) : "Sin paciente asociado"}
+                          {row.patient ? patientDocument(row.patient, text) : t("list.noPatient")}
                         </span>
                         <span className="hidden sm:inline"> · </span>
                         <span className="block tabular-nums sm:inline">{when(row.created_at)}</span>
@@ -436,7 +453,9 @@ export function ConsultationList({
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusOfConsultation status={row.status} />
                         {row.follow_up_required && (
-                          <span className="text-body-sm text-ink-muted">Seguimiento: {followUp(row)}</span>
+                          <span className="text-body-sm text-ink-muted">
+                            {t("list.followUp")} {followUp(row)}
+                          </span>
                         )}
                       </div>
                     </div>
@@ -458,9 +477,13 @@ export function ConsultationList({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-body-sm text-ink-muted">
             {ready && data.total
-              ? `Mostrando ${(data.page - 1) * 10 + 1}–${Math.min(data.page * 10, data.total)} de ${data.total}`
+              ? t("list.showing", {
+                  from: (data.page - 1) * 10 + 1,
+                  to: Math.min(data.page * 10, data.total),
+                  total: data.total,
+                })
               : ""}
-            {busy && data && !invalidDates && <span className="ml-2">· Actualizando…</span>}
+            {busy && data && !invalidDates && <span className="ml-2">{t("list.updating")}</span>}
           </p>
           <div className="flex gap-2">
             <Button
@@ -472,7 +495,7 @@ export function ConsultationList({
               }}
             >
               <ArrowLeft aria-hidden="true" />
-              Anterior
+              {t("list.previous")}
             </Button>
             <Button
               variant="outline"
@@ -482,14 +505,14 @@ export function ConsultationList({
                 region.current?.focus()
               }}
             >
-              Siguiente
+              {t("list.next")}
               <ArrowRight aria-hidden="true" />
             </Button>
           </div>
         </div>
         <p className="flex items-start gap-2 text-body-sm text-ink-muted">
           <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          Los seguimientos previstos son fechas sugeridas, no turnos confirmados.
+          {t("list.followUpNote")}
         </p>
       </section>
     </div>

@@ -1,22 +1,15 @@
 "use client"
 
 import { useActionState, useEffect, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import { AuthAlert } from "@/components/auth/auth-card"
 import { PasswordInput } from "@/components/auth/password-input"
 import { SubmitButton } from "@/components/auth/new-password-fields"
 import { signInStaff, type StaffSignInState } from "./actions"
 
-const MESSAGES = {
-  credentials: (
-    <p>
-      <strong className="font-semibold">No pudimos ingresar con esos datos.</strong> Revisá el email y la contraseña.
-    </p>
-  ),
-  device: <p>No pudimos comprobar los avisos de este navegador. Reintentá con conexión.</p>,
-}
-
-/** Ingreso profesional (mockup 02): sin mínimo de longitud; el servidor valida. */
+/** Ingreso profesional (mockup 02): sin mínimo de longitud; el servidor valida. `notice` llega ya traducido. */
 export function LoginForm({ notice }: { notice?: { error?: string; message?: string } }) {
+  const t = useTranslations("auth")
   const [state, action] = useActionState<StaffSignInState, FormData>(signInStaff, {})
   // Controlado: React vacía los campos no controlados al terminar la acción; el email queda escrito.
   const [email, setEmail] = useState("")
@@ -30,7 +23,13 @@ export function LoginForm({ notice }: { notice?: { error?: string; message?: str
   return (
     <>
       {state.error ? (
-        <AuthAlert>{MESSAGES[state.error]}</AuthAlert>
+        <AuthAlert>
+          <p>
+            {state.error === "credentials"
+              ? t.rich("login.errors.credentials", { b: (chunks) => <strong className="font-semibold">{chunks}</strong> })
+              : t("login.errors.device")}
+          </p>
+        </AuthAlert>
       ) : notice?.error ? (
         <AuthAlert>
           <p>{notice.error}</p>
@@ -41,7 +40,7 @@ export function LoginForm({ notice }: { notice?: { error?: string; message?: str
       <form action={action} className="flex flex-col gap-4">
         <div className="space-y-1.5">
           <label htmlFor="email" className="block text-body-sm font-semibold">
-            Email
+            {t("emailLabel")}
           </label>
           <input
             id="email"
@@ -58,11 +57,11 @@ export function LoginForm({ notice }: { notice?: { error?: string; message?: str
         </div>
         <div className="space-y-1.5">
           <label htmlFor="password" className="block text-body-sm font-semibold">
-            Contraseña
+            {t("login.passwordLabel")}
           </label>
           <PasswordInput ref={password} id="password" name="password" autoComplete="current-password" maxLength={128} required />
         </div>
-        <SubmitButton label="Ingresar" pendingLabel="Ingresando…" />
+        <SubmitButton label={t("login.submit")} pendingLabel={t("login.submitting")} />
       </form>
     </>
   )

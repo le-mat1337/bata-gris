@@ -1,16 +1,19 @@
 import "server-only"
 import { createAdminClient } from "@/lib/supabase/admin"
 
+/** Estado de la limpieza automática; la pantalla lo traduce con admin.cleanup.<código> (ADR-042). */
+export type CleanupCode = "unavailable" | "unscheduled" | "failed" | "stale" | "ok"
+
 /** Solo tras requireAdmin(): metadatos operativos, nunca revisiones ni historias. */
-export async function getPartialReviewCleanupHealth() {
+export async function getPartialReviewCleanupHealth(): Promise<{ healthy: boolean; code: CleanupCode }> {
   const { data, error } = await createAdminClient()
     .from("ux04b_cleanup_health")
     .select("last_attempt_at,last_success_at,last_error_code,scheduled")
     .maybeSingle()
-  if (error || !data) return { healthy: false, message: "Limpieza automática no disponible o todavía no instalada." }
-  if (!data.scheduled) return { healthy: false, message: "La limpieza automática no está programada. Requiere atención del responsable." }
-  if (data.last_error_code) return { healthy: false, message: "Falló la última limpieza. El sistema reintenta cada cinco minutos; revisá el servicio si el aviso continúa." }
+  if (error || !data) return { healthy: false, code: "unavailable" }
+  if (!data.scheduled) return { healthy: false, code: "unscheduled" }
+  if (data.last_error_code) return { healthy: false, code: "failed" }
   if (!data.last_success_at || Date.now() - new Date(data.last_success_at).getTime() > 15 * 60 * 1000)
-    return { healthy: false, message: "No se confirmó una limpieza en los últimos quince minutos. Revisá que el servicio esté activo." }
-  return { healthy: true, message: "Limpieza automática funcionando. Se ejecuta cada cinco minutos y no requiere borrado manual." }
+    return { healthy: false, code: "stale" }
+  return { healthy: true, code: "ok" }
 }

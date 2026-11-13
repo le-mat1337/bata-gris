@@ -7,7 +7,7 @@ export async function GET(
   try {
     const { circleId } = await params
     if (!z.string().uuid().safeParse(circleId).success)
-      throw new CareError(404, "Acceso no disponible")
+      throw new CareError(404, "common.errors.accessUnavailable")
     return privateJson(await readCare(circleId))
   } catch (e) {
     return careFailure(e)

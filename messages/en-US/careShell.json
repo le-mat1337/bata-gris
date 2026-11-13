@@ -1,0 +1,170 @@
+{
+  "frame": {
+    "skipToContent": "Skip to content",
+    "loading": "Loading your space…",
+    "accessErrorTitle": "We couldn't verify your access.",
+    "accessErrorBody": "Please try again when you're back online. Until then, we won't show any information about the people you care for.",
+    "retry": "Try again",
+    "menu": "Care menu",
+    "today": "Your day today",
+    "yours": "About you",
+    "personMenu": "About {name}",
+    "yourSpace": "Your space",
+    "addPerson": "Add another person",
+    "myProfile": "My profile",
+    "goToWork": "Switch to work",
+    "goToWorkSub": "Back to the clinical app",
+    "signOut": "Sign out",
+    "people": "People",
+    "me": "Me",
+    "meNamed": "Me: {name}",
+    "current": "{name} (currently viewing)",
+    "add": "Add",
+    "viewing": "Now viewing {name}",
+    "viewingSelf": "Now viewing your own space",
+    "yourSections": "Your sections",
+    "personSections": "{name}'s sections",
+    "yourAppointments": "Your appointments",
+    "main": "Main",
+    "more": "More",
+    "moreOptions": "More options",
+    "caresFor": "{count, plural, one {Caring for {last}} =2 {Caring for {rest} and {last}} other {Caring for {rest}, and {last}}}",
+    "close": "Close"
+  },
+  "nav": {
+    "home": "Home",
+    "today": "Today",
+    "journal": "Journal",
+    "expenses": "Expenses",
+    "wellbeing": "Well-being",
+    "wellbeingSub": "How you're doing",
+    "forYou": "For you",
+    "forYouSub": "Articles and resources",
+    "network": "Support network",
+    "networkSub": "Professionals and services",
+    "profile": "My profile",
+    "profileSub": "Your details and what you enjoy",
+    "add": "Add another person",
+    "addSub": "A family member who shares caregiving, or someone else"
+  },
+  "sections": {
+    "medicacion": {
+      "label": "Medication",
+      "short": "Medication",
+      "sub": "What they take and how"
+    },
+    "indicaciones": {
+      "label": "Care instructions",
+      "short": "Instructions",
+      "sub": "What the doctor ordered"
+    },
+    "turnos": {
+      "label": "Appointments and doctors",
+      "short": "Appointments",
+      "sub": "Appointments and contacts"
+    },
+    "tramites": {
+      "label": "Paperwork and tests",
+      "short": "Paperwork",
+      "sub": "Tests, checkups, and paperwork"
+    },
+    "habitos": {
+      "label": "Habits and notifications",
+      "short": "Habits",
+      "sub": "Daily log and reminders"
+    },
+    "integrantes": {
+      "label": "Members",
+      "short": "Members",
+      "sub": "Who's caring and who handles what"
+    }
+  },
+  "portal": {
+    "remindersTitle": "Notifications for {name}",
+    "remindersSub": "Reminders on your devices"
+  },
+  "pieces": {
+    "back": "Back",
+    "slogan": "We care for those who care.",
+    "sloganSub": "Medication, appointments, expenses, and everything that happens each day, all in one place and shared with your family.",
+    "close": "Close",
+    "backHome": "Back to Home"
+  },
+  "logout": {
+    "title": "You're about to sign out",
+    "text": "Anything you haven't saved will be lost. Next time, you'll need your email and password to sign in. Notifications for this account will be turned off in this browser.",
+    "confirm": "Sign out",
+    "cancel": "Cancel"
+  },
+  "toast": {
+    "ok": "Done",
+    "info": "Information",
+    "error": "Error",
+    "close": "Dismiss message"
+  },
+  "io": {
+    "waitAccess": "Please wait while we verify your access.",
+    "staleContext": "This request is out of date",
+    "accessUnavailable": "Access not available",
+    "resultUnverified": "We couldn't confirm the result."
+  },
+  "profile": {
+    "loadError": "We couldn't load your profile. Please try again.",
+    "saveError": "We couldn't save. Please try again."
+  },
+  "noAccess": {
+    "title": "You don't have care access set up yet",
+    "body": "An administrator sets up who you can help care for. Once they do, you'll get an invitation with a link.",
+    "goToWork": "Switch to work",
+    "signOut": "Sign out"
+  },
+  "install": {
+    "profileTitle": "Keep it on your phone",
+    "profileBody": "Install {name} and open it from its icon. That way you'll also get notifications.",
+    "homeHint": "Install {name} on this device"
+  },
+  "ui": {
+    "retry": "Try again",
+    "day": "Day",
+    "month": "Month",
+    "year": "Year",
+    "fromDoctor": "From the doctor",
+    "fromDoctorNamed": "From the doctor · {name}",
+    "addedBy": "Added by {name} · reviewed",
+    "orderedBy": "Ordered by {name}",
+    "howToAdd": "How to add it",
+    "voice": "Voice",
+    "manual": "Typing",
+    "voiceHint": "Tap a field and use the microphone on your phone's keyboard to dictate.",
+    "specialty": "Specialty",
+    "noSpecialty": "No specialty",
+    "otherSpecialtyOption": "Other (type it in)",
+    "otherSpecialty": "Other specialty"
+  },
+  "titles": {
+    "homeAbsolute": "Home · Bata Gris",
+    "home": "Home",
+    "add": "Add another person",
+    "wellbeing": "Well-being",
+    "wellbeingProfile": "My well-being profile",
+    "week": "How was your week?",
+    "burdenHistory": "My assessments",
+    "burden": "Caregiver burden scale",
+    "welcome": "Welcome",
+    "reminders": "Notifications",
+    "journal": "Journal",
+    "summary": "Summary for the doctor",
+    "expenses": "Expenses",
+    "habits": "Habits and notifications",
+    "instructions": "Care instructions",
+    "members": "Members",
+    "medication": "Medication",
+    "paperwork": "Paperwork and tests",
+    "appointments": "Appointments and doctors",
+    "today": "Your day today",
+    "forYou": "For you",
+    "profile": "My profile",
+    "network": "Support network",
+    "ownAppointments": "Your appointments"
+  }
+}

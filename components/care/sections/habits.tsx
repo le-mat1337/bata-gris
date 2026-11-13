@@ -2,9 +2,10 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
+import { useLocale, useTranslations } from "next-intl"
 import { Bell, Check, History, List, Users } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
-import { deliveryLabels } from "@/lib/care/deliveries"
+import { deliveryLabel } from "@/lib/care/deliveries"
 import { CareFollowUp } from "../follow-up-panel"
 import { CareAssistanceProvider, CareAssistanceSettings } from "../assistance-provider"
 import { useInstructions } from "../proto/use-instructions"
@@ -14,23 +15,27 @@ import { ChecklistConfirm, zoneLabel } from "../proto/habit-confirm"
 import { Card, Empty, ErrorBox, Note, OriginTag, PageHead, ScreenBody, btnSm } from "./ui"
 import { circleBase } from "./hub"
 import { habitName, OccasionRow, weekOf } from "./today"
+import { formatDateTime, weekdayNames } from "@/lib/i18n/format"
+import type { AppLocale } from "@/lib/i18n/config"
 
 // Hábitos (mockup 18): lo de hoy con confirmación, «N de M ocasiones con registro» y la semana día por
 // día con texto. Sin rachas, porcentajes ni barras (C-08); «sin registro» no es «no realizada» (C-09).
 
 const NOT_DAILY = new Set(["alarms", "followUp"])
-const DAY = ["D", "L", "M", "M", "J", "V", "S"]
-const longDay = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "long" })
-const dayName = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric" })
+const longDay = (locale: AppLocale, d: string) => formatDateTime(locale, new Date(d + "T12:00:00"), { day: "numeric", month: "long" })
+const dayName = (locale: AppLocale, d: string) => formatDateTime(locale, new Date(d + "T12:00:00"), { weekday: "long", day: "numeric" })
 
 function WeekStrip({ habit }: { habit: Habit }) {
+  const t = useTranslations("careFollowUp.habits")
+  const locale = useLocale()
+  const DAY = weekdayNames(locale, "narrow")
   const w = weekOf(habit)
   return (
-    <ul className="grid grid-cols-7 gap-1" aria-label="Esta semana, día por día">
+    <ul className="grid grid-cols-7 gap-1" aria-label={t("weekLabel")}>
       {w.days.map((d) => {
         const full = d.total > 0 && d.done === d.total,
           some = d.done > 0 && !full
-        const text = d.total === 0 ? "sin ocasión" : full ? "con registro" : some ? `${d.done} de ${d.total} con registro` : "sin registro"
+        const text = d.total === 0 ? t("dayNone") : full ? t("dayLogged") : some ? t("daySome", { done: d.done, total: d.total }) : t("dayNotLogged")
         return (
           <li key={d.day} className="flex flex-col items-center gap-1">
             <span className={`text-[0.8125rem] ${d.today ? "font-medium text-care-ink" : "text-care-muted"}`} aria-hidden="true">
@@ -39,10 +44,7 @@ function WeekStrip({ habit }: { habit: Habit }) {
             <span className={`grid h-9 w-9 place-items-center rounded-full text-[0.8125rem] ${full ? "bg-care-green-soft text-care-green-ink" : d.total === 0 ? "text-care-subtle" : "bg-care-bg2 text-care-muted"} ${d.today ? "ring-2 ring-care-line-strong" : ""}`} aria-hidden="true">
               {full ? <Check className="h-4 w-4" /> : d.total === 0 ? "·" : some ? `${d.done}/${d.total}` : "—"}
             </span>
-            <span className="sr-only">
-              {d.today ? "Hoy, " : ""}
-              {dayName(d.day)}: {text}
-            </span>
+            <span className="sr-only">{t("daySr", { today: d.today ? "yes" : "no", day: dayName(locale, d.day), status: text })}</span>
           </li>
         )
       })}
@@ -51,6 +53,10 @@ function WeekStrip({ habit }: { habit: Habit }) {
 }
 
 export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void }) {
+  const t = useTranslations("careFollowUp.habits")
+  const ti = useTranslations("careInstructions")
+  const td = useTranslations("careDeliveries")
+  const locale = useLocale()
   const params = useSearchParams()
   const instructions = useInstructions(patient, enabled, onDenied)
   const follow = useFollow(patient, enabled, onDenied)
@@ -63,33 +69,33 @@ export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePati
   )
   const label = (id: string) => {
     const r = instructions.records?.find((x) => x.id === id)
-    return r ? (r.current.professionalSource ? (r.current.content.receivedText ?? deliveryLabels[r.current.professionalSource.field]) : (r.current.content.receivedText ?? "")) : ""
+    return r ? (r.current.professionalSource ? (r.current.content.receivedText ?? deliveryLabel(td, r.current.professionalSource.field)) : (r.current.content.receivedText ?? "")) : ""
   }
   const chosenRecord = instructions.records?.find((r) => r.id === chosen)
   return (
     <CareAssistanceProvider circle={patient.circleId} enabled={enabled} onDenied={onDenied} settings={false}>
       <ScreenBody>
         <PageHead
-          title="Hábitos y avisos"
+          title={t("title")}
           sub={patient.name}
           actions={
             <>
               <Link href={`${base}/avisos`} className="cuidado-btn-outline">
                 <Bell className="h-5 w-5" aria-hidden="true" />
-                Avisos
+                {t("notifications")}
               </Link>
               <button type="button" className="cuidado-btn-outline" disabled={!enabled} aria-expanded={organize} onClick={() => setOrganize((v) => !v)}>
                 <List className="h-5 w-5" aria-hidden="true" />
-                Organizar otra indicación
+                {t("organizeAnother")}
               </button>
             </>
           }
         />
-        <Note>Se cuenta lo que se registra: sin registro no significa que no se hizo. No mostramos porcentajes ni rachas.</Note>
+        <Note>{t("countNote")}</Note>
         {organize && (
-          <Card label="organizar">
+          <Card label="organizar" /* i18n-ignore: id de aria-labelledby */>
             <h2 id="organizar" className="text-[1.0625rem] font-medium">
-              Organizar como checklist
+              {t("organizeTitle")}
             </h2>
             {!chosenRecord ? (
               candidates.length ? (
@@ -98,13 +104,13 @@ export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePati
                     <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <span className="care-literal min-w-0 flex-1">{label(r.id)}</span>
                       <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={() => setChosen(r.id)}>
-                        Organizar
+                        {t("organize")}
                       </button>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-care-muted">Todas las indicaciones que se pueden organizar ya están en el checklist. Las nuevas se cargan en Indicaciones.</p>
+                <p className="mt-2 text-care-muted">{t("allOrganized")}</p>
               )
             ) : (
               <div className="mt-3 space-y-3">
@@ -124,11 +130,11 @@ export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePati
         )}
         {follow.error && <ErrorBox onRetry={() => void follow.reload()}>{follow.error}</ErrorBox>}
         {!follow.habits && !follow.error && <div className="cuidado-skel h-40" aria-hidden="true" />}
-        {follow.habits && habits.length === 0 && <Empty>Todavía no hay indicaciones organizadas como checklist. Cuando organices una, aparece acá para registrar día a día.</Empty>}
+        {follow.habits && habits.length === 0 && <Empty>{t("empty")}</Empty>}
         <ul className="grid gap-4 lg:grid-cols-2" id="habitos-lista">
           {habits.map((h) => {
             const record = instructions.records?.find((r) => r.id === h.schedule.instructionId)
-            const name = habitName(h, instructions.records)
+            const name = habitName(h, instructions.records, ti, td)
             const w = weekOf(h)
             const holder = h.today.find((o) => o.coordination?.length)?.coordination?.[0]
             return (
@@ -136,35 +142,35 @@ export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePati
                 <h2 className="care-literal text-[1.125rem] font-medium">{name}</h2>
                 <div className="mt-2 flex flex-wrap gap-2">{record && <OriginTag record={record} />}</div>
                 <p className="mt-2 text-[0.9375rem] text-care-muted">
-                  Desde el {longDay(h.schedule.config.start)} · hora de {zoneLabel(h.schedule.config.zone)}
+                  {t("since", { date: longDay(locale, h.schedule.config.start), zone: zoneLabel(h.schedule.config.zone, ti) })}
                 </p>
                 {h.today.length > 0 ? (
-                  <ul className="mt-2 divide-y divide-care-line" aria-label={`Hoy: ${name}`}>
+                  <ul className="mt-2 divide-y divide-care-line" aria-label={t("todayLabel", { name })}>
                     {h.today.map((o) => (
                       <OccasionRow key={o.key} habit={h} occasion={o} name={name} follow={follow} enabled={enabled} named={false} />
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-3 text-care-muted">Hoy no hay ocasiones para registrar.</p>
+                  <p className="mt-3 text-care-muted">{t("nothingToday")}</p>
                 )}
                 <div className="mt-2 space-y-3 border-t border-care-line pt-3">
                   <p className="font-medium">
-                    Esta semana: {w.done} de {w.total} {w.total === 1 ? "ocasión" : "ocasiones"} con registro
+                    {t("weekCount", { done: w.done, total: w.total })}
                   </p>
                   <WeekStrip habit={h} />
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-care-line pt-3">
                   <p className="flex w-full items-center gap-2 text-[0.9375rem] text-care-muted">
                     <Users className="h-4 w-4" aria-hidden="true" />
-                    {holder ? `Se ocupa ${firstName(holder.name)} hasta el ${new Date(holder.until).toLocaleDateString("es-AR", { day: "numeric", month: "long" })}` : "Nadie se ocupa todavía"}
+                    {holder ? t("holder", { name: firstName(holder.name), date: formatDateTime(locale, holder.until, { day: "numeric", month: "long" }) }) : t("noHolder")}
                   </p>
                   <Link href={`${base}/habitos?schedule=${h.schedule.id}#seguimiento`} className={`cuidado-btn-outline ${btnSm}`}>
                     <History className="h-5 w-5" aria-hidden="true" />
-                    Historial
+                    {t("history")}
                   </Link>
                   <Link href={`${base}/integrantes`} className={`cuidado-btn-ghost ${btnSm}`}>
                     <Users className="h-5 w-5" aria-hidden="true" />
-                    Quién se ocupa
+                    {t("whoInCharge")}
                   </Link>
                 </div>
               </li>
@@ -174,9 +180,9 @@ export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePati
         <details className="cuidado-card p-5" open={Boolean(params.get("schedule"))}>
           <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
             <History className="h-5 w-5 text-care-purple-ink" aria-hidden="true" />
-            Registro completo y organización
+            {t("fullLog")}
           </summary>
-          <p className="mt-2 text-[0.9375rem] text-care-muted">Historial de cada ocasión, otros días y horarios, y la organización completa de cada indicación.</p>
+          <p className="mt-2 text-[0.9375rem] text-care-muted">{t("fullLogHelp")}</p>
           <div className="proto-legacy mt-3">
             <CareFollowUp patient={patient} enabled={enabled} onDenied={onDenied} instructions={instructions.records ?? []} />
           </div>

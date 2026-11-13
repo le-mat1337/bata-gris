@@ -1,11 +1,11 @@
 import Link from "next/link"
-import { CONTENIDO } from "@/lib/web/contenido"
+import type { Contenido } from "@/lib/web/contenido"
 import { LogoGrande } from "./imagenes"
 import { MailProtegido } from "./mail-protegido"
+import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 
-const { PIE, MARCA } = CONTENIDO
-
-export function FooterWeb() {
+export function FooterWeb({ c }: { c: Contenido }) {
+  const { PIE, MARCA } = c
   return (
     <footer className="web-pie">
       <div className="web-wrap">
@@ -20,6 +20,7 @@ export function FooterWeb() {
         <p>
           <Link href="/privacidad">{PIE.privacidad}</Link>
         </p>
+        <LanguageSwitcher signedIn={false} tone="web" />
       </div>
     </footer>
   )

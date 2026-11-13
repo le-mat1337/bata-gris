@@ -17,7 +17,10 @@ const FIXTURES = "/tmp/fidelidad-fixtures.json"
 if (!fs.existsSync(FIXTURES)) execFileSync("node", ["docs/cuidador/evidence/fidelidad-ui/herramientas/fixtures-locales.mjs"], { stdio: "inherit" })
 const f = JSON.parse(fs.readFileSync(FIXTURES, "utf8"))
 const A = f.circleAlex
-const v = load("lib/care/voz.ts")
+// ADR-042: fechaCorta recibe { t, locale } primero; esta suite corre en español.
+const vozTs = load("lib/care/voz.ts")
+const { translator } = load("lib/i18n/translator.ts")
+const v = { ...vozTs, fechaCorta: (...a) => vozTs.fechaCorta({ t: translator("es-AR", "careExpenses"), locale: "es-AR" }, ...a) }
 const h = load("lib/care/hoy.ts")
 const zona = "America/Argentina/Buenos_Aires"
 const hoy = new Date().toLocaleDateString("en-CA", { timeZone: zona })

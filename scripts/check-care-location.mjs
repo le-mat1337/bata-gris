@@ -42,4 +42,36 @@ for (const [pais, data] of Object.entries(raw.paises)) {
 const red = JSON.parse(fs.readFileSync("lib/care/content/red_ejemplo.json", "utf8"))
 for (const lista of ["publicaciones", "encuentros", "eventos"]) assert(red[lista].every((x) => x.pais), `${lista} con país`)
 assert(red.encuentros.some((x) => l.coincideLugar(x, ba)) && red.encuentros.some((x) => l.coincideLugar(x, { pais: "México", ciudad: "Ciudad de México" })), "Ejemplos en Buenos Aires y en México")
+// ADR-042: los textos en inglés de recursos y de la Red van aparte (*.en.json) y nunca traen teléfonos ni fuentes;
+// los números, la verificación y los lugares salen siempre del archivo en español.
+const c = load("lib/care/content/localized.ts")
+const rawEn = JSON.parse(fs.readFileSync("lib/care/content/recursos_apoyo.en.json", "utf8"))
+assert.deepEqual(Object.keys(rawEn.paises).sort(), Object.keys(raw.paises).sort(), "Mismos países en los dos idiomas")
+for (const [pais, data] of Object.entries(rawEn.paises)) {
+  assert.equal(data.lineas.length, raw.paises[pais].lineas.length, `${pais}: una traducción por línea`)
+  assert.doesNotMatch(JSON.stringify(data), /numero|fuente|verificado/, `${pais}: sin números ni fuentes en la traducción`)
+  const digitos = (t) => t.match(/\d+/g) ?? []
+  data.lineas.forEach((linea, i) => {
+    assert(linea.nombre && linea.detalle, `${pais}: línea sin texto en inglés`)
+    const original = raw.paises[pais].lineas[i]
+    for (const d of digitos(linea.nombre + " " + linea.detalle)) assert(digitos(original.nombre + " " + original.detalle).includes(d), `${pais}: «${d}» no está en el texto en español (los teléfonos van solo en «numero»)`)
+  })
+}
+const enAr = c.recursosApoyo("argentina", "en-US"), esAr = c.recursosApoyo("argentina", "es-AR")
+assert.deepEqual(enAr.lineas.map((x) => x.numero), esAr.lineas.map((x) => x.numero), "El idioma no cambia los teléfonos")
+assert.equal(enAr.emergencia.numero, "911"); assert.equal(enAr.emergencia.nombre, "Emergency services"); assert.equal(enAr.paisNombre, "Argentina")
+assert.equal(c.recursosApoyo("México", "en-US").paisNombre, "Mexico")
+assert.equal(c.recursosApoyo("España", "en-US").lineas[0].numero, "024")
+assert.deepEqual({ ...esAr, paisNombre: undefined }, { ...l.recursosDe("argentina"), paisNombre: undefined }, "En español, lo mismo que recursosDe")
+assert(c.recursosApoyo("Costa Rica", "en-US").lineas.every((x) => x.verificado), "La línea sin confirmar tampoco se muestra en inglés")
+assert.equal(c.recursosApoyo("Bolivia", "en-US").emergencia, null, "País sin datos: texto general, sin inventar teléfonos")
+const redEn = JSON.parse(fs.readFileSync("lib/care/content/red_ejemplo.en.json", "utf8"))
+for (const lista of ["publicaciones", "encuentros", "eventos"]) {
+  assert.deepEqual(Object.keys(redEn[lista]).sort(), red[lista].map((x) => x.id).sort(), `${lista}: una traducción por elemento`)
+  for (const [id, campos] of Object.entries(redEn[lista])) for (const campo of Object.keys(campos)) assert(!["id", "pais", "ciudad", "likes", "tono", "modo", "autor", "inicial"].includes(campo), `${lista}.${id}: ${campo} no se traduce`)
+}
+const redIngles = c.redDeEjemplo("en-US")
+assert.equal(redIngles.encuentros.find((x) => x.id === "online").pais, "*", "Los lugares no cambian")
+assert.equal(redIngles.publicaciones.find((x) => x.id === "marcela").likes, red.publicaciones[0].likes)
+assert.equal(c.redDeEjemplo("es-AR").eventos[0].titulo, red.eventos[0].titulo)
 console.log("check-care-location: ok")

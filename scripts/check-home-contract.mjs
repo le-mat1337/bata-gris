@@ -4,6 +4,7 @@ import fs from "node:fs"
 import vm from "node:vm"
 import ts from "typescript"
 import { z } from "zod"
+import { createTranslator } from "use-intl/core"
 function load(path, imports = {}) {
   const holder = { exports: {} }
   vm.runInNewContext(
@@ -23,7 +24,17 @@ function load(path, imports = {}) {
   )
   return holder.exports
 }
-const dates = load("lib/home/dates.ts")
+// lib/home/dates.ts formatea con el idioma explícito (ADR-042): se le pasan los módulos de i18n que importa.
+const dates = load("lib/home/dates.ts", {
+  "@/lib/i18n/config": load("lib/i18n/config.ts"),
+  "@/lib/i18n/format": load("lib/i18n/format.ts"),
+})
+// Traductor real de staffShell en español: el texto esperado es el de siempre.
+const es = createTranslator({
+  locale: "es-AR",
+  messages: { staffShell: JSON.parse(fs.readFileSync("messages/es-AR/staffShell.json", "utf8")) },
+  namespace: "staffShell",
+})
 assert.equal(
   dates.homeDay(
     new Date("2026-09-25T02:59:59Z"),
@@ -43,10 +54,12 @@ assert.equal(
     "2026-09-24T02:00:00Z",
     "2026-09-24",
     "America/Argentina/Buenos_Aires",
+    es,
+    "es-AR",
   ),
   "Ayer",
 )
-assert.match(dates.calendarLabel("2026-09-24"), /24/)
+assert.match(dates.calendarLabel("2026-09-24", false, "es-AR"), /24/)
 assert.equal(
   dates.consultationHref("same-id", "draft"),
   "/consultations/same-id",
@@ -75,6 +88,8 @@ assert.equal(
     "2026-03-08T09:59:00Z",
     "2026-03-08",
     "America/Los_Angeles",
+    es,
+    "es-AR",
   ),
   "Hoy, 01:59",
 )
@@ -83,6 +98,8 @@ assert.equal(
     "2026-03-08T10:00:00Z",
     "2026-03-08",
     "America/Los_Angeles",
+    es,
+    "es-AR",
   ),
   "Hoy, 03:00",
 )
@@ -129,6 +146,8 @@ const { POST } = load("app/api/home/route.ts", {
     }),
     privateJson: (body, status = 200) => ({ body, status }),
   },
+  // Los errores salen como clave traducida en el borde (ADR-042); acá basta el estado.
+  "@/lib/care/server": { apiError: async (status, key) => ({ body: { error: key }, status }) },
 })
 async function request(body) {
   calls = []

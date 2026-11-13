@@ -7,15 +7,15 @@ import { weeklyListSchema, weeklyMessages, weeklyWriteSchema } from "@/lib/care/
 // CU-09). Sesión ordinaria y RPC con guarda propia; el servidor calcula el puntaje y la semana. Nada de esto va a
 // registros. `zona` es la del dispositivo: solo se usa si la cuenta no confirmó una en Bienestar.
 function result(data: { status: number; code?: string } | null, error: unknown) {
-  if (error || !data) throw new CareError(503, "No pudimos comprobar el resultado. Reintentá.")
-  if (data.status !== 200) throw new CareError(data.status, weeklyMessages[data.code ?? ""] ?? "Revisá los datos.")
+  if (error || !data) throw new CareError(503, "careWellbeing.errors.resultRetry")
+  if (data.status !== 200) throw new CareError(data.status, weeklyMessages[data.code ?? ""] ?? "careWellbeing.errors.checkData")
   return data
 }
 export async function GET(request: Request) {
   try {
     const params = new URL(request.url).searchParams
     const zona = params.get("zona") ?? ""
-    if ([...params.keys()].some((k) => k !== "zona") || zona.length > 64) throw new CareError(400, "Revisá la consulta.")
+    if ([...params.keys()].some((k) => k !== "zona") || zona.length > 64) throw new CareError(400, "careWellbeing.errors.checkQuery")
     const client = await wellbeingClient()
     const { data, error } = await client.rpc("care_weekly_list", { p_zone: zona })
     return privateJson(weeklyListSchema.parse(result(data, error)))

@@ -1,4 +1,5 @@
 import { countryName } from "./countries"
+import type { PatientsT, PatientText } from "./text"
 export type ExtendedPatient = {
   document_type?: string | null
   document_country?: string | null
@@ -16,25 +17,28 @@ export type ExtendedPatient = {
 }
 export const EXTENDED_PATIENT_COLUMNS =
   "document_type,document_country,document_unknown,nationalities,apartment,no_last_name,birth_date_unknown,no_contact,contact_owner,responsible_name,responsible_relationship,phone_country,coverage_name_unknown"
+
+/** Rótulo del tipo de documento guardado («DNI», «Pasaporte», …); sin tipo conocido, «Documento». */
+export function documentTypeLabel(type: string | null | undefined, t: PatientsT) {
+  return type === "passport" || type === "other" || type === "dni" ? t(`document.types.${type}`) : t("document.types.generic")
+}
 export function documentLabel(
   p: Pick<ExtendedPatient, "document_type" | "document_country"> & { dni?: string | null },
+  { t, locale }: PatientText,
 ) {
-  const label =
-    p.document_type === "passport"
-      ? "Pasaporte"
-      : p.document_type === "other"
-        ? "Otro documento"
-        : p.document_type === "dni"
-          ? "DNI"
-          : "Documento"
+  const label = documentTypeLabel(p.document_type, t)
   return p.dni
-    ? `${label} ${p.dni}${p.document_country ? ` · ${countryName(p.document_country)}` : ""}`
-    : "Documento no informado"
+    ? `${label} ${p.dni}${p.document_country ? ` · ${countryName(p.document_country, locale)}` : ""}`
+    : t("document.notRecorded")
 }
-export function contactOwnerLabel(p: ExtendedPatient) {
+/** «Paciente» o «Responsable: nombre (vínculo)»; sin contacto, «Sin contacto disponible». */
+export function contactOwnerLabel(p: ExtendedPatient, t: PatientsT) {
   return p.no_contact
-    ? "Sin contacto disponible"
+    ? t("contact.none")
     : p.contact_owner === "responsible"
-      ? `Responsable: ${p.responsible_name || "No informado"} (${p.responsible_relationship || "Vínculo no informado"})`
-      : "Paciente"
+      ? t("contact.responsible", {
+          name: p.responsible_name || t("shared.notRecorded"),
+          relationship: p.responsible_relationship || t("contact.relationshipNotRecorded"),
+        })
+      : t("contact.patient")
 }

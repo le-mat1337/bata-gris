@@ -1,0 +1,9 @@
+{
+  "identical": [
+    "patients.document.types.dni",
+    "patients.form.documentTypes.dni",
+    "patients.rows.email",
+    "patients.form.email"
+  ],
+  "spanishInEnglish": ["patients.form.coverageName"]
+}

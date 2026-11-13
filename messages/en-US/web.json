@@ -1,0 +1,42 @@
+{
+  "skipToContent": "Skip to content",
+  "nav": {
+    "home": "{brand}, top of the page",
+    "main": "Main"
+  },
+  "mockLabel": "Platform example: {title}",
+  "fab": "Request a demo",
+  "mailFallback": "our email address",
+  "form": {
+    "honeypot": "Website",
+    "profiles": {
+      "profesional": "Healthcare professional",
+      "familiar": "Family caregiver",
+      "empresa": "Company or organization"
+    },
+    "fields": {
+      "nombre": "Name",
+      "especialidad": "Specialty",
+      "institucion": "Institution",
+      "pais": "Country",
+      "mail": "Email",
+      "whatsapp": "WhatsApp number",
+      "aQuien": "Who do you care for?",
+      "contacto": "Email or WhatsApp",
+      "horario": "Best time to reach you",
+      "empresa": "Company",
+      "colaboradores": "Number of employees",
+      "cargo": "Job title"
+    },
+    "errors": {
+      "profile": "Choose whether you're a professional, a family member, or a company.",
+      "required": "“{field}” is required.",
+      "tooLong": "This is too long.",
+      "email": "Check the email address.",
+      "contact": "Enter an email address or a WhatsApp number.",
+      "phone": "Check the number.",
+      "messageTooLong": "Your message can be up to 1,000 characters.",
+      "robot": "Check the box to send."
+    }
+  }
+}

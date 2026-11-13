@@ -1,10 +1,11 @@
-import { CONTENIDO, type Cifra, type Cita } from "@/lib/web/contenido"
+import { getTranslations } from "next-intl/server"
+import type { Cifra, Cita, Contenido } from "@/lib/web/contenido"
 import { IconoWeb } from "./iconos"
 import { Figura, LogoGrande, MascotaWeb } from "./imagenes"
 
-const { HERO, PUERTAS, VOCES, HISTORIA, DISTINTOS, PUBLICOS, CONFIANZA } = CONTENIDO
-
-export function HeroWeb() {
+// Secciones de la landing (fase B, ADR-036). Reciben el contenido del idioma del pedido (lib/web/contenido.ts).
+export function HeroWeb({ c }: { c: Contenido }) {
+  const { HERO, PUERTAS } = c
   return (
     <header id="inicio" className="web-hero">
       <div className="web-wrap">
@@ -40,7 +41,8 @@ function intercalar(citas: readonly Cita[], cifras: readonly Cifra[]): Nota[] {
   return notas
 }
 
-export function VocesWeb() {
+export function VocesWeb({ c }: { c: Contenido }) {
+  const { VOCES } = c
   return (
     <section className="web-sec web-alt" aria-labelledby="voces-titulo">
       <div className="web-wrap">
@@ -79,7 +81,8 @@ export function VocesWeb() {
   )
 }
 
-export function HistoriaWeb() {
+export function HistoriaWeb({ c }: { c: Contenido }) {
+  const { HISTORIA } = c
   return (
     <section id="historia" className="web-sec web-historia" aria-labelledby="historia-titulo">
       <div className="web-wrap">
@@ -93,7 +96,8 @@ export function HistoriaWeb() {
   )
 }
 
-export function DistintosWeb() {
+export function DistintosWeb({ c }: { c: Contenido }) {
+  const { DISTINTOS } = c
   return (
     <section className="web-sec web-distintos web-oscuro" aria-labelledby="distintos-titulo">
       <div className="web-wrap">
@@ -123,9 +127,21 @@ function Lista({ items }: { items: readonly string[] }) {
     </ul>
   )
 }
-function Tarjeta({ titulo, estado, filas, nota }: { titulo: string; estado?: string; filas: readonly { texto: string; pill: string }[]; nota?: string }) {
+function Tarjeta({
+  etiqueta,
+  titulo,
+  estado,
+  filas,
+  nota,
+}: {
+  etiqueta: string
+  titulo: string
+  estado?: string
+  filas: readonly { texto: string; pill: string }[]
+  nota?: string
+}) {
   return (
-    <div className="web-mock" role="img" aria-label={`Ejemplo de la plataforma: ${titulo}`}>
+    <div className="web-mock" role="img" aria-label={etiqueta}>
       <div className="web-fila">
         <span className="web-titulo-mock">{titulo}</span>
         {estado && <span className="web-pill">● {estado}</span>}
@@ -141,8 +157,9 @@ function Tarjeta({ titulo, estado, filas, nota }: { titulo: string; estado?: str
   )
 }
 
-export function PublicosWeb() {
-  const { profesionales: pro, familias: fam, empresas: emp, boton } = PUBLICOS
+export async function PublicosWeb({ c }: { c: Contenido }) {
+  const { profesionales: pro, familias: fam, empresas: emp, boton } = c.PUBLICOS
+  const t = await getTranslations("web")
   return (
     <>
       <section id={pro.id} className="web-sec" aria-labelledby="profesionales-titulo">
@@ -157,7 +174,7 @@ export function PublicosWeb() {
             </a>
           </div>
           <div className="web-panel">
-            <Tarjeta {...pro.tarjeta} />
+            <Tarjeta etiqueta={t("mockLabel", { title: pro.tarjeta.titulo })} {...pro.tarjeta} />
           </div>
         </div>
       </section>
@@ -189,7 +206,7 @@ export function PublicosWeb() {
             </a>
           </div>
           <div className="web-panel">
-            <Tarjeta {...emp.tarjeta} />
+            <Tarjeta etiqueta={t("mockLabel", { title: emp.tarjeta.titulo })} {...emp.tarjeta} />
           </div>
         </div>
       </section>
@@ -197,7 +214,8 @@ export function PublicosWeb() {
   )
 }
 
-export function ConfianzaWeb() {
+export function ConfianzaWeb({ c }: { c: Contenido }) {
+  const { CONFIANZA } = c
   return (
     <section className="web-sec web-alt" aria-labelledby="confianza-titulo">
       <div className="web-wrap">

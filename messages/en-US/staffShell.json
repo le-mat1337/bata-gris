@@ -1,0 +1,154 @@
+{
+  "nav": {
+    "home": "Home",
+    "schedule": "Schedule",
+    "patients": "Patients",
+    "consultations": "Consultations",
+    "metrics": "Metrics",
+    "more": "More",
+    "main": "Main",
+    "mainMobile": "Main (mobile)",
+    "skipToContent": "Skip to content",
+    "homeLink": "BataGris, home",
+    "newConsultation": "New consultation"
+  },
+  "account": {
+    "menu": "{name}, My account",
+    "license": "License no. {number}",
+    "receptionist": "Receptionist",
+    "profile": "My profile",
+    "care": "My caregiving",
+    "admin": "Administration",
+    "install": "Install BataGris",
+    "signOut": "Sign out"
+  },
+  "disclaimer": "Pilot version. All AI output is guidance only and requires clinician sign-off.",
+  "unavailable": {
+    "unverifiedTitle": "We couldn't verify your account",
+    "noProfileTitle": "Your account doesn't have a staff profile",
+    "unverifiedBody": "Check your connection and reload the page. If it keeps happening, contact your administrator.",
+    "careBody": "Ask your administrator to give you access. In the meantime, you can open the care portal.",
+    "body": "Ask your administrator to give you access.",
+    "goToCare": "Go to the care portal"
+  },
+  "adminHeader": {
+    "homeLink": "BataGris, administration",
+    "clinicalApp": "Go to the clinical app"
+  },
+  "home": {
+    "title": "Your day",
+    "loading": "Loading Home",
+    "unidentifiedPatient": "Unidentified patient",
+    "blockError": "We couldn't load this section.",
+    "retry": "Try again",
+    "startedWhen": "{moment, select, today {Started today, {time}} yesterday {Started yesterday} unknown {Date not recorded} other {Started {date}}}",
+    "confirmedWhen": "{moment, select, today {Confirmed today, {time}} yesterday {Confirmed yesterday} unknown {Date not recorded} other {Confirmed {date}}}",
+    "viewConsultation": "View<sr> the consultation with {name}</sr>",
+    "continueConsultation": "Continue<sr> the consultation with {name}</sr>",
+    "search": {
+      "region": "Search patients",
+      "label": "Search for a patient by name or DNI",
+      "error": "<b>We couldn't search for patients.</b> Check your connection; what you typed is still here.",
+      "results": "Search results",
+      "searching": "Searching for patients…",
+      "noMatch": "No patients match “{query}”.",
+      "found": "{more, select, yes {{count} or more patients found} other {{count, plural, one {# patient found} other {# patients found}}}}",
+      "updating": "Updating…",
+      "nameMissing": "Name not recorded",
+      "born": "Born {date}",
+      "birthMissing": "Date of birth not recorded",
+      "viewRecord": "View record<sr> for {name}</sr>",
+      "startConsultation": "Start consultation<sr> with {name}</sr>",
+      "thisPatient": "this patient",
+      "more": "More results"
+    },
+    "followUps": {
+      "title": "Planned follow-ups",
+      "today": "Today",
+      "upcoming": "Upcoming",
+      "noneToday": "None for today.",
+      "noneUpcoming": "None coming up.",
+      "noNote": "No saved note",
+      "view": "View<sr> the follow-up for {name}</sr>",
+      "loadMore": "{kind, select, today {Load more for today} other {Load more for upcoming days}}",
+      "empty": "When you save a follow-up date in a consultation, it shows up here.",
+      "notAppointments": "These are dates suggested in past consultations, not confirmed appointments.",
+      "sheetDescription": "Planned follow-up · {document}",
+      "plannedDate": "Planned date",
+      "todayDate": "Today, {date}",
+      "savedNote": "Saved note",
+      "origin": "Source consultation",
+      "originDetail": "{status, select, validated {Confirmed} other {In progress}} · started {date}",
+      "notAppointment": "This is a date suggested in the consultation, not a confirmed appointment.",
+      "viewOrigin": "View source consultation"
+    },
+    "welcomeTitle": "Start your first consultation",
+    "welcomeBody": "Choose a patient or add a new one, record the consultation, and review the document before you finish.",
+    "pendingTitle": "In progress",
+    "pendingDescription": "Consultations you haven't finished yet",
+    "pendingEmpty": "You have no consultations in progress.",
+    "pendingLink": "{count, plural, one {View in Consultations} other {View all # in Consultations}}",
+    "recentTitle": "Recently confirmed",
+    "recentLink": "View all consultations",
+    "recentEmpty": "You haven't confirmed any consultations yet.",
+    "errors": {
+      "invalidFilters": "Invalid filters",
+      "blockFailed": "We couldn't load this section"
+    }
+  },
+  "dates": {
+    "consultation": "{moment, select, today {Today, {time}} yesterday {Yesterday} unknown {Date not recorded} other {{date}}}"
+  },
+  "back": {
+    "consultations": "Consultations",
+    "metrics": "Metrics",
+    "patient": "Patient record",
+    "patients": "Patients",
+    "schedule": "Schedule",
+    "home": "Home"
+  },
+  "dashboard": {
+    "metrics": {
+      "totalConsultations": "Total consultations",
+      "validatedConsultations": "Confirmed consultations",
+      "recordingHours": "Hours recorded",
+      "averageRecordingDuration": "Average recording length",
+      "pdfDownloads": "PDFs downloaded",
+      "lastActivity": "Last activity",
+      "dailyActivity": "Daily activity",
+      "inputModeDistribution": "Input method",
+      "statusDistribution": "Consultation statuses",
+      "genderDistribution": "Gender distribution",
+      "ageDistribution": "Age distribution"
+    },
+    "inputModes": {
+      "audio": "Audio",
+      "manual": "Manual",
+      "mixed": "Mixed",
+      "unknown": "Not specified"
+    },
+    "statuses": {
+      "draft": "In progress",
+      "validated": "Confirmed"
+    },
+    "genders": {
+      "female": "Female",
+      "male": "Male",
+      "nonBinary": "Non-binary",
+      "other": "Other",
+      "unknown": "Not recorded"
+    },
+    "ageUnknown": "Not recorded",
+    "errors": {
+      "notAuthenticated": "Not signed in",
+      "internal": "Something went wrong on our end",
+      "invalidJson": "Invalid JSON",
+      "invalidPreferences": "Invalid preferences"
+    }
+  },
+  "errors": {
+    "sessionRequired": "Sign-in required",
+    "accountUnverified": "We couldn't verify the account",
+    "accountDisabled": "Account not enabled"
+  }
+}

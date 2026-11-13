@@ -1,0 +1,124 @@
+{
+  "titulo": "Caregiver burden scale",
+  "intro": {
+    "titulo": "How much is caregiving weighing on you?",
+    "que_mide": "These are 22 questions about how caregiving affects you: your health, your time, your social life, your finances, and your relationship with the person you care for. It doesn't judge your caregiving. It shows how much it's costing you.",
+    "duracion": "It takes about 5 minutes.",
+    "aviso": "This questionnaire is only a guide and doesn't replace a professional evaluation.",
+    "privacidad": "Your answers stay in your account. Care circle members and medical staff can't see them, and you can delete them anytime.",
+    "empezar": "Start",
+    "continuar": "Pick up where you left off",
+    "de_nuevo": "Start over",
+    "historial": "See my past results"
+  },
+  "consentimiento": {
+    "titulo": "Before you start",
+    "texto": "Your answers are health information. To show you how you're doing over time, Bata Gris saves your answers, your score, and the date in your account.",
+    "casilla": "I agree to let Bata Gris save my answers in my account. I can delete them anytime.",
+    "falta": "To continue, check the box.",
+    "seguir": "Continue"
+  },
+  "pregunta": {
+    "progreso": "Question {n} of {total}",
+    "atras": "Back",
+    "siguiente": "Next",
+    "ver_resultado": "See my result",
+    "falta": "Choose an answer to continue.",
+    "guardado": "Your progress is saved. If you leave, you can pick up here later.",
+    "leyenda": "How often does this happen to you?"
+  },
+  "resultado": {
+    "titulo": "Your result",
+    "puntaje": "{total} out of 88 points",
+    "cortes": "Cutoffs: {perfil}.",
+    "recursos": "See support resources",
+    "recomendaciones": "A few ideas for you",
+    "repetir_titulo": "Would you like a reminder to take it again?",
+    "repetir_ayuda": "We'll show it in Well-being when the date comes.",
+    "repetir_no": "No, thanks",
+    "repetir_guardado": "All set. We'll remind you.",
+    "guardando": "Saving your result…",
+    "historial": "See how you're doing over time",
+    "volver": "Back to Well-being"
+  },
+  "mensajes": {
+    "sin_sobrecarga": {
+      "titulo": "Good news! Keep taking care of yourself.",
+      "texto": "Right now there's no sign of burden. We recommend taking the test again in 3 months, or sooner if something changes.",
+      "recomendaciones": [
+        "Keep doing what's good for you, even if it's just a little each day.",
+        "If something changes in the care you give, take the test again sooner."
+      ]
+    },
+    "leve": {
+      "titulo": "You're carrying quite a lot.",
+      "texto": "Here are some ideas for self-care and rest. Take it again in 1 month.",
+      "recomendaciones": [
+        "Ask for specific help: one task, one day, or one errand.",
+        "Set aside time for yourself every day, even if it's just 15 minutes.",
+        "Try to sleep and eat at regular times as much as you can.",
+        "Tell someone you trust how you're doing.",
+        "Add another family member on Bata Gris to share the caregiving."
+      ]
+    },
+    "intensa": {
+      "titulo": "What you do is very demanding, and you don't have to do it alone.",
+      "texto": "We recommend talking with a health professional: your primary care doctor or a psychologist. Show them this result.",
+      "recomendaciones": [
+        "Make an appointment with your primary care doctor and tell them how you're doing.",
+        "If at any point you feel you can't go on, or you think about hurting yourself, call a helpline.",
+        "Share the caregiving: add another family member to split the tasks.",
+        "Find some real rest this week, even if you have to ask someone to fill in for you."
+      ]
+    }
+  },
+  "historial": {
+    "titulo": "My results",
+    "vacio": "You haven't taken the scale yet. Once you do, you'll see how you're doing over time here.",
+    "grafico": "Your score over time",
+    "tabla": "Your results, from most recent to oldest",
+    "fecha": "Date",
+    "puntaje": "Score",
+    "nivel": "Result",
+    "borrar": "Delete my history",
+    "borrar_titulo": "Delete all your results?",
+    "borrar_texto": "This deletes your answers, scores, and dates from your account, along with any unfinished progress. They can't be recovered.",
+    "borrar_si": "Yes, delete everything",
+    "borrado": "History deleted",
+    "nueva": "Take the scale again"
+  },
+  "entrada": {
+    "titulo": "Caregiver burden scale",
+    "texto": "22 questions to see how much caregiving is costing you. About 5 minutes, just for you.",
+    "ultima": "Last taken: {fecha}.",
+    "toca": "It's time to take it again. You last took it on {fecha}.",
+    "proxima": "We'll remind you on {fecha}.",
+    "borrador": "You have one in progress."
+  },
+  "errores": {
+    "consulta": "We couldn't load your results. Please try again.",
+    "guardar": "We couldn't save your result. Please try again: if it was already saved, it won't be saved twice.",
+    "borrar": "We couldn't delete your history. Please try again."
+  },
+  "perfiles": {
+    "es_martin_1996": {
+      "nombre": "Spanish validation (Martín et al., 1996)",
+      "cita": "Martín M, Salvadó I, Nadal S, Miji LC, Rico JM, Lanz P, Taussig MI. Adaptación para nuestro medio de la Escala de Sobrecarga del Cuidador (Caregiver Burden Interview) de Zarit [Adapting Zarit's Caregiver Burden Interview for our setting]. Revista de Gerontología. 1996;6:338-346. Cutoffs on the 0–88 scale (equivalent to ≤46, 47–55, and ≥56 on the 22–110 scale).",
+      "niveles": {
+        "sin_sobrecarga": "No burden",
+        "leve": "Mild burden",
+        "intensa": "High burden"
+      }
+    },
+    "zarit_original": {
+      "nombre": "Original Zarit criteria",
+      "cita": "Zarit SH, Orr NK, Zarit JM. The Hidden Victims of Alzheimer's Disease: Families Under Stress. New York University Press; 1985.",
+      "niveles": {
+        "poca": "Little or no burden",
+        "leve_moderada": "Mild to moderate burden",
+        "moderada_severa": "Moderate to high burden",
+        "severa": "Very high burden"
+      }
+    }
+  }
+}

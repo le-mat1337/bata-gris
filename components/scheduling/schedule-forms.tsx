@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { CalendarDays, Check, Info, UserPlus } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -14,10 +15,15 @@ import type {
   Appointment,
   FollowupRequest,
 } from "@/lib/scheduling/contracts";
-import { dayInWords, patientDocument, searchQuery } from "@/lib/ui-patient";
+import { patientDocument, searchQuery } from "@/lib/ui-patient";
+import { usePatientText } from "@/components/patients/use-patient-text";
+import { capitalize } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import {
+  clockLabel,
   dateLabel,
+  dayWords,
+  displayTime,
   dueLabel,
   localTime,
   shortDayLabel,
@@ -39,11 +45,14 @@ function PatientPicker({
   locked: boolean;
   onCreate?: () => void;
 }) {
+  const t = useTranslations("schedule.patientPicker");
+  const text = usePatientText();
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<
     { id: string; full_name: string; dni: string | null }[]
   >([]);
-  const [error, setError] = useState("");
+  // Código del error (schedule.patientPicker.*): el texto se arma al mostrar.
+  const [error, setError] = useState<"" | "unavailable" | "searchFailed">("");
   const [selected, setSelected] = useState({
     id: "",
     name: "",
@@ -63,13 +72,13 @@ function PatientPicker({
         });
       })
       .catch(() => {
-        if (!c.signal.aborted) setError("Paciente no disponible");
+        if (!c.signal.aborted) setError("unavailable");
       });
     return () => c.abort();
   }, [value]);
   useEffect(() => {
     const c = new AbortController();
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       fetch("/api/patients/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -83,11 +92,11 @@ function PatientPicker({
           setError("");
         })
         .catch(() => {
-          if (!c.signal.aborted) setError("No se pudieron buscar pacientes");
+          if (!c.signal.aborted) setError("searchFailed");
         });
     }, 250);
     return () => {
-      clearTimeout(t);
+      clearTimeout(timer);
       c.abort();
     };
   }, [query]);
@@ -99,11 +108,11 @@ function PatientPicker({
       <div className="flex items-center gap-3 rounded-control border border-brand-border bg-brand-soft p-3">
         <div className="min-w-0 flex-1">
           <p className="break-words text-body font-semibold">
-            {name ?? "Paciente elegido"}
+            {name ?? t("selected")}
           </p>
           {name && (
             <p className="text-body-sm text-ink-muted tabular-nums">
-              {patientDocument({ dni })}
+              {patientDocument({ dni }, text)}
             </p>
           )}
         </div>
@@ -114,7 +123,7 @@ function PatientPicker({
             disabled={disabled}
             onClick={() => onChange("")}
           >
-            Cambiar
+            {t("change")}
           </Button>
         )}
       </div>
@@ -127,20 +136,20 @@ function PatientPicker({
           htmlFor="turno-buscar"
           className="block text-body-sm font-semibold"
         >
-          Buscar paciente
+          {t("label")}
         </label>
         <Input
           id="turno-buscar"
           value={query}
           disabled={disabled}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Nombre o documento"
+          placeholder={t("placeholder")}
         />
       </div>
       <div
         className="max-h-56 overflow-y-auto rounded-control border border-line"
         role="group"
-        aria-label="Resultados de pacientes"
+        aria-label={t("results")}
       >
         {rows.map((r) => (
           <button
@@ -154,15 +163,13 @@ function PatientPicker({
               {r.full_name}
             </span>
             <span className="block text-meta text-ink-muted tabular-nums">
-              {patientDocument({ dni: r.dni })}
+              {patientDocument({ dni: r.dni }, text)}
             </span>
           </button>
         ))}
         {!rows.length && (
           <p className="p-3 text-body-sm text-ink-muted">
-            {query
-              ? "No se encontraron pacientes."
-              : "Buscá por nombre o documento."}
+            {query ? t("noResults") : t("hint")}
           </p>
         )}
       </div>
@@ -176,12 +183,12 @@ function PatientPicker({
           onClick={onCreate}
         >
           <UserPlus aria-hidden="true" />
-          Nuevo paciente
+          {t("new")}
         </Button>
       )}
       {error && (
         <p role="alert" className="text-body-sm text-danger-ink">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>
@@ -257,6 +264,8 @@ export function Booking({
   onClose: () => void;
   feedback?: ReactNode;
 }) {
+  const t = useTranslations("schedule");
+  const locale = useLocale();
   const [patient, setPatient] = useState(initialPatient ?? "");
   const [doctor, setDoctor] = useState(
     appointment?.doctor_id ??
@@ -287,8 +296,9 @@ export function Booking({
   const start =
     slots.find((s) => Date.parse(s.start) === Date.parse(chosen))?.start ?? "";
   const setStart = (value: string) => setSelection({ key: slotKey, value });
-  const [slotFailure, setSlotFailure] = useState({ key: "", message: "" });
-  const slotError = slotFailure.key === slotKey ? slotFailure.message : "";
+  // `failed` y no el texto: el mensaje se arma al mostrar, con el idioma de la pantalla.
+  const [slotFailure, setSlotFailure] = useState({ key: "", failed: false });
+  const slotError = slotFailure.key === slotKey && slotFailure.failed ? t("booking.availabilityFailed") : "";
   const [overbook, setOverbook] = useState(appointment?.overbook ?? false);
   const [creating, setCreating] = useState(false);
   const [reason, setReason] = useState("");
@@ -319,36 +329,37 @@ export function Booking({
         const d = await r.json();
         if (!r.ok) throw Error(d.error);
         setSlotResult({ key: slotKey, rows: d.slots });
-        setSlotFailure({ key: slotKey, message: "" });
+        setSlotFailure({ key: slotKey, failed: false });
       })
       .catch(() => {
         if (!c.signal.aborted)
-          setSlotFailure({
-            key: slotKey,
-            message: "No se pudo comprobar la disponibilidad",
-          });
+          setSlotFailure({ key: slotKey, failed: true });
       });
     return () => c.abort();
   }, [doctor, date, minutes, appointment, slotKey, data]);
   const end = (from: string) =>
-    localTime(new Date(Date.parse(from) + minutes * 60000).toISOString(), zone);
+    displayTime(new Date(Date.parse(from) + minutes * 60000).toISOString(), zone, locale);
+  const shortDay = (value: string) => {
+    const text = shortDayLabel(value, locale);
+    return capitalize(locale, value === today ? t("todayDate", { date: text }) : text);
+  };
   const summary = walkin
     ? ""
     : overbook && validDate && time
-      ? `${shortDayLabel(date, today).replace(/^./, (c) => c.toUpperCase())}, ${time} · sobreturno · ${doctorName}`
+      ? t("booking.summaryOverbook", { date: shortDay(date), time: clockLabel(time, locale), doctor: doctorName })
       : start
-        ? `${shortDayLabel(date, today).replace(/^./, (c) => c.toUpperCase())}, ${localTime(start, zone)} a ${end(start)} · ${doctorName}`
+        ? t("booking.summary", { date: shortDay(date), from: displayTime(start, zone, locale), until: end(start), doctor: doctorName })
         : "";
   const slotMessage =
     slotError ||
     (!validDate
-      ? "Escribí una fecha completa: día, mes y año."
+      ? t("completeDate")
       : slotResult.key !== slotKey
-        ? "Comprobando horarios…"
+        ? t("booking.checkingTimes")
         : !slots.length
-          ? "Sin horarios libres para esta duración. Probá otra fecha."
+          ? t("booking.noTimes")
           : chosen && !start
-            ? "El horario elegido ya no está libre. Elegí otro."
+            ? t("booking.timeTaken")
             : "");
   return (
     <>
@@ -389,15 +400,16 @@ export function Booking({
                   aria-hidden="true"
                 />
                 <span>
-                  Control pedido por {request.requester_name}, antes del{" "}
-                  {dayInWords(request.due_date)}. Si cambiás el médico, indicá
-                  el motivo.
+                  {t("booking.requestNote", {
+                    requester: request.requester_name,
+                    date: dayWords(request.due_date, locale),
+                  })}
                 </span>
               </p>
             )}
             <section aria-labelledby="turno-paciente" className="space-y-3">
               <h3 id="turno-paciente" className="text-block">
-                Paciente
+                {t("booking.patient")}
               </h3>
               <PatientPicker
                 value={patient}
@@ -413,14 +425,14 @@ export function Booking({
             </section>
             <section aria-labelledby="turno-cuando" className="space-y-4">
               <h3 id="turno-cuando" className="text-block">
-                {walkin ? "Con quién" : "Cuándo"}
+                {walkin ? t("booking.withWhom") : t("booking.when")}
               </h3>
               <div className="space-y-1.5">
                 <label
                   htmlFor="turno-medico"
                   className="block text-body-sm font-semibold"
                 >
-                  Médico
+                  {t("doctor")}
                 </label>
                 <NativeSelect
                   id="turno-medico"
@@ -445,7 +457,7 @@ export function Booking({
                 <>
                   <fieldset className="space-y-1.5">
                     <legend className="text-body-sm font-semibold">
-                      Fecha
+                      {t("date")}
                     </legend>
                     <DayInput
                       id="turno-fecha"
@@ -459,7 +471,7 @@ export function Booking({
                           className="pb-2.5 text-body-sm text-ink-muted first-letter:uppercase"
                         >
                           {validDate
-                            ? `${dateLabel(date)}${date === today ? " · hoy" : ""}`
+                            ? [dateLabel(date, locale), date === today && t("booking.todayLower")].filter(Boolean).join(" · ")
                             : ""}
                         </p>
                       }
@@ -467,7 +479,7 @@ export function Booking({
                   </fieldset>
                   <fieldset className="space-y-1.5">
                     <legend className="text-body-sm font-semibold">
-                      Duración
+                      {t("booking.duration")}
                     </legend>
                     <div className="flex flex-wrap items-center gap-2">
                       {DURATIONS.map((m) => (
@@ -477,26 +489,26 @@ export function Booking({
                           checked={minutes === m}
                           onChange={() => setMinutes(m)}
                         >
-                          {m} min
+                          {t("booking.minutes", { minutes: m })}
                         </Choice>
                       ))}
                       <label className="flex items-center gap-2 text-body-sm">
                         <span className="sr-only">
-                          Otra duración en minutos
+                          {t("booking.otherDuration")}
                         </span>
                         <Input
                           type="number"
                           min={5}
                           max={480}
                           className="w-24 tabular-nums"
-                          placeholder="Otra"
+                          placeholder={t("booking.other")}
                           value={DURATIONS.includes(minutes) ? "" : minutes}
                           onChange={(e) =>
                             e.target.value && setMinutes(Number(e.target.value))
                           }
                         />
                         <span className="text-ink-muted" aria-hidden="true">
-                          min
+                          {t("booking.minutesUnit")}
                         </span>
                       </label>
                     </div>
@@ -519,10 +531,10 @@ export function Booking({
                       />
                       <span>
                         <span className="block text-body-sm font-semibold">
-                          Dar sobreturno o atender fuera de horario
+                          {t("booking.overbook")}
                         </span>
                         <span className="block text-body-sm text-ink-muted">
-                          Elegís la hora a mano y anotás el motivo.
+                          {t("booking.overbookHint")}
                         </span>
                       </span>
                     </label>
@@ -530,10 +542,10 @@ export function Booking({
                   {overbook ? (
                     <div className="space-y-1.5">
                       <span className="block text-body-sm font-semibold">
-                        Hora del hospital
+                        {t("booking.hospitalTime")}
                       </span>
                       <TimePicker
-                        label="Hora del hospital"
+                        label={t("booking.hospitalTime")}
                         value={time}
                         onChange={setTime}
                         disabled={disabled}
@@ -545,10 +557,11 @@ export function Booking({
                       aria-describedby="turno-horarios-estado"
                     >
                       <legend className="text-body-sm font-semibold">
-                        Horarios libres
+                        {t("booking.openTimes")}
                       </legend>
                       {slots.length > 0 && (
-                        <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                        // En 12 h («10:30 AM») la etiqueta no entra en cinco columnas: una menos en inglés.
+                        <div className={cn("grid gap-2", locale === "es-AR" ? "grid-cols-4 sm:grid-cols-5" : "grid-cols-3 sm:grid-cols-4")}>
                           {slots.map((s) => (
                             <Choice
                               key={s.start}
@@ -556,7 +569,7 @@ export function Booking({
                               checked={start === s.start}
                               onChange={() => setStart(s.start)}
                             >
-                              {s.label}
+                              {clockLabel(s.label, locale)}
                             </Choice>
                           ))}
                         </div>
@@ -568,8 +581,8 @@ export function Booking({
                       >
                         {slotMessage ||
                           (start
-                            ? `Termina a las ${end(start)}. La disponibilidad se vuelve a comprobar al guardar.`
-                            : "Elegí un horario.")}
+                            ? t("booking.endsAt", { time: end(start) })
+                            : t("booking.chooseTime"))}
                       </p>
                     </fieldset>
                   )}
@@ -578,10 +591,13 @@ export function Booking({
                       htmlFor="turno-consultorio"
                       className="block text-body-sm font-semibold"
                     >
-                      Consultorio{" "}
-                      <span className="font-normal text-ink-muted">
-                        (opcional)
-                      </span>
+                      {t.rich("booking.room", {
+                        muted: (chunks) => (
+                          <span className="font-normal text-ink-muted">
+                            {chunks}
+                          </span>
+                        ),
+                      })}
                     </label>
                     <Input
                       id="turno-consultorio"
@@ -596,7 +612,7 @@ export function Booking({
                         htmlFor="turno-motivo-cambio"
                         className="block text-body-sm font-semibold"
                       >
-                        Motivo administrativo del cambio o excepción
+                        {t("booking.reason")}
                       </label>
                       <Input
                         id="turno-motivo-cambio"
@@ -610,7 +626,7 @@ export function Booking({
                         id="turno-motivo-cambio-ayuda"
                         className="text-body-sm text-ink-muted"
                       >
-                        Sin información clínica.
+                        {t("noClinicalInfo")}
                       </p>
                     </div>
                   )}
@@ -640,10 +656,10 @@ export function Booking({
               }
             >
               <Check aria-hidden="true" />
-              {walkin ? "Registrar llegada" : "Guardar turno"}
+              {walkin ? t("checkIn") : t("booking.save")}
             </Button>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
+              {t("cancel")}
             </Button>
           </div>
         </div>
@@ -674,6 +690,8 @@ export function RequestCard({
   command: Command;
   onBook: () => void;
 }) {
+  const t = useTranslations("schedule.requests");
+  const locale = useLocale();
   const [draft, setDraft] = useState<{
     contact: string;
     version: number;
@@ -703,30 +721,35 @@ export function RequestCard({
             {r.patient_name}
           </h3>
           <p className="text-body-sm text-ink-muted">
-            Pedido por {r.requester_name}
+            {t("requestedBy", { name: r.requester_name })}
           </p>
         </div>
         <StatusTag tone={r.state === "in_progress" ? "brand" : "warning"}>
-          {r.state === "in_progress" ? "En gestión" : "Pendiente"}
+          {r.state === "in_progress" ? t("inProgress") : t("pending")}
         </StatusTag>
       </div>
       <p className="flex flex-wrap items-center gap-2 text-body-sm">
         <CalendarDays className="size-4 text-ink-muted" aria-hidden="true" />
         <span>
-          Antes del <strong>{dayInWords(r.due_date)}</strong>
+          {t.rich("dueBy", {
+            date: dayWords(r.due_date, locale),
+            b: (chunks) => <strong>{chunks}</strong>,
+          })}
         </span>
-        <StatusTag tone={due.tone}>{due.text}</StatusTag>
+        <StatusTag tone={due.tone}>{t("due", { kind: due.kind, days: due.days })}</StatusTag>
       </p>
       {r.legacy_id && (
         <p className="text-body-sm">
-          Cita anterior para revisar:{" "}
-          {r.legacy_schedule?.date ? dayInWords(r.legacy_schedule.date) : ""}{" "}
-          {r.legacy_schedule?.time ?? ""}. Todavía no ocupa un horario.
+          {t("legacy", {
+            date: r.legacy_schedule?.date ? dayWords(r.legacy_schedule.date, locale) : "",
+            // En español se muestra tal cual se migró («HH:MM:SS»), como hasta ahora.
+            time: !r.legacy_schedule?.time ? "" : locale === "es-AR" ? r.legacy_schedule.time : clockLabel(r.legacy_schedule.time, locale),
+          })}
         </p>
       )}
       <div className="space-y-1.5">
         <label htmlFor={noteId} className="block text-body-sm font-semibold">
-          Nota de coordinación
+          {t("note")}
         </label>
         <textarea
           id={noteId}
@@ -741,31 +764,31 @@ export function RequestCard({
               version: old?.version ?? r.version,
             }))
           }
-          placeholder="Por ejemplo: se llamó el lunes, prefiere turnos a la mañana"
+          placeholder={t("notePlaceholder")}
         />
         <p id={`${noteId}-ayuda`} className="text-body-sm text-ink-muted">
-          Solo datos administrativos, sin información clínica.
+          {t("noteHelp")}
         </p>
       </div>
       {draft && draft.version !== r.version && (
         <p role="status" className="text-body-sm text-caution-ink">
-          La solicitud cambió mientras escribías. Tu nota se conserva.{" "}
+          {t("changed")}{" "}
           <Button variant="link" onClick={() => setDraft(null)}>
-            Cargar la versión actual
+            {t("loadCurrent")}
           </Button>
         </p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button disabled={disabled} onClick={onBook}>
           <CalendarDays aria-hidden="true" />
-          Asignar turno
+          {t("book")}
         </Button>
         <Button
           variant="outline"
           disabled={disabled}
           onClick={() => void save("in_progress")}
         >
-          Guardar nota
+          {t("saveNote")}
         </Button>
         <Button
           variant="ghost"
@@ -774,16 +797,16 @@ export function RequestCard({
           onClick={async () => {
             if (
               await confirmAction({
-                title: `¿Cerrar la solicitud de control de ${r.patient_name}?`,
-                description: "Deja de figurar en Controles pendientes.",
-                confirmLabel: "Cerrar solicitud",
+                title: t("closeTitle", { name: r.patient_name }),
+                description: t("closeDescription"),
+                confirmLabel: t("close"),
                 tone: "danger",
               })
             )
               void save("cancelled");
           }}
         >
-          Cerrar solicitud
+          {t("close")}
         </Button>
       </div>
     </article>

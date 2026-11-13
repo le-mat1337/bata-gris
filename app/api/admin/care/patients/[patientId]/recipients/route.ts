@@ -11,9 +11,8 @@ export async function GET(_request: Request, { params }: Context) {
     const { data, error } = await client.rpc("care_summary_admin_read", {
       p_patient: uuid(patientId),
     })
-    if (error)
-      throw new CareError(503, "No pudimos comprobar las autorizaciones.")
-    if (!data) throw new CareError(404, "No disponible")
+    if (error) throw new CareError(503, "admin.errors.authorizationsUnverified")
+    if (!data) throw new CareError(404, "admin.errors.notAvailable")
     return privateJson(data)
   } catch (e) {
     return careFailure(e)

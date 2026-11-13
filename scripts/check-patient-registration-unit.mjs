@@ -1,32 +1,6 @@
 import assert from "node:assert/strict"
-import fs from "node:fs"
-import path from "node:path"
-import vm from "node:vm"
-import { createRequire } from "node:module"
-import ts from "typescript"
-const require = createRequire(import.meta.url)
-const cache = new Map()
-function load(file) {
-  file = path.resolve(file)
-  if (cache.has(file)) return cache.get(file)
-  const mod = { exports: {} }
-  cache.set(file, mod.exports)
-  const code = ts.transpileModule(fs.readFileSync(file, "utf8"), {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true,
-    },
-  }).outputText
-  vm.runInThisContext(`(function(module,exports,require){${code}\n})`)(mod, mod.exports, (id) =>
-    id.startsWith("@/")
-      ? load(id.slice(2) + ".ts")
-      : id.startsWith(".")
-        ? load(path.resolve(path.dirname(file), id) + ".ts")
-        : require(id),
-  )
-  return mod.exports
-}
+// Cargador compartido: resuelve @/ y los mensajes JSON (ADR-042).
+import { load } from "./lib/load-ts.mjs"
 const {
   registrationSchema: schema,
   registrationPayload: payload,
@@ -35,6 +9,7 @@ const {
   normalizeDocument,
 } = load("lib/patients/registration.ts")
 const { patientAge } = load("lib/patients/directory.ts")
+const es = load("lib/i18n/translator.ts").translator("es-AR", "patients")
 const valid = {
   ...initial,
   firstName: "  李   Ana-María ",
@@ -113,9 +88,9 @@ assert.equal(
 assert.equal(schema.safeParse({ ...valid, country: "AR", postalCode: "T4000ABC" }).success, true)
 assert.equal(schema.safeParse({ ...valid, country: "CA", postalCode: "K1A 0B1" }).success, true)
 assert.equal(schema.safeParse({ ...valid, country: "AR", postalCode: "incorrecto" }).success, false)
-assert.equal(patientAge({ birth_date: "2026-09-20", age: null }, "2026-09-25"), "5 días")
-assert.equal(patientAge({ birth_date: "2026-01-20", age: null }, "2026-09-25"), "8 meses")
-assert.equal(patientAge({ birth_date: "2024-09-25", age: null }, "2026-09-25"), "2 años")
+assert.equal(patientAge({ birth_date: "2026-09-20", age: null }, "2026-09-25", es), "5 días")
+assert.equal(patientAge({ birth_date: "2026-01-20", age: null }, "2026-09-25", es), "8 meses")
+assert.equal(patientAge({ birth_date: "2024-09-25", age: null }, "2026-09-25", es), "2 años")
 console.log(
   "OK: schema compartido, Unicode, excepciones coherentes y recuperables, fechas, menores, catálogo, teléfono internacional, responsable, email y códigos postales",
 )

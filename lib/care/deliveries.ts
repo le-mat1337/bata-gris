@@ -1,15 +1,13 @@
 import { z } from "zod"
+import type { Translator } from "@/lib/i18n/types"
 
 const id = z.string().uuid()
 const author = z.object({ id, name: z.string(), at: z.string() }).strict()
 export const deliveryFields = ["doctorTreatment", "recommendations", "alarms", "followUp"] as const
+export type DeliveryField = (typeof deliveryFields)[number]
 export const deliveryFieldSchema = z.enum(deliveryFields)
-export const deliveryLabels: Record<typeof deliveryFields[number], string> = {
-  doctorTreatment: "Tratamiento indicado por el médico",
-  recommendations: "Recomendaciones compartidas",
-  alarms: "Pautas de alarma · conservar las condiciones",
-  followUp: "Seguimiento · no es una reserva de turno",
-}
+// Rótulo del campo entregado en el portal de cuidado, en el idioma de quien mira (ADR-042).
+export const deliveryLabel = (t: Translator<"careDeliveries">, field: DeliveryField) => t(`fields.${field}`)
 export const professionalSourceSchema = z.object({
   contract: z.literal("care-delivery.v1"), publicationId: id, itemId: id,
   consultationId: id, revision: z.number().int().positive(), field: deliveryFieldSchema,

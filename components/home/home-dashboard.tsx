@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { ArrowRight, CircleAlert, Info, Play, Plus, RefreshCw, Search } from "lucide-react"
 import { useDeviceCalendar } from "@/components/home/use-device-calendar"
 import { Button } from "@/components/ui/button"
@@ -10,14 +11,15 @@ import { StatusTag } from "@/components/ui/status-tag"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { NewConsultationButton } from "@/components/consultations/new-consultation-dialog"
 import { PatientAvatar } from "@/components/patients/patient-avatar"
+import { usePatientText } from "@/components/patients/use-patient-text"
 import { StartPatientConsultation } from "@/components/patients/start-consultation"
 import { useListMemory, useViewCache } from "@/components/patients/list-memory"
 import { peekView, readView, storeView } from "@/lib/view-cache"
-import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
 import type { ConsultationStatus } from "@/lib/consultations/types"
 import { patientAge } from "@/lib/patients/directory"
-import { calendarLabel, consultationDate, consultationHref, homeDay } from "@/lib/home/dates"
-import { dayInWords, patientDocument, searchQuery, whenLabel } from "@/lib/ui-patient"
+import { calendarLabel, consultationHref, consultationMoment, homeDay, momentValues } from "@/lib/home/dates"
+import { useFormat } from "@/lib/i18n/use-format"
+import { patientDocument, searchQuery } from "@/lib/ui-patient"
 import { withReturnTo } from "@/lib/ui-back"
 
 type Patient = {
@@ -41,8 +43,24 @@ type Cursor = { date: string; id: string }
 type Data = { rows: Row[]; total: number; today: string; next: Cursor | null }
 type Kind = "pending" | "recent" | "today" | "future"
 const ghost = "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-3 text-body-sm font-semibold text-brand-ink hover:bg-brand-soft"
-const nameOf = (patient: Patient | null) => patient?.full_name || "Paciente sin identificar"
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+const sr = { sr: (chunks: ReactNode) => <span className="sr-only">{chunks}</span> }
+/**
+ * Textos de Inicio, nombre del paciente (o «Paciente sin identificar») y documento y edad con el traductor de
+ * pacientes, en el idioma de la pantalla.
+ */
+function useHome() {
+  const t = useTranslations("staffShell.home")
+  const patient = usePatientText()
+  return {
+    t,
+    patient,
+    nameOf: (p: Patient | null) => p?.full_name || t("unidentifiedPatient"),
+    documentOf: (p: Patient | null) => patientDocument(p || {}, patient),
+  }
+}
+/** «1 de enero de 1986» / «January 1, 1986» para un día de calendario. */
+const dayWordsOf = (format: ReturnType<typeof useFormat>, day: string) =>
+  format.dateTime(`${day}T12:00:00Z`, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })
 
 /** Dos datos que en celulares van en líneas separadas en vez de cortarse. */
 function Meta({ first, second }: { first: ReactNode; second: ReactNode }) {
@@ -71,12 +89,13 @@ function SkeletonRows({ count }: { count: number }) {
   )
 }
 function BlockError({ onRetry }: { onRetry: () => void }) {
+  const { t } = useHome()
   return (
     <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 rounded-control border border-danger-border bg-danger-soft px-4 py-3 text-body-sm text-danger-ink">
-      <p className="min-w-0 flex-1 font-medium">No se pudo cargar este bloque.</p>
+      <p className="min-w-0 flex-1 font-medium">{t("blockError")}</p>
       <Button variant="outline" onClick={onRetry}>
         <RefreshCw aria-hidden="true" />
-        Reintentar
+        {t("retry")}
       </Button>
     </div>
   )
@@ -181,6 +200,8 @@ function useBlock(kind: Kind, today: string, timeZone: string) {
 type Block = ReturnType<typeof useBlock>
 
 function ConsultationRows({ block, kind, timeZone, remember }: { block: Block; kind: "pending" | "recent"; timeZone: string; remember: (id: string) => void }) {
+  const { t, nameOf, documentOf } = useHome()
+  const { locale } = useFormat()
   const { data } = block
   if (!data) return null
   return (
@@ -189,18 +210,17 @@ function ConsultationRows({ block, kind, timeZone, remember }: { block: Block; k
         const id = `home-${kind}-${row.id}`
         const when =
           kind === "recent"
-            ? whenLabel("Confirmada", consultationDate(row.validated_at, data.today, timeZone))
-            : whenLabel("Iniciada", consultationDate(row.created_at, data.today, timeZone))
+            ? t("confirmedWhen", momentValues(consultationMoment(row.validated_at, data.today, timeZone, locale)))
+            : t("startedWhen", momentValues(consultationMoment(row.created_at, data.today, timeZone, locale)))
         return (
           <li key={row.id} className="flex items-center gap-3 py-3">
             <PatientAvatar name={row.patient?.full_name ?? null} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="break-words text-body font-semibold">{nameOf(row.patient)}</p>
-              <Meta first={patientDocument(row.patient || {})} second={when} />
+              <Meta first={documentOf(row.patient)} second={when} />
             </div>
             <Link id={id} prefetch={false} className={`${ghost} -mr-2`} onClick={() => remember(id)} href={withReturnTo(consultationHref(row.id), "/inicio")}>
-              {kind === "recent" ? "Ver" : "Continuar"}
-              <span className="sr-only"> la consulta de {nameOf(row.patient)}</span>
+              {t.rich(kind === "recent" ? "viewConsultation" : "continueConsultation", { name: nameOf(row.patient), ...sr })}
             </Link>
           </li>
         )
@@ -210,6 +230,8 @@ function ConsultationRows({ block, kind, timeZone, remember }: { block: Block; k
 }
 
 function PatientSearch({ remember }: { remember: (id: string) => void }) {
+  const { t, patient: text } = useHome()
+  const format = useFormat()
   const memory = useListMemory()
   const cache = useViewCache()
   const [query, setQuery] = useState(() => memory?.get("home-search")?.filters.query || "")
@@ -268,16 +290,16 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
   }, [query, cursor, retry, cache, cacheKey])
   const day = calendar?.day
   return (
-    <section aria-label="Buscar pacientes" className="space-y-2">
+    <section aria-label={t("search.region")} className="space-y-2">
       <div className="relative">
         <Search aria-hidden="true" className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
         <label className="sr-only" htmlFor="home-search">
-          Buscar paciente por nombre o DNI
+          {t("search.label")}
         </label>
         <input
           id="home-search"
           className="field-input pl-11"
-          placeholder="Buscar paciente por nombre o DNI"
+          placeholder={t("search.label")}
           value={query}
           disabled={starting}
           autoComplete="off"
@@ -304,7 +326,7 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-control border border-danger-border bg-danger-soft px-4 py-3 text-body-sm text-danger-ink">
             <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
             <p className="min-w-0 flex-1">
-              <strong className="font-semibold">No pudimos buscar pacientes.</strong> Revisá la conexión; lo que escribiste se conserva.
+              {t.rich("search.error", { b: (chunks) => <strong className="font-semibold">{chunks}</strong> })}
             </p>
             <Button
               variant="outline"
@@ -316,17 +338,19 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
               }}
             >
               <RefreshCw aria-hidden="true" />
-              Reintentar
+              {t("retry")}
             </Button>
           </div>
         ) : (
-          <div role="region" aria-label="Resultados de la búsqueda" className="rounded-card border border-line bg-surface p-2 shadow-overlay">
+          <div role="region" aria-label={t("search.results")} className="rounded-card border border-line bg-surface p-2 shadow-overlay">
             <p role="status" className="px-3 pb-1 pt-2 text-meta text-ink-muted">
               {loading && !rows.length
-                ? "Buscando pacientes…"
+                ? t("search.searching")
                 : !rows.length
-                  ? `Ningún paciente coincide con «${query.trim()}».`
-                  : `${rows.length}${next ? " o más" : ""} ${rows.length === 1 && !next ? "paciente encontrado" : "pacientes encontrados"}${loading ? " · Actualizando…" : ""}`}
+                  ? t("search.noMatch", { query: query.trim() })
+                  : [t("search.found", { count: rows.length, more: next ? "yes" : "no" }), loading && t("search.updating")]
+                      .filter(Boolean)
+                      .join(" · ")}
             </p>
             {rows.length > 0 && (
               <ul>
@@ -334,12 +358,12 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
                   <li key={p.id} id={`home-patient-${p.id}`} tabIndex={-1} className="flex flex-wrap items-center gap-3 rounded-control px-3 py-3 hover:bg-surface-muted">
                     <PatientAvatar name={p.full_name} size="sm" />
                     <div className="min-w-0 flex-1">
-                      <p className="break-words text-body font-semibold">{p.full_name || "Nombre no informado"}</p>
+                      <p className="break-words text-body font-semibold">{p.full_name || t("search.nameMissing")}</p>
                       <p className="text-body-sm tabular-nums text-ink-muted">
                         {[
-                          patientDocument(p),
-                          p.birth_date && day ? patientAge({ birth_date: p.birth_date, age: null }, day) : null,
-                          p.birth_date ? `Nació el ${dayInWords(p.birth_date)}` : "Nacimiento no informado",
+                          patientDocument(p, text),
+                          p.birth_date && day ? patientAge({ birth_date: p.birth_date, age: null }, day, text.t) : null,
+                          p.birth_date ? t("search.born", { date: dayWordsOf(format, p.birth_date) }) : t("search.birthMissing"),
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -348,7 +372,7 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
                     <div className="flex w-full gap-2 sm:w-auto">
                       <Button asChild variant="outline" className="flex-1 sm:flex-none">
                         <Link prefetch={false} onClick={() => remember(`home-patient-${p.id}`)} href={withReturnTo(`/patients/${p.id}`, "/inicio")}>
-                          Ver ficha<span className="sr-only"> de {p.full_name || "este paciente"}</span>
+                          {t.rich("search.viewRecord", { name: p.full_name || t("search.thisPatient"), ...sr })}
                         </Link>
                       </Button>
                       <StartPatientConsultation
@@ -362,7 +386,7 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
                         }}
                       >
                         <Play aria-hidden="true" />
-                        Iniciar consulta<span className="sr-only"> con {p.full_name || "este paciente"}</span>
+                        {t.rich("search.startConsultation", { name: p.full_name || t("search.thisPatient"), ...sr })}
                       </StartPatientConsultation>
                     </div>
                   </li>
@@ -372,7 +396,7 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
             {next && (
               <div className="px-3 pb-2">
                 <Button variant="ghost" tone="brand" disabled={loading} onClick={() => { setLoading(true); setCursor(next) }}>
-                  Más resultados
+                  {t("search.more")}
                 </Button>
               </div>
             )}
@@ -383,12 +407,14 @@ function PatientSearch({ remember }: { remember: (id: string) => void }) {
 }
 
 function FollowUps({ today, future, timeZone, remember }: { today: Block; future: Block; timeZone: string; remember: (id: string) => void }) {
+  const { t, nameOf, documentOf } = useHome()
+  const format = useFormat()
   const [open, setOpen] = useState<Row | null>(null)
   const opener = useRef<HTMLElement | null>(null)
   const loaded = today.data && future.data && !today.error && !future.error
   const total = loaded ? today.data!.total + future.data!.total : null
   const group = (block: Block, kind: "today" | "future") => {
-    const label = kind === "today" ? "Hoy" : "Próximos días"
+    const label = kind === "today" ? t("followUps.today") : t("followUps.upcoming")
     return (
       <div>
         <h3 className="text-meta uppercase tracking-wide text-ink-muted">{label}</h3>
@@ -397,7 +423,7 @@ function FollowUps({ today, future, timeZone, remember }: { today: Block; future
         ) : block.error ? (
           <BlockError onRetry={block.retry} />
         ) : !block.data?.rows.length ? (
-          <p className="py-3 text-body-sm text-ink-muted">{kind === "today" ? "Ninguno para hoy." : "Ninguno en los próximos días."}</p>
+          <p className="py-3 text-body-sm text-ink-muted">{kind === "today" ? t("followUps.noneToday") : t("followUps.noneUpcoming")}</p>
         ) : (
           <ul className="divide-y divide-line">
             {block.data.rows.map((row) => {
@@ -409,9 +435,9 @@ function FollowUps({ today, future, timeZone, remember }: { today: Block; future
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-body font-semibold">{nameOf(row.patient)}</p>
                     {kind === "today" ? (
-                      <p className="truncate text-body-sm text-ink-muted">{note || "Sin nota guardada"}</p>
+                      <p className="truncate text-body-sm text-ink-muted">{note || t("followUps.noNote")}</p>
                     ) : (
-                      <Meta first={capitalize(calendarLabel(row.follow_up_date, true))} second={note || "Sin nota guardada"} />
+                      <Meta first={format.capitalize(calendarLabel(row.follow_up_date, true, format.locale))} second={note || t("followUps.noNote")} />
                     )}
                   </div>
                   <button
@@ -424,7 +450,7 @@ function FollowUps({ today, future, timeZone, remember }: { today: Block; future
                       setOpen(row)
                     }}
                   >
-                    Ver<span className="sr-only"> el seguimiento de {nameOf(row.patient)}</span>
+                    {t.rich("followUps.view", { name: nameOf(row.patient), ...sr })}
                   </button>
                 </li>
               )
@@ -433,18 +459,17 @@ function FollowUps({ today, future, timeZone, remember }: { today: Block; future
         )}
         {block.more && !block.error && (
           <Button variant="ghost" tone="brand" className="-ml-3" disabled={block.loading} onClick={block.more}>
-            Cargar más {kind === "today" ? "de hoy" : "de próximos días"}
+            {t("followUps.loadMore", { kind })}
           </Button>
         )}
       </div>
     )
   }
-  const presentation = open ? CONSULTATION_PRESENTATION[open.status] : null
   return (
-    <Card id="home-seguimientos" title="Seguimientos previstos" count={total}>
+    <Card id="home-seguimientos" title={t("followUps.title")} count={total}>
       <div className="mt-3 space-y-4">
         {loaded && total === 0 ? (
-          <p className="text-body-sm text-ink-muted">Cuando guardes una fecha de seguimiento en una consulta, aparece acá.</p>
+          <p className="text-body-sm text-ink-muted">{t("followUps.empty")}</p>
         ) : (
           <>
             {group(today, "today")}
@@ -453,7 +478,7 @@ function FollowUps({ today, future, timeZone, remember }: { today: Block; future
         )}
         <p className="flex items-start gap-2 text-body-sm text-ink-muted">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          Son fechas sugeridas en consultas anteriores, no turnos confirmados.
+          {t("followUps.notAppointments")}
         </p>
       </div>
       <Sheet open={!!open} onOpenChange={(value) => !value && setOpen(null)}>
@@ -466,40 +491,44 @@ function FollowUps({ today, future, timeZone, remember }: { today: Block; future
             opener.current?.focus()
           }}
         >
-          {open && presentation && (
+          {open && (
             <>
               <div className="flex items-center gap-3 border-b border-line px-5 py-4 pr-14">
                 <PatientAvatar name={open.patient?.full_name ?? null} />
                 <div className="min-w-0">
                   <SheetTitle className="break-words text-section leading-tight">{nameOf(open.patient)}</SheetTitle>
                   <SheetDescription className="text-body-sm tabular-nums text-ink-muted">
-                    Seguimiento previsto · {patientDocument(open.patient || {})}
+                    {t("followUps.sheetDescription", { document: documentOf(open.patient) })}
                   </SheetDescription>
                 </div>
               </div>
               <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">
                 <dl className="grid gap-x-6 gap-y-3 text-body-sm sm:grid-cols-[9rem_1fr]">
-                  <dt className="text-ink-muted">Fecha prevista</dt>
+                  <dt className="text-ink-muted">{t("followUps.plannedDate")}</dt>
                   <dd className="font-medium first-letter:uppercase">
-                    {open.follow_up_date === homeDay(new Date(), timeZone) ? "Hoy, " : ""}
-                    {calendarLabel(open.follow_up_date, true)}
+                    {open.follow_up_date === homeDay(new Date(), timeZone)
+                      ? t("followUps.todayDate", { date: calendarLabel(open.follow_up_date, true, format.locale) })
+                      : calendarLabel(open.follow_up_date, true, format.locale)}
                   </dd>
-                  <dt className="text-ink-muted">Nota guardada</dt>
-                  <dd className="min-w-0 whitespace-pre-wrap break-words font-medium">{open.follow_up_notes || "Sin nota guardada"}</dd>
-                  <dt className="text-ink-muted">Consulta de origen</dt>
+                  <dt className="text-ink-muted">{t("followUps.savedNote")}</dt>
+                  <dd className="min-w-0 whitespace-pre-wrap break-words font-medium">{open.follow_up_notes || t("followUps.noNote")}</dd>
+                  <dt className="text-ink-muted">{t("followUps.origin")}</dt>
                   <dd className="font-medium">
-                    {presentation.label} · iniciada el {dayInWords(homeDay(new Date(open.created_at), timeZone))}
+                    {t("followUps.originDetail", {
+                      status: open.status,
+                      date: dayWordsOf(format, homeDay(new Date(open.created_at), timeZone)),
+                    })}
                   </dd>
                 </dl>
                 <p className="flex items-start gap-2 rounded-control bg-surface-muted p-3 text-body-sm text-ink-muted">
                   <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                  Es una fecha sugerida en la consulta, no un turno confirmado.
+                  {t("followUps.notAppointment")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2 border-t border-line px-5 py-4">
                 <Button asChild variant="secondary" tone="brand">
                   <Link prefetch={false} onClick={() => opener.current?.id && remember(opener.current.id)} href={withReturnTo(consultationHref(open.id), "/inicio")}>
-                    Ver consulta de origen
+                    {t("followUps.viewOrigin")}
                     <ArrowRight aria-hidden="true" />
                   </Link>
                 </Button>
@@ -513,21 +542,24 @@ function FollowUps({ today, future, timeZone, remember }: { today: Block; future
 }
 
 function Heading({ today }: { today?: string }) {
+  const { t } = useHome()
+  const { locale } = useFormat()
   return (
     <div className="space-y-1">
-      <h1 className="text-title-sm sm:text-title">Tu día</h1>
-      {today ? <p className="text-body text-ink-muted first-letter:uppercase">{calendarLabel(today, true)}</p> : <Skeleton className="h-5 w-48" />}
+      <h1 className="text-title-sm sm:text-title">{t("title")}</h1>
+      {today ? <p className="text-body text-ink-muted first-letter:uppercase">{calendarLabel(today, true, locale)}</p> : <Skeleton className="h-5 w-48" />}
     </div>
   )
 }
 
 export function HomeDashboard() {
+  const { t } = useHome()
   const calendar = useDeviceCalendar()
   // El servidor no conoce el reloj ni la zona del dispositivo: no anticipar un día incorrecto.
   if (!calendar)
     return (
       <div className="mx-auto max-w-page space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-        <p role="status" className="sr-only">Cargando Inicio</p>
+        <p role="status" className="sr-only">{t("loading")}</p>
         <Heading />
         <Skeleton className="h-11 w-full" />
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -540,6 +572,8 @@ export function HomeDashboard() {
 }
 
 function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
+  const { t } = useHome()
+  const tShell = useTranslations("staffShell")
   const memory = useListMemory()
   const restored = useRef(false)
   const pending = useBlock("pending", today, timeZone)
@@ -571,14 +605,12 @@ function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
         <section aria-labelledby="home-bienvenida" className="rounded-card border border-brand-border bg-brand-soft p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="max-w-xl space-y-1">
-              <h2 id="home-bienvenida" className="text-section">Empezá tu primera consulta</h2>
-              <p className="text-body text-ink-muted">
-                Elegí o creá la ficha del paciente, grabá la consulta y revisá el documento antes de finalizar.
-              </p>
+              <h2 id="home-bienvenida" className="text-section">{t("welcomeTitle")}</h2>
+              <p className="text-body text-ink-muted">{t("welcomeBody")}</p>
             </div>
             <NewConsultationButton>
               <Plus aria-hidden="true" />
-              Nueva consulta
+              {tShell("nav.newConsultation")}
             </NewConsultationButton>
           </div>
         </section>
@@ -587,22 +619,22 @@ function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card
           id="home-por-terminar"
-          title="Por terminar"
+          title={t("pendingTitle")}
           count={pending.data && !pending.error ? pending.data.total : null}
-          description="Consultas que todavía no finalizaste"
+          description={t("pendingDescription")}
         >
           {pending.loading && !pending.data ? (
             <SkeletonRows count={3} />
           ) : pending.error ? (
             <BlockError onRetry={pending.retry} />
           ) : !pending.data?.rows.length ? (
-            <p className="mt-2 text-body-sm text-ink-muted">No tenés consultas por terminar.</p>
+            <p className="mt-2 text-body-sm text-ink-muted">{t("pendingEmpty")}</p>
           ) : (
             <>
               <ConsultationRows block={pending} kind="pending" timeZone={timeZone} remember={remember} />
               <div className="mt-1 border-t border-line pt-2">
                 <Link href="/consultations?status=pending" className="inline-flex min-h-11 items-center gap-1.5 text-body-sm font-semibold text-brand-ink hover:underline">
-                  {pending.data.total === 1 ? "Ver en Consultas" : `Ver las ${pending.data.total} en Consultas`}
+                  {t("pendingLink", { count: pending.data.total })}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -613,10 +645,10 @@ function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
       </div>
       <Card
         id="home-confirmadas"
-        title="Confirmadas recientemente"
+        title={t("recentTitle")}
         extra={
           <Link href="/consultations" className="inline-flex min-h-11 items-center gap-1.5 text-body-sm font-semibold text-brand-ink hover:underline">
-            Ver todas las consultas
+            {t("recentLink")}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         }
@@ -626,7 +658,7 @@ function HomeContent({ today, timeZone }: { today: string; timeZone: string }) {
         ) : recent.error ? (
           <BlockError onRetry={recent.retry} />
         ) : !recent.data?.rows.length ? (
-          <p className="mt-2 text-body-sm text-ink-muted">Todavía no confirmaste consultas.</p>
+          <p className="mt-2 text-body-sm text-ink-muted">{t("recentEmpty")}</p>
         ) : (
           <ConsultationRows block={recent} kind="recent" timeZone={timeZone} remember={remember} />
         )}

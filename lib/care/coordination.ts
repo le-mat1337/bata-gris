@@ -1,4 +1,8 @@
 import { z } from "zod"
+import type { AppLocale } from "@/lib/i18n/config"
+import type { Translator } from "@/lib/i18n/types"
+import { closureReason } from "./follow-up"
+import type { InstructionsT } from "./instructions"
 const id = z.string().uuid()
 export const coordinationCommandSchema = z.object({
   operationId: id, scheduleId: id, instructionId: id, sourceVersion: z.number().int().positive(),
@@ -19,10 +23,18 @@ export const coordinationReadSchema = z.object({
 }).strict()
 export type CoordinationRead = z.infer<typeof coordinationReadSchema>
 export type CoordinationState = z.infer<typeof state>
-export const coordinationLabels: Record<string,string> = { assume:"Responsabilidad asumida", propose:"Responsabilidad propuesta", accept:"Propuesta aceptada", reject:"Propuesta rechazada", cancel:"Propuesta cancelada", handover:"Relevo propuesto", resign:"Renuncia sin reemplazo" }
-export const coordinationActionLabels: Record<CoordinationCommand["action"],string> = { assume:"Asumir responsabilidad", propose:"Proponer responsabilidad", accept:"Aceptar propuesta", reject:"Rechazar propuesta", cancel:"Cancelar propuesta", handover:"Pedir relevo", resign:"Renunciar sin reemplazo" }
-export function coordinationText(s: CoordinationState, zone?: string) {
-  const time = (value: string) => new Date(value).toLocaleString("es-AR", { timeZone: zone, dateStyle: "short", timeStyle: "short" })
-  return [s.holder ? `Se ocupa ${s.holder.name} desde ${time(s.holder.since)} hasta ${time(s.holder.until)} (fin exclusivo).` : "Sin responsable.",
-    s.proposal ? `${s.proposal.handover ? "Relevo pendiente" : "Propuesto"} a ${s.proposal.name}. Todavía no aceptó. El compromiso propuesto termina ${time(s.proposal.until)} (fin exclusivo). La propuesta vence ${time(s.proposal.expires)}.` : "", s.reason || ""].filter(Boolean).join(" ")
+// ADR-042: las etiquetas de cada acción están en careNetwork.coordination.events (historia) y .actions (botón o
+// título); la historia trae `action` como texto libre, así que solo se traduce un código conocido.
+export const coordinationActions = coordinationCommandSchema.shape.action.options
+export const isCoordinationAction = (a: string): a is CoordinationCommand["action"] => (coordinationActions as readonly string[]).includes(a)
+// `ti` traduce el motivo de cierre que guarda el SQL, igual que el seguimiento (closureReason).
+export type CoordinationI18n = { t: Translator<"careNetwork">; ti: InstructionsT; locale: AppLocale }
+export function coordinationText({ t, ti, locale }: CoordinationI18n, s: CoordinationState, zone?: string) {
+  const time = (value: string) => new Date(value).toLocaleString(locale, { timeZone: zone, dateStyle: "short", timeStyle: "short" })
+  return [
+    s.holder ? t("coordination.text.holder", { name: s.holder.name, since: time(s.holder.since), until: time(s.holder.until) }) : t("coordination.text.noHolder"),
+    s.proposal ? t("coordination.text.proposal", { handover: s.proposal.handover ? "yes" : "no", name: s.proposal.name, until: time(s.proposal.until), expires: time(s.proposal.expires) }) : "",
+    // El motivo de cierre llega como rótulo de SQL: closureReason muestra su par del idioma; uno desconocido, tal cual.
+    closureReason(s.reason, ti),
+  ].filter(Boolean).join(" ")
 }

@@ -1,15 +1,15 @@
 import { searchPatients } from "@/lib/patients/search"
-import { privateJson } from "@/lib/patients/server"
+import { apiError } from "@/lib/care/server"
 export async function POST(request: Request) {
   let body: unknown
   try {
     body = await request.json()
   } catch {
-    return privateJson({ error: "Filtros inválidos" }, 400)
+    return apiError(400, "patients.errors.invalidFilters")
   }
   try {
     return await searchPatients(body)
   } catch {
-    return privateJson({ error: "No se pudo realizar la búsqueda" }, 500)
+    return apiError(500, "patients.errors.searchFailed")
   }
 }

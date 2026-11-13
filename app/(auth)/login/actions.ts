@@ -7,6 +7,7 @@ import { careLoginReturn } from "@/lib/care/contracts"
 import { destinoTrasIngreso } from "@/lib/care/destination"
 import { unbindBrowser } from "@/lib/care/reminder-server"
 import { appUrl } from "@/lib/auth/app-url"
+import type { LoginErrorCode } from "@/lib/auth/login-notice"
 
 const credentialsSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(320),
@@ -72,7 +73,9 @@ export async function signInWithGoogle(formData: FormData) {
     provider: "google",
     options: { redirectTo: await appUrl(`/auth/callback${back.size ? `?${back}` : ""}`), queryParams: { prompt: "select_account" } },
   })
-  if (error || !data.url) redirect(`/login?${care ? "care=1&modo=ingresar&" : ""}error=${encodeURIComponent("No pudimos abrir Google. Reintentá o ingresá con tu contraseña.")}`)
+  // El aviso viaja como código (lib/auth/login-notice.ts): la página de ingreso lo traduce.
+  const code: LoginErrorCode = "google_open"
+  if (error || !data.url) redirect(`/login?${care ? "care=1&modo=ingresar&" : ""}error=${code}`)
   redirect(data.url)
 }
 

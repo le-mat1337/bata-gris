@@ -1,0 +1,36 @@
+{
+  "greeting": "Hi {name},",
+  "personal": "This link is personal, works only once, and expires on {date}.",
+  "ignore": "If you weren't expecting this email, you can ignore it.",
+  "copyLink": "If the button doesn't work, copy this link into your browser:",
+  "inviteSubject": "Your invitation to {brand}",
+  "staffInvite": {
+    "body": "You've been invited to try BataGris, an assistant for medical consultations. To activate your account, use this link to choose a password.",
+    "action": "Activate my account"
+  },
+  "reset": {
+    "subject": "Choose a new password for {brand}",
+    "body": "Use this link to choose a new password for {brand}. Until you change it, your current password will keep working.",
+    "action": "Choose a new password"
+  },
+  "careInvite": {
+    "subjectFrom": "{inviter} invited you to Bata Gris",
+    "bodyFrom": "{inviter} invited you to help care for someone on Bata Gris. Use this link to create your account with this email address.",
+    "bodyTeam": "The Bata Gris team invited you to help care for someone on Bata Gris. Use this link to create your account with this email address.",
+    "action": "Accept the invitation"
+  },
+  "careAccountInvite": {
+    "intro": "You've been invited to try Bata Gris, a space for organizing a family member's care: medications, care instructions, appointments, expenses, and a journal.",
+    "next": "Use this link to create your account with this email address. Then you can add the person you care for.",
+    "action": "Create my account"
+  },
+  "webInquiry": {
+    "subject": "New inquiry – {profile} – {name}",
+    "intro": "An inquiry came in through the labatagris.com form.",
+    "profile": "Profile",
+    "name": "Name",
+    "message": "Message",
+    "header": "La Bata Gris · New inquiry",
+    "footer": "It came in through the labatagris.com form."
+  }
+}

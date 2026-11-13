@@ -69,3 +69,15 @@ La escala de sobrecarga (Zarit, 22 ítems de 0 a 4) es orientativa y no reemplaz
 
 El lenguaje no culpa ni alarma. Ante sobrecarga intensa se recomienda hablar con un profesional de salud y se ofrecen recursos de apoyo del país de la persona: solo líneas con fuente verificada y el número de emergencias. Si el país no tiene datos cargados, se muestra un texto general sin inventar teléfonos. Bata Gris no ofrece atención humana ni deriva. [Plan y límites](cuidador/CU-10_FEEDBACK_CEO.md).
 
+
+## Interfaz y consulta en inglés — ADR-042 (implementación local)
+
+- **Lo guardado no se traduce.** Cada consulta por voz guarda su idioma al iniciarse (`voice_sessions.language`, tomado del idioma de la interfaz del médico) y no lo cambia después. Transcripción, documento y rótulos del PDF siguen ese idioma; un documento confirmado nunca se retraduce.
+- **Prioridad orientativa en inglés, con texto exacto:** 1 Immediate, 2 Very urgent, 3 Urgent, 4 Less urgent, 5 Non-urgent, o «Insufficient information».
+  - Sigue siendo «Suggested priority» y «Not a formal Manchester triage».
+  - «Less urgent» y no el «Standard» de Manchester, para no sugerir triage formal. Lo confirma el responsable clínico antes del lanzamiento.
+- **Posología.** El filtro que quita opciones farmacológicas con dosis, frecuencia, vía o duración reconoce patrones en español **y** en inglés en cualquier consulta. La nota que avisa la omisión sale en el idioma de la consulta.
+- **Diagnósticos.** Los propuestos por la IA siguen siendo presuntivos: «Presumptive». Solo el médico los pasa a «Confirmed» o «Ruled out».
+- **Escala de sobrecarga.** En inglés se traduce todo lo que rodea a la escala. Los 22 ítems y sus opciones se muestran en español, con una nota, hasta tener el texto oficial en inglés con licencia. Con ese texto se usará el perfil de cortes de la versión original. El idioma no cambia los cortes de la versión española.
+- **Sin evaluación clínica todavía.** El perfil de IA en inglés tiene pruebas locales sin proveedor; falta la evaluación paga y su revisión clínica antes de usarlo con personas reales.
+- **Lenguaje.** El inglés respeta los mismos matices (C-06, C-08, C-09, C-11). Las reglas están en el [glosario](i18n/glosario.md) y la [guía de estilo](i18n/guia-estilo-en.md). La revisión independiente de nivel nativo queda en la [evidencia](i18n/evidence/README.md).

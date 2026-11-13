@@ -1,0 +1,43 @@
+{
+  "title": "My profile",
+  "subtitle": "Your details in {app}.",
+  "first": {
+    "title": "Complete your profile",
+    "body": "To start using {app}, we need your name and license number. They appear on the consultations you confirm."
+  },
+  "roles": {
+    "secretary": "Receptionist",
+    "doctor": "Doctor"
+  },
+  "account": {
+    "title": "Account",
+    "email": "Email",
+    "hospital": "Hospital",
+    "role": "Role",
+    "changeHint": "To change your email, hospital, or role, ask your administrator."
+  },
+  "session": {
+    "title": "Session",
+    "hint": "Sign out if you're using a shared computer.",
+    "signOut": "Sign out"
+  },
+  "form": {
+    "saved": "Profile saved.",
+    "professionalTitle": "Professional details",
+    "yourTitle": "Your details",
+    "email": "Email",
+    "name": "Full name",
+    "license": "License number",
+    "licenseHint": "It appears on the consultations you confirm.",
+    "saving": "Saving…",
+    "saveAndContinue": "Save and continue",
+    "saveChanges": "Save changes",
+    "enabledOnChange": "Available once you change something."
+  },
+  "errors": {
+    "name": "Enter your full name (2 to 120 characters).",
+    "license": "Enter your license number to continue (2 to 40 characters).",
+    "generic": "We couldn't save your profile. Check your connection and try again.",
+    "noProfile": "Your account doesn't have a doctor profile. Contact your administrator."
+  }
+}

@@ -1,12 +1,16 @@
 // C4 (minuta UX del 29/10, ADR-040): los gastos se anotan en la moneda de quien los carga, la de su país (o la que
 // elija en su perfil), con el formato de ese país. No hay conversión: los totales se suman por moneda. Un gasto
 // cargado antes de C4 no tiene moneda y es en pesos argentinos (todos se cargaron con el formato en pesos).
+import type { Translator } from "@/lib/i18n/types"
 
+// `nombre` es el nombre en español de referencia (lo usa el alta hasta migrar); en pantalla y en voz alta va el del
+// idioma de la persona, con nombreMoneda (careExpenses.currencies). El formato del monto sigue el país de la moneda
+// (ADR-040), no el idioma de la interfaz.
 type Moneda = { nombre: string; simbolo: string; locale: string }
 // El símbolo distingue monedas que en su país se escriben igual («$»): una familia en dos países ve cuál es cuál.
 export const MONEDAS: Record<string, Moneda> = {
   ARS: { nombre: "pesos argentinos", simbolo: "$", locale: "es-AR" },
-  USD: { nombre: "dólares", simbolo: "US$ ", locale: "es-PA" },
+  USD: { nombre: "dólares", simbolo: "US$ ", locale: "es-PA" }, // i18n-ignore: nombre de referencia en español
   UYU: { nombre: "pesos uruguayos", simbolo: "$U ", locale: "es-UY" },
   PEN: { nombre: "soles", simbolo: "S/ ", locale: "es-PE" },
   CRC: { nombre: "colones", simbolo: "₡", locale: "es-CR" },
@@ -19,9 +23,9 @@ export const MONEDAS: Record<string, Moneda> = {
   CUP: { nombre: "pesos cubanos", simbolo: "CUP ", locale: "es-CU" },
   DOP: { nombre: "pesos dominicanos", simbolo: "RD$ ", locale: "es-DO" },
   HNL: { nombre: "lempiras", simbolo: "L ", locale: "es-HN" },
-  NIO: { nombre: "córdobas", simbolo: "C$ ", locale: "es-NI" },
-  PYG: { nombre: "guaraníes", simbolo: "₲ ", locale: "es-PY" },
-  VES: { nombre: "bolívares", simbolo: "Bs.S ", locale: "es-VE" },
+  NIO: { nombre: "córdobas", simbolo: "C$ ", locale: "es-NI" }, // i18n-ignore: nombre de referencia en español
+  PYG: { nombre: "guaraníes", simbolo: "₲ ", locale: "es-PY" }, // i18n-ignore: nombre de referencia en español
+  VES: { nombre: "bolívares", simbolo: "Bs.S ", locale: "es-VE" }, // i18n-ignore: nombre de referencia en español
   EUR: { nombre: "euros", simbolo: "€ ", locale: "es-ES" },
 }
 // Los países del registro (components/care/proto/onboarding.tsx). Panamá: el balboa equivale al dólar y la minuta dice
@@ -32,6 +36,12 @@ export const PAIS_MONEDA: Record<string, string> = {
   "Puerto Rico": "USD", "República Dominicana": "DOP", Uruguay: "UYU", Venezuela: "VES", España: "EUR", "Estados Unidos": "USD", Otro: "ARS",
 }
 const valida = (c: unknown): c is string => typeof c === "string" && Object.hasOwn(MONEDAS, c)
+// Los códigos con nombre traducido en careExpenses.currencies (los de MONEDAS).
+const CODIGOS = ["ARS", "USD", "UYU", "PEN", "CRC", "GTQ", "MXN", "CLP", "COP", "BOB", "BRL", "CUP", "DOP", "HNL", "NIO", "PYG", "VES", "EUR"] as const
+type CodigoMoneda = (typeof CODIGOS)[number]
+const conNombre = (c: string): c is CodigoMoneda => (CODIGOS as readonly string[]).includes(c)
+/** Nombre de la moneda en el idioma de la persona («pesos argentinos», «Argentine pesos»); un código desconocido, tal cual. */
+export const nombreMoneda = (t: Translator<"careExpenses">, codigo: string) => (conNombre(codigo) ? t(`currencies.${codigo}`) : codigo)
 
 /** Moneda de la cuenta: la elegida en el perfil o la de su país; sin país, pesos argentinos. */
 export function monedaDe(perfil: { pais?: string | null; moneda?: string | null } | null | undefined): string {

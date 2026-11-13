@@ -2,18 +2,20 @@
 
 import { forwardRef, useState } from "react"
 import { Eye, EyeOff } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 
 /** Contraseña con botón para mostrarla (objetivo de 44 px con nombre accesible). */
 export const PasswordInput = forwardRef<HTMLInputElement, Omit<React.ComponentProps<"input">, "type">>(
   function PasswordInput({ className, ...props }, ref) {
+    const t = useTranslations("auth.password")
     const [visible, setVisible] = useState(false)
     return (
       <div className="relative">
         <input ref={ref} type={visible ? "text" : "password"} className={cn("field-input pr-12", className)} {...props} />
         <button
           type="button"
-          aria-label="Mostrar contraseña"
+          aria-label={t("show")}
           aria-pressed={visible}
           aria-controls={props.id}
           onClick={() => setVisible((v) => !v)}

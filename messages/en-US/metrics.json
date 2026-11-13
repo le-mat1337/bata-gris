@@ -1,0 +1,192 @@
+{
+  "blocks": {
+    "cohorte": "Key indicators",
+    "diagnosticos": "Recorded diagnoses",
+    "triage": "Recorded suggested priority",
+    "seguimientos": "Recommended follow-ups",
+    "derivaciones": "Accepted referrals",
+    "edad": "Age",
+    "cobertura": "Recorded coverage",
+    "genero": "Administrative gender",
+    "visitas": "First and return visits"
+  },
+  "period": {
+    "all": "all time",
+    "day": "{endMonth} {endDay}, {endYear}",
+    "sameMonth": "{endMonth} {startDay}–{endDay}, {endYear}",
+    "sameYear": "{startMonth} {startDay} – {endMonth} {endDay}, {endYear}",
+    "range": "{startMonth} {startDay}, {startYear} – {endMonth} {endDay}, {endYear}",
+    "errors": {
+      "order": "Check the dates and make sure they're in order.",
+      "invalid": "Invalid period"
+    }
+  },
+  "percent": "{value}%",
+  "retry": "Try again",
+  "dashboard": {
+    "title": "Metrics",
+    "subtitle": "Your confirmed consultations · {period}",
+    "period": "Period",
+    "periodOptions": {
+      "month": "This month",
+      "previous": "Last month",
+      "last30": "Last 30 days",
+      "all": "All time",
+      "custom": "Choose dates"
+    },
+    "preferencesError": "We couldn't load your preferences.",
+    "customize": "Customize",
+    "emptyTitle": "No confirmed consultations in this period",
+    "emptyDescription": "Metrics are based on the consultations you've confirmed. Try a different period.",
+    "viewAll": "View all time",
+    "chooseDates": "Choose dates",
+    "noBlocks": "You haven't selected any sections. Use Customize to choose what to show.",
+    "patientProfile": "Patient profile"
+  },
+  "custom": {
+    "from": "From",
+    "through": "To",
+    "apply": "Apply",
+    "inclusive": "Both days are included."
+  },
+  "block": {
+    "loading": "Loading {block}…",
+    "countedApart": "Counted separately",
+    "noDistribution": "No data for this breakdown in this period.",
+    "noConfirmed": "No confirmed consultations in this period.",
+    "showLess": "Show less",
+    "showAll": "View all {count} categories",
+    "howCounted": "How it's counted",
+    "diagnosisState": "Diagnosis status",
+    "confirmed": "Confirmed",
+    "provisional": "Presumptive"
+  },
+  "subtitles": {
+    "triage": "As confirmed by the doctor when finishing the consultation. Not a formal Manchester triage.",
+    "diagnosticos": "From this period; doesn't mean the condition is active today.",
+    "seguimientos": "Whether a follow-up visit was planned at the consultation.",
+    "derivaciones": "By specialty.",
+    "edad": "At the last consultation in the period.",
+    "cobertura": "Current value in the patient record; it may have changed after the consultation.",
+    "genero": "Identified patients only.",
+    "visitas": "Whether it was the patient's first consultation or a return visit."
+  },
+  "links": {
+    "triage": "View consultations",
+    "diagnosticos": "View records",
+    "seguimientos": "View follow-ups",
+    "derivaciones": "View referrals"
+  },
+  "cohort": {
+    "patients": "Patients seen",
+    "patientsNote": "Patient records with at least one confirmed consultation",
+    "total": "Confirmed consultations",
+    "totalNote": "In this period",
+    "followUp": "With a recommended follow-up",
+    "referrals": "With an accepted referral",
+    "shareNote": "{percent} of {total, plural, one {# consultation} other {# consultations}}",
+    "note": "Only confirmed consultations count. Anonymous ones ({anonymous}) aren't included in per-patient indicators; {pending, plural, one {# consultation has} other {# consultations have}} a referral that's pending or not recorded."
+  },
+  "how": {
+    "diagnosticosRows": "A person can appear in more than one row. Ruled-out diagnoses aren't counted.",
+    "diagnosticosResults": "{compatible} of {total} consultations with a compatible result: {diagnosed} with diagnoses and {empty} without. No result available: {unavailable}.",
+    "diagnosticosAnonymous": "{anonymous, plural, one {# anonymous consultation excluded} other {# anonymous consultations excluded}}. Counted once per patient record, diagnosis, and status ({state, select, confirmado {confirmed} other {presumptive}}).",
+    "triageRows": "One consultation per row, with the priority from its confirmed version.",
+    "triageScope": "It describes the consultation, not an ongoing risk for the patient.",
+    "triageInsufficient": "“Insufficient information” is a recorded priority and is counted separately from the percentages. Historical result not available: {unavailable}.",
+    "seguimientosDates": "Planned dates aren't confirmed appointments.",
+    "seguimientosIncomplete": "{incomplete, plural, one {# incomplete historical record} other {# incomplete historical records}}: follow-up recommended with no date.",
+    "derivacionesAccepted": "“Accepted” is the doctor's recorded decision.",
+    "derivacionesCategories": "“Other,” “Not specified,” and older free-text entries are counted as separate categories.",
+    "patients": "{anonymous, plural, one {# anonymous consultation excluded} other {# anonymous consultations excluded}}. Each patient record is counted only once."
+  },
+  "base": {
+    "diagnosticos": "Base: {base, plural, one {# patient} other {# patients}} with at least one {state, select, confirmado {confirmed} other {presumptive}} diagnosis.",
+    "triage": "Base: {base, plural, one {# consultation} other {# consultations}} with priority 1 to 5. Insufficient information: {unclassified}.",
+    "patients": "Base: {base, plural, one {# patient} other {# patients}}.",
+    "consultations": "Base: {base, plural, one {# consultation} other {# consultations}}."
+  },
+  "labels": {
+    "followUpIndicated": "Recommended",
+    "followUpNotRequired": "Not needed",
+    "notReported": "Not recorded",
+    "withCoverage": "Has coverage",
+    "withoutCoverage": "No coverage",
+    "notRecordedFeminine": "Not recorded",
+    "notRecorded": "Not recorded",
+    "firstVisit": "First visit",
+    "returnVisit": "Return visit",
+    "anonymous": "Anonymous",
+    "unspecified": "Not specified",
+    "otherSpecialty": "Other",
+    "unknown": "Unknown",
+    "female": "Female",
+    "male": "Male",
+    "nonBinary": "Non-binary",
+    "otherGender": "Other",
+    "ageRange": "{from}–{to} years",
+    "ageFrom": "{from} years or older",
+    "historicalSpecialty": "{name} (older entry, not yet standardized)",
+    "verifiedCode": "{name} · Verified: {code}",
+    "manualCode": "{name} · Manual code ({state, select, no_verificado {unverified} invalido {invalid} other {{state}}}): {code}"
+  },
+  "records": {
+    "titles": {
+      "cohorte": "Confirmed consultations",
+      "triage": "Consultations with a recorded priority",
+      "seguimientos": "Consultations with a recommended follow-up",
+      "derivaciones": "Consultations with an accepted referral"
+    },
+    "withPriority": "Consultations with priority <badge></badge>",
+    "withDiagnosis": "Consultations with “{category}”",
+    "withDiagnoses": "Consultations with {state, select, provisional {presumptive} other {confirmed}} diagnoses",
+    "referralsTo": "Referrals to {category}",
+    "noRecordsCategory": "no records",
+    "sessionUnavailable": "Session not available.",
+    "back": "Back to Metrics",
+    "subtitle": "Confirmed consultations · {period}{state, select, provisional { · presumptive diagnoses} other {}}",
+    "periodUnread": "period not available",
+    "loadError": "We couldn't load the list.",
+    "totals": "{total, plural, one {# consultation} other {# consultations}} · {patients, plural, one {# patient} other {# patients}}",
+    "totalsNote": "· a patient can have more than one consultation",
+    "columns": {
+      "date": "Date",
+      "patient": "Patient",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "confirmed": "Confirmed",
+    "view": "View consultation<sr> for {name} on {day}</sr>",
+    "identifiedPatient": "Identified patient",
+    "anonymousConsultation": "Anonymous consultation",
+    "emptyPage": "No records on this page.",
+    "pages": "List pages",
+    "showing": "Showing {from}–{to} of {total}",
+    "page": "Page {page}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "errorPage": {
+    "title": "We couldn't load the metrics",
+    "body": "Your data isn't being shown as zero. Please try loading it again."
+  },
+  "preferences": {
+    "indicators": "Indicators",
+    "patientProfile": "Patient profile",
+    "saveError": "We couldn't save your selection.",
+    "title": "Customize Metrics",
+    "description": "Choose which sections to show. It's saved to your account and doesn't change the data.",
+    "legend": "Metrics sections",
+    "save": "Save selection",
+    "recommended": "Reset to recommended"
+  },
+  "errors": {
+    "invalidState": "Invalid status",
+    "block": "We couldn't load this section. That doesn't mean there are zero records.",
+    "filters": "Check the period and filters.",
+    "unauthenticated": "Not signed in",
+    "internal": "Something went wrong on our end",
+    "invalidSelection": "Invalid selection",
+    "selectionNotSaved": "We couldn't save the selection"
+  }
+}

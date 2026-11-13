@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useState, type ReactNode } from "react"
+import { useTranslations } from "next-intl"
 import { Pencil } from "lucide-react"
 import { StatusTag } from "@/components/ui/status-tag"
 import type { ConsultationDocument } from "@/lib/voice/contracts"
@@ -14,18 +15,13 @@ const FIELDS: Record<SectionKey, (keyof ConsultationDocument)[]> = {
   seguimiento: ["alarms", "followUp"],
   prioridad: ["triage"],
 }
-export const REVIEW_SECTIONS: [SectionKey, string][] = [
-  ["relato", "Relato"],
-  ["diagnosticos", "Diagnósticos"],
-  ["indicaciones", "Indicaciones"],
-  ["seguimiento", "Alarmas y seguimiento"],
-  ["prioridad", "Prioridad"],
-]
+// Orden del índice; el rótulo corto sale de consultations.review.index.<sección> (ADR-042).
+export const REVIEW_SECTIONS: SectionKey[] = ["relato", "diagnosticos", "indicaciones", "seguimiento", "prioridad"]
 
 /** «Propuesta de IA» o «Editado» por sección, comparando con lo que propuso la IA (no se guarda nada nuevo). */
 export function sectionMarks(document: ConsultationDocument, proposal: ConsultationDocument | null) {
   const marks = {} as Record<SectionKey, SectionMark>
-  for (const [key] of REVIEW_SECTIONS)
+  for (const key of REVIEW_SECTIONS)
     marks[key] = !proposal
       ? null
       : FIELDS[key].every((field) => JSON.stringify(document[field]) === JSON.stringify(proposal[field]))
@@ -35,25 +31,27 @@ export function sectionMarks(document: ConsultationDocument, proposal: Consultat
 }
 
 export function AiMark({ mark }: { mark: SectionMark }) {
+  const t = useTranslations("consultations.review")
   if (!mark) return null
   return mark === "ai" ? (
     <StatusTag tone="brand" dashed icon={<span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />}>
-      Propuesta de IA
+      {t("aiProposal")}
     </StatusTag>
   ) : (
     <StatusTag tone="neutral" icon={<Pencil aria-hidden="true" />}>
-      Editado
+      {t("edited")}
     </StatusTag>
   )
 }
 
 /** Índice fijo de secciones del documento (mockup 09b); marca la sección visible. */
 export function ReviewIndex({ marks, page = false }: { marks?: Record<SectionKey, SectionMark>; page?: boolean }) {
+  const t = useTranslations("consultations.review")
   const [active, setActive] = useState<SectionKey>("relato")
   useEffect(() => {
     const update = () => {
       let current: SectionKey = "relato"
-      for (const [key] of REVIEW_SECTIONS) {
+      for (const key of REVIEW_SECTIONS) {
         const element = document.getElementById(`sec-${key}`)
         if (element && element.getBoundingClientRect().top <= 140) current = key
       }
@@ -66,14 +64,14 @@ export function ReviewIndex({ marks, page = false }: { marks?: Record<SectionKey
   const showLegend = !!marks && Object.values(marks).some(Boolean)
   return (
     <nav
-      aria-label="Secciones del documento"
+      aria-label={t("navLabel")}
       className={cn(
         "sticky z-20 -mx-1 flex items-center gap-1 overflow-x-auto border-b border-line bg-background/95 px-1 py-1 backdrop-blur",
         // En la consulta queda bajo la barra de contexto móvil; en otras páginas, bajo el encabezado fijo del shell.
         page ? "top-16" : "top-[calc(3.5rem+env(safe-area-inset-top))] lg:top-0",
       )}
     >
-      {REVIEW_SECTIONS.map(([key, label]) => {
+      {REVIEW_SECTIONS.map((key) => {
         const mark = marks?.[key]
         return (
           <a
@@ -92,8 +90,8 @@ export function ReviewIndex({ marks, page = false }: { marks?: Record<SectionKey
           >
             {mark === "ai" && <span aria-hidden="true" className="size-2 rounded-full border border-dashed border-brand" />}
             {mark === "edited" && <span aria-hidden="true" className="size-2 rounded-full bg-ink-muted" />}
-            {label}
-            {mark && <span className="sr-only">{mark === "ai" ? " (propuesta de IA sin cambios)" : " (editado)"}</span>}
+            {t(`index.${key}`)}
+            {mark && <span className="sr-only">{` ${mark === "ai" ? t("srAiProposal") : t("srEdited")}`}</span>}
           </a>
         )
       })}
@@ -101,11 +99,11 @@ export function ReviewIndex({ marks, page = false }: { marks?: Record<SectionKey
         <p className="ml-auto hidden shrink-0 items-center gap-3 pl-2 text-meta text-ink-muted xl:flex" aria-hidden="true">
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2 rounded-full border border-dashed border-brand" />
-            Propuesta de IA
+            {t("aiProposal")}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-ink-muted" />
-            Editado
+            {t("edited")}
           </span>
         </p>
       )}

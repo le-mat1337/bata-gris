@@ -70,6 +70,15 @@ El worker resuelve el perfil por el par `model`/`prompt_version` de cada trabajo
 
 Para desplegar este cambio, publicar primero el worker compatible con ambos perfiles y después aplicar `202610050001_voice_analysis_v2.sql`. Hasta aplicar esa migración, los nuevos trabajos siguen siendo v1. La migración solo cambia el trigger de creación de trabajos. No requiere regenerar documentos ni cambiar las interfaces clínicas. [Comparación, evidencia y reversión](evidence/voice-analysis-v2/README.md).
 
+**Consulta en inglés (ADR-042).**
+- Cada sesión guarda `language` (`es`/`en`) al crearse, según el idioma de la interfaz del médico, y no lo cambia después.
+- Las sesiones en inglés usan `voice-consultation.en.v1` para transcripción (`language: "en"`) y análisis (mismo esquema y dominios que v2). El perfil v2 en español no cambia.
+- El filtro de posología reconoce español e inglés en cualquier sesión. La nota de omisión y el fundamento inicial («Insufficient information») salen en el idioma de la sesión.
+- **Orden de publicación:**
+  1. Desplegar primero el worker compatible.
+  2. Después aplicar `202611130001`–`202611130004`. Con `202611130003`, los trabajos de sesiones en inglés pasan al perfil nuevo.
+- **Pruebas:** `check-voice-i18n.mjs`, `check-voice-language-sql.mjs` y `check-i18n-locale-sql.mjs`. La evaluación paga en inglés (`npm run eval:voice -- --language en`) espera autorización.
+
 Audio/notas pueden contener información identificable. No se agregan datos administrativos de la ficha al prompt; se aporta edad calculada y antecedentes clínicos fechados. El MVP no garantiza diarización ni anonimización del texto hablado. Ver [guardrails](../AI_GUARDRAILS.md).
 
 ## Instalación y operación

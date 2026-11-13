@@ -1,16 +1,14 @@
 import { z } from "zod"
+import type { Translator } from "@/lib/i18n/types"
 import { professionalSourceSchema, deliveryStateSchema } from "./deliveries"
+
+// Textos de indicaciones (ADR-042). careInstructions llega a las dos áreas (cuidado y médico): acá viven también
+// los rótulos que usan otros tramos (pauta, faltantes, estados de ocasión, cierres, zonas). Cada llamada pasa el
+// traductor del idioma de quien mira: useTranslations en el navegador, translator() en el servidor y el PDF.
+export type InstructionsT = Translator<"careInstructions">
 
 export const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024
 export const attachmentTypes = ["image/jpeg", "image/png", "application/pdf"] as const
-export const frequencies = {
-  once_daily: "1 vez por día",
-  every_8h: "cada 8 horas",
-  every_12h: "cada 12 horas",
-  twice_daily: "2 veces por día",
-  three_daily: "3 veces por día",
-  custom: "Personalizar",
-} as const
 export const frequencyKeys = [
   "once_daily",
   "every_8h",
@@ -19,6 +17,22 @@ export const frequencyKeys = [
   "three_daily",
   "custom",
 ] as const
+export type FrequencyKey = (typeof frequencyKeys)[number]
+// Rótulo de la frecuencia guardada («2 veces por día» nunca es «cada 12 horas», C-09).
+export const frequencyLabel = (key: FrequencyKey, t: InstructionsT) => t(`frequencies.${key}`)
+// Momentos que ofrece el formulario: se guardan en español y se muestran con momentText(). Un momento escrito a
+// mano se muestra tal cual.
+export const MOMENT_KEYS = {
+  "mañana": "morning",
+  "mediodía": "midday",
+  tarde: "afternoon",
+  noche: "night",
+  "con comida": "withMeals",
+  "en ayunas": "fasting",
+} as const
+export function momentText(value: string | null, t: InstructionsT) {
+  return value && Object.hasOwn(MOMENT_KEYS, value) ? t(`momentText.${MOMENT_KEYS[value as keyof typeof MOMENT_KEYS]}`) : value
+}
 // UTC is used only for arithmetic on calendar components, never local timestamps.
 export function validDate(value: string): boolean {
   return (
@@ -84,57 +98,83 @@ export const instructionCommandSchema = z
   .strict()
 export type InstructionCommand = z.infer<typeof instructionCommandSchema>
 
-export function contentProblem(c: InstructionContent): string | null {
-  if (c.indicationDate && !validDate(c.indicationDate))
-    return "Revisá la fecha de la indicación (1900–2199)."
+// Problemas como códigos: la pantalla elige el campo por el código y traduce `careInstructions.problems.<código>`;
+// el servidor responde con la misma clave (CareError).
+export type InstructionProblem =
+  | "indicationDate"
+  | "receivedText"
+  | "medicationName"
+  | "customFrequency"
+  | "treatmentDates"
+  | "endBeforeStart"
+  | "durationMismatch"
+  | "durationDays"
+  | "durationBasis"
+  | "commandData"
+  | "changeReason"
+export function contentProblem(c: InstructionContent): InstructionProblem | null {
+  if (c.indicationDate && !validDate(c.indicationDate)) return "indicationDate"
   if (c.kind === "general")
-    return !c.receivedText?.trim() || c.medication !== null || c.note !== null
-      ? "Escribí el texto recibido de la indicación."
-      : null
+    return !c.receivedText?.trim() || c.medication !== null || c.note !== null ? "receivedText" : null
   const m = c.medication
-  if (!m || !m.name.trim()) return "Escribí el nombre del medicamento."
+  if (!m || !m.name.trim()) return "medicationName"
   if (m.frequency === "custom" ? !m.customFrequency?.trim() : m.customFrequency !== null)
-    return "Revisá la frecuencia personalizada."
-  if ([m.startDate, m.endDate].some((d) => d && !validDate(d)))
-    return "Revisá las fechas del tratamiento (1900–2199)."
-  if (m.startDate && m.endDate && m.endDate < m.startDate)
-    return "El fin no puede ser anterior al inicio."
+    return "customFrequency"
+  if ([m.startDate, m.endDate].some((d) => d && !validDate(d))) return "treatmentDates"
+  if (m.startDate && m.endDate && m.endDate < m.startDate) return "endBeforeStart"
   if (m.startDate && m.durationDays && m.endDate !== endFromDays(m.startDate, m.durationDays))
-    return "El inicio, los días y la fecha de fin no coinciden."
+    return "durationMismatch"
   if (m.startDate && m.endDate && m.durationDays !== daysBetween(m.startDate, m.endDate))
-    return "Revisá la cantidad de días del tratamiento."
+    return "durationDays"
   if (
     (m.durationDays !== null || m.endDate !== null) !== (m.durationBasis !== null) ||
     (m.durationBasis === "days" && m.durationDays === null) ||
     (m.durationBasis === "end" && !m.endDate)
   )
-    return "Revisá cómo ingresaste la duración."
+    return "durationBasis"
   return null
 }
-export function commandProblem(c: InstructionCommand): string | null {
+export function commandProblem(c: InstructionCommand): InstructionProblem | null {
   if (c.action === "create" || c.action === "correct") {
     if ((c.action === "create") !== (c.expectedVersion === 0) || !c.content || c.reason !== null)
-      return "Revisá los datos de la carga."
+      return "commandData"
     return contentProblem(c.content)
   }
   return c.expectedVersion < 1 || c.content !== null || c.attachmentId !== null || !c.reason?.trim()
-    ? "Contá el cambio informado antes de confirmarlo."
+    ? "changeReason"
     : null
 }
-export function missingInformation(c: InstructionContent): string[] {
+export type MissingField =
+  | "receivedText"
+  | "source"
+  | "indicationDate"
+  | "professional"
+  | "dose"
+  | "unit"
+  | "frequency"
+  | "moment"
+  | "start"
+  | "duration"
+export function missingFields(c: InstructionContent): MissingField[] {
   const m = c.medication
-  return [
-    !c.receivedText && "texto recibido",
-    !c.source && "fuente",
-    !c.indicationDate && "fecha de indicación",
-    !c.professional && "profesional",
-    m && !m.dose && "dosis/cantidad",
-    m && !m.unit && "unidad",
-    m && !m.frequency && "frecuencia",
-    m && !m.moment && "momento/condiciones",
-    m && !m.startDate && "inicio",
-    m && !m.durationDays && !m.endDate && "duración/fin",
-  ].filter(Boolean) as string[]
+  return (
+    [
+      !c.receivedText && "receivedText",
+      !c.source && "source",
+      !c.indicationDate && "indicationDate",
+      !c.professional && "professional",
+      m && !m.dose && "dose",
+      m && !m.unit && "unit",
+      m && !m.frequency && "frequency",
+      m && !m.moment && "moment",
+      m && !m.startDate && "start",
+      m && !m.durationDays && !m.endDate && "duration",
+    ] as const
+  ).filter((k): k is MissingField => Boolean(k))
+}
+// Nombres de los datos sin informar, en minúscula para unirlos en una oración.
+export function missingInformation(c: InstructionContent, t: InstructionsT): string[] {
+  return missingFields(c).map((k) => t(`missing.${k}`))
 }
 export function emptyContent(kind: InstructionContent["kind"]): InstructionContent {
   return {
@@ -161,7 +201,7 @@ export function emptyContent(kind: InstructionContent["kind"]): InstructionConte
         : null,
   }
 }
-export function regimen(c: InstructionContent): string {
+export function regimen(c: InstructionContent, t: InstructionsT): string {
   const m = c.medication
   return m
     ? [
@@ -169,12 +209,12 @@ export function regimen(c: InstructionContent): string {
         m.frequency === "custom"
           ? m.customFrequency
           : m.frequency
-            ? frequencies[m.frequency]
+            ? frequencyLabel(m.frequency, t)
             : null,
-        m.moment,
+        momentText(m.moment, t),
       ]
         .filter(Boolean)
-        .join(" · ") || "Pauta no informada"
+        .join(" · ") || t("regimenUnknown")
     : (c.receivedText ?? "")
 }
 const authorSchema = z.object({ id: z.string().uuid(), name: z.string(), at: z.string() }).strict()

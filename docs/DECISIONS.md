@@ -996,3 +996,48 @@ Descartados:
 **Qué no cambia.** Los avisos de medicación de CU-06, su pantalla y su texto, y la configuración del canal.
 
 Ronda: [CU-18](cuidador/CU-18_AVISOS.md). Evidencia: [cu-18](cuidador/evidence/cu-18/README.md). Diseño y plan: [spec](superpowers/specs/2026-11-07-cuidado-c2b-avisos-design.md), [plan](superpowers/plans/2026-11-07-cuidado-c2b-avisos.md).
+
+## ADR-042 — La plataforma en inglés: i18n con español rioplatense como idioma fuente (2026-11-13)
+
+El usuario pidió implementar i18n con traducciones al inglés para toda la plataforma: landing, acceso, lado médico, cuidado, administración, correos, PDF, avisos push y la IA. El 13/11 decidió tres puntos: sin prefijo en la URL, la IA sigue el idioma, y Zarit en inglés espera el texto oficial licenciado. El español (es-AR, voseo) sigue siendo el idioma fuente; el inglés es de EE. UU. (en-US).
+
+- **Librería:** `next-intl` 4.14.9 fijo (con `use-intl` e `icu-minify` fijados por `overrides`), sin enrutamiento por idioma.
+  - Mensajes ICU en `messages/{es-AR,en-US}/<espacio>.json`, un archivo por área.
+  - Claves tipadas: una clave inexistente no compila.
+  - Cada área (web, acceso, médico, cuidado, administración) manda al navegador solo sus espacios (`lib/i18n/areas.ts`).
+- **Cómo se elige el idioma** (`lib/i18n/config.ts`), sin prefijo en la URL:
+  - **Con sesión:** preferencia de la cuenta → cookie `bg-locale` → es-AR. Nunca el navegador.
+  - **Sin sesión:** `?lang=` → cookie → `Accept-Language` (solo con `I18N_ACCEPT_LANGUAGE=1`, y nunca en `/` ni `/privacidad`) → es-AR.
+  - El proxy lo resuelve y lo deja en una cabecera interna que el cliente no puede fijar.
+  - Las rutas, la PWA, los encabezados de privacidad, los enlaces de correo y los destinos de las push no cambian.
+  - La landing se indexa solo en español: en inglés lleva `noindex`.
+- **Preferencia por cuenta en Supabase:**
+  - `account_preferences(ui_locale)` y `account_locale()`.
+  - Se copia a `app_metadata.ui_locale`: el proxy ya llama a `getUser()` en cada pedido, así que no hay otra consulta, y el cliente no lo puede escribir.
+  - `account_locale_init()` (solo service role) da el idioma inicial al aceptar una invitación o en el primer ingreso con Google.
+  - Los enlaces de los correos en inglés llevan `?lang=en-US`.
+- **Variantes del español:**
+  - La interfaz es solo voseo.
+  - La voz del cuidado conserva su variante vos/tú en `care_assist_preferences.variant`.
+  - `care_assist_preferences.locale` pasa a ser el idioma efectivo (en-US con la interfaz en inglés), así que los lectores SQL de avisos y bienestar no cambian.
+- **Lo guardado no se traduce.**
+  - Cada consulta por voz guarda su idioma (`voice_sessions.language`, fijado por trigger al crearla e inmutable). Ese idioma define el perfil de transcripción y análisis y los rótulos del PDF.
+  - Las notas, los documentos confirmados y los valores de catálogo guardados en español se muestran tal cual, o con un mapa de presentación por idioma.
+- **IA en inglés con perfiles propios.** El perfil v2 en español no cambia. El filtro de posología pasa a reconocer patrones en español y en inglés sin importar el idioma.
+- **Errores:** viajan como clave desde `lib/` y se traducen en el borde con el idioma del pedido (`CareError`, `careFailure`, `apiError`). Zod nunca usa un mapa de errores global.
+- **Zarit:** se traduce todo lo que rodea a la escala. Los 22 ítems y sus opciones quedan en español (`lang="es"`) con una nota en inglés hasta que la CEO entregue el texto oficial licenciado; cargar `zarit_items.en.json` no requiere código.
+- **Calidad:** [glosario](i18n/glosario.md) y [guía de estilo](i18n/guia-estilo-en.md) obligatorios. Cada espacio pasa por una revisión independiente de nivel nativo.
+  - Antes del lanzamiento necesitan visto bueno: la CEO (eslogan y landing), legal (`/privacidad` en inglés, con «la versión en español prevalece») y el responsable clínico (etiquetas de prioridad).
+- **Lanzamiento en dos pasos:**
+  1. Se publica con el selector oculto (`NEXT_PUBLIC_I18N_SELECTOR`) y la negociación apagada: el español queda idéntico.
+  2. Tras la revisión del inglés, se encienden las dos.
+
+Descartados:
+- prefijo `/en` en las rutas, porque cambia la PWA instalada, los encabezados de privacidad, los enlaces de correo y las rutas permitidas de Supabase;
+- un único prompt bilingüe, porque rompe la regla de un perfil fijado por trabajo y obligaría a reevaluar el español;
+- archivos completos por variante del español, porque duplican espacios enteros y se desalinean;
+- traducir al guardar, porque lo guardado es la fuente y no se retraduce.
+
+**Qué no cambia.** El texto en español, carácter por carácter: lo exigen ~4.100 selectores de prueba. Tampoco cambian las rutas, el perfil de IA en español ni la regla de moneda de ADR-040 (el monto se formatea con el país de la moneda). El idioma o el país no alteran una indicación ni habilitan servicios (CU-00).
+
+Evidencia: [i18n](i18n/evidence/README.md). Plan: [plan](superpowers/plans/2026-11-13-i18n.md).

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import type { EmailOtpType } from "@supabase/supabase-js"
 import { createClient } from "@/lib/supabase/server"
 import { destinoTrasIngreso } from "@/lib/care/destination"
+import type { LoginErrorCode } from "@/lib/auth/login-notice"
 
 /**
  * Destino del link de confirmación de email de Supabase Auth
@@ -30,10 +31,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.redirect(
-    new URL(
-      "/login?error=" + encodeURIComponent("No se pudo confirmar el email. Intentá de nuevo."),
-      request.url,
-    ),
-  )
+  // Código, no texto: la página de ingreso lo traduce (lib/auth/login-notice.ts, ADR-042).
+  const failed: LoginErrorCode = "confirm_failed"
+  return NextResponse.redirect(new URL(`/login?error=${failed}`, request.url))
 }

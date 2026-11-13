@@ -73,10 +73,11 @@ export const itemCommandSchema = z
   })
   .strict()
 export type ItemCommand = z.infer<typeof itemCommandSchema>
-export function itemProblem(c: ItemCommand): string | null {
-  if (c.delete) return c.expectedVersion > 0 ? null : "Revisá la carga."
+// Devuelve la clave del mensaje: la ruta la lanza como CareError y se traduce en el borde.
+export function itemProblem(c: ItemCommand): "careInstructions.errors.reviewPayload" | "careInstructions.errors.reviewFields" | null {
+  if (c.delete) return c.expectedVersion > 0 ? null : "careInstructions.errors.reviewPayload"
   const parsed = itemSchemas[c.kind].safeParse(c.data)
-  return parsed.success ? null : "Revisá los campos de la carga."
+  return parsed.success ? null : "careInstructions.errors.reviewFields"
 }
 
 // Perfil personal (sc-registro, sc-bienestar «tu salud también importa», médico de cabecera, test).

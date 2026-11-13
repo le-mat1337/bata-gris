@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     sameOrigin(request)
     const parsed = personalCreateSchema.safeParse(await personalBody(request))
-    if (!parsed.success) throw new CareError(400, "Revisá los datos.")
+    if (!parsed.success) throw new CareError(400, "careNetwork.errors.checkData")
     const client = await wellbeingClient()
     const { data, error } = await client.rpc("care_personal_create", { p_command: parsed.data })
     return privateJson(personalResult(data, error))

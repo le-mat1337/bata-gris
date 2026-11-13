@@ -1,0 +1,148 @@
+{
+  "fields": {
+    "doctorTreatment": "Treatment ordered by the doctor",
+    "recommendations": "Shared recommendations",
+    "alarms": "Warning signs · conditions kept as written",
+    "followUp": "Follow-up · not a booked appointment"
+  },
+  "errors": {
+    "session": "We couldn't verify your session.",
+    "body": "Please check the request.",
+    "fields": "Please check the fields in the request.",
+    "resultUnverified": "We couldn't verify the result. Keep this request and check its status before trying again.",
+    "result": {
+      "sourceChanged": "The consultation changed. Reload and review the confirmed revision before sharing.",
+      "alreadyPublished": "A selection from this revision was already shared. Check it; to change it, confirm a new clinical revision.",
+      "replacementChanged": "The texts shared earlier have changed. Check again which ones this replaces and which it keeps.",
+      "noDestination": "No care circle is enabled. An administrator must enable access to this patient record for at least one patient or caregiver.",
+      "sourceInvalidated": "The source was withdrawn or replaced. Refresh what the doctor shared before adding it to care.",
+      "operationConflict": "This operation belongs to a different request. Check the saved result.",
+      "versionConflict": "Someone else saved changes. Refresh and review before continuing."
+    },
+    "checkSelection": "Please check the selection.",
+    "query": "Please check the request.",
+    "deliveryUnverified": "We couldn't verify the shared texts.",
+    "deliveriesLoad": "We couldn't load what the doctor shared."
+  },
+  "panel": {
+    "loadFailed": "We couldn't load what the doctor shared. Please try again.",
+    "alreadyIncorporated": "This selection was already added to care. Only one shared copy is kept.",
+    "incorporated": "Added to care. You can set it up in Day-to-day follow-up after reviewing the directions.",
+    "incorporationUnverified": "We couldn't verify that it was added to care.",
+    "publishedBy": "Shared by <strong>{name}</strong> · revision {revision}",
+    "reviewDates": "Confirmed: {confirmed} · Shared: {published}",
+    "reviewHint": "Review the full text. Adding it to care keeps the original; the plan and results need separate steps.",
+    "withdrawnBeforeIncorporation": "This content was withdrawn before it was added to care.",
+    "listen": "Listen to {label}",
+    "alreadyBy": "Already added by {name} · {at}",
+    "itemState": "{state, select, available {Not added yet} replaced {Source replaced} other {Withdrawn by the doctor}}",
+    "retry": "Check or retry adding it",
+    "confirm": "Confirm and add to care",
+    "discardAndReload": "Discard selection and reload",
+    "closeReview": "Close review",
+    "rowState": "{state, select, withdrawn {Withdrawn by the doctor} replaced {Replaced · there's a newer version} incorporated {Added to care} other {Not added to care yet}}",
+    "noDate": "no date",
+    "review": "Review and add to care",
+    "titleSimple": "What your doctor shared with you",
+    "title": "Latest from the doctor",
+    "tryAgain": "Try again",
+    "visitOn": "Doctor's visit on {date}",
+    "fromDoctor": "From the doctor",
+    "instructionCount": "{count, plural, one {# instruction} other {# instructions}}",
+    "notIncorporated": "not added",
+    "viewDelivery": "See what was shared",
+    "noInstructions": "No instructions from this doctor's visit.",
+    "provenance": "Shared by {name} · revision {revision}. Visit: {encounter} · Confirmed: {confirmed} · Shared: {published}. Sharing doesn't confirm it was read or followed.",
+    "prepareSummary": "Prepare a summary for the doctor's visit",
+    "visit": "Doctor's visit",
+    "familyVisitOn": "Doctor's visit on {date} · added by family",
+    "notedFromAppointment": "Noted as an instruction from the appointment",
+    "noNotedInstructions": "No instructions noted for this doctor's visit.",
+    "empty": "No doctor's visits shared yet. When the doctor shares the instructions from a visit, they'll appear here.",
+    "earlier": "Earlier doctor's visits ({count})",
+    "noRecordedInstructions": "No instructions recorded",
+    "checkPending": "Check pending addition",
+    "discard": "Discard selection",
+    "dialogTitle": "Review and add instructions to care",
+    "dialogDescription": "Selection shared for {name}'s care."
+  },
+  "medical": {
+    "fields": {
+      "doctorTreatment": "Treatment ordered by the doctor",
+      "recommendations": "Recommendations",
+      "alarms": "Warning signs",
+      "followUp": "Follow-up"
+    },
+    "hints": {
+      "alarms": "The care circle sees the conditions exactly as written.",
+      "followUp": "This is not a booked appointment."
+    },
+    "permissionUnverified": "We couldn't verify your permission as the author. Please check again.",
+    "done": "{action, select, publish {Shared with the care circle} other {Withdrawal confirmed}}.{already, select, yes { It was already recorded.} other {}}",
+    "resultUnverified": "We couldn't confirm the result.",
+    "thePatient": "the patient",
+    "back": "Back to consultation",
+    "title": "Share with the care circle",
+    "subtitle": "{name} · consultation on {date}{hasRevision, select, yes { · version {revision}} other {}}",
+    "receives": {
+      "title": "What the care circle receives",
+      "chosenOnly": "Only the texts you choose, in full, without the rest of the document.",
+      "noAiOptions": "AI-suggested medication options are never shared.",
+      "noSchedules": "It doesn't create schedules or reminders, doesn't confirm that anyone read it, and doesn't give access to the journal.",
+      "optional": "Sharing is optional; the consultation and the PDF remain available either way."
+    },
+    "checkingPermission": "Checking author permission…",
+    "verifyAccess": "Verify access",
+    "noCircle": {
+      "title": "{name} doesn't have an enabled care circle",
+      "body": "An administrator needs to enable access to this patient record for the patient or a caregiver. The consultation and the PDF remain available."
+    },
+    "notClosed": "This consultation is a draft or is being amended. Confirm the revision before sharing again. Texts shared earlier are kept.",
+    "noFields": "This consultation has no texts to share: treatment, recommendations, warning signs, and follow-up are empty.",
+    "alreadyDelivered": "This version was already shared. To change the texts, amend the consultation and share the new version.",
+    "circle": {
+      "title": "{name}'s care circle",
+      "body": "Enabled by an administrator. Choose which texts from this consultation the patient and their family see.",
+      "choose": "Choose texts to share"
+    },
+    "checkPending": "Check pending operation",
+    "pick": {
+      "title": "Choose what to share",
+      "body": "Each text is shared in full, exactly as it appears in the confirmed version{hasDate, select, yes { from {date}} other {}}.",
+      "legend": "Texts to share",
+      "review": "{count, plural, =0 {Review and share} one {Review and share # text} other {Review and share # texts}}"
+    },
+    "cancel": "Cancel",
+    "list": {
+      "title": "Shared texts",
+      "titleEmpty": "Previously shared texts",
+      "empty": "You haven't shared any texts from this consultation yet.",
+      "version": "Version {revision} · shared on {at}",
+      "by": "By {name}",
+      "state": "{state, select, available {Shared} withdrawn {Withdrawn} other {Replaced}}",
+      "replaces": "Replaces the text shared earlier."
+    },
+    "withdraw": {
+      "button": "Withdraw shared texts",
+      "title": "Withdraw the shared texts",
+      "region": "Withdrawal details",
+      "effect": "Withdrawing keeps the care circle from adding these texts again and stops any plans based on them. Anything they already added is kept.",
+      "notClinical": "It doesn't mean a treatment should be stopped, and it doesn't recall messages already sent.",
+      "reason": "Reason"
+    },
+    "confirm": {
+      "title": "{count, plural, one {Share # text} other {Share # texts}}",
+      "description": "{name} · {hospital}. Confirming records this action.",
+      "region": "Texts you're about to share",
+      "replaces": "Replaces the text shared earlier and stops any plans based on it.",
+      "added": "Added as a new text.",
+      "kept": "Texts you didn't choose stay in effect: {list}.",
+      "none": "none",
+      "exact": "{name}'s care circle receives exactly these texts. No schedules, reminders, or results are created. Each version can be shared only once.",
+      "button": "Share"
+    },
+    "retry": "Check or retry the same action",
+    "discard": "Discard and check saved status",
+    "backButton": "Back"
+  }
+}

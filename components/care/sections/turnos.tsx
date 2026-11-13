@@ -2,28 +2,76 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
+import { useLocale, useTranslations } from "next-intl"
 import { CalendarDays, Check, CheckCircle2, ClipboardList, FlaskConical, History, Mail, MessageCircle, Mic, Pencil, Phone, Pill, Plus, Send, Stethoscope, Trash2 } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import type { CircleItem } from "@/lib/care/quick-items"
-import { validDate, type CareInstruction } from "@/lib/care/instructions"
+import { validDate, type CareInstruction, type InstructionsT } from "@/lib/care/instructions"
 import { instructionTitle } from "../instruction-summary"
 import { indicacionesDe, mismoMedico, opcionesMedicos } from "@/lib/care/professional-match"
 import { useInstructions } from "../proto/use-instructions"
 import { useToast } from "../proto/shell"
 import { firstName } from "../proto/people"
-import { useCircleItems, ESTUDIOS, FREC, INDICACIONES, proxFecha, type CircleItemsState } from "../proto/items"
+import { useCircleItems, proxFecha, type CircleItemsState } from "../proto/items"
 import { useOwnTurnos, usePersonalProfile } from "../proto/profile"
 import { Card, CardTitle, DateParts, Empty, ErrorBox, Especialidad, ModeToggle, Note, PageHead, ScreenBody, Tag, btnSm } from "./ui"
-import { circleBase, untilLabel } from "./hub"
+import { circleBase, untilText } from "./hub"
 import { CargarPorVoz } from "../voz/cargar-por-voz"
+import { horaTexto } from "@/lib/care/voz"
+import { textoCatalogo } from "@/lib/care/catalogos"
+import type { AppLocale } from "@/lib/i18n/config"
+import { useFormat } from "@/lib/i18n/use-format"
+import type { Translator } from "@/lib/i18n/types"
+import type { Messages } from "@/messages"
 
 // Turnos y médicos, y trámites y estudios (mockup 17), sobre los ítems compartidos del círculo.
 // Los turnos propios («Yo») viven en el perfil personal, con la misma forma.
 
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 const todayKey = () => new Date().toLocaleDateString("en-CA")
-const longDay = (v: string) => (v ? new Date(v + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Sin fecha")
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+type T = Translator<"careAppointments">
+type Format = ReturnType<typeof useFormat>
+// «Lunes, 2 de noviembre de 2026» / «Monday, November 2, 2026».
+const longDay = (t: T, f: Format, v: string) => (v ? f.capitalize(f.dateTime(new Date(v + "T12:00:00"), { weekday: "long", day: "numeric", month: "long", year: "numeric" })) : t("noDate"))
+const especialidad = (locale: AppLocale, v: unknown) => textoCatalogo(locale, "especialidades", str(v))
+
+// Catálogos de trámites y estudios (antes en proto/items): lo guardado sigue en español (código o nombre) y se muestra
+// con careAppointments.paperwork.* en el idioma de la persona (ADR-042: nunca se traduce al escribir).
+type NombreGuardado = keyof Messages["careAppointments"]["paperwork"]["names"]
+// Estudios del selector, en su orden: el valor guardado (español) → su texto.
+const ESTUDIOS: Record<string, NombreGuardado> = {
+  "Análisis de sangre": "bloodTest",
+  "Análisis de orina": "urineTest",
+  Ecocardiograma: "echocardiogram",
+  Electrocardiograma: "electrocardiogram",
+  Radiografía: "xRay",
+  Tomografía: "ctScan",
+  "Resonancia magnética": "mri",
+  "Ecografía abdominal": "abdominalUltrasound",
+  "Ecografía pelviana": "pelvicUltrasound",
+  "Ecografía tiroidea": "thyroidUltrasound",
+  "Densitometría ósea": "boneDensity",
+  Colonoscopía: "colonoscopy",
+  Endoscopía: "endoscopy",
+  Mamografía: "mammogram",
+  PAP: "pap",
+  Otro: "other",
+}
+// Nombres que se guardan cuando no se escribe uno (también en español).
+const NOMBRES: Record<string, NombreGuardado> = { ...ESTUDIOS, "Estudio médico": "medicalTest", "Control / turno": "checkup", Trámite: "paperwork" }
+/** Nombre de un trámite para mostrar: el de catálogo en el idioma de la persona; el escrito, tal cual. */
+export const tramiteNombre = (t: T, nombre: string) => (Object.hasOwn(NOMBRES, nombre) ? t(`paperwork.names.${NOMBRES[nombre]}`) : nombre)
+// Indicaciones especiales: el código guardado → su texto (botón y lista).
+type Preparacion = keyof Messages["careAppointments"]["paperwork"]["storedPrep"]
+const INDICACIONES: Record<string, Preparacion | "other"> = { "ayuno 6hs": "fast6", "ayuno 8hs": "fast8", "ayuno 12hs": "fast12", "no tomar medicación antes": "noMeds", "vejiga llena": "fullBladder", otra: "other" }
+/** La indicación guardada para mostrar: un código conocido en el idioma de la persona; la escrita, tal cual. */
+export function tramiteIndicacion(t: T, indicacion: string) {
+  const k = Object.hasOwn(INDICACIONES, indicacion) ? INDICACIONES[indicacion] : null
+  return k && k !== "other" ? t(`paperwork.storedPrep.${k}`) : indicacion
+}
+// Frecuencias guardadas (lib/care/hoy.ts las usa para la próxima fecha) → su texto.
+const FREC = { unico: "once", semanal: "weekly", mensual: "monthly", "2meses": "twoMonths", "6meses": "sixMonths", anual: "yearly" } as const
+const frecuenciaTexto = (t: T, f: string) => (Object.hasOwn(FREC, f) ? t(`paperwork.frequency.${FREC[f as keyof typeof FREC]}`) : "")
 
 function FormError({ text }: { text: string }) {
   return text ? (
@@ -32,14 +80,16 @@ function FormError({ text }: { text: string }) {
     </p>
   ) : null
 }
-function Actions({ busy, onCancel, label = "Guardar" }: { busy: boolean; onCancel: () => void; label?: string }) {
+function Actions({ busy, onCancel, label }: { busy: boolean; onCancel: () => void; label?: string }) {
+  const t = useTranslations("careAppointments")
+  const tc = useTranslations("common")
   return (
     <div className="flex flex-col-reverse gap-2 sm:flex-row">
       <button type="button" className="cuidado-btn-outline" disabled={busy} onClick={onCancel}>
-        Cancelar
+        {tc("ui.cancel")}
       </button>
       <button type="submit" className="cuidado-btn flex-1" disabled={busy}>
-        {busy ? "Guardando…" : label}
+        {busy ? t("actions.saving") : (label ?? t("actions.save"))}
       </button>
     </div>
   )
@@ -49,6 +99,7 @@ function Actions({ busy, onCancel, label = "Guardar" }: { busy: boolean; onCance
 // C3: `inicial` trae lo entendido por voz para corregirlo antes de guardar.
 function TurnoForm({ state, medicos, item, inicial, yo, onDone }: { state: CircleItemsState; medicos: string[]; item?: CircleItem; inicial?: Record<string, unknown>; yo: boolean; onDone: () => void }) {
   const toast = useToast()
+  const t = useTranslations("careAppointments")
   const d = item?.data ?? inicial
   const [medico, setMedico] = useState(str(d?.medico))
   const [writing, setWriting] = useState(!medicos.length || Boolean(d?.medico && !medicos.includes(str(d.medico))))
@@ -58,12 +109,12 @@ function TurnoForm({ state, medicos, item, inicial, yo, onDone }: { state: Circl
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   async function save() {
-    if (!medico.trim()) return setError("Elegí o escribí el médico o la médica.")
-    if (fecha && !validDate(fecha)) return setError("Revisá el día, el mes y el año del turno.")
+    if (!medico.trim()) return setError(t("appointment.chooseDoctor"))
+    if (fecha && !validDate(fecha)) return setError(t("appointment.checkDate"))
     setBusy(true)
     try {
       await state.write(item ?? null, { ...(item?.data ?? {}), medico: medico.trim(), especialidad: esp, fecha: fecha || null, hora: hora || null })
-      toast("Turno guardado")
+      toast(t("appointment.saved"))
       onDone()
     } catch (e) {
       setError((e as Error).message)
@@ -72,7 +123,7 @@ function TurnoForm({ state, medicos, item, inicial, yo, onDone }: { state: Circl
     }
   }
   return (
-    <Card label="turno-form">
+    <Card label="turno-form" /* i18n-ignore: id del título */>
       <form
         id={yo ? "form-turno-propio" : "form-turno-familiar"}
         className="space-y-5"
@@ -82,57 +133,59 @@ function TurnoForm({ state, medicos, item, inicial, yo, onDone }: { state: Circl
         }}
       >
         <CardTitle id="turno-form" icon={CalendarDays}>
-          {yo ? "Nuevo turno propio" : "Nuevo turno"}
+          {yo ? t("appointment.newOwn") : t("appointment.new")}
         </CardTitle>
         {!yo && <ModeToggle />}
         {medicos.length > 0 && (
           <div>
             <label className="cuidado-label" htmlFor="tf-medico-sel">
-              Médico o médica
+              {t("appointment.doctor")}
             </label>
             <select className="cuidado-field" id="tf-medico-sel" value={writing ? "__otro__" : medico} onChange={(e) => (e.target.value === "__otro__" ? (setWriting(true), setMedico("")) : (setWriting(false), setMedico(e.target.value)))}>
-              <option value="">Elegí…</option>
+              <option value="">{t("appointment.choose")}</option>
               {medicos.map((m) => (
                 <option key={m}>{m}</option>
               ))}
-              <option value="__otro__">Otro (escribir)</option>
+              <option value="__otro__">{t("appointment.otherDoctor")}</option>
             </select>
           </div>
         )}
         {writing && (
           <div>
             <label className="cuidado-label" htmlFor="tf-medico">
-              {medicos.length ? "Nombre del médico o la médica" : "Médico o médica"}
+              {medicos.length ? t("appointment.doctorName") : t("appointment.doctor")}
             </label>
             <input className="cuidado-field" id="tf-medico" maxLength={200} value={medico} onChange={(e) => setMedico(e.target.value)} />
           </div>
         )}
         <Especialidad id="tf-esp" value={esp} onChange={setEsp} />
-        <DateParts id="tf-fecha" legend="Fecha del turno" value={fecha} onChange={setFecha} />
+        <DateParts id="tf-fecha" legend={t("appointment.date")} value={fecha} onChange={setFecha} />
         <div>
           <label className="cuidado-label" htmlFor="tf-hora">
-            Hora (opcional)
+            {t("appointment.time")}
           </label>
           <input className="cuidado-field num" style={{ maxWidth: "10rem" }} id="tf-hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
         </div>
         <FormError text={error} />
-        <Actions busy={busy} onCancel={onDone} label="Guardar turno" />
+        <Actions busy={busy} onCancel={onDone} label={t("appointment.save")} />
       </form>
     </Card>
   )
 }
 
-function PastTurno({ t, state }: { t: CircleItem; state: CircleItemsState }) {
+function PastTurno({ turno, state }: { turno: CircleItem; state: CircleItemsState }) {
   const toast = useToast()
+  const t = useTranslations("careAppointments")
+  const tc = useTranslations("common")
   const [step, setStep] = useState<"ask" | "detail" | null>(null)
   const [ind, setInd] = useState("")
   const [busy, setBusy] = useState(false)
-  const d = t.data
+  const d = turno.data
   async function save(realizado: boolean, indicaciones?: string) {
     setBusy(true)
     try {
-      await state.write(t, { ...t.data, realizado, ...(indicaciones !== undefined ? { indicaciones } : {}) })
-      toast(realizado ? "Turno marcado como realizado" : "Turno marcado como no realizado")
+      await state.write(turno, { ...turno.data, realizado, ...(indicaciones !== undefined ? { indicaciones } : {}) })
+      toast(realizado ? t("appointment.markedDone") : t("appointment.markedNotDone"))
       setStep(null)
     } catch (e) {
       toast((e as Error).message, "error")
@@ -144,40 +197,40 @@ function PastTurno({ t, state }: { t: CircleItem; state: CircleItemsState }) {
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Tag tone={d.realizado ? "green" : "neutral"} icon={d.realizado ? Check : undefined}>
-          {d.realizado ? "Se realizó" : "No se realizó"}
+          {d.realizado ? t("appointment.happened") : t("appointment.didNotHappen")}
         </Tag>
-        {d.indicaciones ? <p className="care-literal w-full text-[0.9375rem]">Indicó: {str(d.indicaciones)}</p> : null}
+        {d.indicaciones ? <p className="care-literal w-full text-[0.9375rem]">{t("appointment.instructed", { text: str(d.indicaciones) })}</p> : null}
       </div>
     )
   if (step === "detail")
     return (
       <div className="space-y-3">
         <div>
-          <label className="cuidado-label" htmlFor={`ind-${t.id}`}>
-            ¿Qué indicó el médico? (opcional)
+          <label className="cuidado-label" htmlFor={`ind-${turno.id}`}>
+            {t("appointment.whatInstructed")}
           </label>
-          <textarea className="cuidado-field" id={`ind-${t.id}`} rows={2} maxLength={2000} value={ind} onChange={(e) => setInd(e.target.value)} />
+          <textarea className="cuidado-field" id={`ind-${turno.id}`} rows={2} maxLength={2000} value={ind} onChange={(e) => setInd(e.target.value)} />
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={`cuidado-btn ${btnSm}`} disabled={busy} onClick={() => void save(true, ind.trim())}>
-            Guardar
+            {t("actions.save")}
           </button>
           <button type="button" className={`cuidado-btn-outline ${btnSm}`} disabled={busy} onClick={() => setStep(null)}>
-            Cancelar
+            {tc("ui.cancel")}
           </button>
         </div>
       </div>
     )
   return (
     <fieldset>
-      <legend className="text-[0.9375rem]">¿Se realizó?</legend>
+      <legend className="text-[0.9375rem]">{t("appointment.didItHappen")}</legend>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" className={`cuidado-btn-outline ${btnSm}`} disabled={busy} onClick={() => setStep("detail")}>
           <Check className="h-5 w-5" aria-hidden="true" />
-          Sí, se realizó
+          {t("appointment.yesHappened")}
         </button>
         <button type="button" className={`cuidado-btn-outline ${btnSm}`} disabled={busy} onClick={() => void save(false)}>
-          No se realizó
+          {t("appointment.didNotHappen")}
         </button>
       </div>
     </fieldset>
@@ -185,54 +238,58 @@ function PastTurno({ t, state }: { t: CircleItem; state: CircleItemsState }) {
 }
 
 function TurnosCards({ state, patient, yo }: { state: CircleItemsState; patient: CarePatientSummary | null; yo: boolean }) {
+  const t = useTranslations("careAppointments")
+  const tt = useTranslations("careToday")
+  const locale = useLocale()
+  const f = useFormat()
   const hoy = todayKey()
   const all = [...(state.items ?? [])]
   const prox = all.filter((t) => str(t.data.fecha) >= hoy && str(t.data.fecha)).sort((a, b) => `${str(a.data.fecha)}${str(a.data.hora)}`.localeCompare(`${str(b.data.fecha)}${str(b.data.hora)}`))
   const past = all.filter((t) => !str(t.data.fecha) || str(t.data.fecha) < hoy).sort((a, b) => str(b.data.fecha).localeCompare(str(a.data.fecha)))
-  const when = (t: CircleItem) => `${capital(longDay(str(t.data.fecha)))}${t.data.hora ? ` · ${str(t.data.hora)}` : ""}`
-  const name = (t: CircleItem) => `${str(t.data.medico) || "Turno médico"}${t.data.especialidad ? ` · ${str(t.data.especialidad)}` : ""}`
+  const when = (x: CircleItem) => `${longDay(t, f, str(x.data.fecha))}${x.data.hora ? ` · ${horaTexto(locale, str(x.data.hora))}` : ""}`
+  const name = (x: CircleItem) => `${str(x.data.medico) || t("appointment.fallbackName")}${x.data.especialidad ? ` · ${especialidad(locale, x.data.especialidad)}` : ""}`
   return (
     <>
-      <Card label="t-prox">
+      <Card label="t-prox" /* i18n-ignore: id del título */>
         <CardTitle id="t-prox" icon={CalendarDays}>
-          Próximos
+          {t("appointment.upcoming")}
         </CardTitle>
         {state.error && (
           <div className="mt-3">
             <ErrorBox onRetry={() => void state.reload()}>{state.error}</ErrorBox>
           </div>
         )}
-        {state.items && prox.length === 0 && <p className="mt-2 text-care-muted">No hay turnos próximos cargados.</p>}
+        {state.items && prox.length === 0 && <p className="mt-2 text-care-muted">{t("appointment.noUpcoming")}</p>}
         <ul className="mt-1 divide-y divide-care-line">
-          {prox.map((t) => (
-            <li key={t.id} className="flex flex-wrap items-start gap-3 py-3">
+          {prox.map((x) => (
+            <li key={x.id} className="flex flex-wrap items-start gap-3 py-3">
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{name(t)}</p>
-                <p className="num text-care-muted">{when(t)}</p>
-                {t.data.direccion ? <p className="text-[0.9375rem] text-care-muted">{str(t.data.direccion)}</p> : null}
+                <p className="font-medium">{name(x)}</p>
+                <p className="num text-care-muted">{when(x)}</p>
+                {x.data.direccion ? <p className="text-[0.9375rem] text-care-muted">{str(x.data.direccion)}</p> : null}
               </div>
-              <Tag tone="amber">{untilLabel(str(t.data.fecha))}</Tag>
+              <Tag tone="amber">{untilText(str(x.data.fecha), tt)}</Tag>
             </li>
           ))}
         </ul>
       </Card>
       {past.length > 0 && (
-        <Card label="t-past">
+        <Card label="t-past" /* i18n-ignore: id del título */>
           <CardTitle id="t-past" icon={History}>
-            Pasados
+            {t("appointment.past")}
           </CardTitle>
           <ul className="mt-1 divide-y divide-care-line">
-            {past.map((t) => (
-              <li key={t.id} className="space-y-3 py-3">
+            {past.map((x) => (
+              <li key={x.id} className="space-y-3 py-3">
                 <div>
-                  <p className="font-medium">{name(t)}</p>
-                  <p className="num text-care-muted">{when(t)}</p>
+                  <p className="font-medium">{name(x)}</p>
+                  <p className="num text-care-muted">{when(x)}</p>
                 </div>
-                <PastTurno t={t} state={state} />
-                {!yo && patient && t.data.realizado !== false && (
+                <PastTurno turno={x} state={state} />
+                {!yo && patient && x.data.realizado !== false && (
                   <Link href={`${circleBase(patient)}/indicaciones?nuevo=1`} className="cuidado-btn-ghost -ml-3 text-[0.9375rem]">
                     <Plus className="h-5 w-5" aria-hidden="true" />
-                    Cargar las indicaciones de este turno
+                    {t("appointment.addInstructions")}
                   </Link>
                 )}
               </li>
@@ -247,16 +304,17 @@ function TurnosCards({ state, patient, yo }: { state: CircleItemsState; patient:
 /* ── Médicos ── */
 function MedicoForm({ state, item, onDone }: { state: CircleItemsState; item?: CircleItem; onDone: () => void }) {
   const toast = useToast()
+  const t = useTranslations("careAppointments")
   const [v, setV] = useState({ nombre: str(item?.data.nombre), especialidad: str(item?.data.especialidad), telefono: str(item?.data.telefono), mail: str(item?.data.mail), direccion: str(item?.data.direccion) })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [k]: e.target.value }))
   async function save() {
-    if (!v.nombre.trim()) return setError("Escribí el nombre del médico o la médica.")
+    if (!v.nombre.trim()) return setError(t("doctors.enterName"))
     setBusy(true)
     try {
       await state.write(item ?? null, v)
-      toast("Médico guardado")
+      toast(t("doctors.saved"))
       onDone()
     } catch (e) {
       setError((e as Error).message)
@@ -274,35 +332,38 @@ function MedicoForm({ state, item, onDone }: { state: CircleItemsState; item?: C
         void save()
       }}
     >
-      <p className="font-medium">{item ? `Editar a ${str(item.data.nombre)}` : "Nuevo médico"}</p>
+      <p className="font-medium">{item ? t("doctors.editTitle", { name: str(item.data.nombre) }) : t("doctors.newTitle")}</p>
       <ModeToggle />
       {(
         [
-          ["nombre", "Nombre", "text", 200],
-          ["telefono", "Teléfono o WhatsApp (opcional)", "tel", 60],
-          ["mail", "Mail (opcional)", "email", 320],
-          ["direccion", "Dirección o consultorio (opcional)", "text", 300],
+          ["nombre", "name", "text", 200],
+          ["telefono", "phone", "tel", 60],
+          ["mail", "mail", "email", 320],
+          ["direccion", "address", "text", 300],
         ] as const
       ).map(([k, label, type, max]) => (
         <div key={k}>
           <label className="cuidado-label" htmlFor={`${fid}-${k}`}>
-            {label}
+            {t(`doctors.${label}`)}
           </label>
           <input className="cuidado-field" id={`${fid}-${k}`} type={type} maxLength={max} value={v[k]} onChange={set(k)} />
         </div>
       ))}
       <Especialidad id={`${fid}-esp`} value={v.especialidad} onChange={(x) => setV((y) => ({ ...y, especialidad: x }))} />
       <FormError text={error} />
-      <Actions busy={busy} onCancel={onDone} label="Guardar médico" />
+      <Actions busy={busy} onCancel={onDone} label={t("doctors.save")} />
     </form>
   )
 }
 
 // CU-10: cada médico muestra lo que indicó (medicación e indicaciones que lo nombran) y los nombrados
 // en una indicación que todavía no están en la lista se pueden sumar con un toque.
-const indicacionTitulo = (r: CareInstruction) => (r.current.content.kind === "general" ? (r.current.content.receivedText ?? instructionTitle(r.current.content)) : instructionTitle(r.current.content))
+const indicacionTitulo = (r: CareInstruction, ti: InstructionsT) => (r.current.content.kind === "general" ? (r.current.content.receivedText ?? instructionTitle(r.current.content, ti)) : instructionTitle(r.current.content, ti))
 function Medicos({ state, who, records, circleId }: { state: CircleItemsState; who: string; records: CareInstruction[] | null; circleId: string | null }) {
   const toast = useToast()
+  const t = useTranslations("careAppointments")
+  const ti = useTranslations("careInstructions")
+  const locale = useLocale()
   const nombres = (state.items ?? []).map((m) => str(m.data.nombre))
   const activos = (records ?? []).filter((r) => r.current.state !== "archived")
   const sueltos = state.items && records ? opcionesMedicos([], activos.map((r) => r.current.content.professional)).filter((p) => !nombres.some((n) => mismoMedico(n, p))) : []
@@ -310,7 +371,7 @@ function Medicos({ state, who, records, circleId }: { state: CircleItemsState; w
   const [edit, setEdit] = useState<string | null>(null)
   const [remove, setRemove] = useState<string | null>(null)
   return (
-    <Card label="t-med">
+    <Card label="t-med" /* i18n-ignore: id del título */>
       <CardTitle
         id="t-med"
         icon={Stethoscope}
@@ -318,19 +379,19 @@ function Medicos({ state, who, records, circleId }: { state: CircleItemsState; w
           !form && (
             <button type="button" className="cuidado-btn-ghost text-[0.9375rem]" onClick={() => setForm(true)}>
               <Plus className="h-5 w-5" aria-hidden="true" />
-              Agregar médico
+              {t("doctors.add")}
             </button>
           )
         }
       >
-        Médicos de {who}
+        {t("doctors.title", { name: who })}
       </CardTitle>
       {form && (
         <div className="mt-3">
           <MedicoForm state={state} onDone={() => setForm(false)} />
         </div>
       )}
-      {state.items && state.items.length === 0 && !form && <p className="mt-2 text-care-muted">Todavía no agregaste médicos.</p>}
+      {state.items && state.items.length === 0 && !form && <p className="mt-2 text-care-muted">{t("doctors.empty")}</p>}
       <ul className="mt-3 space-y-3" id="medicos-lista">
         {state.items?.map((m) => {
           const d = m.data,
@@ -344,18 +405,18 @@ function Medicos({ state, who, records, circleId }: { state: CircleItemsState; w
           return (
             <li key={m.id} className="space-y-3 rounded-2xl bg-care-bg2 p-4">
               <div>
-                <p className="font-medium">{str(d.nombre) || "Médico"}</p>
-                <p className="text-care-muted">{[str(d.especialidad), str(d.direccion)].filter(Boolean).join(" · ") || "Sin especialidad"}</p>
+                <p className="font-medium">{str(d.nombre) || t("doctors.fallbackName")}</p>
+                <p className="text-care-muted">{[especialidad(locale, d.especialidad), str(d.direccion)].filter(Boolean).join(" · ") || t("doctors.noSpecialty")}</p>
               </div>
               {circleId && indicacionesDe(str(d.nombre), activos).length > 0 && (
                 <div>
-                  <p className="text-[0.9375rem] text-care-muted">Indicó:</p>
-                  <ul className="mt-1 flex flex-wrap gap-2" aria-label={`Lo que indicó ${str(d.nombre)}`}>
+                  <p className="text-[0.9375rem] text-care-muted">{t("doctors.instructed")}</p>
+                  <ul className="mt-1 flex flex-wrap gap-2" aria-label={t("doctors.instructedBy", { name: str(d.nombre) })}>
                     {indicacionesDe(str(d.nombre), activos).map((r) => (
                       <li key={r.id}>
                         <Link href={`/cuidado/${circleId}/${r.current.content.kind === "medication" ? "medicacion" : "indicaciones"}?ver=${r.id}`} className="cuidado-chip border border-care-line-strong bg-care-surface">
                           {r.current.content.kind === "medication" ? <Pill className="h-4 w-4" aria-hidden="true" /> : <ClipboardList className="h-4 w-4" aria-hidden="true" />}
-                          {indicacionTitulo(r)}
+                          {indicacionTitulo(r, ti)}
                         </Link>
                       </li>
                     ))}
@@ -367,51 +428,51 @@ function Medicos({ state, who, records, circleId }: { state: CircleItemsState; w
                   {tel && (
                     <a href={`tel:${tel}`} className={`cuidado-btn-outline ${btnSm}`}>
                       <Phone className="h-5 w-5" aria-hidden="true" />
-                      Llamar · {str(d.telefono)}
+                      {t("doctors.call", { phone: str(d.telefono) })}
                     </a>
                   )}
                   {tel && (
                     <a href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer" className={`cuidado-btn-outline ${btnSm}`}>
                       <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                      WhatsApp
+                      {"WhatsApp"}
                     </a>
                   )}
                   {d.mail ? (
                     <a href={`mailto:${str(d.mail)}`} className={`cuidado-btn-outline ${btnSm}`}>
                       <Mail className="h-5 w-5" aria-hidden="true" />
-                      Mail
+                      {t("doctors.mailButton")}
                     </a>
                   ) : null}
                 </div>
               )}
               {remove === m.id ? (
-                <div role="group" aria-label={`Eliminar a ${str(d.nombre)}`} className="flex flex-wrap items-center gap-2">
-                  <p className="w-full">¿Eliminar a {str(d.nombre)}?</p>
+                <div role="group" aria-label={t("doctors.deleteLabel", { name: str(d.nombre) })} className="flex flex-wrap items-center gap-2">
+                  <p className="w-full">{t("doctors.deleteQuestion", { name: str(d.nombre) })}</p>
                   <button
                     type="button"
                     className={`cuidado-btn ${btnSm}`}
                     onClick={() =>
                       state
                         .write(m, null, true)
-                        .then(() => toast("Médico eliminado"))
+                        .then(() => toast(t("doctors.deleted")))
                         .catch((e) => toast((e as Error).message, "error"))
                     }
                   >
-                    Sí, eliminar
+                    {t("actions.yesDelete")}
                   </button>
                   <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={() => setRemove(null)}>
-                    No
+                    {t("actions.no")}
                   </button>
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={`cuidado-btn-ghost ${btnSm}`} onClick={() => setEdit(m.id)}>
                     <Pencil className="h-4 w-4" aria-hidden="true" />
-                    Editar
+                    {t("actions.edit")}
                   </button>
-                  <button type="button" className={`cuidado-btn-ghost ${btnSm} !text-care-danger-ink hover:!bg-care-danger-soft`} aria-label={`Eliminar a ${str(d.nombre)}`} onClick={() => setRemove(m.id)}>
+                  <button type="button" className={`cuidado-btn-ghost ${btnSm} !text-care-danger-ink hover:!bg-care-danger-soft`} aria-label={t("doctors.deleteLabel", { name: str(d.nombre) })} onClick={() => setRemove(m.id)}>
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    Eliminar
+                    {t("actions.delete")}
                   </button>
                 </div>
               )}
@@ -421,8 +482,8 @@ function Medicos({ state, who, records, circleId }: { state: CircleItemsState; w
       </ul>
       {sueltos.length > 0 && (
         <div className="mt-4 space-y-2 rounded-2xl border border-dashed border-care-line-strong p-4">
-          <p className="font-medium">Nombrados en medicación o indicaciones</p>
-          <p className="text-[0.9375rem] text-care-muted">Sumalos a la lista para tener sus datos a mano.</p>
+          <p className="font-medium">{t("doctors.namedTitle")}</p>
+          <p className="text-[0.9375rem] text-care-muted">{t("doctors.namedHint")}</p>
           <ul className="flex flex-wrap gap-2">
             {sueltos.map((p) => (
               <li key={p}>
@@ -432,12 +493,12 @@ function Medicos({ state, who, records, circleId }: { state: CircleItemsState; w
                   onClick={() =>
                     state
                       .write(null, { nombre: p, especialidad: "", telefono: "", mail: "", direccion: "" })
-                      .then(() => toast("Médico guardado"))
+                      .then(() => toast(t("doctors.saved")))
                       .catch((e) => toast((e as Error).message, "error"))
                   }
                 >
                   <Plus className="h-5 w-5" aria-hidden="true" />
-                  Agregar a {p}
+                  {t("doctors.addNamed", { name: p })}
                 </button>
               </li>
             ))}
@@ -449,6 +510,7 @@ function Medicos({ state, who, records, circleId }: { state: CircleItemsState; w
 }
 
 export function TurnosScreen({ patient, enabled, onDenied }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void }) {
+  const t = useTranslations("careAppointments")
   const params = useSearchParams()
   const [form, setForm] = useState(params.get("nuevo") === "1")
   const toast = useToast()
@@ -463,19 +525,19 @@ export function TurnosScreen({ patient, enabled, onDenied }: { patient: CarePati
   return (
     <ScreenBody>
       <PageHead
-        title="Turnos y médicos"
+        title={t("screen.title")}
         sub={patient.name}
         actions={
           !form && (
             <>
               <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setForm(true)}>
                 <Plus className="h-5 w-5" aria-hidden="true" />
-                Agregar turno
+                {t("screen.add")}
               </button>
               {!voz && (
                 <button type="button" className="cuidado-btn-outline" disabled={!enabled} onClick={() => setVoz(true)}>
                   <Mic className="h-5 w-5" aria-hidden="true" />
-                  Cargar por voz
+                  {t("actions.addByVoice")}
                 </button>
               )}
             </>
@@ -488,7 +550,7 @@ export function TurnosScreen({ patient, enabled, onDenied }: { patient: CarePati
           persona={who}
           onGuardar={async (data) => {
             await turnos.write(null, data)
-            toast("Turno guardado")
+            toast(t("appointment.saved"))
             setVoz(false)
           }}
           onCorregir={(data) => {
@@ -512,7 +574,7 @@ export function TurnosScreen({ patient, enabled, onDenied }: { patient: CarePati
       </div>
       <Link href={`${circleBase(patient)}/integrantes`} className="cuidado-btn-outline w-full sm:w-auto">
         <Send className="h-5 w-5" aria-hidden="true" />
-        Compartir médicos y medicación con un familiar
+        {t("screen.share")}
       </Link>
     </ScreenBody>
   )
@@ -520,6 +582,7 @@ export function TurnosScreen({ patient, enabled, onDenied }: { patient: CarePati
 
 /** Turnos propios de la cuenta («Yo»), guardados en el perfil personal. */
 export function OwnTurnosScreen({ enabled }: { enabled: boolean }) {
+  const t = useTranslations("careAppointments")
   const params = useSearchParams()
   const [form, setForm] = useState(params.get("nuevo") === "1")
   const profile = usePersonalProfile(enabled)
@@ -528,20 +591,20 @@ export function OwnTurnosScreen({ enabled }: { enabled: boolean }) {
   return (
     <ScreenBody>
       <PageHead
-        title="Tus turnos"
-        sub="Solo los ves vos"
+        title={t("screen.ownTitle")}
+        sub={t("screen.ownSub")}
         actions={
           !form && (
             <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setForm(true)}>
               <Plus className="h-5 w-5" aria-hidden="true" />
-              Agregar turno
+              {t("screen.add")}
             </button>
           )
         }
       />
       {form && <TurnoForm state={turnos} medicos={cabecera ? [cabecera] : []} yo onDone={() => setForm(false)} />}
       <TurnosCards state={turnos} patient={null} yo />
-      <Note>Tu médico de cabecera se carga en Bienestar.</Note>
+      <Note>{t("screen.ownNote")}</Note>
     </ScreenBody>
   )
 }
@@ -549,19 +612,22 @@ export function OwnTurnosScreen({ enabled }: { enabled: boolean }) {
 /* ── Trámites y estudios ── */
 function TramiteForm({ state, onDone }: { state: CircleItemsState; onDone: () => void }) {
   const toast = useToast()
+  const t = useTranslations("careAppointments")
   const [v, setV] = useState({ tipo: "", subtipo: "", indicacion: "", nombre: "", fecha: "", frecuencia: "unico", destNom: "", destTel: "", destMail: "" })
   const [ind, setInd] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [k]: e.target.value }))
   async function save() {
-    if (!v.tipo) return setError("Elegí el tipo.")
-    if (v.fecha && !validDate(v.fecha)) return setError("Revisá el día, el mes y el año.")
+    if (!v.tipo) return setError(t("paperwork.chooseType"))
+    if (v.fecha && !validDate(v.fecha)) return setError(t("paperwork.checkDate"))
+    // Sin nombre escrito se guarda el de catálogo en español (se muestra traducido con tramiteNombre).
+    // i18n-ignore: valores guardados
     const nombre = v.nombre.trim() || (v.tipo === "estudio" ? v.subtipo || "Estudio médico" : v.tipo === "control" ? "Control / turno" : "Trámite")
     setBusy(true)
     try {
       await state.write(null, { ...v, nombre, indicacion: ind === "otra" ? v.indicacion : ind, fecha: v.fecha || null, marcas: [] })
-      toast("Guardado")
+      toast(t("paperwork.saved"))
       onDone()
     } catch (e) {
       setError((e as Error).message)
@@ -571,7 +637,7 @@ function TramiteForm({ state, onDone }: { state: CircleItemsState; onDone: () =>
   }
   const chip = (on: boolean) => `cuidado-chip border ${on ? "border-care-purple bg-care-purple-soft text-care-purple-ink" : "border-care-line-strong bg-care-surface"}`
   return (
-    <Card label="tr-form">
+    <Card label="tr-form" /* i18n-ignore: id del título */>
       <form
         id="form-tramite"
         className="space-y-5"
@@ -581,22 +647,16 @@ function TramiteForm({ state, onDone }: { state: CircleItemsState; onDone: () =>
         }}
       >
         <CardTitle id="tr-form" icon={Plus}>
-          Agregar trámite o estudio
+          {t("paperwork.add")}
         </CardTitle>
         <ModeToggle />
         <fieldset>
-          <legend className="cuidado-label">Tipo</legend>
+          <legend className="cuidado-label">{t("paperwork.type")}</legend>
           <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ["estudio", "Estudio médico"],
-                ["control", "Control o turno"],
-                ["tramite", "Trámite"],
-              ] as const
-            ).map(([k, l]) => (
+            {(["estudio", "control", "tramite"] as const).map((k) => (
               <button key={k} type="button" aria-pressed={v.tipo === k} className={chip(v.tipo === k)} onClick={() => setV((x) => ({ ...x, tipo: k }))}>
                 {v.tipo === k && <Check className="h-4 w-4" aria-hidden="true" />}
-                {l}
+                {t(`paperwork.types.${k}`)}
               </button>
             ))}
           </div>
@@ -605,22 +665,24 @@ function TramiteForm({ state, onDone }: { state: CircleItemsState; onDone: () =>
           <>
             <div>
               <label className="cuidado-label" htmlFor="tr-subtipo">
-                ¿Qué estudio?
+                {t("paperwork.whichStudy")}
               </label>
               <select className="cuidado-field" id="tr-subtipo" value={v.subtipo} onChange={set("subtipo")}>
-                <option value="">Elegí un estudio</option>
-                {ESTUDIOS.map((e) => (
-                  <option key={e}>{e}</option>
+                <option value="">{t("paperwork.chooseStudy")}</option>
+                {Object.entries(ESTUDIOS).map(([valor, clave]) => (
+                  <option key={valor} value={valor}>
+                    {t(`paperwork.names.${clave}`)}
+                  </option>
                 ))}
               </select>
             </div>
             <fieldset>
-              <legend className="cuidado-label">¿Tiene alguna indicación especial?</legend>
+              <legend className="cuidado-label">{t("paperwork.specialPrep")}</legend>
               <div className="flex flex-wrap gap-2">
-                {INDICACIONES.map(([key, label]) => (
+                {Object.entries(INDICACIONES).map(([key, label]) => (
                   <button type="button" key={key} aria-pressed={ind === key} className={chip(ind === key)} onClick={() => setInd(ind === key ? "" : key)}>
                     {ind === key && <Check className="h-4 w-4" aria-hidden="true" />}
-                    {label}
+                    {t(`paperwork.prep.${label}`)}
                   </button>
                 ))}
               </div>
@@ -628,7 +690,7 @@ function TramiteForm({ state, onDone }: { state: CircleItemsState; onDone: () =>
             {ind === "otra" && (
               <div>
                 <label className="cuidado-label" htmlFor="tr-indicacion">
-                  Indicación especial
+                  {t("paperwork.specialInstruction")}
                 </label>
                 <input className="cuidado-field" id="tr-indicacion" maxLength={300} value={v.indicacion} onChange={set("indicacion")} />
               </div>
@@ -637,30 +699,30 @@ function TramiteForm({ state, onDone }: { state: CircleItemsState; onDone: () =>
         )}
         <div>
           <label className="cuidado-label" htmlFor="tr-nombre">
-            Nombre o descripción (opcional)
+            {t("paperwork.name")}
           </label>
-          <input className="cuidado-field" id="tr-nombre" placeholder="ej: Renovar receta, control anual" maxLength={300} value={v.nombre} onChange={set("nombre")} />
+          <input className="cuidado-field" id="tr-nombre" placeholder={t("paperwork.namePlaceholder")} maxLength={300} value={v.nombre} onChange={set("nombre")} />
         </div>
-        <DateParts id="tr-fecha" legend="Fecha" value={v.fecha} onChange={(x) => setV((y) => ({ ...y, fecha: x }))} />
+        <DateParts id="tr-fecha" legend={t("paperwork.date")} value={v.fecha} onChange={(x) => setV((y) => ({ ...y, fecha: x }))} />
         <div>
           <label className="cuidado-label" htmlFor="tr-frec">
-            Cada cuánto
+            {t("paperwork.howOften")}
           </label>
           <select className="cuidado-field" id="tr-frec" value={v.frecuencia} onChange={set("frecuencia")}>
             {Object.entries(FREC).map(([k, l]) => (
               <option key={k} value={k}>
-                {l}
+                {t(`paperwork.frequency.${l}`)}
               </option>
             ))}
           </select>
         </div>
         <fieldset className="space-y-3">
-          <legend className="cuidado-label">¿A quién avisar? (opcional)</legend>
+          <legend className="cuidado-label">{t("paperwork.whoToTell")}</legend>
           {(
             [
-              ["destNom", "Nombre", "text", 120],
+              ["destNom", t("paperwork.contactName"), "text", 120],
               ["destTel", "WhatsApp", "tel", 60],
-              ["destMail", "Mail", "email", 320],
+              ["destMail", t("paperwork.contactMail"), "email", 320],
             ] as const
           ).map(([k, label, type, max]) => (
             <div key={k}>
@@ -678,10 +740,13 @@ function TramiteForm({ state, onDone }: { state: CircleItemsState; onDone: () =>
   )
 }
 
-function TramiteRow({ t, state }: { t: CircleItem; state: CircleItemsState }) {
+function TramiteRow({ tramite, state }: { tramite: CircleItem; state: CircleItemsState }) {
   const toast = useToast()
+  const t = useTranslations("careAppointments")
+  const f = useFormat()
   const hoy = todayKey()
-  const d = t.data
+  const d = tramite.data
+  const nombre = tramiteNombre(t, str(d.nombre))
   const marcas = (Array.isArray(d.marcas) ? d.marcas : []) as string[]
   const prox = proxFecha(d)
   const hecho = marcas.includes(hoy)
@@ -691,18 +756,18 @@ function TramiteRow({ t, state }: { t: CircleItem; state: CircleItemsState }) {
     <li className="space-y-2 py-3">
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="font-medium">{str(d.nombre)}</p>
-          {d.indicacion ? <p className="text-care-muted">{str(d.indicacion)}</p> : null}
+          <p className="font-medium">{nombre}</p>
+          {d.indicacion ? <p className="text-care-muted">{tramiteIndicacion(t, str(d.indicacion))}</p> : null}
           <p className="num text-care-muted">
-            {prox ? capital(longDay(prox)) : "Sin fecha"}
-            {d.frecuencia !== "unico" ? ` · ${FREC[str(d.frecuencia) as keyof typeof FREC] ?? ""}` : ""}
+            {prox ? longDay(t, f, prox) : t("noDate")}
+            {d.frecuencia !== "unico" ? ` · ${frecuenciaTexto(t, str(d.frecuencia))}` : ""}
           </p>
-          {d.destNom ? <p className="text-[0.9375rem] text-care-muted">Avisar a {str(d.destNom)}</p> : null}
+          {d.destNom ? <p className="text-[0.9375rem] text-care-muted">{t("paperwork.remind", { name: str(d.destNom) })}</p> : null}
         </div>
-        {vence && <Tag tone="amber">vencido</Tag>}
+        {vence && <Tag tone="amber">{t("paperwork.overdue")}</Tag>}
         {hecho && (
           <Tag tone="green" icon={Check}>
-            Hecho hoy
+            {t("paperwork.doneToday")}
           </Tag>
         )}
       </div>
@@ -713,22 +778,23 @@ function TramiteRow({ t, state }: { t: CircleItem; state: CircleItemsState }) {
           aria-pressed={hecho}
           onClick={() =>
             state
-              .write(t, { ...d, marcas: hecho ? marcas.filter((m) => m !== hoy) : [...marcas, hoy] })
-              .then(() => toast(hecho ? "Marca de hoy quitada" : "Marcado como hecho hoy"))
+              .write(tramite, { ...d, marcas: hecho ? marcas.filter((m) => m !== hoy) : [...marcas, hoy] })
+              .then(() => toast(hecho ? t("paperwork.checkRemoved") : t("paperwork.checked")))
               .catch((e) => toast((e as Error).message, "error"))
           }
         >
-          {hecho ? "Quitar la marca de hoy" : <><Check className="h-5 w-5" aria-hidden="true" />Marcar como hecho hoy</>}
+          {hecho ? t("paperwork.removeCheck") : <><Check className="h-5 w-5" aria-hidden="true" />{t("paperwork.markDone")}</>}
         </button>
         {(share || str(d.destMail)) && (
+          // El recordatorio que se comparte sale en el idioma de quien lo envía.
           <a
-            href={share ? `https://wa.me/${share}?text=${encodeURIComponent(`Recordatorio: ${str(d.nombre)}${prox ? ` · ${prox.split("-").reverse().join("/")}` : ""}`)}` : `mailto:${str(d.destMail)}?subject=${encodeURIComponent(`Recordatorio: ${str(d.nombre)}`)}`}
+            href={share ? `https://wa.me/${share}?text=${encodeURIComponent(prox ? t("paperwork.reminderOn", { name: nombre, date: f.day(prox) }) : t("paperwork.reminder", { name: nombre }))}` : `mailto:${str(d.destMail)}?subject=${encodeURIComponent(t("paperwork.reminder", { name: nombre }))}`}
             target="_blank"
             rel="noreferrer"
             className={`cuidado-btn-ghost ${btnSm}`}
           >
             <Send className="h-5 w-5" aria-hidden="true" />
-            Enviar recordatorio
+            {t("paperwork.sendReminder")}
           </a>
         )}
       </div>
@@ -737,6 +803,7 @@ function TramiteRow({ t, state }: { t: CircleItem; state: CircleItemsState }) {
 }
 
 export function TramitesScreen({ patient, enabled }: { patient: CarePatientSummary; enabled: boolean }) {
+  const t = useTranslations("careAppointments")
   const params = useSearchParams()
   const [form, setForm] = useState(params.get("nuevo") === "1")
   const state = useCircleItems(patient, "tramite", enabled)
@@ -746,41 +813,41 @@ export function TramitesScreen({ patient, enabled }: { patient: CarePatientSumma
   return (
     <ScreenBody>
       <PageHead
-        title="Trámites y estudios"
+        title={t("paperwork.title")}
         sub={patient.name}
         actions={
           !form && (
             <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => setForm(true)}>
               <Plus className="h-5 w-5" aria-hidden="true" />
-              Agregar trámite o estudio
+              {t("paperwork.add")}
             </button>
           )
         }
       />
       {form && <TramiteForm state={state} onDone={() => setForm(false)} />}
       {state.error && <ErrorBox onRetry={() => void state.reload()}>{state.error}</ErrorBox>}
-      {state.items && items.length === 0 && !form && <Empty>Todavía no agregaste trámites ni estudios.</Empty>}
+      {state.items && items.length === 0 && !form && <Empty>{t("paperwork.empty")}</Empty>}
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         {pending.length > 0 && (
-          <Card label="tr-pend">
+          <Card label="tr-pend" /* i18n-ignore: id del título */>
             <CardTitle id="tr-pend" icon={FlaskConical}>
-              Próximos y pendientes
+              {t("paperwork.pending")}
             </CardTitle>
             <ul className="mt-1 divide-y divide-care-line" id="tramites-lista">
-              {pending.map((t) => (
-                <TramiteRow key={t.id} t={t} state={state} />
+              {pending.map((x) => (
+                <TramiteRow key={x.id} tramite={x} state={state} />
               ))}
             </ul>
           </Card>
         )}
         {done.length > 0 && (
-          <Card label="tr-done">
+          <Card label="tr-done" /* i18n-ignore: id del título */>
             <CardTitle id="tr-done" icon={CheckCircle2}>
-              Hechos
+              {t("paperwork.done")}
             </CardTitle>
             <ul className="mt-1 divide-y divide-care-line">
-              {done.map((t) => (
-                <TramiteRow key={t.id} t={t} state={state} />
+              {done.map((x) => (
+                <TramiteRow key={x.id} tramite={x} state={state} />
               ))}
             </ul>
           </Card>

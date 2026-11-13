@@ -1,13 +1,7 @@
 import { z } from "zod"
 import { careDateTime } from "./datetime"
-export const newsCategories = {
-  symptom: "Síntoma o cambio",
-  behavior: "Conducta",
-  difficulty: "Dificultad del cuidado",
-  positive: "Cambio positivo",
-  question: "Pregunta",
-  general: "Nota general",
-} as const
+import type { AppLocale } from "@/lib/i18n/config"
+import type { Translator } from "@/lib/i18n/types"
 export const newsCategorySchema = z.enum([
   "symptom",
   "behavior",
@@ -16,6 +10,10 @@ export const newsCategorySchema = z.enum([
   "question",
   "general",
 ])
+export type NewsCategory = z.infer<typeof newsCategorySchema>
+// Rótulo de la categoría en el idioma de quien mira (ADR-042): la categoría se guarda como código.
+export const newsCategoryLabel = (t: Translator<"careSummaries">, category: NewsCategory) =>
+  t(`news.categories.${category}`)
 const id = z.string().uuid()
 export const careDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 export const newsContentSchema = z
@@ -90,10 +88,12 @@ export function emptyNews(): NewsContent {
     occasionDate: null,
   }
 }
-export function newsWhen(c: NewsContent) {
+export function newsWhenText(c: NewsContent, t: Translator<"careSummaries">, locale: AppLocale) {
   return c.precision === "unknown"
-    ? "Fecha del hecho desconocida"
+    ? t("news.when.unknown")
     : c.precision === "day"
-      ? `${c.date} · solo día${c.zone ? ` · ${c.zone}` : ""}`
-      : `${careDateTime(c.at, c.zone ?? undefined)} · ${c.zone}`
+      ? c.zone
+        ? t("news.when.dayZone", { date: String(c.date), zone: c.zone })
+        : t("news.when.day", { date: String(c.date) })
+      : `${careDateTime(c.at, c.zone ?? undefined, locale)} · ${c.zone}`
 }

@@ -1,9 +1,12 @@
 "use client"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useLocale, useTranslations } from "next-intl"
 import * as AlertDialog from "@radix-ui/react-alert-dialog"
 import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, ClipboardList, History, LifeBuoy, Lock, Trash2, TriangleAlert, type LucideIcon } from "lucide-react"
-import { ITEMS, PERFILES, PERFIL_ACTIVO, TEXTOS as T, TOTAL_ITEMS, banda, burdenListSchema, calcularZarit, proximaEvaluacion, textoCon, type Banda, type BurdenItem } from "@/lib/care/zarit"
+import { TOTAL_ITEMS, banda, burdenListSchema, calcularZarit, instrumentoZarit, perfilesZarit, proximaEvaluacion, textoCon, textosZarit, type Banda, type BurdenItem } from "@/lib/care/zarit"
+import { contentLanguage } from "@/lib/i18n/config"
+import { useFormat } from "@/lib/i18n/use-format"
 import type { PersonalProfileState } from "../proto/profile"
 import { useToast } from "../proto/shell"
 import { RecursosApoyo } from "./recursos"
@@ -12,6 +15,8 @@ import { Card, CardTitle, Choices, Empty, ErrorBox, Note, btnSm } from "./ui"
 // CU-10: Escala de sobrecarga del cuidador (Zarit). Excepción documentada a C-08: el puntaje y el color
 // del nivel se muestran solo en estas pantallas, con consentimiento, aviso de que es orientativa y
 // lenguaje sin culpas. Respuestas y borrador viven en la cuenta (nunca en el navegador).
+// ADR-042: los textos de pantalla siguen el idioma; los ítems y las opciones son los del instrumento licenciado
+// (instrumentoZarit). Si no coinciden con la pantalla, llevan su `lang` y una nota lo explica.
 
 const TONO: Record<Banda["color"], { soft: string; ink: string; fill: string; icon: LucideIcon }> = {
   verde: { soft: "bg-care-green-soft", ink: "text-care-green-ink", fill: "var(--care-green-soft)", icon: CircleCheck },
@@ -19,11 +24,19 @@ const TONO: Record<Banda["color"], { soft: string; ink: string; fill: string; ic
   naranja: { soft: "bg-care-rose-soft", ink: "text-care-rose-ink", fill: "var(--care-rose-soft)", icon: TriangleAlert },
   rojo: { soft: "bg-care-danger-soft", ink: "text-care-danger-ink", fill: "var(--care-danger-soft)", icon: TriangleAlert },
 }
-const fecha = (iso: string, zona: string) => new Date(iso).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric", timeZone: zona })
-const dia = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("es-AR", { day: "numeric", month: "long", timeZone: "UTC" })
+// Fechas en el idioma de la pantalla: «26 de octubre de 2026» · «October 26, 2026».
+function useFechas() {
+  const fmt = useFormat()
+  return {
+    fecha: (iso: string, zona: string) => fmt.dateTime(iso, { day: "numeric", month: "long", year: "numeric", timeZone: zona }),
+    dia: (d: string) => fmt.dateTime(d + "T12:00:00Z", { day: "numeric", month: "long", timeZone: "UTC" }),
+    corto: (iso: string, zona: string) => fmt.dateTime(iso, { day: "numeric", month: "short", timeZone: zona }),
+  }
+}
 const hoyEn = (zona: string) => new Date().toLocaleDateString("en-CA", { timeZone: zona })
 
 export function useBurden(enabled: boolean) {
+  const T = textosZarit(useLocale())
   const [items, setItems] = useState<BurdenItem[] | null>(null)
   const [error, setError] = useState("")
   const reload = useCallback(async () => {
@@ -35,7 +48,7 @@ export function useBurden(enabled: boolean) {
     } catch {
       setError(T.errores.consulta)
     }
-  }, [])
+  }, [T])
   useEffect(() => {
     if (enabled) void Promise.resolve().then(reload)
   }, [enabled, reload])
@@ -53,7 +66,7 @@ export function recordatorioEscala(profile: PersonalProfileState, burden: Burden
 }
 
 function Nivel({ perfil, nivel }: { perfil: string; nivel: string }) {
-  const b = banda(perfil, nivel)
+  const b = banda(perfil, nivel, useLocale())
   if (!b) return <span className="cuidado-tag bg-care-bg2 text-care-ink">{nivel}</span>
   const t = TONO[b.color]
   return (
@@ -66,10 +79,12 @@ function Nivel({ perfil, nivel }: { perfil: string; nivel: string }) {
 
 /* Tarjeta de entrada en Bienestar: sin puntaje ni nivel (C-08 fuera de la escala). */
 export function SobrecargaEntrada({ profile, burden, zona }: { profile: PersonalProfileState; burden: BurdenState; zona: string }) {
+  const T = textosZarit(useLocale()), { fecha, dia } = useFechas()
   const ultima = burden.items?.[0]
   const rec = recordatorioEscala(profile, burden, zona)
   const borrador = profile.data?.zaritBorrador
   return (
+    // i18n-ignore: «label» de Card es el id de aria-labelledby, no texto
     <Card label="zb-entrada" className="space-y-3">
       <CardTitle id="zb-entrada" icon={ClipboardList}>
         {T.entrada.titulo}
@@ -102,6 +117,11 @@ export function SobrecargaEntrada({ profile, burden, zona }: { profile: Personal
 type Paso = "intro" | "consentimiento" | "pregunta" | "resultado"
 export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalProfileState; burden: BurdenState; pais: string | null | undefined }) {
   const toast = useToast()
+  const locale = useLocale(), t = useTranslations("careWellbeing")
+  const T = textosZarit(locale), inst = instrumentoZarit(locale)
+  // Ítems y opciones en otro idioma que la pantalla (español licenciado en la pantalla en inglés): su `lang` y una nota.
+  const itemLang = inst.idioma === contentLanguage(locale) ? undefined : inst.idioma
+  const notaIdioma = itemLang && <p lang={contentLanguage(locale)} className="rounded-2xl bg-care-bg2 p-3 text-[0.9375rem]">{t("burden.spanishItems")}</p>
   const borrador = profile.data?.zaritBorrador ?? null
   const [step, setStep] = useState<Paso>("intro")
   const [acepta, setAcepta] = useState(false)
@@ -121,7 +141,7 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
 
   // El avance se guarda en la cuenta en cada respuesta: si la persona sale, retoma en la primera sin responder.
   const guardar = (r: (number | null)[], p: number, i = id, ini = iniciado) =>
-    void profile.save({ zaritBorrador: { id: i, respuestas: r, paso: p, iniciadoEl: ini, consentimiento: true } }).catch(() => toast("No pudimos guardar tu avance. Seguí: lo intentamos de nuevo en la próxima respuesta.", "error"))
+    void profile.save({ zaritBorrador: { id: i, respuestas: r, paso: p, iniciadoEl: ini, consentimiento: true } }).catch(() => toast(t("burden.progressError"), "error"))
   function continuar() {
     if (!borrador) return
     setRespuestas(borrador.respuestas)
@@ -160,7 +180,7 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
     setEnviando(true)
     setError("")
     try {
-      const res = await fetch("/api/care/burden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, respuestas: r, perfil: PERFIL_ACTIVO, consentimiento: true }) })
+      const res = await fetch("/api/care/burden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, respuestas: r, perfil: inst.perfil, consentimiento: true }) })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw Error(d.error || T.errores.guardar)
       setResultado({ total: d.total, level: d.level, respuestas: r })
@@ -181,6 +201,7 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
         <p>{T.intro.que_mide}</p>
         <p className="font-medium">{T.intro.duracion}</p>
         <p className="rounded-2xl bg-care-amber-soft p-3 text-[0.9375rem]">{T.intro.aviso}</p>
+        {notaIdioma}
         <Note icon={Lock}>{T.intro.privacidad}</Note>
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {borrador ? (
@@ -237,7 +258,7 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
       </Card>
     )
   if (step === "pregunta") {
-    const item = ITEMS[paso]
+    const item = inst.items[paso]
     const ultima = paso === TOTAL_ITEMS - 1
     return (
       <Card className="space-y-5">
@@ -251,7 +272,7 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
         </div>
         <fieldset aria-describedby={`zb-ayuda${falta ? " zb-falta" : ""}`}>
           <legend className="w-full">
-            <h2 ref={foco} tabIndex={-1} className="text-[1.375rem] font-medium leading-snug outline-none">
+            <h2 ref={foco} tabIndex={-1} lang={itemLang} className="text-[1.375rem] font-medium leading-snug outline-none">
               {item.texto}
             </h2>
           </legend>
@@ -259,10 +280,10 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
             {T.pregunta.leyenda}
           </p>
           <div className="grid gap-2">
-            {T.opciones.map((o) => {
+            {inst.opciones.map((o) => {
               const on = respuestas[paso] === o.valor
               return (
-                <label key={o.valor} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-4 text-[1.0625rem] has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-care-purple ${on ? "border-care-purple bg-care-purple-soft font-medium text-care-purple-ink" : "border-care-line-strong bg-care-surface"}`}>
+                <label key={o.valor} lang={itemLang} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-4 text-[1.0625rem] has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-care-purple ${on ? "border-care-purple bg-care-purple-soft font-medium text-care-purple-ink" : "border-care-line-strong bg-care-surface"}`}>
                   <input type="radio" name={`zb-${paso}`} value={o.valor} checked={on} onChange={() => elegir(o.valor)} className="h-5 w-5 shrink-0 accent-care-purple" />
                   {o.texto}
                 </label>
@@ -270,6 +291,7 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
             })}
           </div>
         </fieldset>
+        {notaIdioma}
         {falta && (
           <p id="zb-falta" role="alert" className="rounded-2xl bg-care-danger-soft p-3 text-[0.9375rem]">
             {T.pregunta.falta}
@@ -291,9 +313,9 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
     )
   }
   if (!resultado) return null
-  const calc = calcularZarit(resultado.respuestas, PERFIL_ACTIVO)
-  const b = banda(PERFIL_ACTIVO, resultado.level) ?? banda(PERFIL_ACTIVO, calc.nivel)!
-  const t = TONO[b.color]
+  const calc = calcularZarit(resultado.respuestas, inst.perfil)
+  const b = banda(inst.perfil, resultado.level, locale) ?? banda(inst.perfil, calc.nivel, locale)!
+  const tono = TONO[b.color]
   const msg = T.mensajes[calc.mensajeClave as keyof typeof T.mensajes]
   const intensa = calc.mensajeClave === "intensa"
   const meses = profile.data?.zaritRecordatorioMeses
@@ -303,9 +325,9 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
         <h2 ref={foco} tabIndex={-1} className="text-[1.375rem] font-medium outline-none">
           {T.resultado.titulo}
         </h2>
-        <div className={`space-y-1 rounded-2xl p-4 ${t.soft}`}>
-          <p className={`flex items-center gap-2 font-medium ${t.ink}`}>
-            <t.icon className="h-5 w-5" aria-hidden="true" />
+        <div className={`space-y-1 rounded-2xl p-4 ${tono.soft}`}>
+          <p className={`flex items-center gap-2 font-medium ${tono.ink}`}>
+            <tono.icon className="h-5 w-5" aria-hidden="true" />
             {b.etiqueta}
           </p>
           <p className="num text-[1.75rem] font-medium text-care-ink">{textoCon(T.resultado.puntaje, { total: resultado.total })}</p>
@@ -327,7 +349,7 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
           </ul>
         </div>
         <p className="text-[0.9375rem] text-care-muted">
-          {T.intro.aviso} {textoCon(T.resultado.cortes, { perfil: PERFILES[PERFIL_ACTIVO].cita })}
+          {T.intro.aviso} {textoCon(T.resultado.cortes, { perfil: perfilesZarit(locale)[inst.perfil].cita })}
         </p>
       </Card>
       {intensa && <RecursosApoyo pais={pais} id="zb-recursos" />}
@@ -335,14 +357,14 @@ export function SobrecargaEscala({ profile, burden, pais }: { profile: PersonalP
         <Choices
           legend={T.resultado.repetir_titulo}
           name="zb-repetir"
-          hint={`${T.resultado.repetir_ayuda} Te sugerimos repetirla en ${b.repetirMeses === 1 ? "1 mes" : `${b.repetirMeses} meses`}.`}
-          options={[["1", "Cada mes"], ["2", "Cada 2 meses"], ["3", "Cada 3 meses"], ["no", T.resultado.repetir_no]]}
+          hint={`${T.resultado.repetir_ayuda} ${t("burden.repeatSuggestion", { months: b.repetirMeses })}`}
+          options={[["1", t("burden.every1")], ["2", t("burden.every2")], ["3", t("burden.every3")], ["no", T.resultado.repetir_no]]}
           value={meses ? String(meses) : meses === null ? "no" : null}
           allowNone={false}
           onChange={(v) =>
             void profile
               .save({ zaritRecordatorioMeses: v === "no" || !v ? null : (Number(v) as 1 | 2 | 3) })
-              .then(() => toast(v === "no" ? "Listo, no te lo vamos a recordar." : T.resultado.repetir_guardado))
+              .then(() => toast(v === "no" ? t("burden.noReminder") : T.resultado.repetir_guardado))
               .catch((e) => toast((e as Error).message, "error"))
           }
         />
@@ -375,6 +397,7 @@ function useAncho() {
   return [ref, w] as const
 }
 function Evolucion({ items, zona }: { items: BurdenItem[]; zona: string }) {
+  const locale = useLocale(), t = useTranslations("careWellbeing"), T = textosZarit(locale), { fecha, corto } = useFechas()
   const [ref, W] = useAncho()
   const [activo, setActivo] = useState<number | null>(null)
   const serie = [...items].reverse()
@@ -384,16 +407,15 @@ function Evolucion({ items, zona }: { items: BurdenItem[]; zona: string }) {
     ph = H - m.t - m.b
   const y = (v: number) => m.t + ph - (v / 88) * ph
   const x = (i: number) => (serie.length === 1 ? m.l + pw / 2 : m.l + (i * pw) / (serie.length - 1))
-  const bandas = PERFILES[PERFIL_ACTIVO].bandas
-  const corto = (iso: string) => new Date(iso).toLocaleDateString("es-AR", { day: "numeric", month: "short", timeZone: zona })
-  const etiqueta = (it: BurdenItem) => banda(it.profile, it.level)?.etiqueta ?? it.level
+  const bandas = perfilesZarit(locale)[instrumentoZarit(locale).perfil].bandas
+  const etiqueta = (it: BurdenItem) => banda(it.profile, it.level, locale)?.etiqueta ?? it.level
   const linea = serie.map((it, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(it.total).toFixed(1)}`).join(" ")
   const a = activo === null ? null : serie[activo]
   // Marcas del eje: 0, 88 y los cortes de nivel, sin encimarse (al menos 14 px entre una y otra).
   const marcas = [0, 88, ...bandas.slice(1).map((b) => b.desde)].reduce<number[]>((acc, v) => (acc.every((u) => Math.abs(y(u) - y(v)) >= 14) ? [...acc, v] : acc), [])
   return (
     <div ref={ref} className="w-full">
-      <svg width={W} height={H} role="group" aria-label={`${T.historial.grafico}. Detalle en la tabla de abajo.`} className="block overflow-visible">
+      <svg width={W} height={H} role="group" aria-label={t("burden.chartLabel", { title: T.historial.grafico })} className="block overflow-visible">
         {bandas.map((b) => (
           <rect key={b.nivel} x={m.l} y={y(b.hasta === 88 ? 88 : b.hasta + 1)} width={pw} height={y(b.desde) - y(b.hasta === 88 ? 88 : b.hasta + 1)} fill={TONO[b.color].fill} />
         ))}
@@ -406,11 +428,11 @@ function Evolucion({ items, zona }: { items: BurdenItem[]; zona: string }) {
           </g>
         ))}
         <text x={m.l} y={H - 8} fontSize={12} fill="var(--care-muted)">
-          {corto(serie[0].takenAt)}
+          {corto(serie[0].takenAt, zona)}
         </text>
         {serie.length > 1 && (
           <text x={m.l + pw} y={H - 8} fontSize={12} textAnchor="end" fill="var(--care-muted)">
-            {corto(serie.at(-1)!.takenAt)}
+            {corto(serie.at(-1)!.takenAt, zona)}
           </text>
         )}
         {serie.length > 1 && <path d={linea} fill="none" stroke="var(--care-purple-ink)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
@@ -424,7 +446,7 @@ function Evolucion({ items, zona }: { items: BurdenItem[]; zona: string }) {
               fill="transparent"
               tabIndex={0}
               role="img"
-              aria-label={`${fecha(it.takenAt, zona)}: ${it.total} de 88, ${etiqueta(it)}`}
+              aria-label={t("burden.pointLabel", { date: fecha(it.takenAt, zona), total: it.total, level: etiqueta(it) })}
               className="cursor-pointer outline-none focus-visible:stroke-care-purple focus-visible:[stroke-width:3]"
               onMouseEnter={() => setActivo(i)}
               onMouseLeave={() => setActivo(null)}
@@ -443,12 +465,12 @@ function Evolucion({ items, zona }: { items: BurdenItem[]; zona: string }) {
               {fecha(a.takenAt, zona)}
             </text>
             <text x={10} y={38} fontSize={13} fontWeight={600} fill="var(--care-surface)">
-              {a.total} de 88 · {etiqueta(a)}
+              {t("burden.tooltip", { total: a.total, level: etiqueta(a) })}
             </text>
           </g>
         )}
       </svg>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem] text-care-muted" aria-label="Niveles de la escala">
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem] text-care-muted" aria-label={t("burden.levels")}>
         {bandas.map((b) => (
           <li key={b.nivel} className="flex items-center gap-2">
             <span className={`h-3 w-3 rounded-sm border border-care-line-strong ${TONO[b.color].soft}`} aria-hidden="true" />
@@ -462,6 +484,7 @@ function Evolucion({ items, zona }: { items: BurdenItem[]; zona: string }) {
 
 export function SobrecargaHistorial({ profile, burden, zona }: { profile: PersonalProfileState; burden: BurdenState; zona: string }) {
   const toast = useToast()
+  const t = useTranslations("careWellbeing"), tc = useTranslations("common"), T = textosZarit(useLocale()), { fecha } = useFechas()
   const [borrar, setBorrar] = useState(false)
   const [busy, setBusy] = useState(false)
   async function borrarTodo() {
@@ -493,12 +516,14 @@ export function SobrecargaHistorial({ profile, burden, zona }: { profile: Person
     )
   return (
     <div className="space-y-5">
+      {/* i18n-ignore: «label» de Card es el id de aria-labelledby, no texto */}
       <Card label="zb-evolucion" className="space-y-3">
         <CardTitle id="zb-evolucion" icon={History}>
           {T.historial.grafico}
         </CardTitle>
         <Evolucion items={burden.items} zona={zona} />
       </Card>
+      {/* i18n-ignore: «label» de Card es el id de aria-labelledby, no texto */}
       <Card label="zb-tabla" className="space-y-3">
         <CardTitle id="zb-tabla" icon={ClipboardList}>
           {T.historial.titulo}
@@ -517,7 +542,7 @@ export function SobrecargaHistorial({ profile, burden, zona }: { profile: Person
               {burden.items.map((it) => (
                 <tr key={it.id} className="border-b border-care-line last:border-0">
                   <td className="py-3 pr-3">{fecha(it.takenAt, zona)}</td>
-                  <td className="num py-3 pr-3">{it.total} de 88</td>
+                  <td className="num py-3 pr-3">{t("burden.outOf88", { total: it.total })}</td>
                   <td className="py-3">
                     <Nivel perfil={it.profile} nivel={it.level} />
                   </td>
@@ -548,7 +573,7 @@ export function SobrecargaHistorial({ profile, burden, zona }: { profile: Person
                 {T.historial.borrar_si}
               </button>
               <AlertDialog.Cancel className="cuidado-btn-outline" disabled={busy}>
-                Cancelar
+                {tc("ui.cancel")}
               </AlertDialog.Cancel>
             </div>
           </AlertDialog.Content>

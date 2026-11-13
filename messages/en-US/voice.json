@@ -1,0 +1,57 @@
+{
+  "priority": {
+    "title": "Suggested priority",
+    "levels": {
+      "level1": "Immediate",
+      "level2": "Very urgent",
+      "level3": "Urgent",
+      "level4": "Less urgent",
+      "level5": "Non-urgent"
+    },
+    "none": "Insufficient information",
+    "colors": {
+      "level1": "Red",
+      "level2": "Orange",
+      "level3": "Yellow",
+      "level4": "Green",
+      "level5": "Blue"
+    },
+    "references": {
+      "level1": "Immediate",
+      "level2": "10 minutes",
+      "level3": "60 minutes",
+      "level4": "120 minutes",
+      "level5": "240 minutes"
+    },
+    "srLevel": "Priority {level}:",
+    "srNone": "Priority:"
+  },
+  "sections": {
+    "reason": "Chief complaint",
+    "summary": "Clinical summary",
+    "findings": "Findings",
+    "diagnoses": "Diagnoses",
+    "recommendations": "Suggested recommendations",
+    "doctorTreatment": "Treatment ordered by the doctor",
+    "medicationOptions": "Medication options without dosage",
+    "alarms": "Warning signs",
+    "followUp": "Follow-up",
+    "triage": "Suggested priority",
+    "limitations": "Limitations"
+  },
+  "diagnosis": {
+    "status": {
+      "provisional": "Presumptive",
+      "confirmado": "Confirmed",
+      "descartado": "Ruled out"
+    },
+    "inline": {
+      "provisional": "presumptive",
+      "confirmado": "confirmed",
+      "descartado": "ruled out"
+    }
+  },
+  "document": {
+    "missing": "Missing information: {items}"
+  }
+}

@@ -1,84 +1,194 @@
 import type { SummaryRecord } from "./summaries"
-import { newsCategories, newsWhen } from "./news"
+import { newsCategoryLabel, newsWhenText } from "./news"
 import {
   missingInformation,
   regimen,
   type InstructionRevision,
+  type InstructionsT,
 } from "./instructions"
-import { closureReason, occasionState } from "./follow-up"
-import { deliveryLabels, type ProfessionalSource } from "./deliveries"
-import { careDate, careDateTime } from "./datetime"
-export const CARE_SUMMARY_NOTICE =
-  "Información aportada por pacientes/cuidadores. No es un documento clínico confirmado ni un diagnóstico, examen físico o hallazgo profesional."
+import { closureReason, occasionLabel, occasionState } from "./follow-up"
+import type { ProfessionalSource } from "./deliveries"
+import { careDateTime } from "./datetime"
+import { formatDay } from "@/lib/i18n/format"
+import type { AppLocale } from "@/lib/i18n/config"
+import type { Translator } from "@/lib/i18n/types"
+// Rótulos en el idioma de quien mira (ADR-042): la pantalla pasa useTranslations("careSummaries") y
+// useTranslations("careInstructions"), y la copia y el PDF, translator() de los dos espacios con el idioma del pedido.
+// Pantalla, copia y PDF salen de la misma proyección. Lo escrito por personas y los datos guardados quedan tal cual.
+export type SummaryTranslator = Translator<"careSummaries">
+/** Traductores del resumen: careSummaries para sus rótulos; careInstructions para pauta, faltantes, cierres y
+ *  estados de ocasión, que se ven igual en las pantallas de indicaciones y seguimiento. */
+export type SummaryTranslators = { summaries: SummaryTranslator; instructions: InstructionsT }
 export type SummarySection = { title: string; lines: string[] }
-export function professionalLines(p: ProfessionalSource, zone?: string): string[] {
-  const at = (v: string | null) => careDateTime(v, zone) || "No informada"
+// Rótulos que escribe el SQL y quedan guardados en español (ADR-042): se guardan igual y se muestran con su par
+// del idioma de quien mira. Se buscan por el valor exacto, nunca pasándolo por t() (tiene puntos).
+const STORED_LABELS: Record<string, `document.stored.${"professionalDelivery" | "replacedExplicitly" | "sourceWithdrawn" | "sourceReplaced" | "reportedCondition"}`> = {
+  "Entrega profesional en BataGris": "document.stored.professionalDelivery", // i18n-ignore: valor guardado por el SQL, se usa como clave de búsqueda
+  "Fuente reemplazada explícitamente por una nueva entrega. Revisar organización; no es una orden de suspensión.": "document.stored.replacedExplicitly", // i18n-ignore: valor guardado por el SQL, se usa como clave de búsqueda
+  "Fuente profesional retirada: revisar organización. No indica suspender el tratamiento.": "document.stored.sourceWithdrawn", // i18n-ignore: valor guardado por el SQL, se usa como clave de búsqueda
+  "Fuente profesional reemplazada: revisar organización. No indica suspender el tratamiento.": "document.stored.sourceReplaced", // i18n-ignore: valor guardado por el SQL, se usa como clave de búsqueda
+  "Condición informada": "document.stored.reportedCondition", // i18n-ignore: valor guardado por el SQL, se usa como clave de búsqueda
+}
+const stored = (t: SummaryTranslator, value: string) => {
+  const key = Object.hasOwn(STORED_LABELS, value) ? STORED_LABELS[value] : undefined
+  return key ? t(key) : value
+}
+export function professionalSourceLines(
+  p: ProfessionalSource,
+  t: SummaryTranslator,
+  locale: AppLocale,
+  zone?: string,
+): string[] {
+  const at = (v: string | null) => careDateTime(v, zone, locale) || t("document.notRecorded.feminine")
   return [
-    `Procedencia profesional verificada: ${p.professional.name} · ${deliveryLabels[p.field]}`,
-    `Consulta ${p.consultationId} · revisión confirmada ${p.revision} · registro del encuentro ${at(p.encounterAt)} · confirmación ${at(p.confirmedAt)}`,
-    `Publicación ${p.publicationId} · elemento ${p.itemId} · publicada ${at(p.publishedAt)}`,
-    `Incorporó ${p.incorporatedBy.name} el ${at(p.incorporatedBy.at)}; la organización y los resultados son declaraciones del círculo.`,
+    t("document.professional.verified", {
+      name: p.professional.name,
+      field: t(`document.deliveryFields.${p.field}`),
+    }),
+    t("document.professional.consultation", {
+      consultation: p.consultationId,
+      revision: p.revision,
+      encounter: at(p.encounterAt),
+      confirmed: at(p.confirmedAt),
+    }),
+    t("document.professional.publication", {
+      publication: p.publicationId,
+      item: p.itemId,
+      published: at(p.publishedAt),
+    }),
+    t("document.professional.incorporated", {
+      name: p.incorporatedBy.name,
+      at: at(p.incorporatedBy.at),
+    }),
   ]
 }
-const states = {
-  active: "Registrada activa",
-  suspended: "Suspensión declarada",
-  archived: "Archivada",
-}
-function revision(r: InstructionRevision, zone: string): string[] {
+function revision(
+  r: InstructionRevision,
+  { summaries: t, instructions: ti }: SummaryTranslators,
+  locale: AppLocale,
+  zone: string,
+): string[] {
   const c = r.content,
-    m = c.medication
+    m = c.medication,
+    day = (v: string | null | undefined) => formatDay(locale, v),
+    missing = t("document.notRecorded.masculine")
   return [
-    ...(r.professionalSource ? professionalLines(r.professionalSource, zone) : ["Carga familiar revisada; profesional declarado sin autoría verificada."]),
-    `Versión ${r.version} · ${states[r.state]} · ${r.reviewer.name} · registrada ${careDateTime(r.reviewer.at, zone)}`,
-    m ? `${m.name} · ${regimen(c)}` : c.receivedText || "Texto no informado",
+    ...(r.professionalSource
+      ? professionalSourceLines(r.professionalSource, t, locale, zone)
+      : [t("document.instruction.familyEntry")]),
+    t("document.instruction.version", {
+      version: r.version,
+      state: t(`document.instructionStates.${r.state}`),
+      reviewer: r.reviewer.name,
+      at: careDateTime(r.reviewer.at, zone, locale),
+    }),
+    m ? `${m.name} · ${regimen(c, ti)}` : c.receivedText || t("document.instruction.textNotRecorded"),
     ...(m
       ? [
-          `Texto recibido: ${c.receivedText ?? "No informado"}`,
-          `Inicio declarado: ${careDate(m.startDate) || "No informado"} · Fin: ${careDate(m.endDate) || "No informado"} · Días: ${m.durationDays ?? "No informados"}`,
+          t("document.instruction.received", { text: c.receivedText ?? missing }),
+          t("document.instruction.dates", {
+            start: day(m.startDate) || missing,
+            end: day(m.endDate) || missing,
+            days: m.durationDays ?? t("document.notRecorded.plural"),
+          }),
         ]
       : []),
-    `${r.professionalSource ? "Fuente publicada" : "Fuente declarada"}: ${c.source ?? "No informada"} · ${r.professionalSource ? "Profesional publicador" : "Profesional declarado"}: ${c.professional ?? "No informado"} · Fecha de indicación: ${careDate(c.indicationDate) || "No informada"}`,
-    ...(r.familyNote ? [`Nota familiar de ${r.familyNote.author.name} · ${careDateTime(r.familyNote.author.at, zone)}: ${r.familyNote.text}`] : []),
-    ...(c.note ? [`Nota compartida: ${c.note}`] : []),
-    ...(r.reason ? [`Motivo declarado: ${r.reason}`] : []),
-    `Datos faltantes: ${missingInformation(c).join(", ") || "Ninguno de los campos previstos"}`,
+    t("document.instruction.source", {
+      published: r.professionalSource ? "yes" : "no",
+      source: c.source ? stored(t, c.source) : t("document.notRecorded.feminine"),
+      professional: c.professional ?? missing,
+      date: day(c.indicationDate) || t("document.notRecorded.feminine"),
+    }),
+    ...(r.familyNote
+      ? [
+          t("document.instruction.familyNote", {
+            name: r.familyNote.author.name,
+            at: careDateTime(r.familyNote.author.at, zone, locale),
+            text: r.familyNote.text,
+          }),
+        ]
+      : []),
+    ...(c.note ? [t("document.instruction.sharedNote", { note: c.note })] : []),
+    ...(r.reason ? [t("document.instruction.reason", { reason: r.reason })] : []),
+    t("document.instruction.missing", {
+      fields: missingInformation(c, ti).join(", ") || t("document.instruction.noneMissing"),
+    }),
   ]
 }
 // This is the only content projection for screen, clipboard and PDF. No recalculation at export time.
-export function summarySections(r: SummaryRecord): SummarySection[] {
-  const d = r.document,
+export function summarySections(
+  r: SummaryRecord,
+  tr: SummaryTranslators,
+  locale: AppLocale,
+): SummarySection[] {
+  const t = tr.summaries,
+    ti = tr.instructions,
+    d = r.document,
     c = d.counts,
     zone = d.period.zone,
-    at = (v: string | null | undefined) => careDateTime(v, zone)
-  const sections: SummarySection[] = [
+    at = (v: string | null | undefined) => careDateTime(v, zone, locale),
+    day = (v: string | null | undefined) => formatDay(locale, v),
+    // Rótulo de la ocasión como en el seguimiento: los guardados por el SQL, con su par; «Ocasión N» y «Diaria»,
+    // con occasionLabel; lo escrito por una persona, tal cual.
+    occasionText = (label: string) => {
+      const shown = stored(t, label)
+      return shown !== label ? shown : occasionLabel(label, ti)
+    }
+  // Qué texto lleva una sección vacía: se decide por el tipo de sección, nunca por el título traducido.
+  type Draft = SummarySection & { empty: "news" | "records" }
+  const sections: Draft[] = [
     {
-      title: "Resumen del cuidado",
+      title: t("document.overview.title"),
+      empty: "records",
       lines: [
-        d.contract === "care-summary.v2" ? "Resumen preparado por pacientes/cuidadores. Distingue textos publicados por profesionales, aportes familiares, organización revisada y resultados declarados. No es un documento clínico confirmado." : CARE_SUMMARY_NOTICE,
+        d.contract === "care-summary.v2" ? t("document.noticeV2") : t("document.noticeV1"),
         `${d.patient.name} · ${d.patient.hospitalName}`,
-        `Del ${careDate(d.period.from)} al ${careDate(d.period.to)}, inclusive. Zona de referencia: ${d.period.zone}.`,
-        `Versión ${r.version || "en vista previa"} · Corte y generación: ${at(d.cutoff)}`,
-        `Preparó: ${d.preparedBy.name} · ${at(d.preparedBy.at)}`,
-        `Identificador: ${r.id}${r.previousId ? ` · Versión anterior: ${r.previousId}` : ""}`,
-        "Cada programación conserva su fecha local y zona de origen. La fecha de carga no demuestra vigencia clínica.",
-        `Novedades seleccionadas: ${d.selection.included} de ${d.selection.eligible}; excluidas: ${d.selection.excluded}. Esta selección no cambia las cifras de seguimiento.`,
+        t("document.overview.period", {
+          from: day(d.period.from),
+          to: day(d.period.to),
+          zone: d.period.zone,
+        }),
+        t("document.overview.version", {
+          preview: r.version ? "no" : "yes",
+          version: r.version,
+          cutoff: at(d.cutoff),
+        }),
+        t("document.overview.preparedBy", { name: d.preparedBy.name, at: at(d.preparedBy.at) }),
+        r.previousId
+          ? t("document.overview.identifierWithPrevious", { id: r.id, previous: r.previousId })
+          : t("document.overview.identifier", { id: r.id }),
+        t("document.overview.localDates"),
+        t("document.overview.selection", {
+          included: d.selection.included,
+          eligible: d.selection.eligible,
+          excluded: d.selection.excluded,
+        }),
       ],
     },
     {
-      title: "Seguimiento del período",
+      title: t("document.followUp.title"),
+      empty: "records",
       lines: [
         c.applicable
-          ? `Ocasiones aplicables: ${c.applicable}. Con resultado vigente: ${c.done + c.notDone} / ${c.applicable} (${Math.round((100 * (c.done + c.notDone)) / c.applicable)}%).`
-          : "Sin ocasiones",
-        `Realizadas declaradas: ${c.done} · No realizadas declaradas: ${c.notDone}`,
-        `Sin registro: ${c.missing} · Pendientes futuras: ${c.pending} · Canceladas: ${c.cancelled}`,
-        `Resultados conservados sobre ocasiones canceladas: ${c.cancelledWithResult} (fuera del denominador).`,
-        "Sin registro no significa no realizada. Condiciones no declaradas y ocasiones canceladas no integran el denominador. Cada resultado se cuenta una vez en el día previsto, aunque se haya declarado para otro día o se haya registrado después.",
+          ? t("document.followUp.applicable", {
+              applicable: c.applicable,
+              withResult: c.done + c.notDone,
+              percent: Math.round((100 * (c.done + c.notDone)) / c.applicable),
+            })
+          : t("document.followUp.none"),
+        t("document.followUp.reported", { done: c.done, notDone: c.notDone }),
+        t("document.followUp.other", {
+          missing: c.missing,
+          pending: c.pending,
+          cancelled: c.cancelled,
+        }),
+        t("document.followUp.cancelledWithResult", { count: c.cancelledWithResult }),
+        t("document.followUp.rules"),
       ],
     },
     {
-      title: "Medicación registrada activa al corte",
+      title: t("document.medication.title"),
+      empty: "records",
       lines: d.instructions
         .filter(
           (i) =>
@@ -86,99 +196,159 @@ export function summarySections(r: SummaryRecord): SummarySection[] {
             i.current.state === "active",
         )
         .flatMap((i) => [
-          `Indicación ${i.id}${i.retrospective ? " · cargada después del período" : ""}`,
-          ...revision(i.current, zone),
+          t(i.retrospective ? "document.medication.instructionLate" : "document.medication.instruction", {
+            id: i.id,
+          }),
+          ...revision(i.current, tr, locale, zone),
         ]),
     },
     {
-      title: "Pautas registradas y versiones del período",
+      title: t("document.instructions.title"),
+      empty: "records",
       lines: d.instructions.flatMap((i) => [
-        `Indicación ${i.id} · Autor inicial: ${i.creator.name} · Carga: ${at(i.creator.at)}${i.retrospective ? " · Información cargada retrospectivamente" : ""}`,
-        ...(i.neverOrganized
-          ? [
-              "Nunca tuvo seguimiento organizado: no permite evaluar ocasiones ni inferir incumplimiento.",
-            ]
-          : []),
-        ...i.revisions.flatMap((v) => revision(v, zone)),
-        ...(!i.revisions.length
-          ? [
-              "Sin versión atribuible al período; se conserva como información actual al corte.",
-            ]
-          : []),
+        t(i.retrospective ? "document.instructions.headerRetrospective" : "document.instructions.header", {
+          id: i.id,
+          author: i.creator.name,
+          at: at(i.creator.at),
+        }),
+        ...(i.neverOrganized ? [t("document.instructions.neverOrganized")] : []),
+        ...i.revisions.flatMap((v) => revision(v, tr, locale, zone)),
+        ...(!i.revisions.length ? [t("document.instructions.noVersion")] : []),
       ]),
     },
   ]
-  if (d.contract === "care-summary.v2") sections.push({ title: "Estado de fuentes profesionales al corte", lines: d.deliveries.map(x =>
-    `Indicación ${x.instructionId} · publicación ${x.publicationId} · elemento ${x.itemId}: ${x.status.state === "available" ? "Disponible" : x.status.state === "withdrawn" ? "Retirada" : "Reemplazada"}${x.status.at ? ` desde ${at(x.status.at)}` : ""}${x.status.reason ? ` · ${x.status.reason}` : ""}. Retirar una fuente no es una orden de suspensión clínica.`) })
-  const groups = [
-    ["period", "Novedades y preguntas del período"],
-    ["unknown", "Registradas en este período, fecha del hecho desconocida"],
-    ["older_question", "Preguntas pendientes anteriores al período"],
-  ] as const
-  for (const [key, title] of groups)
+  if (d.contract === "care-summary.v2")
     sections.push({
-      title,
+      title: t("document.sources.title"),
+      empty: "records",
+      lines: d.deliveries.map((x) =>
+        t("document.sources.line", {
+          instruction: x.instructionId,
+          publication: x.publicationId,
+          item: x.itemId,
+          state: x.status.state,
+          hasAt: x.status.at ? "yes" : "no",
+          at: at(x.status.at),
+          hasReason: x.status.reason ? "yes" : "no",
+          reason: x.status.reason ? stored(t, x.status.reason) : "",
+        }),
+      ),
+    })
+  const groups = [
+    ["period", "document.news.period", "news"],
+    ["unknown", "document.news.unknown", "news"],
+    ["older_question", "document.news.olderQuestion", "records"],
+  ] as const
+  for (const [key, title, empty] of groups)
+    sections.push({
+      title: t(title),
+      empty,
       lines: d.news
         .filter((n) => n.section === key)
-        .flatMap((n) => [
-          `${newsCategories[n.current.content.category]}${n.current.content.questionState ? ` · ${n.current.content.questionState === "pending" ? "Pendiente" : "Resuelta según declaración"}` : ""} · ${newsWhen(n.current.content)}`,
-          n.current.content.text,
-          `Autor inicial: ${n.creator.name} · Escrito: ${at(n.creator.at)} · Versión ${n.current.version} por ${n.current.author.name} · ${at(n.current.author.at)} · Fuente: ${n.id}.`,
-          ...(n.current.content.instructionId
-            ? [
-                `Vínculo: indicación ${n.current.content.instructionId}, versión ${n.current.content.sourceVersion}${n.current.content.scheduleId ? ` · programación ${n.current.content.scheduleId} · ocasión ${n.current.content.key}` : ""}. Anotar no cambia el resultado de seguimiento.`,
-              ]
-            : []),
-          ...(n.current.content.questionState === "resolved"
-            ? [
-                "La resolución fue declarada por el círculo; no es una respuesta médica verificada.",
-              ]
-            : []),
-        ]),
+        .flatMap((n) => {
+          const content = n.current.content
+          return [
+            t("document.news.head", {
+              category: newsCategoryLabel(t, content.category),
+              question: content.questionState ?? "none",
+              when: newsWhenText(content, t, locale),
+            }),
+            content.text,
+            t("document.news.authorship", {
+              creator: n.creator.name,
+              written: at(n.creator.at),
+              version: n.current.version,
+              author: n.current.author.name,
+              at: at(n.current.author.at),
+              id: n.id,
+            }),
+            ...(content.instructionId
+              ? [
+                  content.scheduleId
+                    ? t("document.news.linkSchedule", {
+                        instruction: content.instructionId,
+                        version: String(content.sourceVersion),
+                        schedule: content.scheduleId,
+                        key: String(content.key),
+                      })
+                    : t("document.news.link", {
+                        instruction: content.instructionId,
+                        version: String(content.sourceVersion),
+                      }),
+                ]
+              : []),
+            ...(content.questionState === "resolved" ? [t("document.news.resolvedByCircle")] : []),
+          ]
+        }),
     })
   sections.push({
-    title: "Organización, ocasiones y procedencia incorporada",
+    title: t("document.schedules.title"),
+    empty: "records",
     lines: d.schedules.flatMap((s) => [
-      `Programación ${s.id} · Indicación ${s.instructionId}, versión ${s.sourceVersion} · ${s.config.zone}`,
-      `Inicio: ${s.config.start} · Fin inclusivo: ${s.config.end ?? "No definido"} · Organizó: ${s.name} · Registro: ${at(s.createdAt)}`,
-      ...(s.closedAt ? [`Cierre: ${at(s.closedAt)} · ${closureReason(s.reason)}`] : []),
-      ...revision(s.source, s.config.zone),
+      t("document.schedules.header", {
+        id: s.id,
+        instruction: s.instructionId,
+        version: s.sourceVersion,
+        zone: s.config.zone,
+      }),
+      t("document.schedules.range", {
+        start: s.config.start,
+        end: s.config.end ?? t("document.schedules.noEnd"),
+        name: s.name,
+        at: at(s.createdAt),
+      }),
+      ...(s.closedAt
+        ? [t("document.schedules.closed", { at: at(s.closedAt), reason: stored(t, closureReason(s.reason, ti)) })]
+        : []),
+      ...revision(s.source, tr, locale, s.config.zone),
       ...s.occasions.flatMap((o) => [
-        `${careDate(o.date)} · ${o.label} · ${s.config.zone}${o.at ? ` · ${careDateTime(o.at, s.config.zone)}` : " · sin hora"} · ${occasionState(o, s.config.zone, new Date(d.cutoff))}${o.anomaly ? " · anomalía de calendario" : ""} · ocasión ${o.key}`,
-        ...o.history.map(
-          (h, j) =>
-            `${j === 0 ? "Resultado vigente" : "Antecedente"} v${h.version}: ${h.outcome === null ? "Retirado" : h.outcome === "done" ? "Realizada declarada" : "No realizada declarada"} · Hecho declarado: ${h.precision === "instant" ? careDateTime(h.at, s.config.zone) : (careDate(h.date) || "No informado")} · Registró ${h.name} el ${careDateTime(h.recordedAt, s.config.zone)}${h.note ? ` · Nota: ${h.note}` : ""}`,
+        t("document.schedules.occasion", {
+          date: day(o.date),
+          label: occasionText(o.label),
+          zone: s.config.zone,
+          time: o.at ? careDateTime(o.at, s.config.zone, locale) : t("document.schedules.noTime"),
+          state: occasionState(o, s.config.zone, new Date(d.cutoff), ti),
+          anomaly: o.anomaly ? "yes" : "no",
+          key: o.key,
+        }),
+        ...o.history.map((h, j) =>
+          t("document.schedules.history", {
+            current: j === 0 ? "yes" : "no",
+            version: h.version,
+            outcome: h.outcome ?? "withdrawn",
+            fact:
+              h.precision === "instant"
+                ? careDateTime(h.at, s.config.zone, locale)
+                : day(h.date) || t("document.notRecorded.masculine"),
+            name: h.name,
+            recorded: careDateTime(h.recordedAt, s.config.zone, locale),
+            hasNote: h.note ? "yes" : "no",
+            note: h.note ?? "",
+          }),
         ),
       ]),
-      ...(!s.occasions.length
-        ? [
-            "Sin ocasiones en este período; las condiciones no declaradas no generan obligaciones.",
-          ]
-        : []),
+      ...(!s.occasions.length ? [t("document.schedules.noOccasions")] : []),
     ]),
   })
   sections.push({
-    title: "Alcances y datos faltantes",
+    title: t("document.scope.title"),
+    empty: "records",
     lines: [
-      "Sin novedades registradas no equivale a ausencia de síntomas. Los relatos y las marcas son declaraciones; si difieren, se conservan ambas fuentes sin interpretación clínica.",
-      "Las fechas de registro, del hecho y de corrección son distintas. La medicación activa al corte describe el registro, no una confirmación de vigencia clínica.",
-      "Solo se incluyen las fuentes de esta versión. Los respaldos originales, otras notas del círculo y el bienestar privado no forman parte del documento.",
-      "Preparar o copiar no comparte automáticamente en BataGris. Retirar una publicación impide nuevas lecturas; no retira copias ya descargadas.",
+      t("document.scope.noNewsNoSymptoms"),
+      t("document.scope.dates"),
+      t("document.scope.sources"),
+      t("document.scope.sharing"),
     ],
   })
-  return sections.map((s) => ({
-    ...s,
-    lines: s.lines.length
-      ? s.lines
-      : [
-          s.title.includes("Novedades") || s.title.includes("fecha del hecho")
-            ? "Sin novedades registradas en esta selección."
-            : "Sin registros incluidos.",
-        ],
+  return sections.map(({ title, lines, empty }) => ({
+    title,
+    lines: lines.length
+      ? lines
+      : [t(empty === "news" ? "document.emptyNews" : "document.emptyRecords")],
   }))
 }
-export function summaryText(r: SummaryRecord) {
-  return summarySections(r)
+export function summaryText(r: SummaryRecord, tr: SummaryTranslators, locale: AppLocale) {
+  return summarySections(r, tr, locale)
     .map((s) => s.title + "\n" + s.lines.join("\n"))
     .join("\n\n")
 }

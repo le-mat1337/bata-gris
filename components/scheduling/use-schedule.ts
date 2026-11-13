@@ -1,6 +1,7 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import type { ScheduleData } from "@/lib/scheduling/contracts"
 import { useWorkProtection } from "@/components/consultations/work-protection"
 import type { Command } from "./schedule-utils"
@@ -11,6 +12,7 @@ export function useSchedule(
   onSaved: (kind: string) => void,
 ) {
   const router = useRouter()
+  const t = useTranslations("schedule.feedback")
   const [snapshot, setSnapshot] = useState({ data: initial, key: "" })
   const [offline, setOffline] = useState(false)
   const [error, setError] = useState("")
@@ -80,12 +82,12 @@ export function useSchedule(
           pending.current = null
           setUncertain(false)
         }
-        throw Error(result.error || "No se pudo guardar")
+        throw Error(result.error || t("saveFailed"))
       }
       const completed = pending.current
       pending.current = null
       setUncertain(false)
-      setNotice("Cambio guardado")
+      setNotice(t("saved"))
       onSaved(completed.kind)
       await reload()
       if (
@@ -99,10 +101,10 @@ export function useSchedule(
       setUncertain(!!pending.current)
       setError(
         pending.current
-          ? "No se pudo comprobar el guardado. Reintentá la misma operación."
+          ? t("saveUnverified")
           : error instanceof Error
             ? error.message
-            : "No se pudo guardar",
+            : t("saveFailed"),
       )
       await reload()
       return false

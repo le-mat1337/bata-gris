@@ -1,8 +1,10 @@
 import { CircleAlert, LogOut, UserRound } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { BrandMark } from "@/components/layout/brand-mark"
 
 /** Encabezado reducido para cuentas que todavía no entran a la app clínica (mockup 03). */
 export function MinimalFrame({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("staffShell.account")
   return (
     <div className="min-h-dvh bg-background">
       <header className="border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
@@ -14,7 +16,7 @@ export function MinimalFrame({ children }: { children: React.ReactNode }) {
               className="inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-body-sm font-semibold text-ink hover:bg-surface-muted"
             >
               <LogOut className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
-              Salir
+              {t("signOut")}
             </button>
           </form>
         </div>
@@ -26,6 +28,7 @@ export function MinimalFrame({ children }: { children: React.ReactNode }) {
 
 /** Cuenta sin perfil profesional habilitado: qué hacer y, si corresponde, acceso al cuidado. */
 export function AccountUnavailable({ hasCare = false, unverified = false }: { hasCare?: boolean; unverified?: boolean }) {
+  const t = useTranslations("staffShell.unavailable")
   return (
     <MinimalFrame>
       <main id="contenido" className="mx-auto max-w-[480px] px-4 py-10">
@@ -34,14 +37,10 @@ export function AccountUnavailable({ hasCare = false, unverified = false }: { ha
             {unverified ? <CircleAlert className="size-[1.125rem]" aria-hidden="true" /> : <UserRound className="size-[1.125rem]" aria-hidden="true" />}
           </span>
           <h1 className="text-title-sm">
-            {unverified ? "No pudimos comprobar tu cuenta" : "Tu cuenta no tiene un perfil profesional"}
+            {unverified ? t("unverifiedTitle") : t("noProfileTitle")}
           </h1>
           <p className="text-body text-ink-muted">
-            {unverified
-              ? "Revisá la conexión y recargá la página. Si sigue igual, avisá a administración."
-              : hasCare
-                ? "Pedile a administración que te habilite. Mientras tanto podés entrar al portal de cuidado."
-                : "Pedile a administración que te habilite."}
+            {unverified ? t("unverifiedBody") : hasCare ? t("careBody") : t("body")}
           </p>
           {hasCare && !unverified && (
             // eslint-disable-next-line @next/next/no-html-link-for-pages -- Full navigation clears state when crossing care contexts.
@@ -49,7 +48,7 @@ export function AccountUnavailable({ hasCare = false, unverified = false }: { ha
               href="/cuidado"
               className="ui-button button-soft tone-brand inline-flex min-h-11 items-center rounded-control px-4 text-body-sm font-semibold"
             >
-              Ir al portal de cuidado
+              {t("goToCare")}
             </a>
           )}
         </div>

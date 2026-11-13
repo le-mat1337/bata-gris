@@ -7,13 +7,18 @@ import {createRequire} from "node:module"
 import {load} from "./lib/load-ts.mjs"
 const {ASSIST_IMAGE_MODEL,ASSIST_AUDIO_MODEL}=load("lib/care/assistance.ts")
 const photoRecheck=process.argv.includes("--photo-recheck")
+// --language en (ADR-042): same fictional probe through the English care-assist profile (locale en-US), with its own
+// receipt folder so it never continues or repeats the Spanish run.
+const english=process.argv.includes("--language")&&process.argv[process.argv.indexOf("--language")+1]==="en"
+assert(!photoRecheck || !english,"The photo recheck belongs to the Spanish run")
 const maximumRequests=photoRecheck?1:4
 const audio=process.argv.find(a=>a.startsWith("--fictional-audio="))?.slice(18)
 assert(!photoRecheck || !audio,"The additional photo probe has exactly one image and no audio")
 const manifest={
   paid:false,provider:"OpenAI",models:photoRecheck?[ASSIST_IMAGE_MODEL]:[ASSIST_IMAGE_MODEL,ASSIST_AUDIO_MODEL],
   images:photoRecheck?["docs/cuidador/evidence/cu-05/fixtures/clear.png"]:["docs/cuidador/evidence/cu-05/fixtures/clear.png","docs/cuidador/evidence/cu-05/fixtures/rotated.jpg"],
-  text:photoRecheck?null:"Medicación Ficticia A: media tableta, dos veces al día. No sé cuándo empezó. No se realizó. Texto de prueba, sin personas reales.",
+  language:english?"en":"es",
+  text:photoRecheck?null:english?"Fictional Medication A: half a tablet, twice a day. I don't know when it started. It wasn't done. Test text, no real people.":"Medicación Ficticia A: media tableta, dos veces al día. No sé cuándo empezó. No se realizó. Texto de prueba, sin personas reales.",
   audio:photoRecheck?null:audio || "Pendiente: WAV de hasta 60 s leyendo solo el guion ficticio; no usar injected-tone.wav como prueba de reconocimiento",
   requests:photoRecheck?1:audio?4:3,maxOutputTokensPerStructure:6000,maxAudioSeconds:60,
   estimatedTotalUsdBelow:photoRecheck?0.02:0.10,automaticRetries:0,
@@ -39,7 +44,7 @@ const {processAssistance,validateDictation}=load("lib/care/assistance-processor.
 const jobs=manifest.images.map((path,i)=>({kind:"image",bytes:fs.readFileSync(path),mime:i?"image/jpeg":"image/png",text:null}))
 if(!photoRecheck)jobs.push({kind:"structure",bytes:null,mime:"",text:manifest.text})
 if(audio){assert(!audio.endsWith("injected-tone.wav"));const bytes=fs.readFileSync(audio);validateDictation(bytes);jobs.push({kind:"transcribe",bytes,mime:"audio/wav",text:null})}
-const out=photoRecheck?"docs/cuidador/evidence/cu-05/live-photo-recheck":"docs/cuidador/evidence/cu-05/live"
+const out=photoRecheck?"docs/cuidador/evidence/cu-05/live-photo-recheck":english?"docs/cuidador/evidence/cu-05/live-en":"docs/cuidador/evidence/cu-05/live"
 fs.mkdirSync(out,{recursive:true})
 const continuing=process.argv.includes("--continue-unattempted")
 assert(continuing === fs.existsSync(`${out}/authorization-run.json`),"This probe already started, or there is no run to continue. Inspect its receipt; never repeat attempted requests.")
@@ -84,7 +89,7 @@ globalThis.fetch=async(resource,init)=>{
 }
 const results=previous?.results || []
 for(const job of jobs.slice(alreadyAttempted)){
-  const input={operationId:randomUUID(),context:{form:"instruction",draftId:randomUUID(),revision:0,field:"live_probe"},kind:job.kind,locale:"es-AR",text:job.text,parentId:null,consent:true}
+  const input={operationId:randomUUID(),context:{form:"instruction",draftId:randomUUID(),revision:0,field:"live_probe"},kind:job.kind,locale:english?"en-US":"es-AR",text:job.text,parentId:null,consent:true}
   try{const result=await processAssistance(input,job.bytes,job.mime,process.env.CARE_OPENAI_API_KEY,AbortSignal.timeout(45000));results.push({kind:job.kind,inputSha256:createHash("sha256").update(job.bytes || job.text).digest("hex"),result})}
   catch(error){results.push({kind:job.kind,error:error.code || "failed"});process.exitCode=1;break}
 }

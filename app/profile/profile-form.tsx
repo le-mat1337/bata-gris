@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { CircleAlert } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -25,6 +26,7 @@ export function ProfileForm({
   initial: ProfileValues
   email?: string
 }) {
+  const t = useTranslations("profile.form")
   const router = useRouter()
   const [state, action, pending] = useActionState<ProfileFormState, FormData>(saveProfile, profileInitialState)
   const [values, setValues] = useState(initial)
@@ -34,8 +36,10 @@ export function ProfileForm({
 
   useEffect(() => {
     if (state.status !== "saved") return
-    toast.success("Perfil guardado.")
+    toast.success(t("saved"))
     router.refresh()
+    // Solo un guardado nuevo dispara el aviso; `t` no cambia mientras la pantalla está abierta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.status, state.savedAt, router])
 
   const set = (key: keyof ProfileValues) => (event: React.ChangeEvent<HTMLInputElement>) =>
@@ -54,12 +58,12 @@ export function ProfileForm({
     >
       {!first && (
         <h2 id="perfil-datos" className="text-block">
-          {mode === "doctor" ? "Datos profesionales" : "Tus datos"}
+          {mode === "doctor" ? t("professionalTitle") : t("yourTitle")}
         </h2>
       )}
       {first && email && (
         <dl className="grid gap-2 rounded-control bg-surface-muted p-3 text-body-sm sm:grid-cols-[5rem_1fr]">
-          <dt className="text-ink-muted">Email</dt>
+          <dt className="text-ink-muted">{t("email")}</dt>
           <dd className="break-all font-medium">{email}</dd>
         </dl>
       )}
@@ -72,7 +76,7 @@ export function ProfileForm({
           <p>{state.message}</p>
         </div>
       )}
-      <Field id="name" label="Nombre y apellido" error={state.status === "error" ? state.fieldErrors?.name : undefined}>
+      <Field id="name" label={t("name")} error={state.status === "error" ? state.fieldErrors?.name : undefined}>
         <input
           name="name"
           className="field-input"
@@ -85,8 +89,8 @@ export function ProfileForm({
       {mode !== "secretary" && (
         <Field
           id="license_number"
-          label="Matrícula"
-          hint={first ? undefined : "Se usa en las consultas que confirmes."}
+          label={t("license")}
+          hint={first ? undefined : t("licenseHint")}
           error={state.status === "error" ? state.fieldErrors?.license_number : undefined}
         >
           <input
@@ -100,14 +104,14 @@ export function ProfileForm({
       )}
       {first ? (
         <Button type="submit" size="lg" className="w-full px-4 text-body" disabled={pending} aria-busy={pending || undefined}>
-          {pending ? "Guardando…" : "Guardar y continuar"}
+          {pending ? t("saving") : t("saveAndContinue")}
         </Button>
       ) : (
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <Button type="submit" className="px-5 text-body-sm" disabled={!changed || pending} aria-busy={pending || undefined}>
-            {pending ? "Guardando…" : "Guardar cambios"}
+            {pending ? t("saving") : t("saveChanges")}
           </Button>
-          {!changed && !pending && <span className="text-body-sm text-ink-muted">Se habilita cuando cambiás algo.</span>}
+          {!changed && !pending && <span className="text-body-sm text-ink-muted">{t("enabledOnChange")}</span>}
         </div>
       )}
     </form>

@@ -1,0 +1,626 @@
+{
+  "answers": {
+    "yes": "Yes",
+    "no": "No"
+  },
+  "errors": {
+    "resultUnverified": "We couldn't confirm the result. Check the status of this request before continuing.",
+    "resultRetry": "We couldn't confirm the result. Please try again.",
+    "versionConflict": "This entry changed in another session. Check what's saved and review your draft again.",
+    "dayExists": "There's already a check-in for that day. Open it before you correct it.",
+    "identityUsed": "This entry was already used. Check what's saved before you continue.",
+    "operationConflict": "This request was already used with different details.",
+    "calendarChanged": "The day or your personal time zone changed. Update the calendar and review again.",
+    "zoneRequired": "Confirm your personal time zone first.",
+    "zoneInvalid": "Choose a valid time zone.",
+    "dateInvalid": "Choose a day between today and the previous 30 days, based on your personal time zone.",
+    "volumeLimit": "You've reached the limit for entries or actions. None of it was saved.",
+    "recordUnavailable": "Entry or access unavailable.",
+    "checkRequest": "Please check the request details.",
+    "checkPayload": "Please check what you entered.",
+    "checkPayloadFields": "Please check the fields you entered.",
+    "checkQuery": "Please check the request.",
+    "checkData": "Please check the details.",
+    "checkDate": "Please check the date.",
+    "activityNeedsOwnTime": "You can only add an activity if you said you had a moment for yourself.",
+    "personalSpaceUnavailable": "Your personal space isn't available for this account.",
+    "consentRequired": "We need your consent to save your answers."
+  },
+  "validation": {
+    "birthDateInvalid": "Invalid date of birth",
+    "conditionRepeated": "Repeated diagnosis"
+  },
+  "personal": {
+    "addedByFamily": "Added by family",
+    "errors": {
+      "resultUnverified": "We couldn't confirm the result. Retry the same request before creating another one.",
+      "operationConflict": "That request was already used with different details. Review it again before continuing.",
+      "personalLimit": "You've already added 10 people. To add another, contact us.",
+      "noEmail": "Your account doesn't have a valid email address to be listed as a caregiver. Please contact us.",
+      "versionConflict": "Someone else in the care circle changed these details. Open them again to see the latest.",
+      "hospitalCircle": "Only the hospital can correct the details in its patient record. Here you can change what you call them.",
+      "personalCircle": "The summary for the hospital doctor isn't available for people added by family."
+    }
+  },
+  "access": {
+    "expired": "Your session expired. Please sign in again.",
+    "notEnabled": "Your space isn't enabled for this account.",
+    "unverified": "We couldn't verify your personal access. Try again when you're online.",
+    "retry": "Try again",
+    "signInAgain": "Sign in again",
+    "loading": "Loading your personal space…",
+    "waitAccess": "Please wait while we verify your access.",
+    "resultUnverified": "We couldn't confirm the result."
+  },
+  "home": {
+    "title": "How are you doing?",
+    "onlyYou": "Only you can see this",
+    "editProfile": "Edit my profile",
+    "sectionsLabel": "Well-being sections",
+    "today": "Today",
+    "profileTab": "My well-being profile",
+    "wellbeing": "Well-being",
+    "weeklySub": "Weekly check-in · 1 minute",
+    "notesText": "They're in your Journal. Only you can see them.",
+    "notesLink": "Go to your notes",
+    "privacy": "This space belongs to your account. The app's permissions keep it from being shared with care circle members or medical staff. It doesn't judge your caregiving."
+  },
+  "checkin": {
+    "questions": {
+      "sleep": {
+        "title": "How did you sleep last night?",
+        "options": {
+          "very_bad": "Very poorly",
+          "bad": "Poorly",
+          "fair": "Okay",
+          "good": "Well"
+        }
+      },
+      "feeling": {
+        "title": "How are you feeling emotionally?",
+        "options": {
+          "exhausted": "Exhausted",
+          "sad": "Sad",
+          "good": "Good",
+          "very_good": "Very good"
+        }
+      },
+      "ownTime": {
+        "title": "Did you have a moment for yourself?",
+        "options": {
+          "yes": "Yes",
+          "no": "No"
+        }
+      },
+      "overwhelmed": {
+        "title": "Did you feel like you couldn't take any more?",
+        "options": {
+          "much": "Yes, quite a bit",
+          "little": "A little",
+          "no": "No"
+        }
+      }
+    },
+    "short": {
+      "sleep": "Slept {answer}",
+      "ownTime": "Had a moment for yourself",
+      "ownTimeWith": "Had a moment for yourself ({activity})",
+      "noOwnTime": "No moment for yourself",
+      "overwhelmed": "Couldn't take any more: {answer}"
+    },
+    "activityLine": "Personal activity: {activity}.",
+    "activityNone": "Not recorded",
+    "title": "Check-in · {day}",
+    "correctTitle": "Correct the check-in for {day}",
+    "dayLegend": "Day for this entry",
+    "dayHint": "Today or the previous 30 days · Time zone: {zone}.",
+    "listen": "Listen to the questions and options",
+    "likes": "Things you enjoy",
+    "activityLabel": "What did you do? (optional)",
+    "activityPlaceholder": "For example, reading or walking",
+    "privateNote": "It's saved in your account. It isn't shared with your family or the doctor."
+  },
+  "hobbies": {
+    "plants": "plants",
+    "none": "none"
+  },
+  "sections": {
+    "meta": "Day {day}. Time zone {zone}. Version {version}.",
+    "notePart": "Part {n} of the note",
+    "checkinTitle": "Personal check-in"
+  },
+  "panel": {
+    "actions": {
+      "zone": "Personal time zone saved",
+      "checkin_create": "Check-in saved",
+      "checkin_correct": "Check-in corrected",
+      "note_create": "Note saved",
+      "note_correct": "Note corrected",
+      "delete": "Content deleted"
+    },
+    "privacy": "This space belongs to your account. The app's permissions keep it from being shared with care circle members or medical staff.",
+    "recordGone": "This entry is no longer available. Its content was cleared from this screen.",
+    "loadError": "We couldn't refresh your entries. Try loading them again.",
+    "checkinIncomplete": "Answer all four questions before you review. The activity is optional.",
+    "noteInvalid": "Write a note of up to 4,000 characters. It can't be blank.",
+    "receiptPending": "There's no confirmed receipt yet. You can retry the same request.",
+    "deletedConfirmed": "Content deleted. The receipt records that it happened; it doesn't bring back any content.",
+    "savedConfirmed": "{action}. Save confirmed.",
+    "uncertain": "Result unclear: the request may have been saved. Check its receipt or retry the same request.",
+    "uncertainHint": "Don't change the request until you've checked it. The receipt belongs to your account.",
+    "checkResult": "Check result",
+    "retrySame": "Retry the same request",
+    "retryRead": "Try loading again",
+    "loading": "Loading your entries…"
+  },
+  "zone": {
+    "firstTitle": "Before your first entry",
+    "title": "Your time zone",
+    "firstText": "Confirm your time zone so each entry lands on the right day.",
+    "current": "Personal time zone: {zone}. Your device doesn't change your saved time zone.",
+    "unconfirmed": "not confirmed",
+    "label": "Personal time zone",
+    "choose": "Choose a time zone",
+    "optionCurrent": "{zone} (current)",
+    "deviceHint": "We preselected this device's time zone. Check it before you confirm.",
+    "review": "Review time zone",
+    "change": "Change time zone"
+  },
+  "detail": {
+    "checkinTitle": "Check-in for {day}",
+    "noteTitle": "Private note",
+    "meta": "{day} · Time zone: {zone} · Version {version}",
+    "listen": "Listen to the saved entry",
+    "times": "Created: {created} Last saved: {updated}",
+    "correct": "Correct entry",
+    "delete": "Delete content",
+    "close": "Close details",
+    "history": "Change history",
+    "historyHint": "Only dates, actions, and versions. Replaced content isn't kept. Only your account can see this history.",
+    "historyLine": "Version {version} · {action} · {at}",
+    "moreError": "We couldn't load more history.",
+    "more": "More changes"
+  },
+  "editor": {
+    "stale": "There's a newer version. Your draft wasn't overwritten. Check what's saved and load it to edit again.",
+    "calendarChanged": "Your personal calendar changed. Your draft is still dated {day}.",
+    "updateReference": "Update the calendar and review",
+    "review": "Review before saving",
+    "discard": "Discard draft",
+    "discarded": "Draft discarded. It wasn't saved.",
+    "loadSaved": "Load the saved version and discard the draft",
+    "nothingSaved": "Nothing is saved when you close or leave the page. A draft is discarded when you leave this space."
+  },
+  "today": {
+    "saved": "Today's check-in saved",
+    "viewCorrect": "View and correct"
+  },
+  "days": {
+    "title": "Your recent days",
+    "count": "{count} of 7 days logged",
+    "range": "From {from} through {to} · your answers exactly as you chose them, with no scoring.",
+    "notLogged": "Not logged",
+    "view": "View",
+    "log": "Log",
+    "previous": "Previous seven days",
+    "backToToday": "Back to today",
+    "otherWeek": "See another week",
+    "untilLegend": "Seven days ending",
+    "listen": "Listen to the seven days",
+    "listenSummary": "From {from} through {to}. {count} of seven days logged.",
+    "note": "A day without an entry isn't a bad day. It just wasn't logged."
+  },
+  "notes": {
+    "title": "Your private notes",
+    "onlyYou": "Only you",
+    "intro": "Your family and the doctor can't see what you write here. You don't need to do a check-in to write a note.",
+    "needZone": "To write notes, first confirm your time zone in <link>Well-being</link>.",
+    "new": "New private note",
+    "editing": "Editing your note",
+    "correct": "Correct note",
+    "label": "Your note",
+    "placeholder": "Write whatever you need to get off your chest…",
+    "counter": "{count} / 4,000 characters",
+    "listenDraft": "Listen to the note draft",
+    "emptyDraft": "You haven't written a note yet.",
+    "written": "Written {day} · version {version}",
+    "open": "Open note",
+    "openDay": "from {day}",
+    "empty": "You haven't written any notes yet.",
+    "showAll": "Show all on this page ({count})",
+    "newer": "Newer notes",
+    "older": "Older notes"
+  },
+  "voice": {
+    "title": "Read-aloud language",
+    "esAR": "Spanish · Argentina",
+    "esMX": "Spanish · Mexico",
+    "esES": "Spanish · Spain",
+    "hint": "Read-aloud uses Spanish voices that your browser lists as installed on this device. If none is available, the text is still there. It isn't guaranteed to work offline. Private dictation isn't available yet."
+  },
+  "review": {
+    "title": "Review before confirming",
+    "deleteTitle": "Delete personal content",
+    "closeNotSaved": "Closing this review doesn't save anything.",
+    "listen": "Listen to the review",
+    "back": "Go back without saving",
+    "checking": "Checking that it saved…",
+    "confirmDelete": "Confirm deletion",
+    "confirmSave": "Confirm and save",
+    "zone": "Personal time zone: {zone}. It only affects new entries; your history stays where it is.",
+    "delete": "Deleting removes the content from the active database. The text and earlier answers aren't kept, and there's no trash. Private technical references stay so a retry can't bring it back. Backups follow their own retention schedule.",
+    "dayZone": "Day {day}. Time zone {zone}.",
+    "correction": "The correction replaces the previous content, which isn't kept as a version you can recover."
+  },
+  "honest": {
+    "ok": "Got it"
+  },
+  "sos": {
+    "title": "Do you have someone to talk to?",
+    "intro": "If you ever need it, here's where to start.",
+    "now": "I need to talk to someone now",
+    "appointment": "Help me get an appointment with a professional",
+    "nowTitle": "Talk to someone now",
+    "appointmentTitle": "An appointment with a professional",
+    "appointmentText": "Bata Gris can't book appointments yet. You can ask your primary care doctor or your health plan (obra social). Below, you can save their contact details to keep them handy.",
+    "callNow": "If you're in danger or feel you might hurt yourself, call {number} now ({service} in {country}).",
+    "callLocal": "If you're in danger or feel you might hurt yourself, call your local emergency services now.",
+    "callLocalArgentina": "If you're in danger or feel you might hurt yourself, call your local emergency services now (911 in Argentina).",
+    "reachOut": "If you can, text or call someone you trust right now and tell them how you're doing.",
+    "noLiveSupport": "Bata Gris doesn't have live human support yet."
+  },
+  "answerMode": {
+    "label": "How to answer",
+    "voice": "Voice",
+    "manual": "Tap",
+    "tellDay": "Talk about your day",
+    "privacy": "To protect your privacy, your voice never leaves your phone: tap the options or dictate with your keyboard's microphone."
+  },
+  "aboutYou": {
+    "title": "Before you start, tell us a little about yourself",
+    "intro": "These questions are about you, the caregiver.",
+    "birthDate": "Your date of birth",
+    "gender": "Gender",
+    "shared": "Do you share caregiving with anyone?",
+    "alone": "No, I do it on my own",
+    "saved": "Details saved",
+    "save": "Save and continue"
+  },
+  "health": {
+    "title": "Your health matters too",
+    "intro": "None of this works unless you're okay too. Answer a few questions about yourself. It takes 2 minutes.",
+    "privacy": "This is health information. Only you can see it: not your family, your doctors, or any company.",
+    "otherVoice": "Tell us in your own words: what condition do you have?",
+    "other": "Which other condition?",
+    "start": "Let's get started",
+    "sleep": "How many hours do you sleep a night?",
+    "sleepOptions": {
+      "under4": "Under 4 hours",
+      "from4to5": "4 to 5 hours",
+      "from6to7": "6 to 7 hours",
+      "over8": "8 hours or more"
+    },
+    "idea": "An idea for you",
+    "ideaText": "With so little sleep, your body can't recover. Would you like something short to read before bed?",
+    "reading": "Would you like something to read?",
+    "readingYes": "Yes, please",
+    "notNow": "Not now",
+    "tonight": "For tonight",
+    "tonightTitle": "“How to quiet your mind before sleep”",
+    "yourHealth": "Your health",
+    "chronic": "Do you have a chronic condition?",
+    "conditionList": "{count, plural, =2 {{head} and {last}} other {{head}, and {last}}}",
+    "withdraw": "Withdraw my consent and delete",
+    "consentLabel": "Consent for your health information",
+    "alreadySaved": "You had already saved chronic conditions.",
+    "keepQuestion": "Should we keep them?",
+    "keep": "Keep",
+    "delete": "Delete",
+    "optional": "It's optional and helps us remind you about your own checkups.",
+    "answer": "I want to answer",
+    "skip": "I'd rather not answer",
+    "lastVisit": "When was your last doctor's visit?",
+    "lastVisitOptions": {
+      "thisMonth": "This month",
+      "months3": "3 months ago",
+      "months6": "6 months ago",
+      "overYear": "Over a year ago"
+    },
+    "quick": "A quick question",
+    "pressure": "When did you last check your blood pressure?",
+    "pressureOptions": {
+      "thisWeek": "This week",
+      "thisMonth": "This month",
+      "dontRemember": "I don't remember",
+      "noMonitor": "I don't have a blood pressure monitor"
+    },
+    "moments": "Your moments",
+    "hobby": "Do you have a hobby?",
+    "hobbySince": "How long has it been since you did it?",
+    "hobbySinceOptions": {
+      "thisWeek": "This week",
+      "weeks": "Weeks",
+      "months": "Months",
+      "forgot": "I can't even remember"
+    },
+    "near": "Near you",
+    "activities": "Would you like us to look for activities near you?",
+    "activitiesYes": "Yes, find me something",
+    "activitiesHint": "Groups, workshops, neighborhood walks.",
+    "activitiesTitle": "Activities near you",
+    "activitiesExample": "Sample activities: check the day and place before you go.",
+    "activitiesLabel": "Sample activities",
+    "activitiesPlace": "Add your country and city to see activities near you",
+    "done": "Your health profile is saved",
+    "thanks": "Thanks for telling us. We'll remind you to take care of yourself, too.",
+    "pressureReminder": "Reminder: it's been a while since you checked your blood pressure. Could you do it this week?",
+    "visitReminder": "Your own checkups matter too: it's been a long time since you saw a doctor. Save your primary care doctor's details below so you can make an appointment."
+  },
+  "controls": {
+    "title": "Your checkups",
+    "text": "With {conditions}, regular checkups with your doctor are a good idea. Add your next appointment: it'll show up in “Your day today.”",
+    "add": "Add your own appointment"
+  },
+  "doctor": {
+    "title": "Your primary care doctor",
+    "defaultSpecialty": "Doctor",
+    "call": "Call now · {phone}",
+    "email": "Send an email",
+    "edit": "Edit",
+    "intro": "Save their details. With one tap, you can call, email, or message them on WhatsApp.",
+    "name": "Doctor's name",
+    "phone": "Phone",
+    "emailOptional": "Email (optional)",
+    "missing": "Please add a name and phone number.",
+    "saved": "Primary care doctor saved",
+    "save": "Save",
+    "later": "Later"
+  },
+  "income": {
+    "title": "Do you have your own income?",
+    "intro": "We know caregiving often affects work. We want to support you better.",
+    "legend": "Your income",
+    "options": {
+      "yes": "Yes, I work",
+      "partly": "Partly",
+      "no": "Not right now"
+    },
+    "training": "Would you like us to look for caregiver training?",
+    "trainingText": "There are training programs for caregivers that you can take remotely.",
+    "trainingToast": "We'll let you know when we have training options",
+    "trainingMore": "I'd like to know more"
+  },
+  "reminders": {
+    "title": "Your reminders",
+    "due": "It's time to take the caregiver burden scale again.",
+    "next": "Caregiver burden scale: we'll remind you on {date}.",
+    "takeNow": "Take it now",
+    "inApp": "We'll show it here in the app. We don't send notifications.",
+    "none": "You don't have any reminders of your own yet."
+  },
+  "burden": {
+    "progressError": "We couldn't save your progress. Keep going: we'll try again with your next answer.",
+    "spanishItems": "We're still waiting for the official English version of this scale. Until it arrives, the questions and answers appear in Spanish, exactly as licensed.",
+    "chartLabel": "{title}. Details in the table below.",
+    "pointLabel": "{date}: {total} out of 88, {level}",
+    "tooltip": "{total} out of 88 · {level}",
+    "outOf88": "{total} out of 88",
+    "levels": "Scale levels",
+    "repeatSuggestion": "We suggest taking it again in {months, plural, one {# month} other {# months}}.",
+    "every1": "Every month",
+    "every2": "Every 2 months",
+    "every3": "Every 3 months",
+    "noReminder": "All set. We won't remind you.",
+    "errors": {
+      "invalid": "Please check your answers: there are 22, each from 0 to 4.",
+      "identityUsed": "This assessment was already saved with different answers. Open your history again.",
+      "volumeLimit": "You've reached the maximum number of saved assessments. Delete your history to continue."
+    }
+  },
+  "weekly": {
+    "title": "How was your week?",
+    "invite": "How was your week? It's five questions and takes about a minute.",
+    "inNumber": "Your week, in one number.",
+    "lastWeek": "Your most recent check-in: week of {month} {day}.",
+    "weekOf": "Week of {month} {day}",
+    "ringLabel": "Well-being score: {score} out of 100",
+    "trend": {
+      "subio": "Your well-being went up this week.",
+      "bajo": "Your well-being went down this week.",
+      "igual": "Your well-being held steady this week."
+    },
+    "advice": {
+      "apoyo": {
+        "text": "It was a tough week. If you feel you can't take any more, talk to someone you trust or to your primary care doctor.",
+        "link": "Take the caregiver burden scale"
+      },
+      "ayuda": {
+        "text": "Asking for help isn't failing. Is there someone in your family who could take on one task this week?",
+        "link": "Add a family member"
+      },
+      "tiempo": {
+        "text": "Find 10 minutes for yourself this week: a short walk, a phone call, or a quiet cup of tea.",
+        "link": "Ideas in “For you”"
+      },
+      "sueno": {
+        "text": "Not getting enough sleep wears you down. If you can, ask someone to take over for one night this week."
+      },
+      "sosten": {
+        "text": "All things considered, it was a manageable week. Keep setting aside a little time for yourself."
+      }
+    },
+    "questions": {
+      "sueno": {
+        "title": "How much did you sleep on average?",
+        "under5": "Under 5 hours",
+        "from5to6": "5 to 6 hours",
+        "over7": "7 hours or more"
+      },
+      "cansancio": {
+        "title": "How tired did you feel?",
+        "low": "1 is not at all",
+        "high": "5 is extremely"
+      },
+      "animo": {
+        "title": "How was your mood?",
+        "low": "1 is very low",
+        "high": "5 is very good"
+      },
+      "tiempo": {
+        "title": "Did you have time for yourself?",
+        "none": "None",
+        "little": "A little",
+        "enough": "Enough"
+      },
+      "ayuda": {
+        "title": "Did anyone help you with caregiving?"
+      }
+    },
+    "notice": "It's just a guide: it doesn't measure your health or replace a doctor's visit. Only you can see it.",
+    "loadError": "We couldn't load your week. Please try again.",
+    "seeWeek": "See your week",
+    "doCheckin": "Do the weekly check-in",
+    "remindWeekly": "Remind me every week",
+    "answerAll": "Answer all five questions.",
+    "saveError": "We couldn't save. Please try again.",
+    "saved": "Your week is saved",
+    "yourAnswers": "Your answers",
+    "consent": "I agree to save my answers and my score. Only I can see them, not my family, doctors, or anyone else.",
+    "saving": "Saving…",
+    "save": "Save and see my score",
+    "yourWeek": "Your week",
+    "firstWeek": "Your first week on record.",
+    "redo": "Redo this week's check-in",
+    "deleteError": "We couldn't delete it. Please try again.",
+    "deleted": "Your weekly history was deleted",
+    "yourWeeks": "Your weeks",
+    "confirmLabel": "Confirm deletion",
+    "confirmText": "Delete all your weeks? They'll be permanently deleted and can't be recovered.",
+    "deleting": "Deleting…",
+    "deleteAll": "Yes, delete everything",
+    "deleteHistory": "Delete my history",
+    "errors": {
+      "invalid": "Please check your answers: one is missing or isn't valid.",
+      "identityUsed": "This check-in was already saved with different answers. Open your week again.",
+      "volumeLimit": "You've reached the maximum number of saved check-ins. Delete your history to continue."
+    }
+  },
+  "resources": {
+    "title": "Support resources",
+    "titleIn": "Support resources in {country}",
+    "danger": "If you're in danger or feel you might hurt yourself, call {service} now.",
+    "call": "Call {number}",
+    "linesIn": "Helplines in {country}",
+    "dangerLocal": "If you're in danger, call your local emergency number.",
+    "dangerLocalArgentina": "If you're in danger, call your local emergency number (911 in Argentina).",
+    "noLines": "We don't have helplines for your country yet.",
+    "addCountryHint": "Add your country in My profile to see helplines where you live.",
+    "changeCountry": "Change my country",
+    "addCountry": "Add my country"
+  },
+  "paraVos": {
+    "title": "For you today",
+    "sub": "Based on what you enjoy",
+    "showingNear": "Showing what's near <b>{place}</b>.",
+    "addPlace": "Add your country and city to see what's near you.",
+    "change": "Change",
+    "completeInProfile": "Add it in My profile",
+    "twoMinutes": "If you have 2 minutes",
+    "breathingKind": "Breathing",
+    "breathingItem": "An exercise to ease anxiety right now",
+    "breathingItemSub": "4-7-8 technique · guided",
+    "events": "Events this week",
+    "eventsExample": "Sample activities · we don't handle sign-ups yet.",
+    "eventsLabel": "Sample events",
+    "noInPerson": "There are no sample in-person meetups in {place} yet. Online ones are open to everyone.",
+    "likesEmptyTitle": "Tell us what you enjoy",
+    "likesEmptyText": "We tailor this space to your interests so it's truly for you.",
+    "chooseLikes": "Choose my interests",
+    "likesTitle": "Your interests",
+    "changeLikes": "Change my interests",
+    "readingTitle": "Other caregivers are reading",
+    "articles": {
+      "sayNo": "“Saying no without guilt”",
+      "dontDisappear": "“Caring without losing yourself”",
+      "caregiverNeedsCare": "“When the caregiver needs care”"
+    },
+    "soon": "Soon you'll be able to read it here",
+    "eventExample": "This is an example: we don't handle sign-ups yet"
+  },
+  "breathing": {
+    "title": "4-7-8 breathing",
+    "description": "Breathe in for 4 seconds, hold for 7, and breathe out for 8. If you feel dizzy, stop and breathe normally.",
+    "inhale": "Breathe in through your nose",
+    "hold": "Hold your breath",
+    "exhale": "Breathe out through your mouth",
+    "done": "All done. Four full cycles. How do you feel?",
+    "cycle": "Cycle {round} of 4"
+  },
+  "red": {
+    "title": "Caregiver network",
+    "sub": "You're not alone in this",
+    "example": "Sample content · the network isn't open yet.",
+    "search": "Search the network",
+    "searchPlaceholder": "By situation, area, age…",
+    "filter": "Show groups",
+    "filters": {
+      "todos": "All",
+      "adulto": "Older adult",
+      "cronico": "Chronic illness",
+      "discapacidad": "Disability",
+      "ninos": "Children"
+    },
+    "groupsTitle": "Active groups",
+    "noGroups": "No groups match that search.",
+    "states": {
+      "active": "Active",
+      "new": "New"
+    },
+    "groups": {
+      "alzheimer": {
+        "name": "Alzheimer's caregivers",
+        "sub": "234 people · active now",
+        "quote": "“A space for those caring for someone who no longer remembers, but we still do.”",
+        "tag1": "Older adult",
+        "tag2": "Dementia"
+      },
+      "cronica": {
+        "name": "Chronic illnesses",
+        "sub": "189 people · 3 messages today",
+        "quote": "“Diabetes, COPD, heart failure—the care that never ends.”",
+        "tag1": "Chronic",
+        "tag2": "Long-term"
+      },
+      "primera": {
+        "name": "First-time caregivers",
+        "sub": "97 people · very active",
+        "quote": "“For those who found themselves caregiving without quite choosing it.”",
+        "tag1": "Beginners",
+        "tag2": "Guidance"
+      },
+      "distancia": {
+        "name": "Long-distance caregiving",
+        "sub": "143 people · active",
+        "quote": "“When your loved one is in another city or country and you handle everything from afar.”",
+        "tag1": "Distance",
+        "tag2": "Coordination"
+      }
+    },
+    "likes": "Like · {count}",
+    "groupSoon": "“{name}”: in the full version, you'll have access to the group chat and meetups",
+    "notOpenNotPosted": "The network isn't open yet: your text wasn't posted",
+    "writeSomething": "Write something to share",
+    "notOpen": "The network isn't open yet",
+    "shareTitle": "Share something today",
+    "shareLabel": "What you'd like to share",
+    "sharePlaceholder": "What would you like to share with the network? A question, a win, a hard moment…",
+    "publish": "Post to the network",
+    "meetups": "Meetups",
+    "meetupsNear": "Meetups nearby · {place}",
+    "meetupsLabel": "Sample meetups",
+    "noMeetups": "There are no sample in-person meetups in {place} yet.",
+    "postsTitle": "Shared today on the network",
+    "noPosts": "There are no sample posts from {country} yet.",
+    "reply": "Reply"
+  }
+}

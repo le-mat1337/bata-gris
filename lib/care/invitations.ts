@@ -18,7 +18,7 @@ export async function careInvitation(
     p_hash = hashInviteToken(token)
   for (const fn of ["care_invitation_info", "care_account_invitation_info"] as const) {
     const { data, error } = await client.rpc(fn, { p_hash })
-    if (error) throw new CareError(503, "No pudimos comprobar el enlace. Reintentá.")
+    if (error) throw new CareError(503, "careAccess.errors.linkUnverified")
     if (data) return data
   }
   return null
@@ -30,10 +30,7 @@ export async function acceptCareInvitation(token: string, verifiedUserId: string
   for (const fn of ["care_accept", "care_account_accept"] as const) {
     const { data, error } = await client.rpc(fn, { p_hash, p_user: verifiedUserId })
     if (error)
-      throw new CareError(
-        503,
-        "No pudimos confirmar la aceptación. Ingresá y volvé a intentarlo con este enlace.",
-      )
+      throw new CareError(503, "careAccess.errors.acceptUnverified")
     if (data?.status === 200) return true
     // Solo «no existe» pasa a la otra clase de invitación; otra cuenta o un vínculo activo cortan acá.
     if (data?.code !== "unavailable") return false

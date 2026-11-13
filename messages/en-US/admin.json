@@ -1,0 +1,446 @@
+{
+  "page": {
+    "title": "Administration",
+    "description": "Sign-ups by invitation, platform usage, and care access. No clinical data.",
+    "cleanupTitle": "Cleanup of pending reviews."
+  },
+  "cleanup": {
+    "unavailable": "Automatic cleanup isn't available or hasn't been installed yet.",
+    "unscheduled": "Automatic cleanup isn't scheduled. The person in charge needs to look into it.",
+    "failed": "The last cleanup failed. The system retries every five minutes; check the service if this notice persists.",
+    "stale": "No cleanup has been confirmed in the last fifteen minutes. Check that the service is running.",
+    "ok": "Automatic cleanup is working. It runs every five minutes and doesn't require manual deletion."
+  },
+  "tabs": {
+    "label": "Administration sections",
+    "personal": "Staff",
+    "uso": "Usage",
+    "hospitales": "Hospitals",
+    "cuidado": "Care",
+    "web": "Website"
+  },
+  "states": {
+    "invitation": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "revoked": "Revoked",
+      "expired": "Expired"
+    },
+    "reset": {
+      "pending": "Pending",
+      "used": "Used",
+      "revoked": "Revoked",
+      "expired": "Expired"
+    },
+    "care": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "revoked": "Revoked",
+      "expired": "Expired",
+      "processing": "Processing · result not yet verified",
+      "failed": "Failed",
+      "used": "Used"
+    }
+  },
+  "common": {
+    "createInvitation": "Create invitation",
+    "creating": "Creating…",
+    "inviteAnother": "Invite someone else",
+    "fullName": "Full name",
+    "email": "Email",
+    "name": "Name",
+    "license": "License number",
+    "optional": "(optional)",
+    "earlier": "Past · {count}",
+    "expires": "expires {when}",
+    "resend": "Resend<sr> the invitation for {name}</sr>",
+    "revokeInvitationButton": "Revoke<sr> {name}'s invitation</sr>",
+    "inviteAgain": "Invite<sr> {name}</sr> again",
+    "revokeInvitationTitle": "Revoke the invitation for {name}?",
+    "revokeInvitationDescription": "The link will no longer work to create the account.",
+    "revoke": "Revoke",
+    "chooseHospital": "Choose a hospital",
+    "linkCopied": "Link copied.",
+    "copyManually": "Select the link in the field and copy it.",
+    "cancel": "Cancel",
+    "actions": "Actions",
+    "previous": "Previous",
+    "next": "Next",
+    "showing": "Showing {from}–{to} of {total}",
+    "doctor": "Doctor",
+    "secretary": "Receptionist",
+    "accountActive": "Account active",
+    "accountDeactivated": "Account deactivated",
+    "professionalProfile": "Professional profile",
+    "saving": "Saving…",
+    "saveChanges": "Save changes",
+    "password": "Password",
+    "generating": "Generating…",
+    "resetPassword": "Reset password",
+    "accountStatus": "Account status",
+    "deactivateAccount": "Deactivate account",
+    "reactivateAccount": "Reactivate account",
+    "deactivateHint": "Blocks access without deleting any data. You can undo this at any time.",
+    "deactivateTitle": "Deactivate {name}'s account?",
+    "sent": "We emailed {what, select, reset {the password reset link} other {the invitation}} to {email}. If it doesn't arrive, share the link:"
+  },
+  "actions": {
+    "genericError": "We couldn't complete the action. Please try again.",
+    "mailFailed": "We couldn't send the email. Share the link now: it's shown only once.",
+    "shareNow": "Done. Send them the link now: it's shown only once.",
+    "invalidInvitation": "Some details aren't valid. Check the hospital, name, and email, and, if you entered them, the license number and days until expiration.",
+    "duplicateInvitation": "There's already a pending invitation for that email.",
+    "duplicateOtherInvitation": "There's already another pending invitation for that email.",
+    "renewFailed": "We couldn't create the new link. The invitation may have been accepted, or the hospital may be inactive.",
+    "resetDuplicate": "There's already a pending password reset for this doctor. Revoke it before creating another one.",
+    "resetDeactivated": "The account is deactivated. Reactivate it before resetting the password.",
+    "invalidProfile": "Some details aren't valid. Check the name and license number.",
+    "profileUpdated": "Profile updated."
+  },
+  "validation": {
+    "hospitalChoice": "Choose a hospital or enter the name of the new center",
+    "licenseMin": "The license number must be at least 2 characters"
+  },
+  "personal": {
+    "searchLabel": "Search staff",
+    "searchPlaceholder": "Search by name, email, or license number",
+    "invite": "Invite staff",
+    "pendingTitle": "Pending invitations",
+    "pendingSub": "The link is shown only once, when it's created.",
+    "noPending": "No pending invitations.",
+    "resetsTitle": "Password resets",
+    "resetsSub": "Single-use links created from “Manage” or requested by the person.",
+    "resetMeta": "{email} · {self, select, true {requested by the person} other {created}} {created} · expires {expires}",
+    "revokeResetTitle": "Revoke the password reset for {name}?",
+    "revokeResetDescription": "The link will stop working.",
+    "revokeReset": "Revoke<sr> the password reset for {name}</sr>",
+    "noResets": "No pending password resets.",
+    "pastReset": "{name} · created {created}",
+    "doctorsTitle": "Doctors with an account",
+    "doctorsSub": "Edit the professional profile, deactivate the account, or create a password reset link.",
+    "columns": {
+      "doctor": "Doctor",
+      "license": "License no.",
+      "joined": "Added",
+      "account": "Account"
+    },
+    "active": "Active",
+    "deactivated": "Deactivated",
+    "manage": "Manage<sr> {name}'s account</sr>",
+    "noMatch": "No doctors match your search.",
+    "noDoctors": "No doctors have an account yet.",
+    "inviteDescription": "They'll get a single-use link by email. You can also share it on WhatsApp.",
+    "renewTitle": "Resend {name}'s invitation",
+    "unnamedAccount": "Unnamed account"
+  },
+  "inviteForm": {
+    "hospital": "Hospital or practice",
+    "newCenter": "New center…",
+    "sameCenter": "People at the same center see the same patients.",
+    "newCenterName": "Name of the new center",
+    "newCenterPlaceholder": "Dr. Smith's practice",
+    "role": "Role",
+    "doctorHint": "Uses the clinical app: consultations, patients, and schedule.",
+    "secretaryHint": "Schedule and administrative patient data only.",
+    "licenseHint": "If you don't know it, the doctor can add it after signing in.",
+    "options": "Options",
+    "expiresIn": "Expires in",
+    "days": "days",
+    "expiresDefault": "If left blank, it expires in 14 days."
+  },
+  "renew": {
+    "done": "Done",
+    "info": "A new link is created with the same details and expires in 14 days.",
+    "previousStops": "The previous link will stop working.",
+    "create": "Create new link"
+  },
+  "doctor": {
+    "joined": "Added on {date}",
+    "resetHint": "Creates a single-use link so they can choose a new password.",
+    "deactivatedHint": "Account deactivated. Reactivate it before resetting the password.",
+    "deactivateDescription": "They won't be able to sign in. Their data is kept, and you can reactivate the account whenever you want."
+  },
+  "legacy": {
+    "inviteLinkLabel": "Invitation link (copy it now)",
+    "hospital": "Hospital",
+    "selectHospital": "Select a hospital",
+    "expiresInDays": "Expires in (days, optional)",
+    "manage": "Manage",
+    "deactivatedHint": "Account deactivated. Reactivate it before resetting."
+  },
+  "share": {
+    "expires": "Expires on {day}.",
+    "subjects": {
+      "invite": "Your invitation to BataGris",
+      "reset": "Choose a new password for BataGris",
+      "careInvite": "Your invitation to Bata Gris"
+    },
+    "messages": {
+      "invite": "Hi {name}, I'm inviting you to try BataGris. Activate your account with this link (it's personal and can only be used once):\n{link}\n{expires}",
+      "reset": "Hi {name}, use this link to choose a new password for BataGris (it's personal and can only be used once):\n{link}\n{expires}",
+      "careInvite": "Hi {name}, I'm inviting you to try Bata Gris to organize your family's care. Create your account with this link (it's personal and can only be used once):\n{link}\n{expires}"
+    },
+    "resetLink": "Password reset link",
+    "inviteLink": "Invitation link",
+    "copy": "Copy",
+    "mail": "Email"
+  },
+  "usage": {
+    "summary": "Usage summary",
+    "cards": {
+      "activeDoctors": "Active doctors",
+      "activeDoctorsHint": "of {total} with an account",
+      "consultations": "Consultations",
+      "consultationsHint": "created",
+      "confirmed": "Confirmed",
+      "confirmedHint": "{rate}% of consultations",
+      "audio": "Audio recorded",
+      "audioHint": "in {count, plural, one {# consultation} other {# consultations}} with audio",
+      "pdf": "PDFs downloaded",
+      "lastActivity": "Last activity"
+    },
+    "duration": {
+      "lessThanMinute": "under 1 min",
+      "hoursMinutes": "{hours} hr {minutes} min",
+      "minutes": "{minutes} min"
+    },
+    "noActivity": "No activity",
+    "modality": {
+      "audio": "audio {count}",
+      "manual": "typed {count}",
+      "mixed": "mixed {count}",
+      "unknown": "no data {count}"
+    },
+    "feedback": "Useful {useful} · not useful {notUseful}",
+    "recorded": "{total} · {average} per consultation",
+    "table": {
+      "empty": "No doctors with an account to show.",
+      "region": "Usage by doctor (scrolls sideways)",
+      "columns": {
+        "doctor": "Doctor",
+        "consultations": "Consultations",
+        "confirmed": "Confirmed",
+        "audio": "Audio",
+        "modality": "Input method",
+        "pdf": "PDFs",
+        "followUps": "Follow-ups",
+        "feedback": "AI feedback",
+        "lastActivity": "Last activity"
+      },
+      "withSummary": "with summary {summarized} · with AI {ai}",
+      "confirmedRate": "{count} · {rate}%",
+      "mobileConsultations": "{total} · {confirmed} confirmed"
+    },
+    "range": {
+      "label": "Range",
+      "long": {
+        "days7": "Last 7 days",
+        "days30": "Last 30 days",
+        "days90": "Last 90 days",
+        "all": "All time"
+      },
+      "short": {
+        "days7": "7 days",
+        "days30": "30 days",
+        "days90": "90 days",
+        "all": "All"
+      }
+    },
+    "noActivityInRange": "No activity in this range. Try “All.”",
+    "byDoctor": "By doctor",
+    "byDoctorSub": "Aggregated usage data, with no clinical content. Sorted by last activity."
+  },
+  "web": {
+    "title": "Website inquiries",
+    "description": "Submissions from the form on labatagris.com. They're also emailed to info@labatagris.com. They're deleted automatically after 12 months.",
+    "markError": "We couldn't mark it as seen. Please try again.",
+    "loadError": "We couldn't load the inquiries. Reload to try again.",
+    "empty": "No unseen inquiries.",
+    "profiles": {
+      "profesional": "Professional",
+      "familiar": "Family member",
+      "empresa": "Company"
+    },
+    "received": "Received {when}",
+    "markSeen": "Mark as seen<sr> ({name})</sr>"
+  },
+  "hospitals": {
+    "changeSaved": "Change saved",
+    "saveFailed": "We couldn't save the change",
+    "title": "Hospitals",
+    "newHospital": "New hospital",
+    "meta": "{city} time · {count, plural, one {# person} other {# people}}",
+    "active": "Active",
+    "inactive": "Inactive",
+    "edit": "Edit<sr> {name}</sr>",
+    "staffTitle": "Staff at each hospital",
+    "staffSub": "Doctors and receptionists with access to a hospital.",
+    "searchLabel": "Search by hospital or person",
+    "searchPlaceholder": "Search by name or email",
+    "hospitalFilter": "Hospital",
+    "all": "All",
+    "reactivate": "Reactivate<sr> {name}</sr>",
+    "deactivateDescription": "They'll lose work access. Their data is kept, and you can reactivate the account later.",
+    "deactivate": "Deactivate",
+    "deactivateButton": "Deactivate<sr> {name}</sr>",
+    "noMatch": "No one matches your search.",
+    "editTitle": "Edit hospital",
+    "createTitle": "Create hospital",
+    "sheetDescription": "Name, time zone, and status.",
+    "zone": "Time zone",
+    "zoneHint": "Sets the time used for the hospital's schedule and dates.",
+    "activeHospital": "Active hospital",
+    "activeHint": "Inactive hospitals don't appear when you invite staff.",
+    "save": "Save hospital",
+    "resetLinkButton": "Password reset link<sr> for {name}</sr>"
+  },
+  "care": {
+    "loadHospitalsError": "We couldn't load the hospitals. Reload to try again.",
+    "searchFailed": "We couldn't search. Please try again.",
+    "linkMailed": "Link created and emailed. If it doesn't arrive, copy it and share it.",
+    "linkCreated": "Link created. Copy it and share it through your usual channel.",
+    "replayed": "Operation verified. The link was shown only once. If you lost it, revoke it and create a new one.",
+    "changeConfirmed": "Change confirmed.",
+    "detailRefreshFailed": "Change confirmed, but we couldn't refresh the details. Select the patient record again to check.",
+    "unconfirmed": "We couldn't confirm the operation.",
+    "checkResult": "Check the result of the same request",
+    "requests": {
+      "title": "Access requests",
+      "sub": "People who requested a code from the care portal's welcome page.",
+      "loadError": "We couldn't load the requests. Reload to try again.",
+      "empty": "No requests yet.",
+      "requested": "Requested a code {when}",
+      "useEmail": "Use this email<sr> ({mail})</sr>",
+      "prefillHint": "It's filled in under “Invite to the care portal” and in the invitation for the patient record you choose."
+    },
+    "record": {
+      "title": "Invite to a patient record",
+      "sub": "The code is the invitation link. It gives access to the care space, not the full clinical history.",
+      "hospital": "Active hospital",
+      "search": "Name or ID on the patient record",
+      "searchButton": "Search records",
+      "results": "Patient record results",
+      "noResults": "We didn't find any patient records at that hospital.",
+      "loadFailed": "We couldn't load the patient record. Select it again.",
+      "born": "born {date}",
+      "birthUnknown": "date of birth not recorded",
+      "more": "Show more records"
+    },
+    "link": {
+      "title": "Link created",
+      "copy": "Copy link",
+      "onlyOnce": "This link is shown only once."
+    },
+    "detail": {
+      "label": "Patient record access",
+      "idCopied": "Patient record ID copied.",
+      "idValue": "Patient record ID: {id}",
+      "copyId": "Copy patient record ID"
+    },
+    "invite": {
+      "title": "New invitation",
+      "email": "Recipient's email",
+      "name": "Recipient's name",
+      "kind": "Membership type",
+      "caregiver": "Caregiver",
+      "caregiverHint": "A family member or someone who provides support.",
+      "patient": "Patient",
+      "patientHint": "The person the record belongs to.",
+      "verified": "I verified that the recipient account belongs to this patient.",
+      "relationship": "Care relationship",
+      "relationshipPlaceholder": "For example: daughter",
+      "authorizedBy": "Authorized by",
+      "byPatientHint": "The record holder authorized it.",
+      "representative": "Representative",
+      "byRepresentativeHint": "Their legal representative authorized it.",
+      "reference": "Administrative reference for the authorization",
+      "referenceHint": "10 to 500 characters. No clinical data or attached documents.",
+      "validity": "Valid for 14 days. Members can also invite family members as caregivers from the portal; administrators can revoke any access."
+    },
+    "memberships": {
+      "title": "Memberships",
+      "empty": "No memberships.",
+      "added": "added {when}",
+      "left": "left the care circle {when}",
+      "revokedAt": "revoked {when}",
+      "revoked": "Revoked",
+      "active": "Active",
+      "resetTitle": "Create password reset",
+      "resetDescription": "{staff, select, true {This account also has a staff profile. } other {}}The link lets them change the password for the whole account, including other areas. It's valid for 3 days and doesn't change permissions.",
+      "resetLabel": "Create reset link",
+      "resetButton": "Create reset link<sr> for {name}</sr>",
+      "revokeTitle": "Revoke membership",
+      "revokeDescription": "Removes access to this patient record. The account, its other memberships, and its work access are kept.",
+      "revokeButton": "Revoke membership<sr> for {name}</sr>",
+      "memberFallback": "Member",
+      "emailUnavailable": "Not available",
+      "accountFallback": "Care account"
+    },
+    "invitations": {
+      "title": "Invitations",
+      "empty": "No invitations.",
+      "created": "created {when}",
+      "fromCircle": "from the care circle, by {name}",
+      "someMember": "a member",
+      "check": "Administrative check",
+      "identityVerified": "Patient identity verified",
+      "authorization": "{relationship} · Authorized by: {by, select, patient {patient} other {representative}} · {reference}",
+      "recordedBy": "Recorded by: {id}",
+      "revokeTitle": "Revoke invitation",
+      "revokeDescription": "The link can no longer be used to accept the invitation. If it was already accepted, you'll need to revoke the membership.",
+      "revokeButton": "Revoke invitation<sr> for {name}</sr>"
+    },
+    "resets": {
+      "title": "Password resets for linked accounts",
+      "empty": "No password resets.",
+      "expires": "Expires {when}",
+      "revokeTitle": "Revoke password reset",
+      "revokeDescription": "Prevents the link from being used again. If the password change was already sent to the account service, revoking it can't cancel that request."
+    },
+    "dialog": {
+      "checking": "Checking…",
+      "confirm": "Confirm"
+    },
+    "portal": {
+      "title": "Invite to the care portal",
+      "sub": "For someone caring for a family member who has no patient record at a hospital. They'll get an email to create their account, and then they can add the person they care for.",
+      "createFailed": "We couldn't create the invitation.",
+      "revokeFailed": "We couldn't revoke it.",
+      "created": "Invitation created. Send them the link now: it's shown only once.",
+      "pendingList": "Pending care portal invitations"
+    }
+  },
+  "errors": {
+    "notAvailable": "Not available",
+    "invalidData": "Invalid data",
+    "invalidZone": "Invalid time zone",
+    "hospitalSaveFailed": "We couldn't save the hospital. The time zone can't be changed if there are appointments on record.",
+    "accountUnavailable": "Account not available",
+    "ownAccount": "You can't deactivate your own account here",
+    "statusFailed": "We couldn't change the status",
+    "invalidRequest": "Invalid request",
+    "authorizationsUnverified": "We couldn't verify the authorizations.",
+    "searchInvalid": "Check the hospital and the search (up to 100 characters).",
+    "searchFailed": "We couldn't search the patient records. Please try again.",
+    "recordUnverified": "We couldn't verify the patient record.",
+    "recordUnavailable": "Patient record not available",
+    "membershipsUnverified": "We couldn't verify the memberships.",
+    "accountsUnverified": "We couldn't verify the accounts.",
+    "commandInvalid": "Check the details and the required authorization.",
+    "commandUnconfirmed": "We couldn't confirm the operation. Check the result by repeating the same request.",
+    "accessUnavailable": "Access not available. Check the patient record, the account, and the hospital.",
+    "revokeUnconfirmed": "We couldn't confirm the operation. Check the result.",
+    "invitationUnavailable": "Invitation not available.",
+    "unconfirmedCheckList": "We couldn't confirm the operation. Check the list before trying again.",
+    "checkMailAndName": "Check the email and the name.",
+    "codes": {
+      "pendingInvitation": "There's already a pending invitation for that email or for the patient. Review or revoke it before creating another one.",
+      "activeMembership": "That account already has an active membership, or the record already has a patient linked.",
+      "operationConflict": "That operation ID belongs to a different request.",
+      "alreadyAccepted": "The invitation was already accepted. To remove access, revoke the membership.",
+      "pendingReset": "There's a password reset pending or in progress. Revoke it before creating another one.",
+      "resetFinished": "The password reset is already finished and can't be revoked.",
+      "activeAccount": "That person already has a care portal account."
+    }
+  }
+}

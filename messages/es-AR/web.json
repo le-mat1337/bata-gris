@@ -1,0 +1,42 @@
+{
+  "skipToContent": "Saltar al contenido",
+  "nav": {
+    "home": "{brand}, inicio de la página",
+    "main": "Principal"
+  },
+  "mockLabel": "Ejemplo de la plataforma: {title}",
+  "fab": "Solicitar una demo",
+  "mailFallback": "nuestro mail",
+  "form": {
+    "honeypot": "Sitio web",
+    "profiles": {
+      "profesional": "Profesional de la salud",
+      "familiar": "Familiar que cuida",
+      "empresa": "Empresa o institución"
+    },
+    "fields": {
+      "nombre": "Nombre",
+      "especialidad": "Especialidad",
+      "institucion": "Institución",
+      "pais": "País",
+      "mail": "Mail",
+      "whatsapp": "WhatsApp",
+      "aQuien": "¿A quién cuidás?",
+      "contacto": "Mail o WhatsApp",
+      "horario": "Mejor horario para contactarte",
+      "empresa": "Empresa",
+      "colaboradores": "Cantidad de colaboradores",
+      "cargo": "Cargo"
+    },
+    "errors": {
+      "profile": "Elegí si sos profesional, familiar o empresa.",
+      "required": "Completá «{field}».",
+      "tooLong": "Es demasiado largo.",
+      "email": "Revisá el mail.",
+      "contact": "Escribí un mail o un número de WhatsApp.",
+      "phone": "Revisá el número.",
+      "messageTooLong": "Puede tener hasta 1000 caracteres.",
+      "robot": "Marcá la casilla para enviar."
+    }
+  }
+}

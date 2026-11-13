@@ -1,25 +1,30 @@
 "use client"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
 import {
   attachmentTypes,
   commandProblem,
   daysBetween,
   emptyContent,
   endFromDays,
-  frequencies,
+  frequencyKeys,
+  frequencyLabel,
   instructionCommandSchema,
   instructionDetailSchema,
   instructionReceiptSchema,
   MAX_ATTACHMENT_BYTES,
+  MOMENT_KEYS,
   regimen,
   validDate,
   type CareInstruction,
   type InstructionCommand,
   type InstructionContent,
   type InstructionDetail,
+  type InstructionProblem,
 } from "@/lib/care/instructions"
 import type { CarePatientSummary } from "@/lib/care/contracts"
-import { actionLabels, instructionTitle } from "./instruction-summary"
+import { formatDateTime } from "@/lib/i18n/format"
+import { instructionTitle } from "./instruction-summary"
 import { preparePhoto, PhotoPrepareError } from "@/lib/care/image-prepare"
 import type { AssistReference } from "@/lib/care/assistance"
 import { CareFieldGuide, type GuidedField } from "./field-guide"
@@ -64,6 +69,9 @@ export function InstructionEditor({
   onCancel,
   onDenied,
 }: Props) {
+  const t = useTranslations("careInstructions")
+  const tw = useTranslations("careWellbeing")
+  const locale = useLocale()
   const [checklist, setChecklist] = useState(false)
   const [addDoctor, setAddDoctor] = useState(true)
   const [content, setContent] = useState<InstructionContent>(
@@ -116,9 +124,9 @@ export function InstructionEditor({
       setError(message)
       input.value = ""
     }
-    if (!attachmentTypes.includes(selected.type as (typeof attachmentTypes)[number])) return reject("Usá una foto JPEG/PNG o PDF de hasta 3 MB.")
+    if (!attachmentTypes.includes(selected.type as (typeof attachmentTypes)[number])) return reject(t("errors.attachmentType"))
     if (selected.type === "application/pdf") {
-      if (selected.size > MAX_ATTACHMENT_BYTES) return reject("Usá una foto JPEG/PNG o PDF de hasta 3 MB.")
+      if (selected.size > MAX_ATTACHMENT_BYTES) return reject(t("errors.attachmentType"))
       setFile(selected)
       return
     }
@@ -127,7 +135,7 @@ export function InstructionEditor({
       const prepared = await preparePhoto(selected)
       if (alive.current && run === attachRun.current) setFile(prepared)
     } catch (e) {
-      if (alive.current && run === attachRun.current) reject(e instanceof PhotoPrepareError ? e.message : "No pudimos preparar la foto. Probá con otra.")
+      if (alive.current && run === attachRun.current) reject(e instanceof PhotoPrepareError ? t(`photo.${e.code}`) : t("photo.prepareFailed"))
     } finally {
       if (alive.current && run === attachRun.current) setPreparing(false)
     }
@@ -196,10 +204,10 @@ export function InstructionEditor({
     const c = makeCommand(),
       parsed = instructionCommandSchema.safeParse(c)
     // The specific rule comes first: the schema alone only knows "out of limits" (HAL-04/05).
-    const problem = commandProblem(c) ?? (!parsed.success ? "Revisá los campos y sus límites." : null)
+    const problem: InstructionProblem | "limits" | null = commandProblem(c) ?? (!parsed.success ? "limits" : null)
     if (problem) {
-      const fieldId = problemField(problem)
-      setError(problem)
+      const fieldId = problem === "limits" ? null : (PROBLEM_FIELDS[problem] ?? null)
+      setError(t(`problems.${problem}`))
       setInvalid(fieldId)
       requestAnimationFrame(() => {
         const el = fieldId ? root.current?.querySelector<HTMLElement>(`#${fieldId}`) : null
@@ -213,22 +221,23 @@ export function InstructionEditor({
     setReview(true)
   }
   async function request(url: string, init?: RequestInit) {
-    if (!allowed.current) throw Error("Acceso pendiente")
+    // Errores internos: nunca se muestran (send/reconcile muestran su propio aviso).
+    if (!allowed.current) throw Error("access-pending")
     const res = await fetch(url, {
       ...init,
       cache: "no-store",
       signal: AbortSignal.timeout(15000),
     })
-    if (!alive.current) throw Error("Contexto cerrado")
+    if (!alive.current) throw Error("context-closed")
     if (res.status === 401 || res.status === 404) {
       onDenied()
-      throw Error("Acceso no disponible")
+      throw Error("access-unavailable")
     }
     return res
   }
   async function latest() {
     const res = await request(`${base}/${id}`)
-    if (!res.ok) throw Error("No pudimos comprobar la versión guardada.")
+    if (!res.ok) throw Error("saved-version-unverified")
     return instructionDetailSchema.parse(await res.json())
   }
   async function send(value: Pending) {
@@ -288,9 +297,7 @@ export function InstructionEditor({
     } catch {
       if (alive.current) {
         setPhase("uncertain")
-        setError(
-          "No sabemos si se guardó. Conservamos esta carga en esta pestaña; comprobá el resultado antes de continuar. Si salís, consultá el listado antes de cargarlo otra vez.",
-        )
+        setError(t("editor.uncertain"))
       }
     } finally {
       running.current = false
@@ -306,16 +313,14 @@ export function InstructionEditor({
       const data = await res.json()
       if (data.pending === true) {
         setAbsent(true)
-        setError(
-          "Todavía no hay un guardado confirmado para esta operación. Podés reintentar la misma carga.",
-        )
+        setError(t("editor.notSavedYet"))
       } else {
         instructionReceiptSchema.parse(data)
         onSaved(saved())
       }
     } catch {
       if (alive.current)
-        setError("No pudimos comprobar el resultado. Reintentá cuando tengas conexión.")
+        setError(t("editor.reconcileFailed"))
     } finally {
       running.current = false
     }
@@ -332,28 +337,27 @@ export function InstructionEditor({
   const m = content.medication,
     locked = !enabled || phase !== "editing" || Boolean(conflict)
   const fields: GuidedField[] = editingContent ? [
-    {id:"receivedText",label:"Texto recibido",value:content.receivedText || "",set:v=>field("receivedText",v),max:8000,required:!m},
+    {id:"receivedText",label:t("summary.receivedText"),value:content.receivedText || "",set:v=>field("receivedText",v),max:8000,required:!m},
     ...(m ? [
-      {id:"name",label:"Nombre del medicamento",value:m.name,set:(v:string)=>med("name",v),max:200,required:true},
-      {id:"dose",label:"Dosis o cantidad",value:m.dose || "",set:(v:string)=>med("dose",v),max:200},
-      {id:"unit",label:"Unidad",value:m.unit || "",set:(v:string)=>med("unit",v),max:100},
-      {id:"frequency",label:"Frecuencia recibida",value:m.frequency || "",set:(v:string)=>setContent(c=>({...c,medication:{...c.medication!,frequency:(v || null) as typeof m.frequency,customFrequency:v === "custom" ? c.medication!.customFrequency : null}})),options:[{value:"",label:"No informada"},...Object.entries(frequencies).map(([value,label])=>({value,label}))],help:"Dos veces al día no significa cada doce horas."},
-      ...(m.frequency === "custom" ? [{id:"customFrequency",label:"Frecuencia personalizada literal",value:m.customFrequency || "",set:(v:string)=>med("customFrequency",v),max:500}] : []),
-      {id:"moment",label:"Momento o condiciones",value:m.moment || "",set:(v:string)=>med("moment",v),max:500,help:"Mañana y noche no fija horas."},
-      {id:"startDate",label:"Inicio recibido",value:m.startDate || "",set:(v:string)=>dates("startDate",v),type:"date" as const,help:"Si no sabés cuándo empezó, dejalo vacío. No es la fecha de carga."},
-      {id:"durationDays",label:"Cantidad de días",value:String(m.durationDays ?? ""),set:(v:string)=>dates("durationDays",v),type:"number" as const},
-      {id:"endDate",label:"Fin recibido",value:m.endDate || "",set:(v:string)=>dates("endDate",v),type:"date" as const},
-      {id:"note",label:"Nota compartida",value:content.note || "",set:(v:string)=>field("note",v),max:2000},
+      {id:"name",label:t("editor.medName"),value:m.name,set:(v:string)=>med("name",v),max:200,required:true},
+      {id:"dose",label:t("editor.guide.dose"),value:m.dose || "",set:(v:string)=>med("dose",v),max:200},
+      {id:"unit",label:t("editor.unit"),value:m.unit || "",set:(v:string)=>med("unit",v),max:100},
+      {id:"frequency",label:t("editor.guide.frequency"),value:m.frequency || "",set:(v:string)=>setContent(c=>({...c,medication:{...c.medication!,frequency:(v || null) as typeof m.frequency,customFrequency:v === "custom" ? c.medication!.customFrequency : null}})),options:[{value:"",label:t("summary.notInformedF")},...frequencyKeys.map((value)=>({value,label:frequencyLabel(value,t)}))],help:t("editor.guide.frequencyHelp")},
+      ...(m.frequency === "custom" ? [{id:"customFrequency",label:t("editor.guide.customFrequency"),value:m.customFrequency || "",set:(v:string)=>med("customFrequency",v),max:500}] : []),
+      {id:"moment",label:t("summary.moment"),value:m.moment || "",set:(v:string)=>med("moment",v),max:500,help:t("editor.guide.momentHelp")},
+      {id:"startDate",label:t("editor.guide.start"),value:m.startDate || "",set:(v:string)=>dates("startDate",v),type:"date" as const,help:t("editor.guide.startHelp")},
+      {id:"durationDays",label:t("editor.guide.days"),value:String(m.durationDays ?? ""),set:(v:string)=>dates("durationDays",v),type:"number" as const},
+      {id:"endDate",label:t("editor.guide.end"),value:m.endDate || "",set:(v:string)=>dates("endDate",v),type:"date" as const},
+      {id:"note",label:t("summary.sharedNote"),value:content.note || "",set:(v:string)=>field("note",v),max:2000},
     ] : []),
-    {id:"source",label:"Fuente declarada",value:content.source || "",set:v=>field("source",v),max:500},
-    {id:"professional",label:"Profesional declarado",value:content.professional || "",set:v=>field("professional",v),max:200},
-    {id:"indicationDate",label:"Fecha de la indicación",value:content.indicationDate || "",set:v=>field("indicationDate",v),type:"date"},
-  ] : [{id:"reason",label:"Motivo declarado del cambio",value:reason,set:setReason,max:1000,required:true}]
+    {id:"source",label:t("summary.sourceDeclared"),value:content.source || "",set:v=>field("source",v),max:500},
+    {id:"professional",label:t("summary.professionalDeclared"),value:content.professional || "",set:v=>field("professional",v),max:200},
+    {id:"indicationDate",label:t("summary.indicationDate"),value:content.indicationDate || "",set:v=>field("indicationDate",v),type:"date"},
+  ] : [{id:"reason",label:t("editor.guide.reason"),value:reason,set:setReason,max:1000,required:true}]
   // Notas del prototipo: 🩷 la del familiar (paciente) y 🤍 la de quien cuida. Cada cuenta escribe la propia.
   const own = patient.role === "patient"
-  const ownNotePlaceholder = own
-    ? "Lo que nota el familiar · ej: le cae mal con el estómago vacío..."
-    : "Tu observación · ej: recordar darlo con el desayuno, tiene alergia al..."
+  const ownNotePlaceholder = own ? t("editor.notePlaceholderPatient") : t("editor.notePlaceholderCarer")
+  const longDate = (v: string) => formatDateTime(locale, new Date(v + "T12:00:00"), { day: "numeric", month: "long" })
   const fieldClass = "cuidado-field"
   const err = (fid: string) => ({ "aria-invalid": invalid === fid || undefined, "aria-describedby": invalid === fid ? `${id}-error` : undefined })
   return (
@@ -364,24 +368,22 @@ export function InstructionEditor({
       role="region"
       aria-label={
         target.action === "create"
-          ? `Nueva carga de ${target.kind === "medication" ? "medicación" : "indicación"} para ${patient.name}`
-          : `${actionLabels[target.action]} · ${patient.name}`
+          ? t("editor.regionNew", { kind: target.kind, name: patient.name })
+          : `${t(`actions.${target.action}`)} · ${patient.name}`
       }
     >
       <h2 tabIndex={-1} ref={heading} className="text-[1.125rem] font-medium focus:outline-none">
         {phase === "uncertain"
-          ? "Comprobar guardado"
+          ? t("editor.headings.uncertain")
           : conflict
-            ? "Hay otra versión guardada"
+            ? t("editor.headings.conflict")
             : review
-              ? "Confirmá antes de guardar"
+              ? t("editor.headings.review")
               : target.action === "create"
-                ? m
-                  ? "Paso 1 de 2 · Completar"
-                  : "Paso 1 de 2 · Completar"
+                ? t("editor.headings.step1")
                 : target.action === "correct"
-                  ? `Corregir ${instructionTitle(content)}`
-                  : `${target.action === "suspend" ? "Pausar" : target.action === "resume" ? "Reanudar" : "Sacar de la lista"}: ${instructionTitle(content)}`}
+                  ? t("editor.headings.correct", { title: instructionTitle(content, t) })
+                  : t("editor.headings.change", { action: target.action, title: instructionTitle(content, t) })}
       </h2>
       <CareMessageAudio text={error} />
       {error && (
@@ -392,7 +394,7 @@ export function InstructionEditor({
       {conflict && (
         <div className="space-y-3">
           <p>
-            Tu edición sigue acá. Versión guardada: {conflict.current.version}, de {conflict.current.reviewer.name}: {regimen(conflict.current.content)}
+            {t("editor.conflictText", { version: conflict.current.version, name: conflict.current.reviewer.name, regimen: regimen(conflict.current.content, t) })}
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -412,7 +414,7 @@ export function InstructionEditor({
                 setError("")
               }}
             >
-              Usar la guardada
+              {t("editor.useSaved")}
             </button>
             {editingContent && conflict.current.state !== "archived" && (
               <button
@@ -422,10 +424,10 @@ export function InstructionEditor({
                   setVersion(conflict.current.version)
                   setConflict(null)
                   setReview(false)
-                  setError("Conservaste tu edición. Tocá Revisar para verla sobre la versión más reciente.")
+                  setError(t("editor.keptMine"))
                 }}
               >
-                Conservar la mía
+                {t("editor.keepMine")}
               </button>
             )}
           </div>
@@ -434,11 +436,11 @@ export function InstructionEditor({
       {phase === "uncertain" && (
         <div className="flex flex-wrap gap-2">
           <button type="button" className="cuidado-btn" disabled={!enabled} onClick={() => void reconcile()}>
-            Comprobar resultado
+            {t("editor.checkResult")}
           </button>
           {absent && (
             <button type="button" className="cuidado-btn-outline" disabled={!enabled} onClick={() => pending.current && void send(pending.current)}>
-              Reintentar
+              {t("editor.retry")}
             </button>
           )}
         </div>
@@ -446,17 +448,20 @@ export function InstructionEditor({
       {!conflict && phase !== "uncertain" && review && (
         <div className="space-y-3 rounded-2xl bg-care-purple-soft p-4">
           <p className="font-medium">
-            {target.kind === "medication" || !editingContent ? `${instructionTitle(content)}` : (content.receivedText ?? "")}
+            {target.kind === "medication" || !editingContent ? instructionTitle(content, t) : (content.receivedText ?? "")}
           </p>
-          <p>{editingContent ? regimen(content) : `${actionLabels[target.action]}: ${reason}`}</p>
+          <p>{editingContent ? regimen(content, t) : `${t(`actions.${target.action}`)}: ${reason}`}</p>
           <p className="text-[0.9375rem] text-care-muted">
-            {content.professional ? `Indicó ${content.professional} · para` : "Para"} {patient.name}. Es lo que cargaste vos: queda como carga familiar revisada, no como una confirmación médica.
+            {t("editor.reviewFor", { hasProfessional: content.professional ? "yes" : "no", professional: content.professional ?? "", name: patient.name })}
           </p>
           {circleDoctors !== null && editingContent && esNuevoMedico(content.professional ?? "", circleDoctors) && (
             <label className="flex items-start gap-3 rounded-xl bg-care-surface p-3 text-[0.9375rem]">
               <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-care-purple" checked={addDoctor} disabled={locked} onChange={(e) => setAddDoctor(e.target.checked)} />
               <span>
-                Guardar también a <span className="font-medium [overflow-wrap:anywhere]">{(content.professional ?? "").trim()}</span> en «Turnos y médicos», para tener sus datos a mano.
+                {t.rich("editor.addDoctor", {
+                  professional: (content.professional ?? "").trim(),
+                  name: (chunks) => <span className="font-medium [overflow-wrap:anywhere]">{chunks}</span>,
+                })}
               </span>
             </label>
           )}
@@ -468,28 +473,28 @@ export function InstructionEditor({
             <>
               <div>
                 <label className="cuidado-label" htmlFor="med-nombre">
-                  Nombre del medicamento
+                  {t("editor.medName")}
                 </label>
-                <input ref={first} className={fieldClass} id="med-nombre" {...err("med-nombre")} placeholder="ej: Enalapril 10 mg" maxLength={200} value={m.name} onChange={(e) => med("name", e.target.value)} />
+                <input ref={first} className={fieldClass} id="med-nombre" {...err("med-nombre")} placeholder={t("editor.medNamePlaceholder")} maxLength={200} value={m.name} onChange={(e) => med("name", e.target.value)} />
               </div>
               <div>
                 <label className="cuidado-label" htmlFor="med-dosis">
-                  Dosis
+                  {t("editor.dose")}
                 </label>
-                <input className={fieldClass} id="med-dosis" aria-describedby="med-dosis-ayuda" placeholder="ej: 1 comprimido, 5 ml" maxLength={200} value={m.dose ?? ""} onChange={(e) => med("dose", e.target.value)} />
+                <input className={fieldClass} id="med-dosis" aria-describedby="med-dosis-ayuda" placeholder={t("editor.dosePlaceholder")} maxLength={200} value={m.dose ?? ""} onChange={(e) => med("dose", e.target.value)} />
                 <p id="med-dosis-ayuda" className="cuidado-hint mt-1.5">
-                  Como figura en la receta. Si no se sabe, queda «No informada».
+                  {t("editor.doseHelp")}
                 </p>
               </div>
               <div role="group" aria-labelledby="med-frec-label" aria-describedby="med-frec-ayuda" id="med-frec-opts">
                 <p className="cuidado-label" id="med-frec-label">
-                  Frecuencia
+                  {t("summary.frequency")}
                 </p>
                 <p id="med-frec-ayuda" className="cuidado-hint mb-2">
-                  «2 veces por día» no es lo mismo que «cada 12 horas»: elegí lo que dice la indicación.
+                  {t("editor.frequencyHelp")}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {frequencyChips.map(([key, label]) => {
+                  {frequencyChips.map((key) => {
                     const on = m.frequency === key
                     return (
                       <button
@@ -509,7 +514,7 @@ export function InstructionEditor({
                         }
                       >
                         {on && <Check className="h-4 w-4" aria-hidden="true" />}
-                        {label}
+                        {t(`editor.chips.${key}`)}
                       </button>
                     )
                   })}
@@ -517,62 +522,62 @@ export function InstructionEditor({
                 {m.frequency === "custom" && (
                   <div className="mt-3">
                     <label className="cuidado-label" htmlFor="med-frec-custom">
-                      Otra frecuencia
+                      {t("editor.customFrequency")}
                     </label>
-                    <input className={fieldClass} id="med-frec-custom" {...err("med-frec-custom")} placeholder="ej: cada 6 horas, lunes y viernes" maxLength={500} value={m.customFrequency ?? ""} onChange={(e) => med("customFrequency", e.target.value)} />
+                    <input className={fieldClass} id="med-frec-custom" {...err("med-frec-custom")} placeholder={t("editor.customFrequencyPlaceholder")} maxLength={500} value={m.customFrequency ?? ""} onChange={(e) => med("customFrequency", e.target.value)} />
                   </div>
                 )}
               </div>
               <div>
                 <label className="cuidado-label" htmlFor="med-momento">
-                  Momento del día (opcional)
+                  {t("editor.moment")}
                 </label>
                 <select className={fieldClass} id="med-momento" value={m.moment ?? ""} onChange={(e) => med("moment", e.target.value)}>
-                  <option value="">Sin momento indicado</option>
-                  {MOMENTS.map(([value, label]) => (
+                  <option value="">{t("editor.noMoment")}</option>
+                  {MOMENTS.map(([value, key]) => (
                     <option key={value} value={value}>
-                      {label}
+                      {t(`moments.${key}`)}
                     </option>
                   ))}
                   {m.moment && !MOMENTS.some(([v]) => v === m.moment) && <option value={m.moment}>{m.moment}</option>}
                 </select>
               </div>
               <div className="space-y-3">
-                <DateParts key={`desde-${version}`} id="med-desde" legend="Desde" value={m.startDate} onChange={(v) => dates("startDate", v)} invalid={invalid === "med-desde"} describedBy={invalid === "med-desde" ? `${id}-error` : undefined} />
+                <DateParts key={`desde-${version}`} id="med-desde" legend={t("editor.from")} value={m.startDate} onChange={(v) => dates("startDate", v)} invalid={invalid === "med-desde"} describedBy={invalid === "med-desde" ? `${id}-error` : undefined} />
                 <div>
                   <label className="cuidado-label" htmlFor="med-ndias">
-                    Cantidad de días (opcional)
+                    {t("editor.days")}
                   </label>
-                  <input className={`${fieldClass} num`} style={{ maxWidth: "10rem" }} id="med-ndias" {...err("med-ndias")} type="number" min="1" max="36500" placeholder="ej: 10" value={m.durationDays ?? ""} onChange={(e) => dates("durationDays", e.target.value)} />
+                  <input className={`${fieldClass} num`} style={{ maxWidth: "10rem" }} id="med-ndias" {...err("med-ndias")} type="number" min="1" max="36500" placeholder={t("editor.daysPlaceholder")} value={m.durationDays ?? ""} onChange={(e) => dates("durationDays", e.target.value)} />
                 </div>
-                <DateParts key={`hasta-${version}`} id="med-hasta" legend="O la fecha de fin (opcional)" value={m.endDate} onChange={(v) => dates("endDate", v)} invalid={invalid === "med-hasta"} describedBy={invalid === "med-hasta" ? `${id}-error` : undefined} />
+                <DateParts key={`hasta-${version}`} id="med-hasta" legend={t("editor.endDate")} value={m.endDate} onChange={(v) => dates("endDate", v)} invalid={invalid === "med-hasta"} describedBy={invalid === "med-hasta" ? `${id}-error` : undefined} />
                 <p id="med-duracion-display" className="min-h-5 text-[0.9375rem] text-care-green-ink">
                   {m.startDate && m.endDate && m.durationDays && m.endDate >= m.startDate
-                    ? `${m.durationDays} día${m.durationDays === 1 ? "" : "s"} · del ${longDate(m.startDate)} al ${longDate(m.endDate)}`
+                    ? t("editor.durationRange", { count: m.durationDays, days: String(m.durationDays), start: longDate(m.startDate), end: longDate(m.endDate) })
                     : ""}
                 </p>
               </div>
-              <ProfessionalPicker label="Médico que lo indicó" value={content.professional} options={professionals} onChange={(v) => field("professional", v)} placeholder="No sé o no se indicó" other="Otro (escribir)" inputPlaceholder="Nombre del médico" id="med-medico" />
+              <ProfessionalPicker label={t("editor.doctorMedication")} value={content.professional} options={professionals} onChange={(v) => field("professional", v)} placeholder={t("editor.doctorUnknown")} other={t("editor.doctorOther")} inputPlaceholder={t("editor.doctorName")} id="med-medico" />
               {!own && (
                 <div>
                   <label className="cuidado-label" htmlFor="med-nota-otro">
-                    Nota de la persona cuidada
+                    {t("editor.patientNote")}
                   </label>
-                  <textarea className={fieldClass} id="med-nota-otro" rows={2} readOnly value={otherNote ?? ""} placeholder="La escribe desde su cuenta" />
+                  <textarea className={fieldClass} id="med-nota-otro" rows={2} readOnly value={otherNote ?? ""} placeholder={t("editor.patientNotePlaceholder")} />
                 </div>
               )}
               <div>
                 <label className="cuidado-label" htmlFor="med-nota">
-                  {own ? "Tu nota sobre este medicamento (opcional)" : "Tu nota como cuidadora (opcional)"}
+                  {own ? t("editor.ownNotePatient") : t("editor.ownNoteCarer")}
                 </label>
                 <textarea className={fieldClass} id="med-nota" rows={2} maxLength={2000} placeholder={ownNotePlaceholder} value={content.note ?? ""} onChange={(e) => field("note", e.target.value)} />
               </div>
               {own && (
                 <div>
                   <label className="cuidado-label" htmlFor="med-nota-otro">
-                    Nota de quien cuida
+                    {t("editor.carerNote")}
                   </label>
-                  <textarea className={fieldClass} id="med-nota-otro" rows={2} readOnly value={otherNote ?? ""} placeholder="La escribe quien te cuida desde su cuenta" />
+                  <textarea className={fieldClass} id="med-nota-otro" rows={2} readOnly value={otherNote ?? ""} placeholder={t("editor.carerNotePlaceholder")} />
                 </div>
               )}
             </>
@@ -581,18 +586,18 @@ export function InstructionEditor({
             <>
               <div>
                 <label className="cuidado-label" htmlFor="fi-texto">
-                  Indicación
+                  {t("editor.generalText")}
                 </label>
-                <input ref={first} className={fieldClass} id="fi-texto" {...err("fi-texto")} placeholder="ej: Dieta sin sal, reposo, ejercicio" maxLength={8000} value={content.receivedText ?? ""} onChange={(e) => field("receivedText", e.target.value)} />
+                <input ref={first} className={fieldClass} id="fi-texto" {...err("fi-texto")} placeholder={t("editor.generalTextPlaceholder")} maxLength={8000} value={content.receivedText ?? ""} onChange={(e) => field("receivedText", e.target.value)} />
               </div>
-              <ProfessionalPicker label="Médico que la indicó" value={content.professional} options={professionals} onChange={(v) => field("professional", v)} placeholder="No sé o no se indicó" other="Otro (escribir)" inputPlaceholder="Médico que la indicó" id="fi-medico" />
-              <DateParts key={`fi-${version}`} id="fi-fecha" legend="Fecha de la indicación (opcional)" value={content.indicationDate} onChange={(v) => field("indicationDate", v)} invalid={invalid === "fi-fecha"} describedBy={invalid === "fi-fecha" ? `${id}-error` : undefined} />
+              <ProfessionalPicker label={t("editor.doctorGeneral")} value={content.professional} options={professionals} onChange={(v) => field("professional", v)} placeholder={t("editor.doctorUnknown")} other={t("editor.doctorOther")} inputPlaceholder={t("editor.doctorGeneral")} id="fi-medico" />
+              <DateParts key={`fi-${version}`} id="fi-fecha" legend={t("editor.indicationDateOptional")} value={content.indicationDate} onChange={(v) => field("indicationDate", v)} invalid={invalid === "fi-fecha"} describedBy={invalid === "fi-fecha" ? `${id}-error` : undefined} />
               {target.action === "create" && (
                 <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-care-line-strong p-4">
                   <input type="checkbox" id="fi-checklist" className="mt-1 h-5 w-5 accent-[#5446B5]" checked={checklist} onChange={(e) => setChecklist(e.target.checked)} />
                   <span>
-                    <span className="block font-medium">Organizar como checklist diario</span>
-                    <span className="block text-[0.9375rem] text-care-muted">Después de guardar confirmás la zona y las próximas ocasiones.</span>
+                    <span className="block font-medium">{t("editor.checklist")}</span>
+                    <span className="block text-[0.9375rem] text-care-muted">{t("editor.checklistHelp")}</span>
                   </span>
                 </label>
               )}
@@ -601,12 +606,12 @@ export function InstructionEditor({
           {editingContent && (
             <div>
               <label className="cuidado-label" htmlFor="fi-archivo">
-                Foto o PDF de la receta o el estudio (opcional)
+                {t("editor.attachment")}
               </label>
               <input className={`${fieldClass} text-[0.9375rem]`} id="fi-archivo" type="file" accept={attachmentTypes.join(",")} onChange={(e) => void chooseAttachment(e.target, e.target.files?.[0] ?? null)} />
               {preparing && (
                 <p role="status" className="mt-2 text-[0.9375rem] text-care-muted">
-                  Preparando la foto en este dispositivo…
+                  {t("photo.preparing")}
                 </p>
               )}
               {(file || attachment) && (
@@ -622,7 +627,7 @@ export function InstructionEditor({
                       if (input) input.value = ""
                     }}
                   >
-                    Quitar adjunto
+                    {t("editor.removeAttachment")}
                   </button>
                 </p>
               )}
@@ -630,42 +635,42 @@ export function InstructionEditor({
           )}
           {editingContent && (
             <details className="proto-more">
-              <summary className="flex min-h-11 cursor-pointer items-center font-medium">Más datos (opcional)</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t("editor.more")}</summary>
               <div className="mt-3 space-y-4">
                 {m && (
                   <div>
                     <label className="cuidado-label" htmlFor={`${id}-unidad`}>
-                      Unidad
+                      {t("editor.unit")}
                     </label>
-                    <input className={fieldClass} id={`${id}-unidad`} placeholder="ej: mg, ml" maxLength={100} value={m.unit ?? ""} onChange={(e) => med("unit", e.target.value)} />
+                    <input className={fieldClass} id={`${id}-unidad`} placeholder={t("editor.unitPlaceholder")} maxLength={100} value={m.unit ?? ""} onChange={(e) => med("unit", e.target.value)} />
                   </div>
                 )}
                 {m && (
                   <div>
                     <label className="cuidado-label" htmlFor={`${id}-texto`}>
-                      Texto recibido, tal como te lo indicaron
+                      {t("editor.receivedText")}
                     </label>
                     <textarea className={fieldClass} id={`${id}-texto`} rows={2} maxLength={8000} value={content.receivedText ?? ""} onChange={(e) => field("receivedText", e.target.value)} />
                   </div>
                 )}
                 <div>
                   <label className="cuidado-label" htmlFor={`${id}-fuente`}>
-                    De dónde sale
+                    {t("editor.source")}
                   </label>
-                  <input className={fieldClass} id={`${id}-fuente`} placeholder="ej: receta, mensaje del médico" maxLength={500} value={content.source ?? ""} onChange={(e) => field("source", e.target.value)} />
+                  <input className={fieldClass} id={`${id}-fuente`} placeholder={t("editor.sourcePlaceholder")} maxLength={500} value={content.source ?? ""} onChange={(e) => field("source", e.target.value)} />
                 </div>
-                {m && <DateParts key={`ind-${version}`} id={`${id}-fecha`} legend="Fecha de la indicación" value={content.indicationDate} onChange={(v) => field("indicationDate", v)} />}
-                <CareReader label="Escuchar paciente y acción" sections={[{ title: "Carga", lines: [`Para ${patient.name}. Hospital: ${lugarDe(patient)}.`, actionLabels[target.action], "Guardar comparte esta carga con integrantes autorizados del círculo."] }]} enabled={enabled} />
+                {m && <DateParts key={`ind-${version}`} id={`${id}-fecha`} legend={t("summary.indicationDate")} value={content.indicationDate} onChange={(v) => field("indicationDate", v)} />}
+                <CareReader label={t("editor.reader.label")} sections={[{ title: t("editor.reader.title"), lines: [t("editor.reader.for", { name: patient.name, place: lugarDe(patient, tw) }), t(`actions.${target.action}`), t("editor.reader.shares")] }]} enabled={enabled} />
                 <CareFieldGuide form="instruction" draftId={id} fields={fields} revisionKey={JSON.stringify({ content, reason, version })} disabled={locked} onEvidence={(r) => setEvidence((v) => [...v.filter((x) => x.operationId !== r.operationId), r])} />
               </div>
             </details>
           )}
           {!editingContent && (
             <div className="space-y-3">
-              <p className="text-care-muted">{regimen(content)}</p>
+              <p className="text-care-muted">{regimen(content, t)}</p>
               <div>
                 <label className="cuidado-label" htmlFor="care-change-reason">
-                  {target.action === "archive" ? "¿Por qué lo sacás?" : "¿Qué te indicaron?"}
+                  {target.action === "archive" ? t("editor.archiveReason") : t("editor.changeReason")}
                 </label>
                 <textarea
                   ref={firstText}
@@ -673,7 +678,7 @@ export function InstructionEditor({
                   id="care-change-reason"
                   rows={2}
                   maxLength={1000}
-                  placeholder={target.action === "archive" ? "ej: terminó el tratamiento" : "ej: lo indicó la doctora en la consulta"}
+                  placeholder={target.action === "archive" ? t("editor.archiveReasonPlaceholder") : t("editor.changeReasonPlaceholder")}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                 />
@@ -687,19 +692,19 @@ export function InstructionEditor({
           {review ? (
             <>
               <button type="button" className="cuidado-btn-outline" disabled={locked} onClick={() => setReview(false)}>
-                Volver a editar
+                {t("editor.backToEdit")}
               </button>
               <button type="button" className="cuidado-btn flex-1" disabled={locked} onClick={confirm}>
-                {phase === "saving" ? "Guardando…" : "Confirmar y guardar"}
+                {phase === "saving" ? t("editor.saving") : t("editor.confirmSave")}
               </button>
             </>
           ) : (
             <>
               <button type="button" className="cuidado-btn-outline" disabled={locked} onClick={onCancel}>
-                Cancelar
+                {t("editor.cancel")}
               </button>
               <button type="button" className="cuidado-btn flex-1" disabled={locked || preparing} onClick={startReview}>
-                {editingContent ? "Revisar" : "Revisar el cambio"}
+                {editingContent ? t("editor.review") : t("editor.reviewChange")}
               </button>
             </>
           )}
@@ -709,34 +714,21 @@ export function InstructionEditor({
   )
 }
 
-// The field each validation message refers to, so it can be marked and focused.
-function problemField(problem: string): string | null {
-  if (problem === "Escribí el nombre del medicamento.") return "med-nombre"
-  if (problem === "Revisá la frecuencia personalizada.") return "med-frec-custom"
-  if (problem.startsWith("Revisá las fechas del tratamiento")) return "med-desde"
-  if (problem === "El fin no puede ser anterior al inicio.") return "med-hasta"
-  if (problem === "El inicio, los días y la fecha de fin no coinciden." || problem === "Revisá la cantidad de días del tratamiento." || problem === "Revisá cómo ingresaste la duración.") return "med-ndias"
-  if (problem === "Escribí el texto recibido de la indicación.") return "fi-texto"
-  if (problem.startsWith("Revisá la fecha de la indicación")) return "fi-fecha"
-  return null
+// The field each validation problem refers to, so it can be marked and focused.
+const PROBLEM_FIELDS: Partial<Record<InstructionProblem, string>> = {
+  medicationName: "med-nombre",
+  customFrequency: "med-frec-custom",
+  treatmentDates: "med-desde",
+  endBeforeStart: "med-hasta",
+  durationMismatch: "med-ndias",
+  durationDays: "med-ndias",
+  durationBasis: "med-ndias",
+  receivedText: "fi-texto",
+  indicationDate: "fi-fecha",
 }
-const frequencyChips = [
-  ["once_daily", "1 vez por día"],
-  ["twice_daily", "2 veces por día"],
-  ["three_daily", "3 veces por día"],
-  ["every_8h", "Cada 8 horas"],
-  ["every_12h", "Cada 12 horas"],
-  ["custom", "Otra"],
-] as const
-export const MOMENTS = [
-  ["mañana", "Mañana"],
-  ["mediodía", "Mediodía"],
-  ["tarde", "Tarde"],
-  ["noche", "Noche"],
-  ["con comida", "Con las comidas"],
-  ["en ayunas", "En ayunas"],
-] as const
-const longDate = (v: string) => new Date(v + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "long" })
+const frequencyChips = ["once_daily", "twice_daily", "three_daily", "every_8h", "every_12h", "custom"] as const
+// Valor guardado (en español) → clave del rótulo (careInstructions.moments).
+export const MOMENTS = Object.entries(MOMENT_KEYS) as [keyof typeof MOMENT_KEYS, (typeof MOMENT_KEYS)[keyof typeof MOMENT_KEYS]][]
 
 // «Médico que lo indicó»: médicos ya cargados + «Otro (escribir)».
 function ProfessionalPicker({

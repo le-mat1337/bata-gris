@@ -7,7 +7,7 @@ export async function POST(request: Request) {
     try {
       input = await request.json()
     } catch {
-      throw new CareError(400, "Pedido inválido")
+      throw new CareError(400, "admin.errors.invalidRequest")
     }
     return privateJson(await searchCarePatients(input))
   } catch (e) {

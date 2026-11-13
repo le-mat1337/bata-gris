@@ -1,0 +1,54 @@
+{
+  "brand": {
+    "description": "Asistente clínico para consultas médicas con IA, transcripción revisada y validación profesional obligatoria.",
+    "shortDescription": "Consulta médica asistida por IA con validación profesional.",
+    "pilotNotice": "Es una versión de prueba: lo que cargues se guarda en BataGris. Cargá solo la información necesaria."
+  },
+  "errors": {
+    "accessUnverified": "No pudimos comprobar el acceso. Reintentá.",
+    "sessionUnverifiedSignIn": "No pudimos comprobar la sesión. Volvé a ingresar.",
+    "accessUnavailable": "Acceso no disponible"
+  },
+  "ui": {
+    "close": "Cerrar",
+    "closePanel": "Cerrar panel",
+    "cancel": "Cancelar",
+    "dayInput": {
+      "day": "Día",
+      "month": "Mes",
+      "year": "Año"
+    }
+  },
+  "language": {
+    "label": "Idioma",
+    "saving": "Cambiando el idioma…",
+    "errors": {
+      "save": "No pudimos cambiar el idioma. Reintentá.",
+      "signIn": "Volvé a ingresar para cambiar el idioma.",
+      "invalid": "Idioma no disponible."
+    },
+    "hint": "La plataforma, los correos y los avisos te llegan en este idioma. Las consultas nuevas también se graban y redactan en este idioma."
+  },
+  "install": {
+    "button": "Instalar {name}",
+    "iosTitle": "Instalar {name} en tu iPhone o iPad",
+    "iosDescription": "Se abre desde su ícono, como cualquier otra.",
+    "iosDescriptionNotifications": "Se abre desde su ícono, como cualquier otra, y te pueden llegar avisos.",
+    "iosShare": "Tocá Compartir, el cuadrado con una flecha, en la barra de Safari.",
+    "iosAdd": "Elegí «Agregar a inicio».",
+    "iosOpen": "Tocá «Agregar» y abrí {name} desde el ícono nuevo.",
+    "iosVersion": "Para recibir avisos hace falta iOS o iPadOS 16.4 o posterior."
+  },
+  "logout": {
+    "title": "No pudimos cerrar la sesión",
+    "localStopped": "Ya se detuvieron los avisos en este navegador, pero no pudimos comprobar el cierre de la sesión. Revisá la conexión y volvé a intentar.",
+    "connection": "Revisá la conexión y volvé a intentar. Hasta que se cierre, los avisos de este navegador pueden seguir apareciendo.",
+    "retry": "Volver a intentar",
+    "back": "Volver a BataGris"
+  },
+  "reminderSession": {
+    "title": "No pudimos cerrar la sesión",
+    "error": "{local, select, yes {Se detuvieron los avisos en este navegador.} other {No pudimos comprobar la desactivación local.}} No se comprobó la baja remota ni el cierre de sesión. Reintentá con conexión. Los avisos ya en tránsito podrían aparecer.",
+    "retry": "Reintentar cierre de sesión"
+  }
+}

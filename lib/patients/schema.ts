@@ -10,7 +10,7 @@ export const patientInputSchema = z
     birthDate: z
       .string()
       .trim()
-      .refine((value) => value === "" || isValidBirthDate(value), { message: "Fecha de nacimiento inválida" })
+      .refine((value) => value === "" || isValidBirthDate(value), { message: "patients.validation.birthDateInvalid" })
       .optional(),
     gender: z.enum(["female", "male", "non_binary", "other", "unknown"]).optional(),
     nationality: z.string().trim().max(100).optional(),

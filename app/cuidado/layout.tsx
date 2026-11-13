@@ -9,12 +9,17 @@ import { CareFrame } from "@/components/care/frame/care-frame"
 import { CareNoAccess } from "@/components/care/proto/no-access"
 import { readCare } from "@/lib/care/server"
 import { accountDestinations } from "@/lib/care/destination"
+import { AreaIntl } from "@/components/i18n/area-intl"
+import { getLocale } from "next-intl/server"
+import { manifestFor } from "@/lib/pwa/manifests"
 export const dynamic = "force-dynamic"
-export const metadata = {
-  title: { default: "Bata Gris", template: "%s · Bata Gris" },
-  robots: { index: false, follow: false },
-  manifest: "/care.webmanifest",
-  appleWebApp: { capable: true, title: "Bata Gris", statusBarStyle: "default" as const },
+export async function generateMetadata() {
+  return {
+    title: { default: "Bata Gris", template: "%s · Bata Gris" },
+    robots: { index: false, follow: false },
+    manifest: manifestFor("care", await getLocale()),
+    appleWebApp: { capable: true, title: "Bata Gris", statusBarStyle: "default" as const },
+  }
 }
 export const viewport: Viewport = {
   width: "device-width",
@@ -39,5 +44,9 @@ export default async function CareLayout({ children }: { children: ReactNode }) 
     const care = await readCare()
     noAccess = "profile" in care && !care.profile && care.patients.length === 0
   } catch {}
-  return <ToastProvider>{noAccess ? <CareNoAccess work={work} /> : <CareFrame work={work}>{children}</CareFrame>}</ToastProvider>
+  return (
+    <AreaIntl area="care">
+      <ToastProvider>{noAccess ? <CareNoAccess work={work} /> : <CareFrame work={work}>{children}</CareFrame>}</ToastProvider>
+    </AreaIntl>
+  )
 }

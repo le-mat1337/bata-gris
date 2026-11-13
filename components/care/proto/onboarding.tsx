@@ -3,6 +3,11 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, ArrowRight, Check } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
+import { DEFAULT_LOCALE, type AppLocale } from "@/lib/i18n/config"
+import { collator } from "@/lib/i18n/format"
+import { GENEROS, GUSTOS, opcionesCatalogo } from "@/lib/care/catalogos"
+import { nombrePais } from "@/lib/care/location"
 import { firstName } from "./people"
 import { usePersonalProfile } from "./profile"
 import { useToast } from "./shell"
@@ -14,11 +19,24 @@ import { lugarDe } from "@/lib/care/personal"
 import { NuevaPersona } from "../sections/person-form"
 import { InstallProfileCard } from "../install-card"
 
-import { MONEDAS, monedaDe } from "@/lib/care/monedas"
+import { MONEDAS, monedaDe, nombreMoneda } from "@/lib/care/monedas"
 import { AvisosParaVos } from "../avisos/avisos-para-vos"
-const PAISES = ["Argentina", "Bolivia", "Brasil", "Chile", "Colombia", "Costa Rica", "Cuba", "Ecuador", "El Salvador", "Guatemala", "Honduras", "México", "Nicaragua", "Panamá", "Paraguay", "Perú", "Puerto Rico", "República Dominicana", "Uruguay", "Venezuela", "España", "Estados Unidos", "Otro"]
-const GUSTOS = ["📚 leer", "🌿 naturaleza", "🎶 música", "🍳 cocinar", "🧵 tejer", "🚶 caminar", "🎨 manualidades", "🧘 meditación", "📺 series", "🌸 jardín", "✍️ escribir", "🐕 mascotas"]
-const GENEROS = ["Femenino", "Masculino", "No binario", "Prefiero no decir"]
+// ADR-042: el país, el género y los gustos se guardan en español (PAIS_MONEDA y recursos_apoyo.json se indexan por el
+// nombre del país); cada idioma los muestra con su texto (nombrePais, textoCatalogo).
+// i18n-ignore: valores guardados del perfil, se muestran con nombrePais
+const PAISES_AMERICA = ["Argentina", "Bolivia", "Brasil", "Chile", "Colombia", "Costa Rica", "Cuba", "Ecuador", "El Salvador", "Guatemala", "Honduras", "México", "Nicaragua", "Panamá", "Paraguay", "Perú", "Puerto Rico", "República Dominicana", "Uruguay", "Venezuela"]
+// i18n-ignore: valores guardados del perfil
+const PAISES_FIN = ["España", "Estados Unidos"]
+const PAIS_OTRO = "Otro"
+
+/** Países para elegir: los de América por orden alfabético del idioma (la lista ya está ordenada en español), después
+ *  España y Estados Unidos; «Otro» va aparte, al final. */
+function opcionesPais(locale: AppLocale) {
+  const orden = collator(locale)
+  const de = (lista: string[]) => lista.map((valor) => ({ valor, texto: nombrePais(locale, valor) }))
+  const america = de(PAISES_AMERICA)
+  return [...(locale === DEFAULT_LOCALE ? america : america.sort((a, b) => orden.compare(a.texto, b.texto))), ...de(PAISES_FIN)]
+}
 
 /** Fecha escrita en día, mes y año: válida, del pasado y de hasta 120 años. */
 function birth(d: string, m: string, a: string) {
@@ -35,6 +53,7 @@ function birth(d: string, m: string, a: string) {
 }
 
 function Steps({ step }: { step: 1 | 2 }) {
+  const t = useTranslations("careOnboarding.registro")
   const dot = (k: 1 | 2, label: string) => (
     <li className="flex items-center gap-2" aria-current={k === step ? "step" : undefined}>
       <span className={`grid h-7 w-7 place-items-center rounded-full text-[0.8125rem] font-medium ${k === step ? "bg-care-purple-ink text-white" : k < step ? "bg-care-green-soft text-care-green-ink" : "bg-care-bg2 text-care-muted"}`} aria-hidden="true">
@@ -42,21 +61,25 @@ function Steps({ step }: { step: 1 | 2 }) {
       </span>
       <span className={`text-[0.9375rem] ${k === step ? "font-medium" : "text-care-muted"}`}>
         {label}
-        {k < step && <span className="sr-only"> (completado)</span>}
+        {k < step && <span className="sr-only">{t("stepDone")}</span>}
       </span>
     </li>
   )
   return (
-    <ol className="flex flex-wrap items-center gap-3" aria-label={`Paso ${step} de 2`}>
-      {dot(1, "Lo básico")}
+    <ol className="flex flex-wrap items-center gap-3" aria-label={t("stepsLabel", { step })}>
+      {dot(1, t("stepBasics"))}
       <li aria-hidden="true" className="h-px w-8 bg-care-line-strong" />
-      {dot(2, "Lo que te gusta")}
+      {dot(2, t("stepLikes"))}
     </ol>
   )
 }
 
 /* sc-registro (750–873): «Contanos sobre vos» en dos pasos, guardado en el perfil privado. */
 export function Registro({ nuevo }: { nuevo: boolean }) {
+  const t = useTranslations("careOnboarding.registro")
+  // Nombre de la moneda como en Gastos y en la voz («pesos argentinos», «Argentine pesos»).
+  const te = useTranslations("careExpenses")
+  const locale = useLocale()
   const { name } = usePeople()
   const profile = usePersonalProfile(true)
   const toast = useToast()
@@ -93,7 +116,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
       if (nombre !== null && nombre.trim() !== (name ?? "")) {
         const r = await fetch("/api/care/profile/name", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: nombre.trim() }) })
         const d = await r.json().catch(() => ({}))
-        if (!r.ok) throw Error(d.error || "No pudimos guardar tu nombre. Reintentá.")
+        if (!r.ok) throw Error(d.error || t("nameSaveError"))
       }
       await profile.save({
         nacimiento: fecha.state === "ok" ? fecha.iso : (profile.data?.nacimiento ?? null),
@@ -144,78 +167,81 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
         >
           <div>
             <label className="cuidado-label" htmlFor="r-nombre">
-              ¿Cómo te llamás?
+              {t("nameLabel")}
             </label>
             <input id="r-nombre" className="cuidado-field" autoComplete="name" maxLength={120} value={nombreValue} aria-invalid={tried && !nombreOk ? true : undefined} aria-describedby="r-nombre-ayuda" onChange={(e) => (touch(), setNombre(e.target.value))} />
             <p id="r-nombre-ayuda" className={`cuidado-hint mt-1.5 ${tried && !nombreOk ? "!text-care-danger-ink" : ""}`}>
-              {tried && !nombreOk ? "Escribí tu nombre (de 2 a 120 letras)." : "Así te ven las otras personas que cuidan con vos."}
+              {tried && !nombreOk ? t("nameError") : t("nameHelp")}
             </p>
           </div>
           <fieldset>
-            <legend className="cuidado-label">Tu fecha de nacimiento</legend>
+            <legend className="cuidado-label">{t("birth")}</legend>
             <div className="flex flex-wrap items-end gap-2">
-              {dateField("d", "Día", "4rem", 2)}
-              {dateField("m", "Mes", "4rem", 2)}
-              {dateField("a", "Año", "6rem", 4)}
+              {dateField("d", t("day"), "4rem", 2)}
+              {dateField("m", t("month"), "4rem", 2)}
+              {dateField("a", t("year"), "6rem", 4)}
               <p id="r-fecha-estado" className={`pb-3 text-[0.9375rem] ${tried && fecha.state === "invalid" ? "text-care-danger-ink" : "text-care-muted"}`} aria-live="polite">
-                {fecha.state === "ok" ? `${fecha.edad} años` : tried && fecha.state === "invalid" ? "Revisá el día, el mes y el año." : ""}
+                {fecha.state === "ok" ? t("age", { age: fecha.edad }) : tried && fecha.state === "invalid" ? t("dateError") : ""}
               </p>
             </div>
           </fieldset>
           <fieldset className="lg:col-span-2">
-            <legend className="cuidado-label">Género</legend>
+            <legend className="cuidado-label">{t("gender")}</legend>
             <div className="flex flex-wrap gap-2">
-              {GENEROS.map((g) => (
+              {opcionesCatalogo(locale, "generos", GENEROS).map(({ valor: g, texto }) => (
                 <label key={g} className={`cuidado-chip relative border has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-care-purple ${v.genero === g ? "border-care-purple bg-care-purple-soft text-care-purple-ink" : "border-care-line-strong bg-care-surface"}`}>
                   <input type="radio" name="genero" value={g} checked={v.genero === g} onChange={() => (touch(), setV((x) => ({ ...x, genero: g })))} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
                   {v.genero === g && <Check className="h-4 w-4" aria-hidden="true" />}
-                  {g}
+                  {texto}
                 </label>
               ))}
             </div>
           </fieldset>
           <div>
             <label className="cuidado-label" htmlFor="r-p">
-              País de residencia
+              {t("country")}
             </label>
             <select id="r-p" className="cuidado-field" value={v.pais} onChange={(e) => (touch(), setV((x) => ({ ...x, pais: e.target.value })))}>
-              <option value="">Elegí un país</option>
-              {PAISES.map((p) => (
-                <option key={p}>{p}</option>
+              <option value="">{t("chooseCountry")}</option>
+              {opcionesPais(locale).map((p) => (
+                <option key={p.valor} value={p.valor}>
+                  {p.texto}
+                </option>
               ))}
+              <option value={PAIS_OTRO}>{t("countryOther")}</option>
             </select>
           </div>
           {/* C4 (ADR-040): los gastos se anotan en la moneda del país; acá se puede elegir otra. */}
           <div>
             <label className="cuidado-label" htmlFor="r-moneda">
-              Moneda de tus gastos
+              {t("currency")}
             </label>
             <select id="r-moneda" className="cuidado-field" value={v.moneda} onChange={(e) => (touch(), setV((x) => ({ ...x, moneda: e.target.value })))}>
-              <option value="">Según tu país ({MONEDAS[monedaDe({ pais: v.pais })].nombre})</option>
+              <option value="">{t("currencyByCountry", { currency: nombreMoneda(te, monedaDe({ pais: v.pais })) })}</option>
               {Object.entries(MONEDAS).map(([codigo, m]) => (
-                <option key={codigo} value={codigo}>{`${m.nombre} (${m.simbolo.trim()})`}</option>
+                <option key={codigo} value={codigo}>{`${nombreMoneda(te, codigo)} (${m.simbolo.trim()})`}</option>
               ))}
             </select>
           </div>
           <div>
             <label className="cuidado-label" htmlFor="r-ciudad">
-              Ciudad
+              {t("city")}
             </label>
-            <input id="r-ciudad" className="cuidado-field" autoComplete="address-level2" placeholder="ej: Buenos Aires, Ciudad de México" maxLength={80} aria-describedby="r-ciudad-ayuda" value={v.ciudad} onChange={(e) => (touch(), setV((x) => ({ ...x, ciudad: e.target.value })))} />
+            <input id="r-ciudad" className="cuidado-field" autoComplete="address-level2" placeholder={t("cityPlaceholder")} maxLength={80} aria-describedby="r-ciudad-ayuda" value={v.ciudad} onChange={(e) => (touch(), setV((x) => ({ ...x, ciudad: e.target.value })))} />
             <p id="r-ciudad-ayuda" className="cuidado-hint mt-1.5">
-              Con tu país y tu ciudad te mostramos grupos, encuentros y líneas de ayuda cerca tuyo.
+              {t("cityHelp")}
             </p>
           </div>
           <div>
             <label className="cuidado-label" htmlFor="r-pr">
-              ¿A qué te dedicás?
+              {t("job")}
             </label>
-            <input id="r-pr" className="cuidado-field" placeholder="ej: enfermera, docente, ama de casa" maxLength={120} value={v.profesion} onChange={(e) => (touch(), setV((x) => ({ ...x, profesion: e.target.value })))} />
+            <input id="r-pr" className="cuidado-field" placeholder={t("jobPlaceholder")} maxLength={120} value={v.profesion} onChange={(e) => (touch(), setV((x) => ({ ...x, profesion: e.target.value })))} />
           </div>
           {/* Hasta leer el perfil guardado no se puede guardar encima (evita un conflicto de versión). */}
           <div className="flex items-end lg:justify-end">
             <button type="submit" className={`cuidado-btn w-full ${nuevo ? "" : "lg:w-auto"}`} disabled={!profile.data} aria-busy={!profile.data || undefined}>
-              Continuar
+              {t("continue")}
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
@@ -229,15 +255,15 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
           }}
         >
           <fieldset>
-            <legend className="cuidado-label">Lo que te gusta</legend>
-            <p className="cuidado-hint mb-3">Elegí lo que te represente — lo usamos para sugerirte contenido de verdad.</p>
+            <legend className="cuidado-label">{t("likes")}</legend>
+            <p className="cuidado-hint mb-3">{t("likesHelp")}</p>
             <div className="flex flex-wrap gap-2">
-              {GUSTOS.map((g) => {
+              {opcionesCatalogo(locale, "gustos", GUSTOS).map(({ valor: g, texto }) => {
                 const on = gustos.includes(g)
                 return (
                   <button type="button" key={g} aria-pressed={on} onClick={() => (touch(), setGustos((x) => (on ? x.filter((y) => y !== g) : [...x, g])))} className={`cuidado-chip border ${on ? "border-care-purple bg-care-purple-soft text-care-purple-ink" : "border-care-line-strong bg-care-surface"}`}>
                     {on && <Check className="h-4 w-4" aria-hidden="true" />}
-                    {g}
+                    {texto}
                   </button>
                 )
               })}
@@ -245,22 +271,22 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
           </fieldset>
           <div>
             <label className="cuidado-label" htmlFor="r-otro">
-              ¿Algo más? (opcional)
+              {t("more")}
             </label>
-            <input id="r-otro" className="cuidado-field" placeholder="ej: fotografía, el mar, bailar..." maxLength={200} value={otro} onChange={(e) => (touch(), setOtro(e.target.value))} />
+            <input id="r-otro" className="cuidado-field" placeholder={t("morePlaceholder")} maxLength={200} value={otro} onChange={(e) => (touch(), setOtro(e.target.value))} />
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <button type="button" className="cuidado-btn-outline" disabled={busy} onClick={() => setStep(1)}>
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-              Atrás
+              {t("back")}
             </button>
             <button type="submit" className="cuidado-btn flex-1" disabled={busy || !profile.data} aria-busy={busy || undefined}>
-              {busy ? "Guardando…" : nuevo ? "Empezar mi prueba gratis" : "Guardar"}
+              {busy ? t("saving") : nuevo ? t("startTrial") : t("save")}
               {!busy && <ArrowRight className="h-5 w-5" aria-hidden="true" />}
             </button>
           </div>
           <button type="button" className="cuidado-btn-ghost mx-auto flex" disabled={busy} onClick={() => router.push(done)}>
-            Saltar por ahora
+            {t("skip")}
           </button>
         </form>
       )}
@@ -269,14 +295,14 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
   if (nuevo)
     return (
       <MarcaFrame>
-        <AccessHead title="Contanos sobre vos" sub="Para acompañarte mejor desde el primer día." center={false} />
+        <AccessHead title={t("newTitle")} sub={t("newSub")} center={false} />
         {body}
       </MarcaFrame>
     )
   return (
     <ScreenBody>
-      <PageHead title="Mi perfil" sub="Tus datos y lo que te gusta. Lo usamos para acompañarte mejor." />
-      <section aria-label="Tus datos" className="cuidado-card cuidado-card-sec space-y-6 p-5 lg:p-7">
+      <PageHead title={t("profileTitle")} sub={t("profileSub")} />
+      <section aria-label={t("yourData")} className="cuidado-card cuidado-card-sec space-y-6 p-5 lg:p-7">
         {body}
       </section>
       <AvisosParaVos />
@@ -287,6 +313,7 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
 
 /* sc-bienvenida (876–887): más corta y sin género fijo (mockup 15). */
 export function Bienvenida() {
+  const t = useTranslations("careOnboarding.welcome")
   const { name } = usePeople()
   const profile = usePersonalProfile(true)
   const fn = name ? firstName(name) : ""
@@ -296,24 +323,16 @@ export function Bienvenida() {
       <div className="space-y-4">
         <p className="cuidado-brand">Bata Gris</p>
         <h1 className="cuidado-title text-[2rem] leading-tight lg:text-[2.75rem]">
-          Hola{fn ? ", " : ""}
-          {fn && <span className="text-care-cobalt-ink">{fn}</span>} <span aria-hidden="true">👋</span>
+          {fn ? t.rich("helloNamed", { name: fn, accent: (c) => <span className="text-care-cobalt-ink">{c}</span> }) : t("hello")} <span aria-hidden="true">👋</span>
         </h1>
-        <p className="text-[1.0625rem] text-care-muted">Sabemos que estar al pendiente del otro también cansa: vos también necesitás tus momentos.</p>
+        <p className="text-[1.0625rem] text-care-muted">{t("tired")}</p>
         <p className="text-[1.0625rem] text-care-muted">
-          {prof ? (
-            <>
-              Sabés lo que es dar sin parar: además de <strong className="font-medium text-care-rose-ink">{prof}</strong>, cuidás a alguien.
-            </>
-          ) : (
-            "Sabés lo que es dar sin parar y además cuidás a alguien."
-          )}{" "}
-          Hoy te toca recibir un poco también.
+          {prof ? t.rich("giveJob", { job: prof, b: (c) => <strong className="font-medium text-care-rose-ink">{c}</strong> }) : t("give")} {t("receive")}
         </p>
-        <p className="font-bold text-care-rose-ink">Acá sos vos primero.</p>
+        <p className="font-bold text-care-rose-ink">{t("first")}</p>
       </div>
       <Link href="/cuidado" className="cuidado-btn w-full lg:w-auto lg:px-10">
-        Empezar
+        {t("start")}
         <ArrowRight className="h-5 w-5" aria-hidden="true" />
       </Link>
     </MarcaFrame>
@@ -323,23 +342,23 @@ export function Bienvenida() {
 /* sc-setup (890–1559). CU-10: «sumar a otra persona» distingue a quien compartís el cuidado (un
    familiar que se invita desde el círculo, sin el hospital), a otra persona que cuidás (su acceso lo
    habilita administración del hospital de su ficha) y a tu médico/a (no entra al círculo). */
-const PASOS = [
-  ["Pedí acceso al hospital", "Pedile a administración del hospital de esa persona que te invite al cuidado. Necesitan su ficha y tu mail."],
-  ["Abrí la invitación", "Cuando acepten, vas a recibir un enlace para sumarte."],
-  ["Aparece arriba, con su color", "Cada persona que cuidás aparece con su color en toda la app: la primera en violeta, la segunda en rosa, y así con cada una."],
-]
+// Textos en messages/*/careOnboarding.json (`add.step<Paso>Title` y `add.step<Paso>Body`).
+const PASOS = ["Ask", "Open", "Show"] as const
 export function Agregar() {
+  const t = useTranslations("careOnboarding.add")
+  const tShell = useTranslations("careShell.frame")
+  const tw = useTranslations("careWellbeing")
   const { people } = usePeople()
-  const preview = [{ key: "yo", label: "Yo", p: null }, ...people.familiares.map((p) => ({ key: p.circleId, label: firstName(p.name), p }))]
+  const preview = [{ key: "yo", label: tShell("me"), p: null }, ...people.familiares.map((p) => ({ key: p.circleId, label: firstName(p.name), p }))]
   // Se puede invitar a compartir el cuidado de cualquier persona con círculo, incluida la propia ficha.
-  const circulos = [...(people.yo ? [{ p: people.yo, label: "Tu propio cuidado" }] : []), ...people.familiares.map((p) => ({ p, label: p.homonym ? `${p.name} · ${lugarDe(p)}` : p.name }))]
-  const titulo = (n: number, t: string, sub: string) => (
+  const circulos = [...(people.yo ? [{ p: people.yo, label: t("ownCare") }] : []), ...people.familiares.map((p) => ({ p, label: p.homonym ? `${p.name} · ${lugarDe(p, tw)}` : p.name }))]
+  const titulo = (n: number, title: string, sub: string) => (
     <div className="flex gap-4">
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-care-purple-soft font-medium text-care-purple-ink" aria-hidden="true">
         {n}
       </span>
       <div>
-        <h2 className="text-[1.125rem]">{t}</h2>
+        <h2 className="text-[1.125rem]">{title}</h2>
         <p className="text-[0.9375rem] text-care-muted">{sub}</p>
       </div>
     </div>
@@ -347,50 +366,48 @@ export function Agregar() {
   return (
     // L9 (mockup 24): dentro del marco; en escritorio, «Otra persona» a la derecha, más ancha, y las otras dos a la izquierda.
     <ScreenBody wide>
-      <PageHead title="Sumar a otra persona" sub="Entendemos que cuidar a otro es mucho. Elegí a quién querés sumar." />
+      <PageHead title={t("title")} sub={t("sub")} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)] lg:grid-rows-[auto_1fr] lg:items-start">
         <section aria-labelledby="sumar-familiar" className="cuidado-card space-y-4 p-5 lg:col-start-1 lg:row-start-1">
-          <div id="sumar-familiar">{titulo(1, "Un familiar que comparte el cuidado con vos", "Por ejemplo, la tía que te ayuda con mamá. Lo invitás vos, sin pedirle nada al hospital, y ve lo mismo que vos de esa persona.")}</div>
+          <div id="sumar-familiar">{titulo(1, t("familyTitle"), t("familySub"))}</div>
           {circulos.length ? (
             <ul className="space-y-2">
               {circulos.map(({ p, label }) => (
                 <li key={p.circleId}>
                   <Link href={`/cuidado/${p.circleId}/integrantes?invitar=1`} className="cuidado-btn-outline w-full justify-between text-left">
-                    <span className="min-w-0">
-                      Invitar a compartir: <span className="font-medium [overflow-wrap:anywhere]">{label}</span>
-                    </span>
+                    <span className="min-w-0">{t.rich("inviteToShare", { name: label, b: (c) => <span className="font-medium [overflow-wrap:anywhere]">{c}</span> })}</span>
                     <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="rounded-2xl bg-care-bg2 p-4 text-[0.9375rem] text-care-muted">Primero cargá abajo a la persona que cuidás. Después podés invitar a quien comparte el cuidado con vos.</p>
+            <p className="rounded-2xl bg-care-bg2 p-4 text-[0.9375rem] text-care-muted">{t("addFirst")}</p>
           )}
         </section>
         <section aria-labelledby="sumar-otra" className="cuidado-card space-y-5 p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:p-6">
-          <div id="sumar-otra">{titulo(2, "Otra persona que cuidás", "Por ejemplo, otro familiar enfermo. La cargás vos, sin pedirle nada al hospital, y después podés invitar a quien te ayuda con ella.")}</div>
-          <p className="rounded-2xl bg-care-bg2 p-4 text-[0.9375rem] text-care-muted">Vas a tener su diario, medicación, turnos y médicos, gastos y avisos. Lo que indique un médico desde un hospital no llega acá: lo cargás vos.</p>
+          <div id="sumar-otra">{titulo(2, t("otherTitle"), t("otherSub"))}</div>
+          <p className="rounded-2xl bg-care-bg2 p-4 text-[0.9375rem] text-care-muted">{t("otherNote")}</p>
           <NuevaPersona />
           <details className="rounded-2xl border border-care-line p-4">
-            <summary className="flex min-h-11 cursor-pointer items-center font-medium">¿Ya se atiende en un hospital que usa Bata Gris?</summary>
-            <p className="mt-2 text-[0.9375rem] text-care-muted">Así ves también lo que comparte su médico. Sus datos son de su ficha en el hospital, por eso ese acceso lo habilita administración.</p>
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t("hospitalQuestion")}</summary>
+            <p className="mt-2 text-[0.9375rem] text-care-muted">{t("hospitalAnswer")}</p>
             <ol className="mt-3 space-y-4 border-l-2 border-care-line pl-4">
-              {PASOS.map(([t, d]) => (
-                <li key={t}>
-                  <h3 className="font-medium">{t}</h3>
-                  <p className="text-[0.9375rem] text-care-muted">{d}</p>
+              {PASOS.map((paso) => (
+                <li key={paso}>
+                  <h3 className="font-medium">{t(`step${paso}Title`)}</h3>
+                  <p className="text-[0.9375rem] text-care-muted">{t(`step${paso}Body`)}</p>
                 </li>
               ))}
             </ol>
           </details>
           <div className="space-y-2">
-            <p className="text-[0.9375rem] text-care-muted">Así se ven hoy las personas arriba:</p>
+            <p className="text-[0.9375rem] text-care-muted">{t("preview")}</p>
             <ul className="flex flex-wrap items-center gap-2">
               {preview.map(({ key, label, p }) => {
-                const t = personTone(p)
+                const tono = personTone(p)
                 return (
-                  <li key={key} className="cuidado-chip cursor-default" style={{ background: t.bg, color: t.ink }}>
+                  <li key={key} className="cuidado-chip cursor-default" style={{ background: tono.bg, color: tono.ink }}>
                     {label}
                   </li>
                 )
@@ -399,8 +416,8 @@ export function Agregar() {
           </div>
         </section>
         <section aria-labelledby="sumar-medico" className="cuidado-card space-y-3 p-5 lg:col-start-1 lg:row-start-2 lg:self-start">
-          <div id="sumar-medico">{titulo(3, "Tu médico o médica", "No se suma al círculo. Lo que indica en la consulta te llega acá cuando lo entrega desde su consulta, y vos le podés compartir el resumen del Diario.")}</div>
-          <p className="text-[0.9375rem] text-care-muted">Para tener sus datos a mano, cargalo en «Turnos y médicos» de la persona que cuidás.</p>
+          <div id="sumar-medico">{titulo(3, t("doctorTitle"), t("doctorSub"))}</div>
+          <p className="text-[0.9375rem] text-care-muted">{t("doctorNote")}</p>
         </section>
       </div>
     </ScreenBody>

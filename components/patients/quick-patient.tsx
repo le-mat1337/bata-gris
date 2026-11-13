@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { ArrowRight, CalendarDays, FileText, Pencil } from "lucide-react"
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet"
@@ -8,15 +8,18 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { contactOwnerLabel } from "@/lib/patients/presentation"
 import { usePatientWorkspace, useViewCache } from "./list-memory"
 import { peekView, readView, storeView } from "@/lib/view-cache"
-import { consultationDate, consultationHref } from "@/lib/home/dates"
+import { consultationHref } from "@/lib/home/dates"
 import { patientAge, patientCoverage, type DirectoryPatient, type BriefConsultation } from "@/lib/patients/directory"
-import { dayInWords, patientDocument } from "@/lib/ui-patient"
+import { consultationWhen, dayInWords, patientDocument } from "@/lib/ui-patient"
 import { withReturnTo } from "@/lib/ui-back"
 import { PatientAvatar } from "./patient-avatar"
 import { StatusOfConsultation } from "./clinical-history"
 import { StartPatientConsultation } from "./start-consultation"
+import { usePatientText } from "./use-patient-text"
 
 export { PatientAvatar } from "./patient-avatar"
+
+const sr = (chunks: ReactNode) => <span className="sr-only">{chunks}</span>
 
 type Cursor = { date: string; id: string }
 type QuickData = {
@@ -50,6 +53,8 @@ export function QuickPatient({
   starting: boolean
   setStarting: (value: boolean) => void
 }) {
+  const text = usePatientText()
+  const { t, locale } = text
   const cache = useViewCache()
   const workspace = usePatientWorkspace()
   const scrollBody = useRef<HTMLDivElement>(null)
@@ -139,11 +144,11 @@ export function QuickPatient({
         setRetry((n) => n + 1)
       }}
     >
-      Reintentar
+      {t("shared.retry")}
     </Button>
   )
   const p = data?.patient
-  const name = p?.full_name || fallbackName || "Nombre no informado"
+  const name = p?.full_name || fallbackName || t("shared.nameNotRecorded")
   return (
     <div className="flex min-h-0 flex-1 flex-col" onClickCapture={remember}>
       <div className="flex shrink-0 items-center gap-3 border-b border-line px-5 py-4 pr-14">
@@ -151,7 +156,7 @@ export function QuickPatient({
         <div className="min-w-0">
           <SheetTitle className="break-words text-section leading-tight">{name}</SheetTitle>
           <SheetDescription className="text-body-sm tabular-nums text-ink-muted">
-            {p ? `${patientAge(p, day)} · ${patientDocument(p)}` : "Vista rápida del paciente"}
+            {p ? `${patientAge(p, day, t)} · ${patientDocument(p, text)}` : t("quick.description")}
           </SheetDescription>
         </div>
       </div>
@@ -163,12 +168,12 @@ export function QuickPatient({
       >
         {error ? (
           <div role="alert" className="space-y-3 rounded-control border border-danger-border bg-danger-soft p-4 text-body-sm text-danger-ink">
-            <p className="font-medium">No se pudo cargar la vista rápida.</p>
+            <p className="font-medium">{t("quick.loadFailed")}</p>
             {retryButton}
           </div>
         ) : !p || !data ? (
           <div className="space-y-4">
-            <p role="status" className="sr-only">Cargando vista rápida</p>
+            <p role="status" className="sr-only">{t("quick.loadingSr")}</p>
             <Skeleton className="h-4 w-1/3" />
             <Skeleton className="h-4 w-3/4" />
             <Skeleton className="h-4 w-2/3" />
@@ -178,76 +183,82 @@ export function QuickPatient({
           <>
             <section aria-labelledby="quick-datos" className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 id="quick-datos" className="text-block">Datos</h3>
+                <h3 id="quick-datos" className="text-block">{t("quick.details")}</h3>
                 <button id="quick-edit-data" type="button" className={`${ghost} -mr-3`} onClick={(e) => onEdit(e.currentTarget)}>
                   <Pencil className="size-4" aria-hidden="true" />
-                  Editar<span className="sr-only"> datos del paciente</span>
+                  {t.rich("shared.editPatientDetails", { sr })}
                 </button>
               </div>
               <dl className="grid grid-cols-[7.5rem_1fr] gap-x-4 gap-y-2 text-body-sm">
-                <dt className="text-ink-muted">Nacimiento</dt>
-                <dd className="font-medium">{p.birth_date ? dayInWords(p.birth_date) : "No informado"}</dd>
-                <dt className="text-ink-muted">Cobertura</dt>
-                <dd className="break-words font-medium">{patientCoverage(p)}</dd>
-                <dt className="text-ink-muted">Contacto</dt>
+                <dt className="text-ink-muted">{t("rows.birth")}</dt>
+                <dd className="font-medium">{p.birth_date ? dayInWords(p.birth_date, locale) : t("shared.notRecorded")}</dd>
+                <dt className="text-ink-muted">{t("quick.coverage")}</dt>
+                <dd className="break-words font-medium">{patientCoverage(p, t)}</dd>
+                <dt className="text-ink-muted">{t("rows.contact")}</dt>
                 <dd className="min-w-0 break-words font-medium">
                   {p.phone || p.email ? (
                     <>
                       {p.phone && <span className="block tabular-nums">{p.phone}</span>}
                       {p.email && <span className="block break-all">{p.email}</span>}
-                      {p.contact_owner === "responsible" && <span className="block text-ink-muted">{contactOwnerLabel(p)}</span>}
+                      {p.contact_owner === "responsible" && <span className="block text-ink-muted">{contactOwnerLabel(p, t)}</span>}
                     </>
                   ) : (
-                    "Sin contacto registrado"
+                    t("quick.noContact")
                   )}
                 </dd>
                 {p.locality && (
                   <>
-                    <dt className="text-ink-muted">Localidad</dt>
+                    <dt className="text-ink-muted">{t("form.locality")}</dt>
                     <dd className="break-words font-medium">{p.locality}</dd>
                   </>
                 )}
               </dl>
             </section>
             <section aria-labelledby="quick-ultimas" className="space-y-2">
-              <h3 id="quick-ultimas" className="text-block">Últimas consultas</h3>
+              <h3 id="quick-ultimas" className="text-block">{t("quick.recent")}</h3>
               {data.history === null ? (
                 <div role="alert" className="space-y-2 text-body-sm">
-                  <p>No se pudo cargar el historial.</p>
+                  <p>{t("quick.historyFailed")}</p>
                   {retryButton}
                 </div>
               ) : data.history.length === 0 ? (
-                <p className="text-body-sm text-ink-muted">Sin consultas todavía.</p>
+                <p className="text-body-sm text-ink-muted">{t("quick.noConsultations")}</p>
               ) : (
                 <ul className="divide-y divide-line rounded-control border border-line">
-                  {data.history.map((c) => (
-                    <li key={c.id} className="flex items-center gap-3 p-3">
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <p className="text-body-sm font-medium tabular-nums">{consultationDate(c.created_at, day, timeZone)}</p>
-                        <StatusOfConsultation status={c.status} />
-                      </div>
-                      <Link className={`${ghost} -mr-1`} href={withReturnTo(consultationHref(c.id), "/patients")}>
-                        {c.status === "validated" ? "Ver" : "Continuar"}
-                        <span className="sr-only"> la consulta de {consultationDate(c.created_at, day, timeZone).toLowerCase()}</span>
-                      </Link>
-                    </li>
-                  ))}
+                  {data.history.map((c) => {
+                    const when = consultationWhen(c.created_at, day, timeZone, text)
+                    return (
+                      <li key={c.id} className="flex items-center gap-3 p-3">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="text-body-sm font-medium tabular-nums">{when}</p>
+                          <StatusOfConsultation status={c.status} />
+                        </div>
+                        <Link className={`${ghost} -mr-1`} href={withReturnTo(consultationHref(c.id), "/patients")}>
+                          {t.rich("quick.openConsultation", {
+                            status: c.status === "validated" ? "validated" : "draft",
+                            when: when.toLocaleLowerCase(locale),
+                            sr,
+                          })}
+                        </Link>
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
               <Link href={`/patients/${id}#historial`} className="inline-flex min-h-11 items-center gap-1.5 text-body-sm font-semibold text-brand-ink hover:underline">
-                Ver el historial en la ficha
+                {t("quick.viewHistory")}
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </section>
             <section aria-labelledby="quick-seguimiento" className="space-y-2">
-              <h3 id="quick-seguimiento" className="text-block">Seguimiento previsto</h3>
+              <h3 id="quick-seguimiento" className="text-block">{t("quick.followUp")}</h3>
               {data.followup === null ? (
                 <div role="alert" className="space-y-2 text-body-sm">
-                  <p>No se pudieron cargar los seguimientos.</p>
+                  <p>{t("quick.followUpFailed")}</p>
                   {retryButton}
                 </div>
               ) : data.followup.length === 0 ? (
-                <p className="text-body-sm text-ink-muted">Sin seguimientos previstos.</p>
+                <p className="text-body-sm text-ink-muted">{t("quick.noFollowUp")}</p>
               ) : (
                 <>
                   <ul className="space-y-2">
@@ -255,26 +266,26 @@ export function QuickPatient({
                       <li key={c.id} className="flex items-start gap-3 rounded-control bg-surface-muted p-3">
                         <CalendarDays className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden="true" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-body-sm font-semibold first-letter:uppercase">{dayInWords(c.follow_up_date!)}</p>
-                          <p className="text-body-sm text-ink-muted">Fecha sugerida en la consulta, no es un turno confirmado.</p>
+                          <p className="text-body-sm font-semibold first-letter:uppercase">{dayInWords(c.follow_up_date!, locale)}</p>
+                          <p className="text-body-sm text-ink-muted">{t("quick.suggestedDate")}</p>
                         </div>
                         <Link className={`${ghost} -mr-1`} href={withReturnTo(consultationHref(c.id), "/patients")}>
-                          Ver<span className="sr-only"> consulta de origen</span>
+                          {t.rich("quick.viewSource", { sr })}
                         </Link>
                       </li>
                     ))}
                   </ul>
                   {(data.followupTotal ?? 0) > 1 && (
                     <Button variant="ghost" tone="brand" className="-ml-3" onClick={() => setExpanded(!expanded)}>
-                      {expanded ? "Ocultar otros seguimientos" : `Ver otros seguimientos (${data.followupTotal! - 1})`}
+                      {expanded ? t("quick.hideOthers") : t("quick.showOthers", { count: data.followupTotal! - 1 })}
                     </Button>
                   )}
                   {expanded && data.next && (
                     <Button variant="outline" disabled={moreBusy} onClick={more}>
-                      {moreBusy ? "Cargando…" : moreError ? "Reintentar seguimientos" : "Cargar más seguimientos"}
+                      {moreBusy ? t("shared.loading") : moreError ? t("quick.retryFollowUps") : t("quick.loadMore")}
                     </Button>
                   )}
-                  {moreError && <p role="alert" className="text-body-sm text-danger-ink">No se pudieron cargar más seguimientos.</p>}
+                  {moreError && <p role="alert" className="text-body-sm text-danger-ink">{t("quick.moreFailed")}</p>}
                 </>
               )}
             </section>
@@ -285,7 +296,7 @@ export function QuickPatient({
         <Button asChild variant="outline">
           <Link href={`/patients/${id}`}>
             <FileText aria-hidden="true" />
-            Ver ficha completa
+            {t("quick.viewFullRecord")}
           </Link>
         </Button>
         <StartPatientConsultation patientId={id} disabled={starting} onPendingChange={setStarting} />

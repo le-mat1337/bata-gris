@@ -3,6 +3,7 @@ import { useRef, useState } from "react"
 import * as Dialog from "@radix-ui/react-dialog"
 import * as AlertDialog from "@radix-ui/react-alert-dialog"
 import { LogOut, Pencil } from "lucide-react"
+import { useTranslations } from "next-intl"
 import type { CarePatientSummary } from "@/lib/care/contracts"
 import { personaSchema } from "@/lib/care/quick-items"
 import { firstName } from "../proto/people"
@@ -20,6 +21,8 @@ const dialog = "cuidado-dialog fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] m
 const overlay = "fixed inset-0 z-50 bg-[#2a214866]"
 
 export function PersonActions({ patient, profile }: { patient: CarePatientSummary; profile: PersonalProfileState }) {
+  const t = useTranslations("careOnboarding")
+  const tw = useTranslations("careWellbeing")
   const toast = useToast()
   const access = useCareAccess()
   const propia = esPersonal(patient)
@@ -48,12 +51,12 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
     if (propia && datos && patient.person && JSON.stringify(datos) !== original.current) {
       editOp.current ??= crypto.randomUUID()
       cambio = comandoEditar(editOp.current, patient.person.version, datos)
-      if (!cambio.ok) return setError(cambio.error)
+      if (!cambio.ok) return setError(t(`personForm.${cambio.error}`))
     }
     const personas = { ...(profile.data?.personas ?? {}) }
     if (alias) {
       const parsed = personaSchema.safeParse({ alias, relacion: v.relacion.trim() })
-      if (!parsed.success) return setError("Usá hasta 40 letras para cómo la llamás y 60 para qué es tuyo.")
+      if (!parsed.success) return setError(t("personActions.aliasError"))
       personas[patient.circleId] = parsed.data
     } else delete personas[patient.circleId]
     setBusy(true)
@@ -61,12 +64,12 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
       if (cambio?.ok) {
         const r = await fetch(`/api/care/circles/${patient.circleId}/person`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cambio.command) })
         const d = await r.json().catch(() => ({}))
-        if (!r.ok) throw Error(d.error || "No pudimos guardar sus datos. Reintentá.")
+        if (!r.ok) throw Error(d.error || t("personActions.dataSaveError"))
         editOp.current = null
         access.retry()
       }
       if ((current?.alias ?? "") !== alias || (current?.relacion ?? "") !== v.relacion.trim()) await profile.save({ personas })
-      toast(propia ? "Datos guardados" : alias ? "Guardado. Así la vas a ver vos." : "Volvés a ver el nombre de la ficha")
+      toast(propia ? t("personActions.dataSaved") : alias ? t("personActions.aliasSaved") : t("personActions.aliasCleared"))
       setEdit(false)
     } catch (e) {
       setError((e as Error).message)
@@ -86,10 +89,10 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
       })
       const d = await r.json().catch(() => ({}))
       // 404 después de un intento: el vínculo ya no está (la baja anterior se guardó).
-      if (!r.ok && !(r.status === 404 && leaveOp.current)) throw Error(d.error || "No pudimos confirmarlo. Reintentá.")
+      if (!r.ok && !(r.status === 404 && leaveOp.current)) throw Error(d.error || t("personActions.leaveError"))
       window.location.assign("/cuidado")
     } catch (e) {
-      setLeaveError(e instanceof TypeError ? "No pudimos confirmarlo. Reintentá: si ya se había guardado, no pasa nada." : (e as Error).message)
+      setLeaveError(e instanceof TypeError ? t("personActions.leaveUnconfirmed") : (e as Error).message)
       setBusy(false)
     }
   }
@@ -111,7 +114,7 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
         }}
       >
         <Pencil className="h-4 w-4" aria-hidden="true" />
-        Editar a {first}
+        {t("personActions.edit", { name: first })}
       </button>
       {patient.role === "caregiver" && (
         <button
@@ -124,18 +127,16 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
           }}
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
-          Dejar de acompañar a {first}
+          {t("personActions.leave", { name: first })}
         </button>
       )}
       <Dialog.Root open={edit} onOpenChange={(o) => !busy && setEdit(o)}>
         <Dialog.Portal>
           <Dialog.Overlay className={overlay} />
           <Dialog.Content className={dialog} onCloseAutoFocus={focusBack} aria-describedby="pa-edit-desc">
-            <Dialog.Title className="text-[1.375rem]">Editar a {first}</Dialog.Title>
+            <Dialog.Title className="text-[1.375rem]">{t("personActions.edit", { name: first })}</Dialog.Title>
             <Dialog.Description id="pa-edit-desc" className="mt-2 text-[0.9375rem] text-care-muted">
-              {propia
-                ? "Sus datos los ven y corrigen todos los que la cuidan. Abajo elegís cómo la ves vos: eso no lo ve nadie más."
-                : `Nombre y nacimiento vienen de su ficha en ${lugarDe(patient)}; si hay un error, pedíselo al hospital. Acá elegís cómo la ves vos: nadie más ve estos datos.`}
+              {propia ? t("personActions.editOwn") : t("personActions.editHospital", { place: lugarDe(patient, tw) })}
             </Dialog.Description>
             <form
               className="mt-4 max-h-[60vh] space-y-4 overflow-y-auto pr-1"
@@ -146,7 +147,7 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
             >
               {propia && datos && (
                 <fieldset className="space-y-4 rounded-2xl border border-care-line p-4">
-                  <legend className="px-1 font-medium">Sus datos</legend>
+                  <legend className="px-1 font-medium">{t("personActions.theirData")}</legend>
                   <PersonaCampos
                     id="pa-datos"
                     v={datos}
@@ -160,15 +161,15 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
               )}
               <div>
                 <label className="cuidado-label" htmlFor="pa-alias">
-                  Cómo la llamás (opcional)
+                  {t("personActions.alias")}
                 </label>
-                <input id="pa-alias" className="cuidado-field" maxLength={40} placeholder="ej: Mamá, Abuela Sol" value={v.alias} onChange={(e) => setV((x) => ({ ...x, alias: e.target.value }))} />
+                <input id="pa-alias" className="cuidado-field" maxLength={40} placeholder={t("personActions.aliasPlaceholder")} value={v.alias} onChange={(e) => setV((x) => ({ ...x, alias: e.target.value }))} />
               </div>
               <div>
                 <label className="cuidado-label" htmlFor="pa-rel">
-                  Qué es tuyo (opcional)
+                  {t("personActions.relation")}
                 </label>
-                <input id="pa-rel" className="cuidado-field" maxLength={60} placeholder="ej: mi mamá, mi tía" value={v.relacion} onChange={(e) => setV((x) => ({ ...x, relacion: e.target.value }))} />
+                <input id="pa-rel" className="cuidado-field" maxLength={60} placeholder={t("personActions.relationPlaceholder")} value={v.relacion} onChange={(e) => setV((x) => ({ ...x, relacion: e.target.value }))} />
               </div>
               {error && (
                 <p role="alert" className="rounded-2xl bg-care-danger-soft p-3 text-[0.9375rem]">
@@ -177,10 +178,10 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
               )}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button className="cuidado-btn sm:flex-1" disabled={busy}>
-                  {busy ? "Guardando…" : "Guardar"}
+                  {busy ? t("personActions.saving") : t("personActions.save")}
                 </button>
                 <Dialog.Close className="cuidado-btn-outline" disabled={busy}>
-                  Cancelar
+                  {t("personActions.cancel")}
                 </Dialog.Close>
               </div>
             </form>
@@ -191,19 +192,19 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
         <AlertDialog.Portal>
           <AlertDialog.Overlay className={overlay} />
           <AlertDialog.Content className={dialog} onCloseAutoFocus={focusBack}>
-            <AlertDialog.Title className="text-[1.375rem]">¿Dejar de acompañar a {first}?</AlertDialog.Title>
+            <AlertDialog.Title className="text-[1.375rem]">{t("personActions.leaveTitle", { name: first })}</AlertDialog.Title>
             <AlertDialog.Description asChild>
               <div className="mt-3 space-y-2 text-[0.9375rem] text-care-muted">
-                <p>Vas a dejar de ver su medicación, diario, turnos y gastos, y se apagan tus avisos de {first}.</p>
+                <p>{t("personActions.leaveBody", { name: first })}</p>
                 {propia ? (
                   <>
-                    <p>Lo que cargaste se conserva para quienes siguen cuidando. Si nadie más la acompaña, nadie va a poder verlo.</p>
-                    <p>Para volver, otra persona del círculo tiene que invitarte de nuevo.</p>
+                    <p>{t("personActions.leaveKeptOwn")}</p>
+                    <p>{t("personActions.leaveReturnOwn")}</p>
                   </>
                 ) : (
                   <>
-                    <p>Lo que cargaste se conserva para quienes siguen cuidando. Su ficha sigue en {lugarDe(patient)}.</p>
-                    <p>Para volver, otra persona del círculo o el hospital tiene que invitarte de nuevo.</p>
+                    <p>{t("personActions.leaveKeptHospital", { place: lugarDe(patient, tw) })}</p>
+                    <p>{t("personActions.leaveReturnHospital")}</p>
                   </>
                 )}
               </div>
@@ -215,10 +216,10 @@ export function PersonActions({ patient, profile }: { patient: CarePatientSummar
             )}
             <div className="mt-6 flex flex-col gap-2 sm:flex-row">
               <button type="button" className="cuidado-btn sm:flex-1 !bg-none !bg-care-danger-ink" disabled={busy} onClick={() => void confirmLeave()}>
-                {busy ? "Confirmando…" : leaveError ? "Reintentar" : "Sí, dejar de acompañar"}
+                {busy ? t("personActions.confirming") : leaveError ? t("personActions.retry") : t("personActions.confirmLeave")}
               </button>
               <AlertDialog.Cancel className="cuidado-btn-outline" disabled={busy}>
-                Cancelar
+                {t("personActions.cancel")}
               </AlertDialog.Cancel>
             </div>
           </AlertDialog.Content>

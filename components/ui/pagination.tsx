@@ -1,3 +1,4 @@
+// i18n-ignore-file: componente de shadcn sin uso en la plataforma (ningún import); si se usa, traducir con common.ui.
 import * as React from "react"
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react"
 

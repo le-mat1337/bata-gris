@@ -1,14 +1,18 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
 import { AlertTriangle, Check, CircleHelp, Eye, FileText, History, Pencil, Sparkles, Thermometer, Trash2, type LucideIcon } from "lucide-react"
 import { emptyNews, type CareNews, type NewsCommand, type NewsContent, type NewsDetail } from "@/lib/care/news"
-import type { CareInstruction } from "@/lib/care/instructions"
+import type { CareInstruction, InstructionsT } from "@/lib/care/instructions"
 import { dayInZone, shiftDay } from "@/lib/care/follow-up"
-import { careDate, careDateTime } from "@/lib/care/datetime"
+import { careDateTime } from "@/lib/care/datetime"
+import type { AppLocale } from "@/lib/i18n/config"
+import { capitalize, formatDateTime, formatDay } from "@/lib/i18n/format"
+import type { Translator } from "@/lib/i18n/types"
 import { instructionTitle } from "../instruction-summary"
 import { CareRequestError } from "../use-care-io"
 import { useToast } from "../proto/shell"
-import type { NewsState } from "../proto/news"
+import { SHORT_TIME, type NewsState } from "../proto/news"
 import type { CircleItemsState } from "../proto/items"
 import { Card, CardTitle, Choices, DateParts, Dl, ErrorBox, ModeToggle, Note, Tag, btnSm } from "./ui"
 
@@ -16,63 +20,64 @@ import { Card, CardTitle, Choices, DateParts, Dl, ErrorBox, ModeToggle, Note, Ta
 // corregir, resolver y retirar. La familia declara; nada de esto es una confirmación médica.
 
 export type Category = NewsContent["category"]
-export const CATEGORIES: { key: Category; label: string; plural: string; icon: LucideIcon; tone: "rose" | "amber" | "green" | "purple" | "neutral" }[] = [
-  { key: "symptom", label: "Síntoma", plural: "Síntomas", icon: Thermometer, tone: "rose" },
-  { key: "behavior", label: "Conducta", plural: "Conductas", icon: Eye, tone: "amber" },
-  { key: "difficulty", label: "Dificultad", plural: "Dificultades", icon: AlertTriangle, tone: "amber" },
-  { key: "positive", label: "Positivo", plural: "Positivo", icon: Sparkles, tone: "green" },
-  { key: "question", label: "Pregunta", plural: "Preguntas", icon: CircleHelp, tone: "purple" },
-  { key: "general", label: "Nota", plural: "Notas", icon: FileText, tone: "neutral" },
+type ObsT = Translator<"careSummaries.observations">
+// Rótulos en messages (careSummaries.observations.categories.<clave>.label|plural).
+export const CATEGORIES: { key: Category; icon: LucideIcon; tone: "rose" | "amber" | "green" | "purple" | "neutral" }[] = [
+  { key: "symptom", icon: Thermometer, tone: "rose" },
+  { key: "behavior", icon: Eye, tone: "amber" },
+  { key: "difficulty", icon: AlertTriangle, tone: "amber" },
+  { key: "positive", icon: Sparkles, tone: "green" },
+  { key: "question", icon: CircleHelp, tone: "purple" },
+  { key: "general", icon: FileText, tone: "neutral" },
 ]
+export const categoryLabel = (t: ObsT, key: Category) => t(`categories.${key}.label`)
+export const categoryPlural = (t: ObsT, key: Category) => t(`categories.${key}.plural`)
 /** Indicación por su texto: la recibida si es general, el título si es medicación. */
-export const instructionName = (i: CareInstruction) => (i.current.content.kind === "general" && i.current.content.receivedText ? i.current.content.receivedText : instructionTitle(i.current.content))
+export const instructionName = (i: CareInstruction, ti: InstructionsT) => (i.current.content.kind === "general" && i.current.content.receivedText ? i.current.content.receivedText : instructionTitle(i.current.content, ti))
 export const category = (key: Category) => CATEGORIES.find((c) => c.key === key) ?? CATEGORIES[CATEGORIES.length - 1]
 
 // Nivel de un síntoma (setNivel del prototipo): se guarda aparte, como complemento de la observación.
+// El nivel se guarda como código en español (leve, moderado…) y se muestra con levels.<código>.
 export type Nivel = "leve" | "moderado" | "grave" | "bien"
-export const NIVELES: [Nivel, string][] = [
-  ["leve", "Leve"],
-  ["moderado", "Moderado"],
-  ["grave", "Grave"],
-  ["bien", "Bien"],
-]
+export const NIVELES: Nivel[] = ["leve", "moderado", "grave", "bien"]
 export const nivelOf = (niveles: CircleItemsState | null, id: string) => niveles?.items?.find((i) => i.data.newsId === id)?.data.nivel as Nivel | undefined
 
 export function ObsTag({ n, nivel }: { n: CareNews; nivel?: Nivel }) {
+  const t = useTranslations("careSummaries.observations")
   const c = n.current.content
   const cat = category(c.category)
-  const extra = c.category === "question" ? (c.questionState === "resolved" ? "resuelta" : "pendiente") : c.category === "symptom" && nivel ? nivel : ""
+  const extra = c.category === "question" ? t(c.questionState === "resolved" ? "tag.resolved" : "tag.pending") : c.category === "symptom" && nivel ? t(`levelsInline.${nivel}`) : ""
   return (
     <Tag tone={cat.tone} icon={cat.icon}>
-      {cat.label}
+      {categoryLabel(t, c.category)}
       {extra ? ` · ${extra}` : ""}
     </Tag>
   )
 }
 
-const relative = (day: string, today: string) => {
-  if (day === today) return "Hoy"
-  if (day === shiftDay(today, -1)) return "Ayer"
-  return new Date(day + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric" }).replace(/^./, (c) => c.toUpperCase())
+// Día de la semana con número: «Martes 20» en español; en inglés con mes, «Tuesday, Oct 20».
+const WEEKDAY_DAY: Record<AppLocale, Intl.DateTimeFormatOptions> = {
+  "es-AR": { weekday: "long", day: "numeric" },
+  "en-US": { weekday: "long", month: "short", day: "numeric" },
+}
+const relative = (day: string, today: string, t: ObsT, locale: AppLocale) => {
+  if (day === today) return t("relative.today")
+  if (day === shiftDay(today, -1)) return t("relative.yesterday")
+  return capitalize(locale, formatDateTime(locale, new Date(day + "T12:00:00"), WEEKDAY_DAY[locale]))
 }
 /** «Hoy · 18:40», «Martes 20 · solo el día» o «Ayer · fecha del hecho desconocida». */
-export function obsWhen(n: CareNews, today: string) {
+export function obsWhen(n: CareNews, today: string, t: ObsT, locale: AppLocale) {
   const c = n.current.content
-  const loaded = relative(n.creator.at.slice(0, 10), today)
-  if (c.precision === "unknown") return `${loaded} · fecha del hecho desconocida`
-  if (c.precision === "day" && c.date) return `${relative(c.date, today)} · solo el día`
+  const loaded = relative(n.creator.at.slice(0, 10), today, t, locale)
+  if (c.precision === "unknown") return t("when.unknown", { loaded })
+  if (c.precision === "day" && c.date) return t("when.day", { day: relative(c.date, today, t, locale) })
   const at = new Date(c.at ?? n.creator.at)
-  return `${relative(at.toLocaleDateString("en-CA"), today)} · ${at.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false })}`
+  return `${relative(at.toLocaleDateString("en-CA"), today, t, locale)} · ${formatDateTime(locale, at, SHORT_TIME[locale])}`
 }
 
 const NEWS_ZONE = "America/Argentina/Tucuman"
 type When = "today" | "yesterday" | "other" | "unknown"
-const WHEN: [When, string][] = [
-  ["today", "Hoy"],
-  ["yesterday", "Ayer"],
-  ["other", "Otro día"],
-  ["unknown", "No sé"],
-]
+const WHEN: When[] = ["today", "yesterday", "other", "unknown"]
 function whenOf(c: NewsContent | undefined, today: string): When {
   if (!c) return "today"
   if (c.precision === "unknown") return "unknown"
@@ -83,6 +88,9 @@ function whenOf(c: NewsContent | undefined, today: string): When {
 
 /** Nueva observación o corrección (con `initial`): completar, revisar y confirmar. */
 export function ObservationForm({ news, instructions, niveles, initial, fixed, onDone, onCancel }: { news: NewsState; instructions: CareInstruction[] | null; niveles?: CircleItemsState | null; initial?: CareNews; fixed?: Category; onDone: () => void; onCancel: () => void }) {
+  const t = useTranslations("careSummaries.observations"),
+    ti = useTranslations("careInstructions"),
+    locale = useLocale()
   const toast = useToast()
   const today = dayInZone(NEWS_ZONE)
   const start = initial?.current.content
@@ -107,14 +115,14 @@ export function ObservationForm({ news, instructions, niveles, initial, fixed, o
   const day = when === "today" ? today : when === "yesterday" ? shiftDay(today, -1) : when === "other" ? other : null
   const link = active.find((i) => i.id === related)
   function prepare() {
-    if (!cat) return setError("Elegí qué querés anotar.")
+    if (!cat) return setError(t("form.errors.category"))
     if (!text.trim()) {
-      setError("Escribí lo que observaste.")
+      setError(t("form.errors.text"))
       field.current?.focus()
       return
     }
-    if (initial && !reason.trim()) return setError("Contá el motivo de la corrección.")
-    if (!isQuestion && when === "other" && (!other || other > today)) return setError("Elegí el día en que pasó (no puede ser futuro).")
+    if (initial && !reason.trim()) return setError(t("form.errors.reason"))
+    if (!isQuestion && when === "other" && (!other || other > today)) return setError(t("form.errors.day"))
     setError("")
     setReview(true)
     requestAnimationFrame(() => heading.current?.focus())
@@ -146,9 +154,9 @@ export function ObservationForm({ news, instructions, niveles, initial, fixed, o
     setBusy(true)
     try {
       await news.send(cmd)
-      if (niveles && !initial && cmd.content?.category === "symptom") await niveles.write(null, { newsId: cmd.newsId, nivel }).catch(() => toast("La observación se guardó, pero no el nivel. Reintentá.", "error"))
+      if (niveles && !initial && cmd.content?.category === "symptom") await niveles.write(null, { newsId: cmd.newsId, nivel }).catch(() => toast(t("form.levelNotSaved"), "error"))
       setPending(null)
-      toast(initial ? "Observación corregida" : "Observación guardada")
+      toast(t(initial ? "form.corrected" : "form.saved"))
       await news.reload()
       onDone()
     } catch (e) {
@@ -156,7 +164,7 @@ export function ObservationForm({ news, instructions, niveles, initial, fixed, o
         setPending(null)
         setReview(false)
       }
-      setError(e instanceof CareRequestError && e.status === 409 ? "Otra persona cambió esta observación. Volvé al Diario, actualizá la lista y corregila de nuevo." : e instanceof Error ? e.message : "Resultado incierto. Comprobá antes de volver a guardar.")
+      setError(e instanceof CareRequestError && e.status === 409 ? t("form.conflict") : e instanceof Error ? e.message : t("form.uncertain"))
     } finally {
       setBusy(false)
     }
@@ -164,42 +172,46 @@ export function ObservationForm({ news, instructions, niveles, initial, fixed, o
   const c = cat ? category(cat) : null
   if (review)
     return (
-      <Card label="obs-rev">
+      <Card label="obs-rev" /* i18n-ignore: id de aria-labelledby, no se muestra */>
         <h2 id="obs-rev" ref={heading} tabIndex={-1} className="text-[1.0625rem] font-medium focus:outline-none">
-          {initial ? "Confirmá la corrección" : "Confirmá antes de guardar"}
+          {t(initial ? "review.titleCorrection" : "review.title")}
         </h2>
         <div className="mt-3 space-y-2 rounded-2xl bg-care-purple-soft p-4">
-          {c && (
+          {c && cat && (
             <Tag tone={c.tone} icon={c.icon}>
-              {c.label}
-              {cat === "symptom" && !initial ? ` · ${nivel}` : ""}
+              {categoryLabel(t, cat)}
+              {cat === "symptom" && !initial ? ` · ${t(`levelsInline.${nivel}`)}` : ""}
             </Tag>
           )}
           <p className="care-literal">{text.trim()}</p>
           <p className="text-[0.9375rem]">
-            {isQuestion ? "Pregunta para la consulta" : when === "unknown" || !day ? "Pasó en una fecha desconocida" : `Pasó ${when === "today" ? "hoy" : when === "yesterday" ? "ayer" : "el"} ${careDate(day)} (solo el día)`}
-            {link ? ` · relacionada con «${instructionName(link)}»` : ""}.
+            {t("review.when", {
+              when: isQuestion ? "question" : when === "unknown" || !day ? "unknown" : when,
+              date: formatDay(locale, day),
+              linked: link ? "yes" : "no",
+              name: link ? instructionName(link, ti) : "",
+            })}
           </p>
-          {initial && <p className="text-[0.9375rem]">Motivo: {reason.trim()}. La versión anterior queda en la historia.</p>}
+          {initial && <p className="text-[0.9375rem]">{t("review.reason", { reason: reason.trim() })}</p>}
         </div>
         <div className="mt-3 space-y-2">
-          <Note>Se comparte con quienes cuidan a esta persona. No le avisa al médico: para eso está el resumen para el médico.</Note>
-          {link && <Note>Relacionarla con una indicación no cambia ningún registro de seguimiento.</Note>}
+          <Note>{t("review.shared")}</Note>
+          {link && <Note>{t("review.linkNote")}</Note>}
         </div>
         {error && <p role="alert" className="mt-3 rounded-2xl bg-care-danger-soft p-3 text-[0.9375rem]">{error}</p>}
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           {pending && error ? (
             <button type="button" className="cuidado-btn sm:flex-1" disabled={busy} onClick={() => void save(pending)}>
-              Comprobar
+              {t("review.check")}
             </button>
           ) : (
             <button type="button" className="cuidado-btn sm:flex-1" disabled={busy} onClick={() => void save()}>
               <Check className="h-5 w-5" aria-hidden="true" />
-              {busy ? "Guardando…" : "Confirmar y guardar"}
+              {t(busy ? "review.saving" : "review.confirm")}
             </button>
           )}
           <button type="button" className="cuidado-btn-outline" disabled={busy} onClick={() => setReview(false)}>
-            Volver a editar
+            {t("review.edit")}
           </button>
         </div>
       </Card>
@@ -210,10 +222,10 @@ export function ObservationForm({ news, instructions, niveles, initial, fixed, o
         <ModeToggle />
         {!fixed && !initial && (
           <Choices
-            legend="Qué querés anotar"
+            legend={t("form.categoryLegend")}
             name="obs-tipo"
-            hint="«Pregunta» la junta para la próxima consulta; «Nota» es algo para contarle al médico."
-            options={CATEGORIES.map((x) => [x.key, x.label] as const)}
+            hint={t("form.categoryHint")}
+            options={CATEGORIES.map((x) => [x.key, categoryLabel(t, x.key)] as const)}
             icons={Object.fromEntries(CATEGORIES.map((x) => [x.key, x.icon]))}
             value={cat}
             allowNone={false}
@@ -222,22 +234,22 @@ export function ObservationForm({ news, instructions, niveles, initial, fixed, o
         )}
         <div>
           <label className="cuidado-label" htmlFor="obs-texto">
-            {isQuestion ? "¿Qué querés preguntar?" : "¿Qué observaste?"}
+            {t(isQuestion ? "form.questionLabel" : "form.textLabel")}
           </label>
-          <textarea ref={field} id="obs-texto" className="cuidado-field" rows={4} maxLength={4000} value={text} placeholder="Escribí lo que observaste…" onChange={(e) => setText(e.target.value)} />
+          <textarea ref={field} id="obs-texto" className="cuidado-field" rows={4} maxLength={4000} value={text} placeholder={t("form.placeholder")} onChange={(e) => setText(e.target.value)} />
         </div>
-        {cat === "symptom" && !initial && niveles && <Choices legend="¿Cómo estuvo?" name="obs-nivel" options={NIVELES} value={nivel} allowNone={false} onChange={(v) => setNivel(v as Nivel)} />}
+        {cat === "symptom" && !initial && niveles && <Choices legend={t("form.levelLegend")} name="obs-nivel" options={NIVELES.map((v) => [v, t(`levels.${v}`)] as const)} value={nivel} allowNone={false} onChange={(v) => setNivel(v as Nivel)} />}
         {!isQuestion && (
           <div className="space-y-3">
-            <Choices legend="¿Cuándo pasó?" name="obs-cuando" options={WHEN} value={when} allowNone={false} onChange={(v) => setWhen(v as When)} />
-            {when === "other" && <DateParts id="obs-dia" legend="Día en que pasó" value={other} onChange={setOther} />}
+            <Choices legend={t("form.whenLegend")} name="obs-cuando" options={WHEN.map((v) => [v, t(`form.whenOptions.${v}`)] as const)} value={when} allowNone={false} onChange={(v) => setWhen(v as When)} />
+            {when === "other" && <DateParts id="obs-dia" legend={t("form.dayLegend")} value={other} onChange={setOther} />}
           </div>
         )}
         {active.length > 0 && (
           <Choices
-            legend="Relacionada con (opcional)"
+            legend={t("form.relatedLegend")}
             name="obs-rel"
-            options={[["", "Ninguna"] as const, ...active.map((i) => [i.id, instructionName(i).slice(0, 60)] as const)]}
+            options={[["", t("none")] as const, ...active.map((i) => [i.id, instructionName(i, ti).slice(0, 60)] as const)]}
             value={related}
             allowNone={false}
             onChange={(v) => setRelated(v ?? "")}
@@ -246,7 +258,7 @@ export function ObservationForm({ news, instructions, niveles, initial, fixed, o
         {initial && (
           <div>
             <label className="cuidado-label" htmlFor="obs-motivo">
-              Motivo de la corrección
+              {t("form.reasonLabel")}
             </label>
             <textarea id="obs-motivo" className="cuidado-field" rows={2} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
@@ -258,10 +270,10 @@ export function ObservationForm({ news, instructions, niveles, initial, fixed, o
         )}
         <div className="flex flex-col gap-2 sm:flex-row">
           <button type="button" className="cuidado-btn sm:flex-1" onClick={prepare}>
-            Revisar
+            {t("form.review")}
           </button>
           <button type="button" className="cuidado-btn-outline" onClick={onCancel}>
-            Cancelar
+            {t("cancel")}
           </button>
         </div>
       </div>
@@ -271,6 +283,9 @@ export function ObservationForm({ news, instructions, niveles, initial, fixed, o
 
 /** Detalle de una observación: datos, acciones e historia de versiones. */
 export function ObservationDetail({ n, news, instructions, niveles, onBack }: { n: CareNews; news: NewsState; instructions: CareInstruction[] | null; niveles: CircleItemsState | null; onBack: () => void }) {
+  const t = useTranslations("careSummaries.observations"),
+    ti = useTranslations("careInstructions"),
+    locale = useLocale()
   const toast = useToast()
   const [detail, setDetail] = useState<NewsDetail | null>(null)
   const [error, setError] = useState("")
@@ -303,7 +318,7 @@ export function ObservationDetail({ n, news, instructions, niveles, onBack }: { 
       await news.reload()
       if (command.action === "withdraw") onBack()
     } catch (e) {
-      setError(e instanceof CareRequestError && e.status === 409 ? "Otra persona cambió esta observación. Volvé al Diario y abrila de nuevo antes de seguir." : (e as Error).message)
+      setError(e instanceof CareRequestError && e.status === 409 ? t("detail.conflict") : (e as Error).message)
     } finally {
       setBusy(false)
     }
@@ -311,7 +326,7 @@ export function ObservationDetail({ n, news, instructions, niveles, onBack }: { 
   const base = { operationId: crypto.randomUUID(), newsId: n.id, expectedVersion: n.current.version }
   const resolved = c.questionState === "resolved"
   const rel = c.instructionId ? instructions?.find((i) => i.id === c.instructionId) : null
-  const fact = c.precision === "unknown" ? "Desconocida" : c.precision === "day" ? `${careDate(c.date)} (solo el día)` : careDateTime(c.at, c.zone ?? undefined)
+  const fact = c.precision === "unknown" ? t("detail.unknownDate") : c.precision === "day" ? t("detail.dayOnly", { date: formatDay(locale, c.date) }) : careDateTime(c.at, c.zone ?? undefined, locale)
   if (mode === "correct") return <ObservationForm news={news} instructions={instructions} initial={n} onDone={() => setMode(null)} onCancel={() => setMode(null)} />
   return (
     <>
@@ -323,10 +338,10 @@ export function ObservationDetail({ n, news, instructions, niveles, onBack }: { 
         <div className="mt-4">
           <Dl
             rows={[
-              ["Fecha del hecho", fact],
-              ["Cargó", `${n.creator.name} · ${careDateTime(n.creator.at)}`],
-              ["Versión", String(n.current.version)],
-              ["Relacionada con", rel ? instructionName(rel) : c.instructionId ? "Una indicación" : "Ninguna"],
+              [t("detail.factDate"), fact],
+              [t("detail.addedBy"), `${n.creator.name} · ${careDateTime(n.creator.at, undefined, locale)}`],
+              [t("detail.version"), String(n.current.version)],
+              [t("detail.related"), rel ? instructionName(rel, ti) : c.instructionId ? t("detail.anInstruction") : t("none")],
             ]}
           />
         </div>
@@ -335,59 +350,60 @@ export function ObservationDetail({ n, news, instructions, niveles, onBack }: { 
           <div className="mt-5 flex flex-wrap gap-2 border-t border-care-line pt-4">
             <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={() => setMode("correct")}>
               <Pencil className="h-5 w-5" aria-hidden="true" />
-              Corregir
+              {t("detail.correct")}
             </button>
             {c.category === "question" && (
               <button type="button" className={`cuidado-btn-outline ${btnSm}`} onClick={() => setMode("resolve")}>
                 <Check className="h-5 w-5" aria-hidden="true" />
-                {resolved ? "Volver a pendiente" : "Marcar resuelta"}
+                {t(resolved ? "detail.markPending" : "detail.markResolved")}
               </button>
             )}
             <button type="button" className={`cuidado-btn-ghost ${btnSm} !text-care-danger-ink`} onClick={() => setMode("withdraw")}>
               <Trash2 className="h-5 w-5" aria-hidden="true" />
-              Retirar
+              {t("detail.withdraw")}
             </button>
           </div>
         )}
         {mode === "resolve" && (
-          <div role="group" aria-label="Cambiar estado de la pregunta" className="mt-4 space-y-3 rounded-2xl bg-care-purple-soft p-4">
-            <p>{resolved ? "¿Volver a dejar la pregunta como pendiente?" : "¿Marcar la pregunta como resuelta según declaración familiar? No es una respuesta médica verificada."}</p>
+          <div role="group" aria-label={t("detail.questionGroup")} className="mt-4 space-y-3 rounded-2xl bg-care-purple-soft p-4">
+            <p>{t(resolved ? "detail.askPending" : "detail.askResolved")}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={`cuidado-btn ${btnSm}`} disabled={busy} onClick={() => void send({ ...base, action: "correct", content: { ...c, questionState: resolved ? "pending" : "resolved" }, reason: resolved ? "Pregunta vuelta a pendiente según declaración familiar" : "Pregunta marcada como resuelta según declaración familiar" }, resolved ? "Pregunta pendiente" : "Pregunta resuelta")}>
-                Confirmar
+              {/* El motivo queda guardado en el idioma de quien lo declara, como un texto escrito por esa persona. */}
+              <button type="button" className={`cuidado-btn ${btnSm}`} disabled={busy} onClick={() => void send({ ...base, action: "correct", content: { ...c, questionState: resolved ? "pending" : "resolved" }, reason: t(resolved ? "detail.reasonPending" : "detail.reasonResolved") }, t(resolved ? "detail.toastPending" : "detail.toastResolved"))}>
+                {t("detail.confirm")}
               </button>
               <button type="button" className={`cuidado-btn-outline ${btnSm}`} disabled={busy} onClick={() => setMode(null)}>
-                Cancelar
+                {t("cancel")}
               </button>
             </div>
           </div>
         )}
         {mode === "withdraw" && (
-          <div role="group" aria-label="Retirar observación" className="mt-4 space-y-3 rounded-2xl bg-care-danger-soft p-4">
+          <div role="group" aria-label={t("detail.withdrawGroup")} className="mt-4 space-y-3 rounded-2xl bg-care-danger-soft p-4">
             <div>
               <label className="cuidado-label" htmlFor="obs-retiro">
-                Motivo del retiro
+                {t("detail.withdrawReason")}
               </label>
               <textarea ref={reasonField} id="obs-retiro" className="cuidado-field" rows={2} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
-            <p className="text-[0.9375rem]">Deja de verse en el Diario. Las publicaciones anteriores conservan su contenido; la historia queda guardada.</p>
+            <p className="text-[0.9375rem]">{t("detail.withdrawEffect")}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={`cuidado-btn ${btnSm}`} disabled={busy || !reason.trim()} onClick={() => void send({ ...base, action: "withdraw", content: null, reason: reason.trim() }, "Observación retirada")}>
-                Confirmar retiro
+              <button type="button" className={`cuidado-btn ${btnSm}`} disabled={busy || !reason.trim()} onClick={() => void send({ ...base, action: "withdraw", content: null, reason: reason.trim() }, t("detail.toastWithdrawn"))}>
+                {t("detail.confirmWithdraw")}
               </button>
               <button type="button" className={`cuidado-btn-outline ${btnSm}`} disabled={busy} onClick={() => setMode(null)}>
-                Cancelar
+                {t("cancel")}
               </button>
             </div>
           </div>
         )}
         <div className="mt-3">
-          <Note>«Marcar resuelta» es una declaración de la familia: no es una respuesta médica verificada.</Note>
+          <Note>{t("detail.resolvedNote")}</Note>
         </div>
       </Card>
-      <Card label="obs-hist">
+      <Card label="obs-hist" /* i18n-ignore: id de aria-labelledby, no se muestra */>
         <CardTitle id="obs-hist" icon={History}>
-          Historia
+          {t("detail.history")}
         </CardTitle>
         {!detail && !error && <div className="cuidado-skel mt-3 h-12" aria-hidden="true" />}
         {detail && (
@@ -397,10 +413,16 @@ export function ObservationDetail({ n, news, instructions, niveles, onBack }: { 
                 <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-care-purple" aria-hidden="true" />
                 <span className="min-w-0">
                   <span className="block font-medium">
-                    Versión {r.version} · {r.withdrawn ? `retirada: ${r.reason ?? ""}` : category(r.content.category).label + (r.content.questionState ? ` · ${r.content.questionState === "resolved" ? "resuelta" : "pendiente"}` : "")}
+                    {t("detail.historyVersion", {
+                      version: r.version,
+                      withdrawn: r.withdrawn ? "yes" : "no",
+                      reason: r.reason ?? "",
+                      category: categoryLabel(t, r.content.category),
+                      question: r.content.questionState ?? "none",
+                    })}
                   </span>
                   <span className="block text-[0.9375rem] text-care-muted">
-                    {r.author.name} · {careDateTime(r.author.at)}
+                    {r.author.name} · {careDateTime(r.author.at, undefined, locale)}
                   </span>
                   {!r.withdrawn && <span className="care-literal block text-[0.9375rem]">{r.content.text}</span>}
                 </span>
@@ -409,7 +431,7 @@ export function ObservationDetail({ n, news, instructions, niveles, onBack }: { 
           </ol>
         )}
         <div className="mt-3">
-          <Note>Corregir o retirar conserva las versiones anteriores.</Note>
+          <Note>{t("detail.historyNote")}</Note>
         </div>
       </Card>
     </>

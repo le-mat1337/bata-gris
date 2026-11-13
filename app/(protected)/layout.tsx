@@ -6,8 +6,12 @@ import { AccountUnavailable } from "@/components/layout/minimal-frame"
 import { shellAccount, shellKey } from "@/components/layout/shell-data"
 import { isCurrentUserAdmin } from "@/lib/admin/auth"
 import { staffSession } from "@/lib/scheduling/session"
-import { staffAppMetadata, staffAppViewport } from "@/lib/pwa/staff-app"
-export const metadata = staffAppMetadata
+import { getLocale } from "next-intl/server"
+import { staffAppMetadataFor, staffAppViewport } from "@/lib/pwa/staff-app"
+import { AreaIntl } from "@/components/i18n/area-intl"
+export async function generateMetadata() {
+  return staffAppMetadataFor(await getLocale())
+}
 export const viewport = staffAppViewport
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const auth = await staffSession()
@@ -17,15 +21,21 @@ export default async function ProtectedLayout({ children }: { children: React.Re
     if (auth.response?.status === 401) redirect("/login")
     if (await isCurrentUserAdmin()) redirect("/admin")
     if (hasCare) redirect("/cuidado")
-    return <AccountUnavailable unverified={auth.response?.status === 503} />
+    return (
+      <AreaIntl area="staff">
+        <AccountUnavailable unverified={auth.response?.status === 503} />
+      </AreaIntl>
+    )
   }
   const account = await shellAccount({ ...auth, staff: auth.staff }, hasCare)
   if (account.role === "doctor" && !account.licenseNumber) redirect("/profile")
   return (
-    <WorkProtection>
-      <AppShell key={shellKey(auth.staff)} account={account}>
-        {children}
-      </AppShell>
-    </WorkProtection>
+    <AreaIntl area="staff">
+      <WorkProtection>
+        <AppShell key={shellKey(auth.staff)} account={account}>
+          {children}
+        </AppShell>
+      </WorkProtection>
+    </AreaIntl>
   )
 }

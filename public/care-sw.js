@@ -27,20 +27,43 @@ self.addEventListener("message", event => {
   })())
 })
 self.addEventListener("pushsubscriptionchange", event => event.waitUntil(state(null)))
+// Textos del aviso por idioma efectivo (ADR-042): el payload trae solo `locale` y códigos, el teléfono arma el texto.
+// es-AR con vos, otras variantes del español con tú, inglés para en-*. El título siempre es BataGris; sin nombres ni
+// contenido del día (CU-06, CU-18).
+const COPY = {
+  vos: {
+    day: n => `Tenés ${n} ${n === 1 ? "cosa" : "cosas"} para hoy.`,
+    week: "¿Cómo fue tu semana? Hacé el check-in en BataGris.",
+    reminder: "Tenés un recordatorio en BataGris. Abrí la app para verlo.",
+  },
+  tu: {
+    day: n => `Tienes ${n} ${n === 1 ? "cosa" : "cosas"} para hoy.`,
+    week: "¿Cómo fue tu semana? Haz el check-in en BataGris.",
+    reminder: "Tienes un recordatorio en BataGris. Abre la app para verlo.",
+  },
+  en: {
+    day: n => `You have ${n} ${n === 1 ? "thing" : "things"} for today.`,
+    week: "How was your week? Open BataGris for your weekly check-in.",
+    reminder: "You have a reminder in BataGris. Open the app to see it.",
+  },
+}
+function copyFor(p) {
+  return p.locale === "es-AR" ? COPY.vos : typeof p.locale === "string" && p.locale.startsWith("en") ? COPY.en : COPY.tu
+}
 // C2b (ADR-041): avisos de la cuenta (v2). «Tenés N cosas para hoy» y el recordatorio del check-in semanal; el texto
 // solo lleva el número, sin nombres ni contenido del día.
 function noticeBody(p) {
-  const vos = p.locale === "es-AR"
-  if (p.kind === "semana") return p.n === undefined ? `¿Cómo fue tu semana? ${vos ? "Hacé" : "Haz"} el check-in en BataGris.` : null
+  const copy = copyFor(p)
+  if (p.kind === "semana") return p.n === undefined ? copy.week : null
   if (p.kind !== "dia" || !Number.isInteger(p.n) || p.n < 1 || p.n > 99) return null
-  return `${vos ? "Tenés" : "Tienes"} ${p.n} ${p.n === 1 ? "cosa" : "cosas"} para hoy.`
+  return copy.day(p.n)
 }
 const NOTICE_PATHS = { dia: "/cuidado/hoy", semana: "/cuidado/bienestar/semana" }
 self.addEventListener("push", event => event.waitUntil((async () => {
   let p
   try { p = event.data.json() } catch { return }
   if ((p?.v !== 1 && p?.v !== 2) || !UUID.test(p.id) || !UUID.test(p.device) || !Number.isFinite(Date.parse(p.expires)) || Date.parse(p.expires) <= Date.now()) return
-  const body = p.v === 2 ? noticeBody(p) : p.locale === "es-AR" ? "Tenés un recordatorio en BataGris. Abrí la app para verlo." : "Tienes un recordatorio en BataGris. Abre la app para verlo."
+  const body = p.v === 2 ? noticeBody(p) : copyFor(p).reminder
   if (!body) return
   if (await state() !== p.device) return
   await self.registration.showNotification("BataGris", {

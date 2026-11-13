@@ -10,10 +10,13 @@ import { calculateAgeFromBirthDate } from "@/lib/consultations/patient"
 import { z } from "zod"
 import { patientEditSchema } from "@/lib/patients/schema"
 import {
+  fieldErrors,
   getAuthenticatedStaff,
   privateJson,
   writePatient,
 } from "@/lib/patients/server"
+import { apiError } from "@/lib/care/server"
+import { translateMessage } from "@/lib/i18n/server"
 import { buildPatientInsert } from "@/lib/consultations/mappers"
 
 type Context = { params: Promise<{ id: string }> }
@@ -21,44 +24,46 @@ export async function GET(_request: Request, { params }: Context) {
   const auth = await getAuthenticatedStaff()
   if (auth.doctorId === null) return auth.response
   const { id } = await params
-  if (!z.string().uuid().safeParse(id).success)
-    return privateJson({ error: "Paciente no disponible" }, 404)
+  if (!z.string().uuid().safeParse(id).success) return apiError(404, "patients.errors.unavailable")
   const { data, error } = await auth.supabase.rpc("patient_admin_read", { p_id: id })
-  if (error) return privateJson({ error: "No se pudo cargar la ficha" }, 500)
-  if (!data) return privateJson({ error: "Paciente no disponible" }, 404)
+  if (error) return apiError(500, "patients.errors.loadFailed")
+  if (!data) return apiError(404, "patients.errors.unavailable")
   return privateJson({ patient: data })
 }
 export async function PATCH(request: Request, { params }: Context) {
   const auth = await getAuthenticatedStaff()
   if (auth.doctorId === null) return auth.response
   const { id } = await params
-  if (!z.string().uuid().safeParse(id).success)
-    return privateJson({ error: "Paciente no disponible" }, 404)
+  if (!z.string().uuid().safeParse(id).success) return apiError(404, "patients.errors.unavailable")
   const { data: current, error: readError } = await auth.supabase.rpc("patient_admin_read", { p_id: id })
-  if (readError) return privateJson({ error: "No se pudo comprobar la ficha" }, 500)
-  if (!current) return privateJson({ error: "Paciente no disponible" }, 404)
+  if (readError) return apiError(500, "patients.errors.checkFailed")
+  if (!current) return apiError(404, "patients.errors.unavailable")
   const body = await request.json().catch(() => null)
-  if (auth.role === "secretary" && (body?.complementaryStudies || body?.data?.complementaryStudies)) return privateJson({ error: "Campo no permitido" }, 403)
+  if (auth.role === "secretary" && (body?.complementaryStudies || body?.data?.complementaryStudies)) return apiError(403, "patients.errors.fieldNotAllowed")
   if (body && typeof body === "object" && "registration" in body) {
     const requestData = detailsRequestSchema.safeParse(body)
+    // Los errores de campo salen traducidos en el idioma del pedido, con el texto del formulario (ADR-042).
     if (!requestData.success)
       return privateJson(
-        { error: "Revisá los campos", errors: requestData.error.flatten().fieldErrors },
+        { error: await translateMessage("patients.errors.invalidFields"), errors: await fieldErrors(requestData.error.issues) },
         400,
       )
     const base = registrationBase.safeParse(requestData.data.registration)
     if (!base.success)
       return privateJson(
-        {
-          error: "Revisá los campos",
-          errors: Object.fromEntries(base.error.issues.map((i) => [i.path[0], i.message])),
-        },
+        { error: await translateMessage("patients.errors.invalidFields"), errors: await fieldErrors(base.error.issues) },
         400,
       )
     const original = detailsInput(current as PatientDetails)
     const errors = validateDetails(base.data, original)
     if (Object.keys(errors).length)
-      return privateJson({ error: "Revisá los campos señalados", errors }, 400)
+      return privateJson(
+        {
+          error: await translateMessage("patients.errors.invalidHighlighted"),
+          errors: await fieldErrors(Object.entries(errors).map(([key, message]) => ({ path: [key], message }))),
+        },
+        400,
+      )
     const update = detailsUpdate(base.data, original)
     if ("birth_date" in update)
       update.age = base.data.birthDate ? calculateAgeFromBirthDate(base.data.birthDate) : null
@@ -81,7 +86,7 @@ export async function PATCH(request: Request, { params }: Context) {
     return privateJson({ patient: result.patient })
   }
   const parsed = patientEditSchema.safeParse(body)
-  if (!parsed.success) return privateJson({ error: "Revisá los campos de la ficha" }, 400)
+  if (!parsed.success) return apiError(400, "patients.errors.invalidRecord")
   // PATCH solo cambia claves presentes. Los vacíos explícitos permiten borrar.
   const mapped = buildPatientInsert(parsed.data.data, auth.doctorId)
   const columns: Record<string, string> = {
@@ -117,7 +122,7 @@ export async function PATCH(request: Request, { params }: Context) {
         .join(" ") || null
   }
   if ("birthDate" in parsed.data.data) update.age = mapped.age
-  if (!Object.keys(update).length) return privateJson({ error: "No hay cambios para guardar" }, 400)
+  if (!Object.keys(update).length) return apiError(400, "patients.errors.noChanges")
   const result = await writePatient(auth.supabase, update, {
     id,
     version: parsed.data.version,

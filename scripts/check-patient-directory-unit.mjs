@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import vm from "node:vm"
 import ts from "typescript"
+import { createTranslator } from "use-intl/core"
 function load(file, imports = {}) {
   const mod = { exports: {} }
   vm.runInNewContext(
@@ -23,6 +24,11 @@ function load(file, imports = {}) {
   return mod.exports
 }
 const patient = load("lib/consultations/patient.ts")
+// Traductores reales de messages/*/patients.json (ADR-042), pasados explícitamente en los dos idiomas.
+const translator = (locale, file) =>
+  createTranslator({ locale, messages: { patients: JSON.parse(fs.readFileSync(file, "utf8")) }, namespace: "patients" })
+const es = translator("es-AR", "messages/es-AR/patients.json")
+const en = translator("en-US", "messages/en-US/patients.json")
 const { patientAge, patientCoverage, initials } = load(
   "lib/patients/directory.ts",
   { "@/lib/consultations/patient": patient },
@@ -45,27 +51,40 @@ for (const [birth, age, expected] of [
   [null, null, "No informada"],
   [null, -1, "No informada"],
 ])
-  assert.equal(patientAge({ birth_date: birth, age }, day), expected)
+  assert.equal(patientAge({ birth_date: birth, age }, day, es), expected)
 assert.equal(
-  patientCoverage({ coverage: null, coverage_status: null }),
+  patientCoverage({ coverage: null, coverage_status: null }, es),
   "No informada",
 )
 assert.equal(
-  patientCoverage({ coverage: null, coverage_status: "unknown" }),
+  patientCoverage({ coverage: null, coverage_status: "unknown" }, es),
   "No informada",
 )
 assert.equal(
-  patientCoverage({ coverage: null, coverage_status: "without_coverage" }),
+  patientCoverage({ coverage: null, coverage_status: "without_coverage" }, es),
   "Sin cobertura",
 )
 assert.equal(
-  patientCoverage({ coverage: null, coverage_status: "with_coverage" }),
+  patientCoverage({ coverage: null, coverage_status: "with_coverage" }, es),
   "Con cobertura · sin nombre",
 )
 assert.equal(
-  patientCoverage({ coverage: " OSDE ", coverage_status: null }),
+  patientCoverage({ coverage: " OSDE ", coverage_status: null }, es),
   "OSDE",
 )
+// Inglés: plurales ICU y «Not recorded» (ADR-042).
+for (const [birth, age, expected] of [
+  ["1983-03-12", null, "43 years"],
+  ["2026-08-24", null, "1 month"],
+  ["2026-09-23", null, "1 day"],
+  ["2026-09-24", null, "0 days"],
+  [null, 1, "1 year (on file)"],
+  [null, 43, "43 years (on file)"],
+  [null, null, "Not recorded"],
+])
+  assert.equal(patientAge({ birth_date: birth, age }, day, en), expected)
+assert.equal(patientCoverage({ coverage: null, coverage_status: "with_coverage" }, en), "Has coverage · no plan name")
+assert.equal(patientCoverage({ coverage: null, coverage_status: "without_coverage" }, en), "No coverage")
 assert.equal(initials(" María Alejandra Fernández "), "MF")
 assert.equal(initials(null), "—")
 console.log(

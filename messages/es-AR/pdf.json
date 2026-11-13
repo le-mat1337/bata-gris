@@ -1,0 +1,15 @@
+{
+  "documentTitle": "Consulta médica",
+  "title": "BataGris · Consulta médica",
+  "document": "Documento {number}",
+  "documentMissing": "Documento no informado",
+  "license": "Matrícula {number}",
+  "licenseMissing": "No informada",
+  "version": "Versión {revision} · {date}",
+  "aiIncomplete": "Análisis IA no completado; revisión manual.",
+  "sourcesTitle": "Antecedentes consultados",
+  "source": "{date} · {reason} · versión {revision} · {id}",
+  "previousConsultation": "Consulta previa",
+  "disclaimer": "Prioridad orientativa de cinco niveles inspirada en Manchester. No corresponde a una aplicación del protocolo validado.",
+  "footer": "Documento confirmado por el profesional · {page} / {total}"
+}

@@ -1,11 +1,13 @@
 import { readMetricRows } from "@/lib/metrics/read-rows"
-import { CONSULTATION_PRESENTATION } from "@/lib/consultations/presentation"
 import type { createClient } from "@/lib/supabase/server"
 import type { DoctorUsageDailyPoint, DoctorUsageSummary } from "@/lib/metrics/types"
 import { getDoctorUsageDailySeries, getDoctorUsageSummary } from "@/lib/metrics/queries"
 
 /**
  * Agregados del dashboard del médico autenticado (Sesión 16) — SERVER-SIDE.
+ *
+ * Devuelve CÓDIGOS (modalidad, estado, género, tramo de edad), no textos: la pantalla los muestra con
+ * staffShell.dashboard.* en su idioma (ADR-042).
  *
  * Reglas (ver docs/SECURITY_AND_PRIVACY.md):
  * - Operan con el cliente de SESIÓN (anon key + cookies + RLS). La RLS acota
@@ -20,25 +22,25 @@ import { getDoctorUsageDailySeries, getDoctorUsageSummary } from "@/lib/metrics/
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
 
-/** Bucket disjunto de modalidad de carga. */
+/** Bucket disjunto de modalidad de carga (código: staffShell.dashboard.inputModes.*). */
 export interface InputModeDistributionPoint {
-  inputMode: string
+  inputMode: InputMode
   count: number
 }
 
-/** Bucket disjunto de estado actual de la consulta. */
+/** Bucket disjunto de estado actual de la consulta (código: staffShell.dashboard.statuses.*). */
 export interface StatusDistributionPoint {
   status: string
   count: number
 }
 
-/** Bucket de género (label amigable ya resuelto). */
+/** Bucket de género (código: staffShell.dashboard.genders.*; nunca el valor crudo del enum). */
 export interface GenderDistributionPoint {
-  gender: string
+  gender: Gender
   count: number
 }
 
-/** Bucket de edad. */
+/** Bucket de edad («No informada» se muestra con staffShell.dashboard.ageUnknown). */
 export interface AgeDistributionPoint {
   bucket: string
   count: number
@@ -56,31 +58,21 @@ export interface DoctorDashboardData {
 
 // ── Modalidad de carga (buckets disjuntos, orden estable) ──────────────────
 const INPUT_MODE_ORDER = ["audio", "manual", "mixed", "unknown"] as const
-const INPUT_MODE_LABELS: Record<string, string> = {
-  audio: "Audio",
-  manual: "Manual",
-  mixed: "Mixta",
-  unknown: "Sin especificar",
-}
+export type InputMode = (typeof INPUT_MODE_ORDER)[number]
+const isInputMode = (value: string): value is InputMode => (INPUT_MODE_ORDER as readonly string[]).includes(value)
 
 // ── Estado actual de la consulta (buckets disjuntos, orden de flujo) ───────
 const STATUS_ORDER = ["draft", "validated"] as const
-const STATUS_LABELS: Record<string, string> = Object.fromEntries(
-  Object.entries(CONSULTATION_PRESENTATION).map(([status, presentation]) => [status, presentation.label]),
-)
 
-// ── Género (label amigable; nunca se expone el valor crudo del enum) ───────
+// ── Género (código cerrado; un valor desconocido cae en "unknown") ─────────
 const GENDER_ORDER = ["female", "male", "non_binary", "other", "unknown"] as const
-const GENDER_LABELS: Record<string, string> = {
-  female: "Femenino",
-  male: "Masculino",
-  non_binary: "No binario",
-  other: "Otro",
-  unknown: "No informado",
-}
+export type Gender = (typeof GENDER_ORDER)[number]
+const isGender = (value: string): value is Gender => (GENDER_ORDER as readonly string[]).includes(value)
 
 // ── Edad (buckets fijos; orden de presentación) ────────────────────────────
-const AGE_BUCKETS = ["0-17", "18-29", "30-44", "45-59", "60-74", "75+", "No informada"] as const
+// «No informada» es la clave interna del tramo sin edad (se conserva); se traduce solo al mostrar.
+const UNKNOWN_AGE = "No informada" // i18n-ignore: clave interna del tramo, no texto de pantalla
+const AGE_BUCKETS = ["0-17", "18-29", "30-44", "45-59", "60-74", "75+", UNKNOWN_AGE] as const
 
 interface ConsultationDistributionRow {
   status: string
@@ -110,22 +102,22 @@ async function getConsultationDistributions(supabase: SupabaseServerClient): Pro
   )
 
   const statusCounts = new Map<string, number>()
-  const inputModeCounts = new Map<string, number>()
+  const inputModeCounts = new Map<InputMode, number>()
   for (const row of rows) {
     statusCounts.set(row.status, (statusCounts.get(row.status) ?? 0) + 1)
-    const mode = row.input_mode && INPUT_MODE_LABELS[row.input_mode] ? row.input_mode : "unknown"
+    const mode: InputMode = row.input_mode && isInputMode(row.input_mode) ? row.input_mode : "unknown"
     inputModeCounts.set(mode, (inputModeCounts.get(mode) ?? 0) + 1)
   }
 
   // Estado: orden de flujo; agrega "transcribed" legacy al final solo si existe.
   const statusKeys: string[] = [...STATUS_ORDER]
   const statusDistribution: StatusDistributionPoint[] = statusKeys.map((status) => ({
-    status: STATUS_LABELS[status] ?? status,
+    status,
     count: statusCounts.get(status) ?? 0,
   }))
 
   const inputModeDistribution: InputModeDistributionPoint[] = INPUT_MODE_ORDER.map((inputMode) => ({
-    inputMode: INPUT_MODE_LABELS[inputMode],
+    inputMode,
     count: inputModeCounts.get(inputMode) ?? 0,
   }))
 
@@ -168,21 +160,21 @@ async function getPatientDistributions(supabase: SupabaseServerClient): Promise<
 }> {
   const rows = await readMetricRows<PatientDistributionRow>(supabase, "patients", "gender, birth_date, age")
 
-  const genderCounts = new Map<string, number>()
+  const genderCounts = new Map<Gender, number>()
   const ageCounts = new Map<string, number>()
   for (const row of rows) {
-    const gender = row.gender && GENDER_LABELS[row.gender] ? row.gender : "unknown"
+    const gender: Gender = row.gender && isGender(row.gender) ? row.gender : "unknown"
     genderCounts.set(gender, (genderCounts.get(gender) ?? 0) + 1)
 
     let age: number | null = null
     if (row.birth_date) age = ageFromBirthDate(row.birth_date)
     if (age === null && typeof row.age === "number") age = row.age
-    const bucket = age === null ? "No informada" : ageToBucket(age)
+    const bucket = age === null ? UNKNOWN_AGE : ageToBucket(age)
     ageCounts.set(bucket, (ageCounts.get(bucket) ?? 0) + 1)
   }
 
   const genderDistribution: GenderDistributionPoint[] = GENDER_ORDER.map((gender) => ({
-    gender: GENDER_LABELS[gender],
+    gender,
     count: genderCounts.get(gender) ?? 0,
   }))
 

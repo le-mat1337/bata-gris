@@ -30,6 +30,33 @@ for (const [mail, subject, action] of [
   assert(mail.text.includes("vence el 16 de noviembre"), "Vencimiento en la zona del hospital")
   assert(!/paciente|diagn|consulta m[eé]dica de/i.test(mail.text), "Nada clínico ni de la persona cuidada")
 }
+// ADR-042: mismo mail en inglés con `locale`; el enlace lleva ?lang=en-US para abrir la página en inglés.
+const enLink = `${link}?lang=en-US`
+for (const [mail, subject, action] of [
+  [t.staffInviteMail({ name: "Dra. Lucía Pérez", link, expiresAt, locale: "en-US" }), "Your invitation to BataGris", "Activate my account"],
+  [t.staffResetMail({ name: "Dr. Lucía Pérez", link, expiresAt, locale: "en-US" }), "Choose a new password for BataGris", "Choose a new password"],
+  [t.careInviteMail({ name: "Lucía Pérez", link, expiresAt, inviter: null, locale: "en-US" }), "Your invitation to Bata Gris", "Accept the invitation"],
+  [t.careInviteMail({ name: "Lucía Pérez", link, expiresAt, inviter: "Marta Gómez", locale: "en-US" }), "Marta Gómez invited you to Bata Gris", "Accept the invitation"],
+  [t.careAccountInviteMail({ name: "Lucía Pérez", link, expiresAt, locale: "en-US" }), "Your invitation to Bata Gris", "Create my account"],
+  [t.careResetMail({ name: "Lucía Pérez", link, expiresAt, locale: "en-US" }), "Choose a new password for Bata Gris", "Choose a new password"],
+]) {
+  assert.equal(mail.subject, subject)
+  assert(mail.text.startsWith("Hi Lucía,"), "Saludo en inglés por el nombre, sin título")
+  assert(mail.text.includes(`${action}: ${enLink}`) && mail.html.includes(`href="${enLink}"`), "Enlace con ?lang=en-US en texto y HTML")
+  assert(mail.text.includes("expires on November 16"), "Vencimiento en inglés, en la zona del hospital")
+  assert(mail.html.includes('<html lang="en-US">'), "<html lang> sigue al idioma")
+  assert(!/[áéíóúñ¿¡]|\b(?:Hola|enlace|vence|contraseña)\b/i.test(mail.text.replace(/Lucía|Marta Gómez/g, "")), "Sin restos en español")
+  assert(!/patient|diagnos/i.test(mail.text), "Nada clínico ni de la persona cuidada")
+}
+assert(t.staffInviteMail({ name: "Ana", link, expiresAt }).html.includes('<html lang="es-AR">'), "español por defecto")
+assert.equal(t.expiryDay(expiresAt), "16 de noviembre", "expiryDay sin idioma sigue en español (share-link)")
+assert.equal(t.expiryDay(expiresAt, "en-US"), "November 16")
+assert.equal(t.firstName("Dr. John Smith"), "John")
+const enHostile = t.careInviteMail({ name: "<b>Ana</b>", link, expiresAt, inviter: `"><script>x</script>`, locale: "en-US" })
+assert(!enHostile.html.includes("<script>") && !enHostile.html.includes("<b>Ana</b>"), "HTML escapado en inglés")
+// El aviso interno de la landing a info@ queda en español aunque la consulta llegue en inglés.
+assert(t.webConsultaMail({ perfil: "Profesional", nombre: "Ann Lee", campos: [], mensaje: "Hi" }).text.startsWith("Llegó una consulta"))
+
 const hostile = t.careInviteMail({ name: "<b>Ana</b>", link, expiresAt, inviter: `"><script>x</script>` })
 assert(!hostile.html.includes("<script>") && !hostile.html.includes("<b>Ana</b>"), "HTML escapado")
 assert.equal(t.firstName("Dr. Juan Carlos Gil"), "Juan")

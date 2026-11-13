@@ -1,5 +1,6 @@
 "use client"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import { personalProfileReadSchema, type CircleItem, type PersonalProfile } from "@/lib/care/quick-items"
 import type { CircleItemsState } from "./items"
 
@@ -8,6 +9,7 @@ import type { CircleItemsState } from "./items"
 // demás instancias vuelven a leerlo para no mostrar ni pisar una versión vieja.
 const SAVED = "care-profile-saved"
 export function usePersonalProfile(enabled: boolean) {
+  const t = useTranslations("careShell.profile")
   const [data, setData] = useState<PersonalProfile | null>(null)
   const self = useRef(Symbol("perfil"))
   const version = useRef(0)
@@ -24,9 +26,9 @@ export function usePersonalProfile(enabled: boolean) {
       setData(p.data)
       setError("")
     } catch {
-      setError("No pudimos consultar tu perfil. Reintentá.")
+      setError(t("loadError"))
     }
-  }, [])
+  }, [t])
   useEffect(() => {
     if (enabled) void Promise.resolve().then(reload)
   }, [enabled, reload])
@@ -47,7 +49,7 @@ export function usePersonalProfile(enabled: boolean) {
         const d = await r.json().catch(() => ({}))
         if (!r.ok) {
           if (r.status === 409) await reload()
-          throw Error(d.error || "No pudimos guardar. Reintentá.")
+          throw Error(d.error || t("saveError"))
         }
         version.current = d.version
         current.current = next
@@ -57,7 +59,7 @@ export function usePersonalProfile(enabled: boolean) {
       queue.current = run
       return run
     },
-    [reload],
+    [reload, t],
   )
   return { data, error, reload, save }
 }

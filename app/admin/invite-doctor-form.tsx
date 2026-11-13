@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState, useState } from "react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -14,6 +15,7 @@ import { inviteFormInitialState, type InviteFormState } from "./form-state"
  * lo pasa al médico por fuera del sistema (sin SMTP en este MVP).
  */
 export function InviteDoctorForm({ hospitals }: { hospitals: { id: string; name: string }[] }) {
+  const t = useTranslations("admin")
   const [role, setRole] = useState("doctor")
   const [state, formAction, pending] = useActionState<InviteFormState, FormData>(
     createInvitationAction,
@@ -38,7 +40,7 @@ export function InviteDoctorForm({ hospitals }: { hospitals: { id: string; name:
                 value={state.inviteLink}
                 onFocus={(e) => e.currentTarget.select()}
                 className="bg-white font-mono text-xs"
-                aria-label="Enlace de invitación (copialo ahora)"
+                aria-label={t("legacy.inviteLinkLabel")}
               />
             )}
           </AlertDescription>
@@ -46,22 +48,38 @@ export function InviteDoctorForm({ hospitals }: { hospitals: { id: string; name:
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label>Hospital<select className="min-h-11 w-full rounded-md border p-2" name="hospitalId" required><option value="">Seleccionar hospital</option>{hospitals.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</select></label>
-        <label>Rol<select className="min-h-11 w-full rounded-md border p-2" name="role" value={role} onChange={e => setRole(e.target.value)}><option value="doctor">Médico</option><option value="secretary">Secretaría</option></select></label>
+        <label>
+          {t("legacy.hospital")}
+          <select className="min-h-11 w-full rounded-md border p-2" name="hospitalId" required>
+            <option value="">{t("legacy.selectHospital")}</option>
+            {hospitals.map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("inviteForm.role")}
+          <select className="min-h-11 w-full rounded-md border p-2" name="role" value={role} onChange={(e) => setRole(e.target.value)}>
+            <option value="doctor">{t("common.doctor")}</option>
+            <option value="secretary">{t("common.secretary")}</option>
+          </select>
+        </label>
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t("common.email")}</Label>
           <Input id="email" name="email" type="email" autoComplete="off" required />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="name">Nombre y apellido</Label>
+          <Label htmlFor="name">{t("common.fullName")}</Label>
           <Input id="name" name="name" minLength={2} maxLength={120} required />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="licenseNumber">Matrícula</Label>
+          <Label htmlFor="licenseNumber">{t("common.license")}</Label>
           <Input id="licenseNumber" name="licenseNumber" minLength={role === "doctor" ? 2 : undefined} maxLength={40} required={role === "doctor"} disabled={role === "secretary"} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="expiresInDays">Expira en (días, opcional)</Label>
+          <Label htmlFor="expiresInDays">{t("legacy.expiresInDays")}</Label>
           <Input
             id="expiresInDays"
             name="expiresInDays"
@@ -74,7 +92,7 @@ export function InviteDoctorForm({ hospitals }: { hospitals: { id: string; name:
       </div>
 
       <Button tone="account" type="submit" disabled={pending}>
-        {pending ? "Creando…" : "Crear invitación"}
+        {pending ? t("common.creating") : t("common.createInvitation")}
       </Button>
     </form>
   )

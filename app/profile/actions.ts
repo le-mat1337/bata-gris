@@ -2,25 +2,26 @@
 
 import { staffSession } from "@/lib/scheduling/session"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { requireAdmin } from "@/lib/admin/auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import type { ProfileFormState, ProfileValues } from "./form-state"
 
-const NAME_ERROR = "Escribí tu nombre y apellido (de 2 a 120 caracteres)."
-const LICENSE_ERROR = "Escribí tu matrícula para continuar (de 2 a 40 caracteres)."
-const nameSchema = z.string().trim().min(2, NAME_ERROR).max(120, NAME_ERROR)
+// Los mensajes son claves de profile.errors (ADR-042): la acción los devuelve ya traducidos con el idioma del pedido.
+const nameSchema = z.string().trim().min(2, "name").max(120, "name")
 const profileSchema = z.object({
   name: nameSchema,
-  license_number: z.string().trim().min(2, LICENSE_ERROR).max(40, LICENSE_ERROR),
+  license_number: z.string().trim().min(2, "license").max(40, "license"),
 })
+type ProfileError = "name" | "license" | "generic" | "noProfile"
+type ProfileT = (key: ProfileError) => string
 
-const GENERIC_ERROR = "No se pudo guardar el perfil. Revisá la conexión e intentá de nuevo."
-const NO_PROFILE_ERROR = "Tu cuenta no tiene perfil médico asignado. Contactá al administrador."
-
-const fieldErrors = (error: z.ZodError) =>
-  Object.fromEntries(error.issues.map((issue) => [issue.path[0], issue.message])) as ProfileFormState["fieldErrors"]
+const fieldErrors = (error: z.ZodError, t: ProfileT) =>
+  Object.fromEntries(
+    error.issues.map((issue) => [issue.path[0], t(issue.path[0] === "license_number" ? "license" : "name")]),
+  ) as ProfileFormState["fieldErrors"]
 
 /**
  * Actualiza el perfil del médico en `doctors` (o el nombre de la secretaría). La identidad
@@ -42,12 +43,13 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
     redirect("/login")
   }
 
-  const staff = await staffSession()
+  const [staff, translate] = await Promise.all([staffSession(), getTranslations("profile.errors")])
+  const t: ProfileT = (key) => translate(key)
   if (staff.staff?.role === "secretary") {
     const name = nameSchema.safeParse(formData.get("name"))
-    if (!name.success) return { status: "error", fieldErrors: { name: NAME_ERROR } }
+    if (!name.success) return { status: "error", fieldErrors: { name: t("name") } }
     const result = await supabase.rpc("secretary_profile_name", { p_name: name.data })
-    if (result.error) return { status: "error", message: GENERIC_ERROR }
+    if (result.error) return { status: "error", message: t("generic") }
     return { status: "saved", values: { name: name.data, license_number: "" }, savedAt: Date.now() }
   }
   const parsed = profileSchema.safeParse({
@@ -56,7 +58,7 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
   })
 
   if (!parsed.success) {
-    return { status: "error", fieldErrors: fieldErrors(parsed.error) }
+    return { status: "error", fieldErrors: fieldErrors(parsed.error, t) }
   }
 
   // ¿Ya existe el perfil? Solo se permite crear uno nuevo si el usuario es admin.
@@ -67,7 +69,7 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
     .maybeSingle()
 
   if (lookupError) {
-    return { status: "error", message: GENERIC_ERROR }
+    return { status: "error", message: t("generic") }
   }
 
   const changes: ProfileValues = {
@@ -88,7 +90,7 @@ export async function saveProfile(_prev: ProfileFormState, formData: FormData): 
   if (error) {
     // Sin detalles internos al cliente; sin PHI ni datos del perfil en logs.
     console.error("Error guardando perfil de médico:", error.code)
-    return { status: "error", message: error.code === "no_email" ? NO_PROFILE_ERROR : GENERIC_ERROR }
+    return { status: "error", message: error.code === "no_email" ? t("noProfile") : t("generic") }
   }
 
   // Primer ingreso (sin matrícula previa): continúa a la app. Edición: se queda en el perfil.
