@@ -84,6 +84,8 @@ export function CareFollowUp({
   const t = useTranslations("careFollowUp.panel")
   const tf = useTranslations("careFollowUp")
   const ti = useTranslations("careInstructions")
+  const td = useTranslations("careDeliveries")
+  const tw = useTranslations("careWellbeing")
   const tc = useTranslations("common.errors")
   const locale = useLocale()
   const followTimestamp = (value: string, zone: string) => careDateTime(value, zone, locale)
@@ -374,7 +376,7 @@ export function CareFollowUp({
   }
   const allowedModes = source?.current.professionalSource?.field === "alarms" ? ["conditional"] : source?.current.professionalSource?.field === "followUp" ? ["once", "conditional"] : ["once", "daily", "weekly", "interval", "conditional"]
   const organizationFields:GuidedField[]=[
-    {id:"instruction",label:t("reviewedInstruction"),value:instruction,set:selectInstruction,required:true,options:instructions.filter(i=>i.current.state==="active" && (!i.deliveryStatus || i.deliveryStatus.state==="available")).map(i=>({value:i.id,label:t("fields.instructionOption",{label:instructionLabel(i.current.content, i.current.professionalSource, ti),version:i.current.version})}))},
+    {id:"instruction",label:t("reviewedInstruction"),value:instruction,set:selectInstruction,required:true,options:instructions.filter(i=>i.current.state==="active" && (!i.deliveryStatus || i.deliveryStatus.state==="available")).map(i=>({value:i.id,label:t("fields.instructionOption",{label:instructionLabel(i.current.content, i.current.professionalSource, ti, td),version:i.current.version})}))},
     ...(source?[
       {id:"zone",label:t("fields.zone"),value:config.zone,set:(v:string)=>setConfig({...config,zone:v}),required:true,options:ZONES.map(([value])=>({value,label:zoneLabel(value,ti)}))},
       {id:"start",label:t("start"),value:config.start,set:(v:string)=>setConfig({...config,start:v}),type:"date" as const,required:true,help:t("fields.startHelp")},
@@ -463,7 +465,7 @@ export function CareFollowUp({
               {t("organizeTitle")}
             </h3>
             <p>
-              {patient.name} · {lugarDe(patient)}
+              {patient.name} · {lugarDe(patient, tw)}
             </p>
             {!preview && (
               <>
@@ -487,7 +489,7 @@ export function CareFollowUp({
                       .filter((i) => i.current.state === "active" && (!i.deliveryStatus || i.deliveryStatus.state === "available"))
                       .map((i) => (
                         <option key={i.id} value={i.id}>
-                          {instructionLabel(i.current.content, i.current.professionalSource, ti)} · v{i.current.version}
+                          {instructionLabel(i.current.content, i.current.professionalSource, ti, td)} · v{i.current.version}
                         </option>
                       ))}
                   </select>
@@ -688,7 +690,7 @@ export function CareFollowUp({
             )}
             {preview && draft && (
               <>
-                <CareReader label={t("reader.previewLabel")} enabled={!locked} sections={[{title:t("reader.planTitle"),lines:[t("reader.planPatient",{name:patient.name,place:lugarDe(patient),version:draft.sourceVersion}),t("reader.received",{regimen:source ? regimen(source.current.content,ti):ti("summary.notInformedF")}),t("reader.range",{start:config.start,end:config.end || t("unknown"),zone:config.zone}),t("reader.choices")]},{title:t("reader.upcomingTitle"),lines:preview.length?preview.map(o=>t("reader.upcomingLine",{date:o.date,label:occasionLabel(o.label,ti),time:o.at || t("noTime"),anomaly:o.anomaly?"yes":"no"})):[t("noPeriodic")]}]}/>
+                <CareReader label={t("reader.previewLabel")} enabled={!locked} sections={[{title:t("reader.planTitle"),lines:[t("reader.planPatient",{name:patient.name,place:lugarDe(patient, tw),version:draft.sourceVersion}),t("reader.received",{regimen:source ? regimen(source.current.content,ti):ti("summary.notInformedF")}),t("reader.range",{start:config.start,end:config.end || t("unknown"),zone:config.zone}),t("reader.choices")]},{title:t("reader.upcomingTitle"),lines:preview.length?preview.map(o=>t("reader.upcomingLine",{date:o.date,label:occasionLabel(o.label,ti),time:o.at || t("noTime"),anomaly:o.anomaly?"yes":"no"})):[t("noPeriodic")]}]}/>
                 <h4>{t("reviewBeforeActivate", { version: draft.sourceVersion })}</h4>
                 {source && (
                   <InstructionSummary content={source.current.content} revision={source.current} />
@@ -757,7 +759,7 @@ export function CareFollowUp({
               >
                 {schedules.map((s) => (
                   <option value={s.id} key={s.id}>
-                    {t("scheduleOption", { label: instructionLabel(s.source.content, s.source.professionalSource, ti), version: s.sourceVersion, start: careDate(s.config.start), closed: s.closedAt ? "yes" : "no" })}
+                    {t("scheduleOption", { label: instructionLabel(s.source.content, s.source.professionalSource, ti, td), version: s.sourceVersion, start: careDate(s.config.start), closed: s.closedAt ? "yes" : "no" })}
                   </option>
                 ))}
               </select>

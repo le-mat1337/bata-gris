@@ -21,9 +21,11 @@ export function CareSummaryViewer({
   look?: "legacy" | "cuidado"
 }) {
   const t = useTranslations("careSummaries"),
+    ti = useTranslations("careInstructions"),
     locale = useLocale()
   // Misma proyección que la copia y el PDF del servidor, con los rótulos del idioma de quien mira.
-  const sections = summarySections(record, t, locale)
+  const tr = { summaries: t, instructions: ti }
+  const sections = summarySections(record, tr, locale)
   const [message, setMessage] = useState(""),
     [fallback, setFallback] = useState(false),
     [busy, setBusy] = useState(false)
@@ -124,7 +126,7 @@ export function CareSummaryViewer({
         {message && <p role="status" className="text-[0.9375rem]">{message}</p>}
         <CareMessageAudio text={message}/>
         {fallback && (
-          <textarea className="cuidado-field" aria-label={t("viewer.manualCopy")} readOnly value={summaryText(record, t, locale)} onFocus={(e) => e.currentTarget.select()} rows={12} />
+          <textarea className="cuidado-field" aria-label={t("viewer.manualCopy")} readOnly value={summaryText(record, tr, locale)} onFocus={(e) => e.currentTarget.select()} rows={12} />
         )}
       </div>
     )
@@ -170,7 +172,7 @@ export function CareSummaryViewer({
         <textarea
           aria-label={t("viewer.manualCopy")}
           readOnly
-          value={summaryText(record, t, locale)}
+          value={summaryText(record, tr, locale)}
           onFocus={(e) => e.currentTarget.select()}
           rows={12}
         />

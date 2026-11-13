@@ -12,7 +12,7 @@ import { InstructionEditor } from "./instruction-editor"
 import { lugarDe } from "@/lib/care/personal"
 type Item = { id: string; content: InstructionContent; sources: number[]; excluded: boolean; saved: boolean }
 export function CareInstructionIntake({ patient, enabled, onDenied, onSaved, onClose }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void; onSaved: () => void; onClose: () => void }) {
-  const t = useTranslations("careInstructions")
+  const t = useTranslations("careInstructions"), ta = useTranslations("careAssist"), tw = useTranslations("careWellbeing")
   const assist = useCareAssistance(), locale = assist?.locale || "es-AR"
   const [draftId] = useState(() => crypto.randomUUID()), [text,setText] = useState(""), [file,setFile] = useState<File | null>(null), [url,setUrl] = useState("")
   const [result,setResult] = useState<AssistResult | null>(null), [parent,setParent] = useState<string | null>(null), [items,setItems] = useState<Item[]>([]), [editing,setEditing] = useState<string | null>(null), [backup,setBackup] = useState(false)
@@ -73,9 +73,9 @@ export function CareInstructionIntake({ patient, enabled, onDenied, onSaved, onC
   }
   const current = items.find(i => i.id === editing)
   return <section className="care-card care-instruction-form care-assist-intake" aria-label={t("intake.title")}>
-    <h3>{t("intake.title")}</h3><p>{t.rich("intake.for", { name: patient.name, place: lugarDe(patient), b: (chunks) => <strong>{chunks}</strong> })}</p>
-    <p className="care-note">{assistCopy("consent",locale)} {t("intake.notMedical")}</p>
-    <CareReader label={t("intake.listenHow")} sections={[{title:t("intake.readerTitle"),lines:[t("intake.readerPatient",{name:patient.name,place:lugarDe(patient)}),assistCopy("consent",locale),t("intake.readerSteps")]}]}/>
+    <h3>{t("intake.title")}</h3><p>{t.rich("intake.for", { name: patient.name, place: lugarDe(patient, tw), b: (chunks) => <strong>{chunks}</strong> })}</p>
+    <p className="care-note">{assistCopy("consent",locale,ta)} {t("intake.notMedical")}</p>
+    <CareReader label={t("intake.listenHow")} sections={[{title:t("intake.readerTitle"),lines:[t("intake.readerPatient",{name:patient.name,place:lugarDe(patient, tw)}),assistCopy("consent",locale,ta),t("intake.readerSteps")]}]}/>
     {!result && <>
       <label>{t("intake.choosePhoto")}<input type="file" accept="image/jpeg,image/png" onChange={e => void choosePhoto(e.target.files?.[0] || null)}/></label>
       <label>{t("intake.takePhoto")}<input type="file" accept="image/jpeg,image/png" capture="environment" onChange={e => void choosePhoto(e.target.files?.[0] || null)}/></label>

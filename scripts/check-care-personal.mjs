@@ -39,7 +39,6 @@ assert.equal(v.kind, "hospital"); assert.equal(v.person, null)
 const propio = { circleId: randomUUID(), patientId: null, name: "Mamá", birthDate: "1948-05-10", hospitalId: null, hospitalName: null, role: "caregiver", kind: "personal", person: { conditions: ["Alzheimer"], conditionOther: null, version: 1 } }
 const n = c.carePatientSummarySchema.parse(propio)
 assert.equal(p.esPersonal(n), true); assert.equal(p.esPersonal(v), false)
-assert.equal(p.lugarDe(v), "Hospital"); assert.equal(p.lugarDe(n), "Cargada por la familia")
 assert(!c.carePatientSummarySchema.safeParse({ ...propio, kind: "personal", person: null }).success, "Un círculo propio trae los datos de la persona")
 assert(!c.carePatientSummarySchema.safeParse({ ...viejo, hospitalId: null }).success, "Un círculo de hospital trae paciente y hospital")
 assert.equal(p.diagnosticosTexto(n.person), "Alzheimer")
@@ -49,7 +48,7 @@ assert.equal(p.diagnosticosTexto({ conditions: [], conditionOther: "Fibromialgia
 const { translator } = load("lib/i18n/translator.ts")
 const es = translator("es-AR", "careWellbeing"), en = translator("en-US", "careWellbeing")
 for (const [code, key] of Object.entries(p.personalMessages)) assert.match(key, /^(careWellbeing|common)\./, code)
-assert.equal(p.lugarDe(n, es), "Cargada por la familia"); assert.equal(p.lugarDe(n, en), "Added by family"); assert.equal(p.lugarDe(v, en), "Hospital")
+assert.equal(p.lugarDe(v, es), "Hospital"); assert.equal(p.lugarDe(n, es), "Cargada por la familia"); assert.equal(p.lugarDe(n, en), "Added by family"); assert.equal(p.lugarDe(v, en), "Hospital")
 
 // Preguntas personales del check-in (lib/care/wellbeing.ts): voseo en es-AR y tú en es-MX/es-ES (careVariant), con el
 // mismo texto que antes daba el reemplazo de cadenas; el inglés no tiene variante.

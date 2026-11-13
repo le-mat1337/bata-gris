@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { load } from "./lib/load-ts.mjs"
 const c = load("lib/care/follow-up.ts")
+const esInstructions = load("lib/i18n/translator.ts").translator("es-AR", "careInstructions")
 const base = {
   zone: "America/Argentina/Tucuman",
   start: "2024-02-29",
@@ -45,13 +46,14 @@ const o = {
   version: 0,
   history: [],
 }
-assert.equal(c.occasionState(o, base.zone, new Date("2024-03-01T01:00:00Z")), "Pendiente")
-assert.equal(c.occasionState(o, base.zone, new Date("2024-03-01T04:00:00Z")), "Sin registro")
+assert.equal(c.occasionState(o, base.zone, new Date("2024-03-01T01:00:00Z"), esInstructions), "Pendiente")
+assert.equal(c.occasionState(o, base.zone, new Date("2024-03-01T04:00:00Z"), esInstructions), "Sin registro")
 assert.equal(
   c.occasionState(
     { ...o, history: [{ outcome: "not_done" }] },
     base.zone,
     new Date("2024-03-01T01:00:00Z"),
+    esInstructions,
   ),
   "No realizada declarada",
 )

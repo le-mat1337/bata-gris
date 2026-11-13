@@ -1,7 +1,6 @@
 import { useLocale, useTranslations } from "next-intl"
 import {
   frequencyLabel,
-  legacySpanish,
   missingInformation,
   momentText,
   regimen,
@@ -10,27 +9,29 @@ import {
   type InstructionsT,
 } from "@/lib/care/instructions"
 import { instructionSpeech } from "@/lib/care/assistance-presentation"
-import { deliveryLabels } from "@/lib/care/deliveries"
+import { deliveryLabel } from "@/lib/care/deliveries"
 import { careDateTime } from "@/lib/care/datetime"
-import { DEFAULT_LOCALE, type AppLocale } from "@/lib/i18n/config"
+import type { AppLocale } from "@/lib/i18n/config"
+import type { Translator } from "@/lib/i18n/types"
 import { formatDay } from "@/lib/i18n/format"
 import { ProfessionalSource } from "./professional-source"
 import { CareReader } from "./care-reader"
+import { useCareLocale } from "./assistance-provider"
 
-// Fecha y hora de una revisión, en el idioma de la pantalla (deliveries-panel todavía llama sin idioma).
-export const timestamp = (v: string, locale: AppLocale = DEFAULT_LOCALE) => careDateTime(v, undefined, locale)
-// `t` es opcional solo mientras otros tramos (hoy, turnos, observaciones) no lo pasen.
-export const instructionTitle = (c: InstructionContent, t: InstructionsT = legacySpanish) =>
-  c.medication?.name ?? t("generalTitle")
+// Fecha y hora de una revisión, en el idioma de la pantalla.
+export const timestamp = (v: string, locale: AppLocale) => careDateTime(v, undefined, locale)
+export const instructionTitle = (c: InstructionContent, t: InstructionsT) => c.medication?.name ?? t("generalTitle")
 // For selectors: several general indications must be told apart by their received text (HAL-C07).
+// Una entrega profesional se nombra por su campo (careDeliveries), igual que en Indicaciones y Hábitos.
 export function instructionLabel(
   c: InstructionContent,
-  professional?: InstructionRevision["professionalSource"],
-  t: InstructionsT = legacySpanish,
+  professional: InstructionRevision["professionalSource"] | undefined,
+  t: InstructionsT,
+  td: Translator<"careDeliveries">,
 ) {
   const text = c.receivedText?.trim().replace(/\s+/g, " ")
   const short = text ? (text.length > 40 ? `${text.slice(0, 40)}…` : text) : null
-  if (professional) return short ? `${deliveryLabels[professional.field]}: ${short}` : deliveryLabels[professional.field]
+  if (professional) return short ? `${deliveryLabel(td, professional.field)}: ${short}` : deliveryLabel(td, professional.field)
   return c.medication?.name ?? short ?? t("generalTitle")
 }
 export function InstructionSummary({
@@ -41,7 +42,8 @@ export function InstructionSummary({
   revision?: InstructionRevision
 }) {
   const t = useTranslations("careInstructions")
-  const locale = useLocale()
+  const ta = useTranslations("careAssist")
+  const locale = useLocale(), voice = useCareLocale()
   const m = content.medication,
     missing = missingInformation(content, t)
   const day = (v: string | null) => formatDay(locale, v) || t("summary.notInformedF")
@@ -49,7 +51,7 @@ export function InstructionSummary({
     <div className="care-instruction-summary">
       <h4>{instructionTitle(content, t)}</h4>
       {revision?.professionalSource && <ProfessionalSource revision={revision}/>}
-      <CareReader label={t("summary.listen")} sections={instructionSpeech(content)} />
+      <CareReader label={t("summary.listen")} sections={instructionSpeech(content, { assist: ta, instructions: t }, voice)} />
       {m && <p className="care-regimen">{regimen(content, t)}</p>}
       <dl>
         <div>

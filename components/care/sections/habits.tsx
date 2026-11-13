@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { Bell, Check, History, List, Users } from "lucide-react"
 import type { CarePatientSummary } from "@/lib/care/contracts"
-import { deliveryLabels } from "@/lib/care/deliveries"
+import { deliveryLabel } from "@/lib/care/deliveries"
 import { CareFollowUp } from "../follow-up-panel"
 import { CareAssistanceProvider, CareAssistanceSettings } from "../assistance-provider"
 import { useInstructions } from "../proto/use-instructions"
@@ -55,6 +55,7 @@ function WeekStrip({ habit }: { habit: Habit }) {
 export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePatientSummary; enabled: boolean; onDenied: () => void }) {
   const t = useTranslations("careFollowUp.habits")
   const ti = useTranslations("careInstructions")
+  const td = useTranslations("careDeliveries")
   const locale = useLocale()
   const params = useSearchParams()
   const instructions = useInstructions(patient, enabled, onDenied)
@@ -68,7 +69,7 @@ export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePati
   )
   const label = (id: string) => {
     const r = instructions.records?.find((x) => x.id === id)
-    return r ? (r.current.professionalSource ? (r.current.content.receivedText ?? deliveryLabels[r.current.professionalSource.field]) : (r.current.content.receivedText ?? "")) : ""
+    return r ? (r.current.professionalSource ? (r.current.content.receivedText ?? deliveryLabel(td, r.current.professionalSource.field)) : (r.current.content.receivedText ?? "")) : ""
   }
   const chosenRecord = instructions.records?.find((r) => r.id === chosen)
   return (
@@ -133,7 +134,7 @@ export function HabitsScreen({ patient, enabled, onDenied }: { patient: CarePati
         <ul className="grid gap-4 lg:grid-cols-2" id="habitos-lista">
           {habits.map((h) => {
             const record = instructions.records?.find((r) => r.id === h.schedule.instructionId)
-            const name = habitName(h, instructions.records)
+            const name = habitName(h, instructions.records, ti, td)
             const w = weekOf(h)
             const holder = h.today.find((o) => o.coordination?.length)?.coordination?.[0]
             return (

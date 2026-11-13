@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { instructionRevisionSchema, legacySpanish, validDate, type InstructionsT } from "./instructions"
+import { instructionRevisionSchema, validDate, type InstructionsT } from "./instructions"
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const instant = z.string().datetime({ offset: true })
 export const scheduleConfigSchema = z
@@ -119,7 +119,7 @@ const CLOSURE_KEYS = {
 } as const
 // «Indicación <estado>» lleva el estado en inglés (suspended, archived, active).
 const CLOSED_STATES = { suspended: "instructionSuspended", archived: "instructionArchived", active: "instructionActive" } as const
-export function closureReason(reason: string | null | undefined, t: InstructionsT = legacySpanish) {
+export function closureReason(reason: string | null | undefined, t: InstructionsT) {
   if (!reason) return ""
   if (Object.hasOwn(CLOSURE_KEYS, reason)) return t(`closures.${CLOSURE_KEYS[reason as keyof typeof CLOSURE_KEYS]}`)
   const state = /^Indicación (\w+)$/.exec(reason)?.[1]
@@ -130,7 +130,7 @@ export function closureReason(reason: string | null | undefined, t: Instructions
 const OCCASION_KEYS = { "Condición informada": "condition", Diaria: "daily" } as const
 // Valor inicial guardado de cada momento del formulario completo (CU-03); se muestra con occasionLabel().
 export const slotLabel = (n: number) => `Ocasión ${n}` // i18n-ignore: valor guardado, no texto de pantalla
-export function occasionLabel(label: string, t: InstructionsT = legacySpanish) {
+export function occasionLabel(label: string, t: InstructionsT) {
   if (Object.hasOwn(OCCASION_KEYS, label)) return t(`occasionLabels.${OCCASION_KEYS[label as keyof typeof OCCASION_KEYS]}`)
   const n = /^Ocasión (\d+)$/.exec(label)?.[1]
   return n ? t("occasionLabels.numbered", { n: Number(n) }) : label
@@ -182,7 +182,7 @@ export function occasionStatus(o: Occasion, zone: string, now: Date): OccasionSt
   if (result === "not_done") return "notDone"
   return (o.at ? Date.parse(o.at) <= +now : o.date < dayInZone(zone, now)) ? "notLogged" : "pending"
 }
-export function occasionState(o: Occasion, zone: string, now: Date, t: InstructionsT = legacySpanish) {
+export function occasionState(o: Occasion, zone: string, now: Date, t: InstructionsT) {
   return t(`occasionStates.${occasionStatus(o, zone, now)}`)
 }
 export function occasionCounts(items: Occasion[]) {

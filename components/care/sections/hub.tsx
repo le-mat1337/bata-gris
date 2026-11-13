@@ -47,24 +47,17 @@ export function untilText(fecha: string, t: Translator<"careToday">) {
   const faltan = untilDays(fecha)
   return faltan === 0 ? t("until.today") : faltan === 1 ? t("until.tomorrow") : t("until.inDays", { count: faltan })
 }
-export function UntilLabel({ fecha }: { fecha: string }) {
-  const t = useTranslations("careToday")
-  return <>{untilText(fecha, t)}</>
-}
-/** ADR-042: devuelve el texto como elemento (lo traduce UntilLabel) para que turnos.tsx lo siga usando como hijo de Tag. */
-export function untilLabel(fecha: string) {
-  return <UntilLabel fecha={fecha} />
-}
 
 export function ProximoTurnoCard({ turnos, href, id = "prox" }: { turnos: CircleItem[] | null; href?: string; id?: string }) {
   const tr = useTranslations("careToday.hub")
+  const tt = useTranslations("careToday")
   const locale = useLocale()
   const t = nextTurno(turnos)
   if (!t) return null
   const d = t.data
   return (
     <Card label={id}>
-      <CardTitle id={id} icon={CalendarDays} extra={<Tag tone="amber">{untilLabel(str(d.fecha))}</Tag>}>
+      <CardTitle id={id} icon={CalendarDays} extra={<Tag tone="amber">{untilText(str(d.fecha), tt)}</Tag>}>
         {tr("nextAppointment")}
       </CardTitle>
       <p className="mt-3 text-[1.125rem] font-medium">
@@ -87,6 +80,8 @@ export function ProximoTurnoCard({ turnos, href, id = "prox" }: { turnos: Circle
 
 function Hoy({ patient, follow, records, enabled, big = false, title }: { patient: CarePatientSummary; follow: FollowState; records: CareInstruction[] | null; enabled: boolean; big?: boolean; title: string }) {
   const t = useTranslations("careToday")
+  const ti = useTranslations("careInstructions")
+  const td = useTranslations("careDeliveries")
   const tShell = useTranslations("careShell")
   const items = todayItems(follow.habits)
   const pending = items.filter((i) => !(i.occasion.history[0]?.outcome === "done")).length
@@ -107,7 +102,7 @@ function Hoy({ patient, follow, records, enabled, big = false, title }: { patien
       {items.length > 0 && (
         <ul className="mt-1 divide-y divide-care-line" aria-labelledby={ID.hoy}>
           {items.map(({ habit, occasion }) => (
-            <OccasionRow key={`${habit.schedule.id}:${occasion.key}`} habit={habit} occasion={occasion} name={habitName(habit, records)} follow={follow} enabled={enabled} big={big} />
+            <OccasionRow key={`${habit.schedule.id}:${occasion.key}`} habit={habit} occasion={occasion} name={habitName(habit, records, ti, td)} follow={follow} enabled={enabled} big={big} />
           ))}
         </ul>
       )}
@@ -188,6 +183,7 @@ function SinHospital({ patient, base }: { patient: CarePatientSummary; base: str
 /* ── Inicio de una persona del círculo («Hoy», mockup 16) ── */
 export function CircleHub({ patient, people, profileName, enabled, onDenied }: { patient: CarePatientSummary; people: People; profileName: string | null; enabled: boolean; onDenied: () => void }) {
   const t = useTranslations("careToday")
+  const tw = useTranslations("careWellbeing")
   const locale = useLocale()
   const esYo = patient.role === "patient"
   const turnos = useCircleItems(patient, "turno", enabled)
@@ -201,7 +197,7 @@ export function CircleHub({ patient, people, profileName, enabled, onDenied }: {
   const base = circleBase(patient)
   const diario = esYo ? "/cuidado/diario" : `${base}/diario`
   const name = profileName ? firstName(profileName) : ""
-  const others = people.familiares.map((p) => (p.homonym ? `${p.name} (${lugarDe(p)})` : p.name))
+  const others = people.familiares.map((p) => (p.homonym ? `${p.name} (${lugarDe(p, tw)})` : p.name))
   const medico = esPersonal(patient) ? (
     <SinHospital patient={patient} base={base} />
   ) : (
@@ -213,7 +209,7 @@ export function CircleHub({ patient, people, profileName, enabled, onDenied }: {
         <ScreenBody>
           <PageHead
             title={name ? t("home.helloNamed", { name }) : t("home.hello")}
-            sub={others.length ? t("hub.spaceCaring", { count: others.length, rest: others.slice(0, -1).join(t("hub.spaceCaringSeparator")), last: others.at(-1) ?? "" }) : t("hub.spacePlace", { place: lugarDe(patient) })}
+            sub={others.length ? t("hub.spaceCaring", { count: others.length, rest: others.slice(0, -1).join(t("hub.spaceCaringSeparator")), last: others.at(-1) ?? "" }) : t("hub.spacePlace", { place: lugarDe(patient, tw) })}
           />
           {hoy(t("hub.todayOwn"), true)}
           <ProximoTurnoCard turnos={turnos.items} id={ID.proxYo} />
@@ -236,7 +232,7 @@ export function CircleHub({ patient, people, profileName, enabled, onDenied }: {
           title={personaLabel(patient.name, profile.data?.personas?.[patient.circleId])}
           sub={
             <>
-              {t("hub.personYouCare", { place: lugarDe(patient) })}
+              {t("hub.personYouCare", { place: lugarDe(patient, tw) })}
               {textoDiagnosticos(locale, patient.person) && <span className="block">{t("hub.diagnoses", { list: textoDiagnosticos(locale, patient.person) })}</span>}
             </>
           }
@@ -291,6 +287,7 @@ export function TuEspacio({ enabled }: { enabled: boolean }) {
 
 export function PersonaCard({ p, enabled }: { p: CarePerson; enabled: boolean }) {
   const tr = useTranslations("careToday")
+  const tw = useTranslations("careWellbeing")
   const turnos = useCircleItems(p, "turno", enabled)
   const t = nextTurno(turnos.items)
   const tone = personTone(p)
@@ -302,7 +299,7 @@ export function PersonaCard({ p, enabled }: { p: CarePerson; enabled: boolean })
             {p.name}
           </span>
           <span className="block text-care-muted">{turnos.items ? (t ? tr("hub.nextIn", { until: untilText(str(t.data.fecha), tr) }) : tr("hub.noUpcoming")) : "…"}</span>
-          <span className="block text-[0.9375rem] text-care-muted">{lugarDe(p)}</span>
+          <span className="block text-[0.9375rem] text-care-muted">{lugarDe(p, tw)}</span>
         </span>
         <ChevronRight className="h-5 w-5 text-care-subtle" aria-hidden="true" />
       </Link>

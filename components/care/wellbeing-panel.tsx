@@ -43,7 +43,7 @@ export function checkinShort(t: T, locale: AppLocale, c: Checkin) {
 }
 export function WellbeingPanel({ context, enabled, onDenied, onContext, mode = "hoy", gustos = [], noteExtra, noteAside, onSaved }: { context: WellbeingContext; enabled: boolean; onDenied: () => void; onContext: (c: WellbeingContext) => void; mode?: Mode; gustos?: string[]; noteExtra?: (locked: boolean) => ReactNode; noteAside?: (entry: WellbeingEntry) => ReactNode; onSaved?: (command: WellbeingCommand) => void }) {
   const io = useWellbeingIO(enabled, onDenied)
-  const t = useTranslations("careWellbeing"), tAssist = useTranslations("careAssist"), screen = useLocale(), fmt = useFormat()
+  const t = useTranslations("careWellbeing"), tAssist = useTranslations("careAssist"), ti = useTranslations("careInstructions"), screen = useLocale(), fmt = useFormat()
   // Días de calendario a mediodía local, como hasta ahora: «Viernes, 13 de noviembre» · «Friday, November 13».
   const dayText = (day: string) => fmt.dateTime(day + "T12:00:00", { weekday: "long", day: "numeric", month: "long" })
   const dayName = (day: string) => fmt.capitalize(dayText(day))
@@ -171,16 +171,16 @@ export function WellbeingPanel({ context, enabled, onDenied, onContext, mode = "
   // i18n-ignore: «label» de Card es el id de aria-labelledby, no texto
   const zoneCard = (first: boolean) => <Card label="wb-zona">
     <CardTitle id="wb-zona" icon={Globe}>{first ? t("zone.firstTitle") : t("zone.title")}</CardTitle>
-    <p className="mt-2">{first ? t("zone.firstText") : t("zone.current", { zone: context.zone ? zoneLabel(context.zone) : t("zone.unconfirmed") })}</p>
+    <p className="mt-2">{first ? t("zone.firstText") : t("zone.current", { zone: context.zone ? zoneLabel(context.zone, ti) : t("zone.unconfirmed") })}</p>
     <div className="mt-3 space-y-1.5"><label className="cuidado-label" htmlFor="wb-zona-sel">{t("zone.label")}</label>
-      <select id="wb-zona-sel" className={field} value={zone} onChange={e => { stopCareAudio(); setZone(e.target.value) }} disabled={locked || Boolean(draft)}><option value="">{t("zone.choose")}</option>{zones.map(z => <option key={z} value={z}>{z === context.zone ? t("zone.optionCurrent", { zone: zoneLabel(z) }) : zoneLabel(z)}</option>)}</select>
+      <select id="wb-zona-sel" className={field} value={zone} onChange={e => { stopCareAudio(); setZone(e.target.value) }} disabled={locked || Boolean(draft)}><option value="">{t("zone.choose")}</option>{zones.map(z => <option key={z} value={z}>{z === context.zone ? t("zone.optionCurrent", { zone: zoneLabel(z, ti) }) : zoneLabel(z, ti)}</option>)}</select>
       {first && <p className="cuidado-hint">{t("zone.deviceHint")}</p>}</div>
     <button type="button" className={`${first ? "cuidado-btn" : "cuidado-btn-outline"} ${btnSm} mt-3`} disabled={!zone || locked || Boolean(draft)} onClick={reviewZone}><Globe className="h-5 w-5" aria-hidden="true" />{first ? t("zone.review") : t("zone.change")}</button>
   </Card>
   // i18n-ignore: «label» de Card es el id de aria-labelledby, no texto
   const detailCard = detail && <Card label="wb-detalle" className="space-y-3">
     <CardTitle id="wb-detalle" icon={Lock}>{detail.entry.kind === "checkin" ? t("detail.checkinTitle", { day: dayName(detail.entry.day) }) : t("detail.noteTitle")}</CardTitle>
-    <p className="text-[0.9375rem] text-care-muted">{t("detail.meta", { day: dayName(detail.entry.day), zone: zoneLabel(detail.entry.zone), version: detail.entry.version })}</p>
+    <p className="text-[0.9375rem] text-care-muted">{t("detail.meta", { day: dayName(detail.entry.day), zone: zoneLabel(detail.entry.zone, ti), version: detail.entry.version })}</p>
     {"text" in detail.entry.content ? <p className="care-literal whitespace-pre-wrap">{detail.entry.content.text}</p> : <ul className="space-y-1">{checkinLines(t, screen, detail.entry.content).map((line, i) => <li key={i} className="care-literal">{line}</li>)}</ul>}
     {noteAside && detail.entry.kind === "note" && noteAside(detail.entry)}
     <CareReader label={t("detail.listen")} enabled={enabled} locale={locale} sections={wellbeingSections(t, screen, detail.entry)} />
@@ -208,7 +208,7 @@ export function WellbeingPanel({ context, enabled, onDenied, onContext, mode = "
     <h2 id="wb-checkin" className="text-[1.0625rem] font-medium">{checkDraft?.version ? t("checkin.correctTitle", { day: dayName(checkDraft.day) }) : t("checkin.title", { day: dayName(checkDraft?.day ?? context.today!) })}</h2>
     <fieldset disabled={locked} className="space-y-5">
       {checkDraft && !checkDraft.version && <DateParts id="wb-dia" legend={t("checkin.dayLegend")} value={checkDraft.day} onChange={v => v && updateDraft({ day: v })} describedBy="wb-dia-ayuda" />}
-      {checkDraft && !checkDraft.version && <p id="wb-dia-ayuda" className="cuidado-hint -mt-3">{t("checkin.dayHint", { zone: zoneLabel(checkDraft.zone) })}</p>}
+      {checkDraft && !checkDraft.version && <p id="wb-dia-ayuda" className="cuidado-hint -mt-3">{t("checkin.dayHint", { zone: zoneLabel(checkDraft.zone, ti) })}</p>}
       {read(t("checkin.listen"), checkinQuestions.flatMap(q => [personalQuestion(t, q.key, locale), q.options.map(value => checkinOption(t, q.key, value)).join(". ")]))}
       {checkinQuestions.map(q => <fieldset key={q.key} className="space-y-2"><legend className="font-medium">{personalQuestion(t, q.key, locale)}</legend><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{q.options.map(value => { const label = checkinOption(t, q.key, value), on = checkDraft?.checkin[q.key] === value; return <label key={value} className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border px-3 text-center ${on ? "border-care-purple bg-care-purple-soft font-medium text-care-purple-ink" : "border-care-line-strong bg-care-surface"} has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-care-purple`}>
         <input type="radio" className="sr-only" name={`personal-${q.key}`} value={value} checked={on} onChange={() => answer(q.key, value)} />{on && <Check className="h-4 w-4" aria-hidden="true" />}{label}

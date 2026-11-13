@@ -15,7 +15,7 @@ for(const [key,p] of Object.entries(f.accounts)){const c=createClient(config.API
 const svc=createClient(config.API_URL,config.SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
 async function rpc(c,name,args){const r=await c.rpc(name,args);if(r.error){fs.writeFileSync('/tmp/cu07-rpc-error.json',JSON.stringify({name,error:r.error}),{mode:0o600});throw Error('RPC failed: '+name)}return r.data}
 const {doctor,owner,carer}=clients,{emptyDocument}=load('lib/voice/contracts.ts'),{emptyContent,instructionDetailSchema}=load('lib/care/instructions.ts'),{emptyNews}=load('lib/care/news.ts')
-const {medicalDeliveriesSchema,careDeliveriesSchema,medicalDeliveryCommandSchema}=load('lib/care/deliveries.ts'),{summaryRecordSchema}=load('lib/care/summaries.ts'),{summaryText:summaryTextIn}=load('lib/care/summary-presentation.ts'),{translator}=load('lib/i18n/translator.ts'),summaryText=r=>summaryTextIn(r,translator('es-AR','careSummaries'),'es-AR')
+const {medicalDeliveriesSchema,careDeliveriesSchema,medicalDeliveryCommandSchema}=load('lib/care/deliveries.ts'),{summaryRecordSchema}=load('lib/care/summaries.ts'),{summaryText:summaryTextIn}=load('lib/care/summary-presentation.ts'),{translator}=load('lib/i18n/translator.ts'),summaryText=r=>summaryTextIn(r,{summaries:translator('es-AR','careSummaries'),instructions:translator('es-AR','careInstructions')},'es-AR')
 const cid=randomUUID();f.consultation=cid
 const medRead=()=>rpc(doctor,'care_delivery_medical_read',{p_consultation:cid}),read=()=>rpc(owner,'care_delivery_read',{p_circle:f.circleA})
 const med=(body,c=doctor)=>rpc(c,'care_delivery_medical_command',{p_consultation:cid,p_command:body}),care=(body,c=owner,circle=f.circleA)=>rpc(c,'care_delivery_command',{p_circle:circle,p_command:body})

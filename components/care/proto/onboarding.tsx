@@ -19,7 +19,7 @@ import { lugarDe } from "@/lib/care/personal"
 import { NuevaPersona } from "../sections/person-form"
 import { InstallProfileCard } from "../install-card"
 
-import { MONEDAS, monedaDe } from "@/lib/care/monedas"
+import { MONEDAS, monedaDe, nombreMoneda } from "@/lib/care/monedas"
 import { AvisosParaVos } from "../avisos/avisos-para-vos"
 // ADR-042: el país, el género y los gustos se guardan en español (PAIS_MONEDA y recursos_apoyo.json se indexan por el
 // nombre del país); cada idioma los muestra con su texto (nombrePais, textoCatalogo).
@@ -36,15 +36,6 @@ function opcionesPais(locale: AppLocale) {
   const de = (lista: string[]) => lista.map((valor) => ({ valor, texto: nombrePais(locale, valor) }))
   const america = de(PAISES_AMERICA)
   return [...(locale === DEFAULT_LOCALE ? america : america.sort((a, b) => orden.compare(a.texto, b.texto))), ...de(PAISES_FIN)]
-}
-/** Nombre de la moneda: en español, el de MONEDAS (como siempre); en otro idioma, el de Intl por su código. */
-function nombreMoneda(locale: AppLocale, codigo: string) {
-  if (locale === DEFAULT_LOCALE) return MONEDAS[codigo].nombre
-  try {
-    return new Intl.DisplayNames(locale, { type: "currency" }).of(codigo) ?? MONEDAS[codigo].nombre
-  } catch {
-    return MONEDAS[codigo].nombre
-  }
 }
 
 /** Fecha escrita en día, mes y año: válida, del pasado y de hasta 120 años. */
@@ -86,6 +77,8 @@ function Steps({ step }: { step: 1 | 2 }) {
 /* sc-registro (750–873): «Contanos sobre vos» en dos pasos, guardado en el perfil privado. */
 export function Registro({ nuevo }: { nuevo: boolean }) {
   const t = useTranslations("careOnboarding.registro")
+  // Nombre de la moneda como en Gastos y en la voz («pesos argentinos», «Argentine pesos»).
+  const te = useTranslations("careExpenses")
   const locale = useLocale()
   const { name } = usePeople()
   const profile = usePersonalProfile(true)
@@ -224,9 +217,9 @@ export function Registro({ nuevo }: { nuevo: boolean }) {
               {t("currency")}
             </label>
             <select id="r-moneda" className="cuidado-field" value={v.moneda} onChange={(e) => (touch(), setV((x) => ({ ...x, moneda: e.target.value })))}>
-              <option value="">{t("currencyByCountry", { currency: nombreMoneda(locale, monedaDe({ pais: v.pais })) })}</option>
+              <option value="">{t("currencyByCountry", { currency: nombreMoneda(te, monedaDe({ pais: v.pais })) })}</option>
               {Object.entries(MONEDAS).map(([codigo, m]) => (
-                <option key={codigo} value={codigo}>{`${nombreMoneda(locale, codigo)} (${m.simbolo.trim()})`}</option>
+                <option key={codigo} value={codigo}>{`${nombreMoneda(te, codigo)} (${m.simbolo.trim()})`}</option>
               ))}
             </select>
           </div>
@@ -354,10 +347,11 @@ const PASOS = ["Ask", "Open", "Show"] as const
 export function Agregar() {
   const t = useTranslations("careOnboarding.add")
   const tShell = useTranslations("careShell.frame")
+  const tw = useTranslations("careWellbeing")
   const { people } = usePeople()
   const preview = [{ key: "yo", label: tShell("me"), p: null }, ...people.familiares.map((p) => ({ key: p.circleId, label: firstName(p.name), p }))]
   // Se puede invitar a compartir el cuidado de cualquier persona con círculo, incluida la propia ficha.
-  const circulos = [...(people.yo ? [{ p: people.yo, label: t("ownCare") }] : []), ...people.familiares.map((p) => ({ p, label: p.homonym ? `${p.name} · ${lugarDe(p)}` : p.name }))]
+  const circulos = [...(people.yo ? [{ p: people.yo, label: t("ownCare") }] : []), ...people.familiares.map((p) => ({ p, label: p.homonym ? `${p.name} · ${lugarDe(p, tw)}` : p.name }))]
   const titulo = (n: number, title: string, sub: string) => (
     <div className="flex gap-4">
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-care-purple-soft font-medium text-care-purple-ink" aria-hidden="true">

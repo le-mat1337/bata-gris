@@ -28,6 +28,7 @@ const hoyLocal = (): Dia => new Date().toLocaleDateString("en-CA")
 
 function useDiaState(people: People, enabled: boolean) {
   const t = useTranslations("careToday")
+  const tw = useTranslations("careWellbeing")
   const profile = usePersonalProfile(enabled)
   const propios = useOwnTurnos(profile)
   const aliases = useMemo(() => profile.data?.personas ?? {}, [profile.data])
@@ -36,9 +37,9 @@ function useDiaState(people: People, enabled: boolean) {
   const personas = useMemo<PersonaDia[]>(
     () => [
       ...(people.yo ? [{ id: people.yo.circleId, person: people.yo, nombre: t("you"), tono: TONO_VOS }] : []),
-      ...people.familiares.map((p) => ({ id: p.circleId, person: p, nombre: personLabel(p, people.familiares, aliases), tono: tonoPersona(p.colorIndex) })),
+      ...people.familiares.map((p) => ({ id: p.circleId, person: p, nombre: personLabel(p, people.familiares, aliases, tw), tono: tonoPersona(p.colorIndex) })),
     ],
-    [people, aliases, t],
+    [people, aliases, t, tw],
   )
   const vos = useMemo<PersonaDia>(() => ({ id: "vos", person: null, nombre: t("you"), tono: TONO_VOS }), [t])
   const [items, setItems] = useState<Record<string, Items>>({})
