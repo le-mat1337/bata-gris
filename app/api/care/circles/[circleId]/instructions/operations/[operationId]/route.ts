@@ -11,7 +11,7 @@ export async function GET(
       p_circle: circleId,
       p_operation: uuid(operationId),
     })
-    return instructionResult(data, error)
+    return await instructionResult(data, error)
   } catch (e) {
     return careFailure(e)
   }

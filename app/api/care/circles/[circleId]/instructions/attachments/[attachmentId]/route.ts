@@ -27,23 +27,20 @@ export async function POST(request: Request, { params }: Context) {
         body: bytes,
       }).formData()
     } catch {
-      throw new CareError(400, "Revisá el archivo.")
+      throw new CareError(400, "careInstructions.errors.reviewFile")
     }
     if (Array.from(form.keys()).sort().join(",") !== "file,instructionId")
-      throw new CareError(400, "Revisá el archivo.")
+      throw new CareError(400, "careInstructions.errors.reviewFile")
     const file = form.get("file")
-    if (!(file instanceof File)) throw new CareError(400, "Elegí un archivo.")
+    if (!(file instanceof File)) throw new CareError(400, "careInstructions.errors.chooseFile")
     const extensions: Record<string, RegExp> = {
       "image/png": /\.png$/i,
       "image/jpeg": /\.jpe?g$/i,
       "application/pdf": /\.pdf$/i,
     }
     if (!extensions[file.type]?.test(file.name))
-      throw new CareError(
-        415,
-        "Usá un archivo .jpg, .jpeg, .png o .pdf que coincida con su formato.",
-      )
-    if (file.size > MAX_ATTACHMENT_BYTES) throw new CareError(413, "El respaldo supera 3 MB.")
+      throw new CareError(415, "careInstructions.errors.fileExtension")
+    if (file.size > MAX_ATTACHMENT_BYTES) throw new CareError(413, "careInstructions.errors.attachmentTooLarge")
     const payload = new Uint8Array(await file.arrayBuffer())
     const sha256 = await validateAttachment(payload, file.type)
     const name = file.name.replace(/[\x00-\x1f\x7f/\\]/g, "_").slice(0, 180) || "respaldo"
@@ -55,13 +52,13 @@ export async function POST(request: Request, { params }: Context) {
       size: file.size,
       sha256,
     })
-    if (!parsed.success) throw new CareError(400, "Revisá el respaldo.")
+    if (!parsed.success) throw new CareError(400, "careInstructions.errors.reviewAttachment")
     await cleanupAttachments(client, circleId)
     const { data, error } = await client.rpc("care_attachment_reserve", {
       p_circle: circleId,
       p_file: parsed.data,
     })
-    if (error || !data || data.status !== 200) return instructionResult(data, error)
+    if (error || !data || data.status !== 200) return await instructionResult(data, error)
     const stored = await client.storage.from(CARE_FILE_BUCKET).upload(data.path, payload, {
       contentType: file.type,
       upsert: false,
@@ -76,7 +73,7 @@ export async function POST(request: Request, { params }: Context) {
         (await validateAttachment(new Uint8Array(await existing.data.arrayBuffer()), file.type)) !==
           sha256
       )
-        throw new CareError(503, "No pudimos comprobar la subida. Reintentá con el mismo archivo.")
+        throw new CareError(503, "careInstructions.errors.uploadUnverified")
     }
     return privateJson({ id: attachmentId })
   } catch (e) {
@@ -91,27 +88,27 @@ export async function GET(_request: Request, { params }: Context) {
       p_circle: circleId,
       p_id: uuid(attachmentId),
     })
-    if (error) throw new CareError(503, "No pudimos comprobar el respaldo.")
-    if (!data) throw new CareError(404, "Acceso no disponible")
+    if (error) throw new CareError(503, "careInstructions.errors.attachmentUnverified")
+    if (!data) throw new CareError(404, "common.errors.accessUnavailable")
     const result = await client.storage.from(CARE_FILE_BUCKET).download(data.path)
     if (result.error || !result.data) {
       const access = await client.rpc("care_attachment_read", {
         p_circle: circleId,
         p_id: attachmentId,
       })
-      if (!access.error && !access.data) throw new CareError(404, "Acceso no disponible")
-      throw new CareError(503, "No pudimos descargar el respaldo. Reintentá.")
+      if (!access.error && !access.data) throw new CareError(404, "common.errors.accessUnavailable")
+      throw new CareError(503, "careInstructions.errors.downloadFailed")
     }
     const bytes = new Uint8Array(await result.data.arrayBuffer())
     if (bytes.length !== data.size || (await validateAttachment(bytes, data.mime)) !== data.sha256)
-      throw new CareError(415, "Respaldo no disponible")
+      throw new CareError(415, "careInstructions.errors.attachmentNotAvailable")
     // Final authorization after downloading/validation, before returning any bytes.
     const check = await client.rpc("care_attachment_read", {
       p_circle: circleId,
       p_id: attachmentId,
     })
-    if (check.error) throw new CareError(503, "No pudimos comprobar el acceso.")
-    if (!check.data) throw new CareError(404, "Acceso no disponible")
+    if (check.error) throw new CareError(503, "careInstructions.errors.accessUnverifiedShort")
+    if (!check.data) throw new CareError(404, "common.errors.accessUnavailable")
     return new Response(bytes, {
       headers: {
         "Content-Type": data.mime,
@@ -125,7 +122,7 @@ export async function GET(_request: Request, { params }: Context) {
     })
   } catch (e) {
     return careFailure(
-      e instanceof AttachmentInvalid ? new CareError(415, "Respaldo no disponible") : e,
+      e instanceof AttachmentInvalid ? new CareError(415, "careInstructions.errors.attachmentNotAvailable") : e,
     )
   }
 }

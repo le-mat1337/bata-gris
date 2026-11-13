@@ -12,8 +12,8 @@ export async function GET(
       p_circle: circleId,
       p_id: uuid(instructionId),
     })
-    if (error) throw new CareError(503, "No pudimos cargar la historia. Reintentá.")
-    if (!data) throw new CareError(404, "Acceso no disponible")
+    if (error) throw new CareError(503, "careInstructions.errors.loadHistory")
+    if (!data) throw new CareError(404, "common.errors.accessUnavailable")
     return privateJson(instructionDetailSchema.parse(data))
   } catch (e) {
     return careFailure(e)
