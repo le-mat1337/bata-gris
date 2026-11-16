@@ -51,8 +51,8 @@ export const localeOfLanguage = (language: string | null | undefined): AppLocale
 // Orden de resolución (decisión del usuario, 13/11/2026: sin prefijo en la URL):
 // - con sesión: preferencia de la cuenta (app_metadata.ui_locale) → cookie → es-AR. Nunca el navegador: así el
 //   idioma no cambia según el equipo y las pruebas en español no dependen del LANG de la máquina.
-// - sin sesión: ?lang= → cookie → (fuera de la landing y /privacidad, y solo con I18N_ACCEPT_LANGUAGE=1)
-//   Accept-Language → es-AR. La landing se indexa solo en español.
+// - sin sesión: ?lang= → cookie → Accept-Language (en Vercel, o con I18N_ACCEPT_LANGUAGE=1; se apaga con =0)
+//   → es-AR. La landing se indexa solo en español: el inglés lleva noindex y los buscadores no mandan idioma.
 export function resolveLocale(input: {
   account?: unknown
   param?: string | null

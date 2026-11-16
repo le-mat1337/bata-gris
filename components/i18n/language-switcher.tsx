@@ -8,9 +8,11 @@ import { cn } from "@/lib/utils"
 // Cada idioma se nombra en su propio idioma, para que lo encuentre quien no entiende el actual.
 // i18n-ignore: cada idioma se nombra en su propio idioma, igual en las dos interfaces
 const NAMES: Record<AppLocale, string> = { "es-AR": "Español", "en-US": "English" }
+// i18n-ignore: siglas de los idiomas para la barra de la landing, iguales en las dos interfaces
+const SHORT: Record<AppLocale, string> = { "es-AR": "ES", "en-US": "EN" }
 
 // Selector visible desde el 13/11/2026 (pedido del usuario: poder probar el inglés en producción). Se apaga con
-// NEXT_PUBLIC_I18N_SELECTOR=0 en Vercel. La negociación por el navegador sigue aparte (I18N_ACCEPT_LANGUAGE).
+// NEXT_PUBLIC_I18N_SELECTOR=0 en Vercel. La negociación por el navegador va aparte (I18N_ACCEPT_LANGUAGE, lib/i18n/config.ts).
 export const languageSelectorEnabled = process.env.NEXT_PUBLIC_I18N_SELECTOR !== "0"
 
 /**
@@ -21,10 +23,13 @@ export function LanguageSwitcher({
   signedIn,
   className,
   tone = "neutral",
+  compact = false,
 }: {
   signedIn: boolean
   className?: string
   tone?: "neutral" | "care" | "web"
+  /** Siglas en vez de nombres, para la barra de la landing: el nombre completo queda como etiqueta accesible. */
+  compact?: boolean
 }) {
   const t = useTranslations("common.language")
   const current = useLocale()
@@ -56,18 +61,20 @@ export function LanguageSwitcher({
   }
 
   return (
-    <div className={cn("space-y-2", className)}>
-      <div role="group" aria-label={t("label")} className="inline-flex gap-1 rounded-full border border-current/20 p-1">
+    <div className={cn(!compact && "space-y-2", className)}>
+      <div role="group" aria-label={t("label")} className={cn("inline-flex rounded-full border border-current/20", compact ? "gap-0.5 p-0.5" : "gap-1 p-1")}>
         {LOCALES.map((locale) => (
           <button
             key={locale}
             type="button"
             lang={locale}
             aria-pressed={locale === current}
+            aria-label={compact ? NAMES[locale] : undefined}
             disabled={pending}
             onClick={() => choose(locale)}
             className={cn(
-              "min-h-11 min-w-11 rounded-full px-4 text-[0.9375rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+              "rounded-full font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+              compact ? "min-h-9 min-w-9 px-2 text-[0.8125rem]" : "min-h-11 min-w-11 px-4 text-[0.9375rem]",
               locale === current
                 ? tone === "care"
                   ? "bg-care-purple-ink text-white"
@@ -77,13 +84,13 @@ export function LanguageSwitcher({
                 : "hover:bg-current/10",
             )}
           >
-            {NAMES[locale]}
+            {compact ? SHORT[locale] : NAMES[locale]}
           </button>
         ))}
       </div>
-      {pending && <p className="text-meta" role="status">{t("saving")}</p>}
+      {pending && <p className={compact ? "sr-only" : "text-meta"} role="status">{t("saving")}</p>}
       {error && (
-        <p className="text-meta" role="alert">
+        <p className={compact ? "sr-only" : "text-meta"} role="alert">
           {t("errors.save")}
         </p>
       )}

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server"
 import type { Contenido } from "@/lib/web/contenido"
 import { Figura } from "./imagenes"
+import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 
 export async function NavWeb({ c }: { c: Contenido }) {
   const { NAV, MARCA } = c
@@ -18,6 +19,7 @@ export async function NavWeb({ c }: { c: Contenido }) {
               {e.texto}
             </a>
           ))}
+          <LanguageSwitcher signedIn={false} tone="web" compact className="web-idioma" />
           <a href="/login" className="web-ingresar">
             {NAV.ingresar}
           </a>

@@ -1007,7 +1007,7 @@ El usuario pidió implementar i18n con traducciones al inglés para toda la plat
   - Cada área (web, acceso, médico, cuidado, administración) manda al navegador solo sus espacios (`lib/i18n/areas.ts`).
 - **Cómo se elige el idioma** (`lib/i18n/config.ts`), sin prefijo en la URL:
   - **Con sesión:** preferencia de la cuenta → cookie `bg-locale` → es-AR. Nunca el navegador.
-  - **Sin sesión:** `?lang=` → cookie → `Accept-Language` (solo con `I18N_ACCEPT_LANGUAGE=1`, y nunca en `/` ni `/privacidad`) → es-AR.
+  - **Sin sesión:** `?lang=` → cookie → `Accept-Language` → es-AR. Desde el 16/11/2026 el navegador decide también en `/` y `/privacidad`: encendido en Vercel, apagado en local (las pruebas en español no dependen del navegador); `I18N_ACCEPT_LANGUAGE=1` o `=0` lo fuerza.
   - El proxy lo resuelve y lo deja en una cabecera interna que el cliente no puede fijar.
   - Las rutas, la PWA, los encabezados de privacidad, los enlaces de correo y los destinos de las push no cambian.
   - La landing se indexa solo en español: en inglés lleva `noindex`.
@@ -1035,7 +1035,7 @@ El usuario pidió implementar i18n con traducciones al inglés para toda la plat
   1. Se publicó con el selector oculto (13/11, `bd871a1`).
   2. El mismo día el usuario pidió poder probar el inglés en producción y dejó de lado las demás aprobaciones: el selector queda visible por defecto (se apaga con `NEXT_PUBLIC_I18N_SELECTOR=0`).
 
-  La negociación por el navegador sigue apagada (`I18N_ACCEPT_LANGUAGE`), así que nadie ve inglés si no lo elige.
+  3. El 16/11 el usuario pidió que un navegador en inglés pase solo al inglés y que el selector de la landing esté arriba: la negociación queda encendida en producción y el selector va en la barra (siglas ES/EN, con el nombre completo como etiqueta accesible). La landing se sigue indexando solo en español: el inglés lleva `noindex` y los buscadores no mandan `Accept-Language`. Quien elige un idioma con el selector lo conserva por la cookie.
 
 Descartados:
 - prefijo `/en` en las rutas, porque cambia la PWA instalada, los encabezados de privacidad, los enlaces de correo y las rutas permitidas de Supabase;

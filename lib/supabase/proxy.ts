@@ -13,8 +13,11 @@ import {
 } from "@/lib/i18n/config"
 import { proxyCopy } from "@/lib/i18n/proxy-copy"
 
-// La landing y /privacidad se indexan solo en español: ahí el navegador no decide el idioma (ADR-042).
-const NO_NEGOTIATION = new Set(["/", "/privacidad"])
+// Sin sesión y sin idioma elegido, decide el navegador (pedido del usuario, 16/11/2026), también en la landing.
+// Encendido en Vercel; apagado en local para que las pruebas en español no dependan del navegador de la máquina.
+// I18N_ACCEPT_LANGUAGE=1 o =0 lo fuerza. Los buscadores no mandan Accept-Language: siguen viendo el español.
+const NEGOTIATE =
+  process.env.I18N_ACCEPT_LANGUAGE === "1" || (process.env.I18N_ACCEPT_LANGUAGE !== "0" && process.env.VERCEL === "1")
 
 // La cabecera interna la fija siempre el proxy; la que mande el cliente se descarta.
 function withLocale(request: NextRequest, locale: AppLocale | null) {
@@ -85,7 +88,7 @@ export async function updateSession(request: NextRequest) {
     param,
     cookie: request.cookies.get(LOCALE_COOKIE)?.value,
     acceptLanguage: request.headers.get("accept-language"),
-    allowNegotiation: process.env.I18N_ACCEPT_LANGUAGE === "1" && !NO_NEGOTIATION.has(path),
+    allowNegotiation: NEGOTIATE,
   })
   // Recordar el idioma solo cuando lo eligió alguien: la cuenta o un enlace con ?lang= (correo de invitación).
   const chosen = Boolean(user ? toLocale(user.app_metadata?.ui_locale) : toLocale(param))
