@@ -1,5 +1,9 @@
 # BataGris
 
+> **Copia pública.** Este repositorio es una copia del código de [BataGris](https://labatagris.com), publicada con permiso de la empresa. Se quitaron del historial las evidencias de QA (capturas y registros), las notas internas y los datos de cuentas, así que algunos enlaces de `docs/` apuntan a archivos que no están acá. Todos los derechos reservados: no se otorga licencia de uso.
+>
+> **Public copy.** This repository is a copy of the [BataGris](https://labatagris.com) codebase, published with the company's permission. QA evidence (screenshots and logs), internal notes and account details were removed from the history, so some links in `docs/` point to files that are not here. All rights reserved: no license is granted.
+
 Asistente de consulta médica por voz. El médico selecciona o crea un paciente, graba la consulta, revisa un documento completo y confirma **Finalizar consulta**. La consulta queda en el historial y puede descargarse como PDF.
 
 El flujo vigente es `voice.v1`. Reemplaza los recorridos anteriores sin retrocompatibilidad. Las cuentas, permisos, configuración y ficha administrativa se conservan. No hay confirmación intermedia de resumen ni revisión por secciones.
